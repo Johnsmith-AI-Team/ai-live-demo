@@ -1,0 +1,230 @@
+"use client";
+
+/* 全局状态：沿用原型的做法——一份可变的 S 存在 localStorage，改完调 render() 统一刷新。
+   组件用 useApp() 订阅，拿到的就是最新的 S。 */
+import { useSyncExternalStore } from "react";
+import { CUSTOM_HOST, HOSTS, PRESETS, SCENES, SCRIPTS, SHOP_OPTIONS } from "./data";
+import type { AppState, Draft, Notification, Persona, Platform, Session } from "./types";
+
+export const STORE_KEY = "xiaoxiao-v15next-v1";
+export const now = () => Date.now();
+
+// 复刻主播（原型 Step 3 加入 HOSTS）
+const CLONE_IMG = "/assets/host-clone.svg";
+if (!HOSTS.find((h) => h.id === "alex")) {
+  HOSTS.push({ id: "alex", name: "Alex (clone)", img: CLONE_IMG, gender: "F", style: "Trained from your 12.02 live", fit: "Custom", kind: "Clone", status: "Ready" } as (typeof HOSTS)[number]);
+}
+
+/* ---------- 订阅 ---------- */
+let version = 0;
+const listeners = new Set<() => void>();
+const beforeRender: Array<() => void> = [];
+/** 每次 render 之前要跑的状态修正（对应原型各层包在 render 外面的那些逻辑） */
+export function onBeforeRender(fn: () => void) {
+  beforeRender.push(fn);
+}
+export function render() {
+  beforeRender.forEach((fn) => fn());
+  version++;
+  listeners.forEach((l) => l());
+}
+function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+export function useApp(): AppState {
+  useSyncExternalStore(subscribe, () => version, () => version);
+  return S;
+}
+/** 只订阅刷新，不关心 S（比如纯本地 UI 状态的模块） */
+export function useVersion() {
+  return useSyncExternalStore(subscribe, () => version, () => version);
+}
+
+/* ---------- 查找 ---------- */
+export const byId = <T extends { id: string }>(arr: readonly T[], id: string | null | undefined) => arr.find((x) => x.id === id);
+export const hostOf = (id: string | null | undefined) => (id === "you" ? CUSTOM_HOST : byId(HOSTS, id));
+export const sceneOf = (id: string | null | undefined) => byId(SCENES, id);
+
+/* ---------- 草稿 ---------- */
+export function blankDraft(over: Partial<Draft> = {}): Draft {
+  const t = now();
+  return Object.assign(
+    {
+      id: "d" + Math.random().toString(36).slice(2, 8), name: "Untitled live", platform: null, shop: null, region: null, lang: "English",
+      preset: null, host: null, voice: null, scene: "mono", layout: "Product card · Bottom", banner: "", products: [], sample: true,
+      scripts: {}, interaction: null, guides: { welcome: true, follow: true, idle: false }, reviewed: false,
+      timing: "now", time: "", live: "none", created: t, updated: t, sessions: [],
+    } as Draft,
+    over,
+  );
+}
+export function applyPreset(d: Draft, p: (typeof PRESETS)[number]) {
+  d.preset = p.id; d.host = p.host; d.voice = p.voice; d.scene = p.scene; d.layout = p.layout;
+  d.banner = sceneOf(p.scene)?.banner ?? ""; d.interaction = p.interaction;
+  if (!d.products.length || d.sample) { d.products = [...p.products]; d.sample = true; }
+  d.products.forEach((id) => { if (!d.scripts[id]) d.scripts[id] = Object.assign({ enabled: true, weight: 60, loops: 2 }, SCRIPTS[id as keyof typeof SCRIPTS]); });
+  return d;
+}
+import { prodOf } from "./model";
+export function mkSession(d: Draft, start: number, mins: number, peak: number, conv: number, end: string): Session {
+  let r = (start % 9973) / 9973;
+  const rnd = () => { r = ((r * 9301 + 49297) % 233280) / 233280; return r; };
+  const avg = Math.round(peak * (0.38 + rnd() * 0.12));
+  const comments = Math.round(peak * (0.07 + rnd() * 0.05));
+  const answered = Math.round(comments * (0.84 + rnd() * 0.14));
+  const clicks = Math.round(peak * (0.18 + rnd() * 0.1));
+  const orders = Math.max(0, Math.round(clicks * conv));
+  const prods = d.products.length ? d.products : ["p1"];
+  const w = prods.map((_, i) => prods.length - i + rnd());
+  const ws = w.reduce((a, b) => a + b, 0);
+  let left = orders;
+  const products = prods.map((pid, i) => {
+    const o = i === prods.length - 1 ? left : Math.round((orders * w[i]!) / ws); left -= o;
+    const c = Math.round((clicks * w[i]!) / ws);
+    return { pid, clicks: c, orders: o, sales: o * (prodOf(pid)?.price ?? 0) };
+  });
+  const sales = products.reduce((a, p) => a + p.sales, 0);
+  const curve = Array.from({ length: 16 }, (_, i) => {
+    const x = i / 15;
+    const base = end === "Interrupted" && x > 0.6 ? 0.05 : Math.sin(Math.PI * Math.min(1, x * 1.15)) * 0.75 + 0.25;
+    return Math.max(0.04, Math.min(1, base * (0.85 + rnd() * 0.3)));
+  });
+  const hrs = Math.floor(mins / 60), mm = mins % 60;
+  return {
+    start, mins, dur: hrs ? `${hrs}h ${String(mm).padStart(2, "0")}m` : `${mm} min`, viewers: peak, avg, comments, answered, clicks, orders, sales,
+    conv: clicks ? orders / clicks : 0, end, products, curve, host: d.host, voice: d.voice, platform: d.platform, shop: d.shop,
+  };
+}
+export function localISO(ms: number) {
+  const d = new Date(ms);
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60e3).toISOString().slice(0, 16);
+}
+export const ymd = (dt: Date) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+
+/* ---------- 种子（原型 core.seed + Step 0 + Step 1 叠加后的结果） ---------- */
+const QUOTA_TOTAL: Record<Persona, number> = { new_self: 60, new_admin: 600, returning: 1000 };
+export const QUOTA_DEFAULT: Record<Persona, number> = { new_self: 60, new_admin: 600, returning: 742 };
+
+function defaultNotifications(persona: Persona): Notification[] {
+  if (persona === "new_self") return [{ id: "n_trial", type: "avatar_ready", read: false, time: "2m ago", titleEn: "60-min free trial ready", titleZh: "新客 60 分钟免费试播时长已到账", descEn: "Build your first live freely in Web Browser — quota is only checked at Go Live.", descZh: "所有配置在 Web 端零门槛体验，仅在正式开播时校验剩余时长。", target: "#/home" }];
+  if (persona === "new_admin") return [{ id: "n_admin", type: "launch_ok", read: false, time: "10m ago", titleEn: "Shopee SG pre-connected by workspace admin", titleZh: "后台已为你预配好 Shopee SG 店铺与套餐额度", descEn: "Skip setup questionnaire and jump straight into creating your first live.", descZh: "无需重复授权与问卷，可直接创建你的第一场直播。", target: "#/live" }];
+  return [
+    { id: "n_err", type: "launch_err", read: false, time: "12m ago", titleEn: "Launch failed · Flash sale · Desk audio", titleZh: "开播失败 · Flash sale · Desk audio", descEn: "TikTok Chrome CDP cookie expired 12 min before start. Open Desktop App to retry.", descZh: "TikTok 本地 Chrome Cookie 已失效，请唤起客户端重登后一键重试。", target: "#/live" },
+    { id: "n_av", type: "avatar_ready", read: false, time: "45m ago", titleEn: "Cloned clip approved · Ceramic_Bowl_Stack_05.mp4", titleZh: "复刻短片段审核通过 · Ceramic_Bowl_Stack_05.mp4", descEn: "Ready to bind to products in Slow morning kitchen · Weekend.", descZh: "复刻短片段已就绪，点击直达周末场草稿完成商品绑定。", target: "#/live" },
+    { id: "n_ok", type: "launch_ok", read: true, time: "2h ago", titleEn: "Shopee cloud live started · Morning kitchen", titleZh: "Shopee 云端开播成功 · Morning kitchen", descEn: "Created & launched via Shopee Open API directly in Web Browser.", descZh: "已通过 Shopee 官方 API 在纯 Web 端完成建场推流并确认直播中。", target: "#/history" },
+  ];
+}
+
+type SessionSpec = [number, number, number, number, string];
+function seedCore(kind: "new" | "returning"): AppState {
+  const st = { v: 1, kind, conn: { Shopee: null, TikTok: null }, drafts: [], dismissedGuide: false, goal: "quick", assetsTab: "looks", listTab: "all", listLayout: "table", firstLive: false } as unknown as AppState;
+  if (kind !== "returning") return st;
+  st.conn.Shopee = SHOP_OPTIONS.Shopee[0]!;
+  st.conn.TikTok = SHOP_OPTIONS.TikTok[0]!;
+  st.firstLive = true; st.dismissedGuide = true;
+  const h = 3600e3, day = 24 * h, t = now();
+  const mk = (name: string, preset: string, over: Partial<Draft> & { sessions?: unknown }) => Object.assign(applyPreset(blankDraft({ name }), byId(PRESETS, preset)!), over) as Draft;
+  const at = (dd: number, hr: number, mn = 0) => { const x = new Date(t - dd * day); x.setHours(hr, mn, 0, 0); return x.getTime(); };
+  const conn = (pf: Platform) => ({ platform: pf, shop: SHOP_OPTIONS[pf][0]!.shop, region: SHOP_OPTIONS[pf][0]!.region, sample: false });
+  const S_ = (l: SessionSpec[]) => l as unknown as Session[];
+  st.drafts = [
+    mk("Tech week · Headphones launch", "tech", { ...conn("TikTok"), live: "live", liveStart: t - 42 * 60e3, reviewed: true, updated: t - 2 * h, sessions: S_([[at(2, 19), 125, 2310, 0.31, "Completed"], [at(6, 20, 30), 90, 1475, 0.27, "Completed"], [at(13, 20), 110, 1890, 0.29, "Completed"], [at(36, 20), 80, 1200, 0.24, "Completed"], [at(33, 20, 30), 115, 1900, 0.3, "Completed"], [at(54, 20), 120, 2100, 0.31, "Completed"]]) }),
+    mk("Slow morning kitchen · Weekend", "kitchen", { ...conn("Shopee"), live: "scheduled", timing: "schedule", time: (() => { const x = new Date(t + day); x.setHours(19, 0, 0, 0); return localISO(x.getTime()); })(), reviewed: true, updated: t - 5 * h, products: ["p2", "p1", "p17", "p4", "p14", "p3", "p12", "p11", "p18", "p13", "p15", "p16"], sessions: S_([]) }),
+    mk("Glow week · Face cream", "beauty", { ...conn("Shopee"), updated: t - 1 * h, sessions: S_([[at(10, 20), 38, 640, 0.19, "Ended early"]]) }),
+    mk("Holiday gifting · Bowls", "holiday", { updated: t - 26 * h }),
+    mk("Spring skincare refresh", "spa", { ...conn("Shopee"), live: "ended", reviewed: true, updated: t - 3 * day, sessions: S_([]) }),
+    mk("Flash sale · Desk audio", "flash", { ...conn("TikTok"), live: "error", reviewed: true, error: "The TikTok session expired 12 minutes before the scheduled start.", updated: t - 30 * 60e3, sessions: S_([[at(5, 21), 46, 1020, 0.24, "Interrupted"]]) }),
+  ];
+  // 第 2、5 场的往期场次较多，单独放在 SESSION_SPECS 里，内容与原型逐条一致
+  st.drafts[1]!.sessions = S_(SESSION_SPECS.kitchen(at));
+  st.drafts[4]!.sessions = S_(SESSION_SPECS.spa(at));
+  st.drafts.forEach((d) => { d.sessions = (d.sessions as unknown as SessionSpec[]).map((sp) => mkSession(d, ...sp)).sort((a, b) => b.start - a.start); });
+  st.drafts.forEach((d) => d.products.forEach((id) => { if (!d.scripts[id]) d.scripts[id] = Object.assign({ enabled: true, weight: 60, loops: 2 }, SCRIPTS[id as keyof typeof SCRIPTS]); }));
+  st.drafts.forEach((d) => d.products.forEach((id) => { const s = d.scripts[id]!; s.points = s.points.replace(" It is the best ever sound at this price.", ""); }));
+  st.drafts[2]!.scripts.p8 = Object.assign({}, st.drafts[2]!.scripts.p8, { points: "It is light, absorbs in seconds and is guaranteed to fix dry skin overnight." });
+  return st;
+}
+import { SESSION_SPECS } from "./seed-sessions";
+
+function pointNotifications(st: AppState) {
+  const by = (n: string) => st.drafts.find((d) => d.name.startsWith(n));
+  (st.notifications || []).forEach((n) => {
+    if (n.id === "n_err" && by("Flash sale")) n.target = `#/builder/${by("Flash sale")!.id}/launch`;
+    if (n.id === "n_av" && by("Slow morning kitchen")) n.target = `#/builder/${by("Slow morning kitchen")!.id}/products`;
+    if (n.id === "n_ok" && by("Slow morning kitchen")) n.target = `#/result/${by("Slow morning kitchen")!.id}/0`;
+  });
+  return st;
+}
+
+export function seed(persona: Persona): AppState {
+  const st = seedCore(persona === "returning" ? "returning" : "new");
+  st.persona = persona;
+  st.runtime = (S && S.runtime) || "web";
+  st.officialAnalytics = S && typeof S.officialAnalytics === "boolean" ? S.officialAnalytics : true;
+  st.quotaMins = QUOTA_DEFAULT[persona];
+  st.quotaTotal = QUOTA_TOTAL[persona];
+  st.notifications = defaultNotifications(persona);
+  if (persona === "new_admin") { st.conn.Shopee = SHOP_OPTIONS.Shopee[0]!; st.brandName = "Juniper Home SG"; }
+  st.onboard = persona === "new_self" ? { stage: "signup" } : { stage: "done", via: persona === "new_admin" ? "admin" : "existing" };
+  if (persona === "returning") st.brandName = "Juniper Home";
+  if (persona === "new_self") delete st.brandName;
+  return pointNotifications(st);
+}
+
+/* ---------- 读写 ---------- */
+// eslint-disable-next-line import/no-mutable-exports
+export let S: AppState = undefined as unknown as AppState;
+export function setState(next: AppState) {
+  S = next;
+}
+export function load() {
+  let st: AppState | null = null;
+  try { st = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); } catch { st = null; }
+  S = !st || st.v !== 1 ? seed("returning") : st;
+}
+
+type SaveListener = (state: "saving" | "saved") => void;
+let saveTimer: ReturnType<typeof setTimeout> | undefined;
+export let saveState: "saving" | "saved" = "saved";
+const saveListeners = new Set<SaveListener>();
+export const onSaveState = (fn: SaveListener) => { saveListeners.add(fn); return () => saveListeners.delete(fn); };
+const afterSave: Array<(touch?: Draft) => void> = [];
+/** 保存之后的附加动作（原型 Step 7：直播中改内容给一次「下一轮生效」提示） */
+export const onAfterSave = (fn: (touch?: Draft) => void) => afterSave.push(fn);
+export function save(touch?: Draft) {
+  if (touch) { touch.updated = now(); saveState = "saving"; saveListeners.forEach((l) => l("saving")); }
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch { /* 存不下就算了 */ }
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { saveState = "saved"; saveListeners.forEach((l) => l("saved")); }, 600);
+  afterSave.forEach((fn) => fn(touch));
+}
+export const draftOf = (id: string | null | undefined) => S.drafts.find((d) => d.id === id);
+
+/* ---------- 每次渲染前的状态修正 ---------- */
+// Step 2：老客第一次进来时，首页「This week」那几场落成真实的定时 / 计划状态；开播后计划时间作废
+onBeforeRender(() => {
+  if (S.kind === "returning" && !S.s2Week) {
+    S.s2Week = true;
+    const t = now(), day = 86400e3;
+    const at = (dd: number, hr: number, mn: number) => { const x = new Date(t + dd * day); x.setHours(hr, mn, 0, 0); return `${ymd(x)}T${String(hr).padStart(2, "0")}:${String(mn).padStart(2, "0")}`; };
+    ([["Glow week", 2, 20, 0], ["Spring skincare", 4, 19, 30], ["Slow morning kitchen", 5, 10, 0]] as const).forEach(([n, dd, hr, mn]) => {
+      const d = S.drafts.find((x) => x.name.startsWith(n));
+      if (!d || d.live === "live" || d.live === "error" || d.live === "scheduled") return;
+      if (d.platform === "TikTok") d.planTime = at(dd, hr, mn);
+      else { d.timing = "schedule"; d.time = at(dd, hr, mn); d.live = "scheduled"; }
+    });
+    save();
+  }
+  S.drafts.forEach((d) => { if (d.live === "live" && d.planTime) delete d.planTime; });
+});
+
+/* ---------- 换角色 / 重置 ---------- */
+const resetHooks: Array<() => void> = [];
+/** 换角色时要清掉的模块内状态（比如中控的弹幕流） */
+export const onReset = (fn: () => void) => resetHooks.push(fn);
+export function resetTo(p: Persona) {
+  S = seed(p);
+  save();
+  resetHooks.forEach((f) => f());
+}

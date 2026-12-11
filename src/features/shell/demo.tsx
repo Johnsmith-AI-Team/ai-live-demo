@@ -1,0 +1,92 @@
+"use client";
+
+/* 右下角演示控制（原型 Step 0 protoBar，Step 7 加「开播演示」，Step 8 加「评审演示」——后两者由对应模块通过 slots 挂进来） */
+import { useState } from "react";
+import { Icon } from "../../components/icon";
+import { registerAction } from "../../lib/actions";
+import { m, useLang, useTx } from "../../lib/i18n";
+import { closeOverlay, toast } from "../../lib/overlay";
+import { go } from "../../lib/router";
+import { demoSections } from "../../lib/slots";
+import { QUOTA_DEFAULT, render, resetTo, S, save, useApp } from "../../lib/store";
+import type { Persona, Runtime } from "../../lib/types";
+import { LangSwitch } from "./shell";
+
+const PERSONAS: Persona[] = ["new_self", "new_admin", "returning"];
+
+export function setPersona(p: Persona) {
+  resetTo(p);
+  closeOverlay(true);
+  go("#/home");
+  render();
+  toast(m("demo.v15.demo_persona_" + p));
+}
+export function setRuntime(r: Runtime) {
+  S.runtime = r; save(); render();
+  toast(m("demo.v15.demo_runtime_" + r));
+}
+function setQuota(n: "default" | number) {
+  S.quotaMins = n === "default" ? QUOTA_DEFAULT[S.persona] : n;
+  save(); render();
+  toast(S.quotaMins > 0 ? m("demo.v15.quota_left", { n: S.quotaMins }) : m("demo.v15.quota_empty"));
+}
+function setAnalytics(on: boolean) {
+  S.officialAnalytics = on; save(); render();
+  toast(m(on ? "demo.v15.demo_analytics_on" : "demo.v15.demo_analytics_off"));
+}
+registerAction("v15Persona", (p) => setPersona(p as Persona));
+registerAction("v15Runtime", (r) => setRuntime(r as Runtime));
+registerAction("v15ToggleRuntime", () => setRuntime(S.runtime === "web" ? "electron" : "web"));
+
+export function DemoBar() {
+  const st = useApp();
+  const lang = useLang();
+  const { t } = useTx();
+  const [open, setOpen] = useState(false);
+  const v = (k: string) => t("demo.v15." + k);
+  if (!open) {
+    return (
+      <div className="v15-demo-wrap">
+        <button className="v15-demo-pill" onClick={() => setOpen(true)}>
+          <span>{v("demo_btn")} ▴</span><span className="sep">|</span><span>{v("demo_runtime_" + st.runtime)}</span><span className="sep">|</span><span>{lang === "zh" ? "中文" : "EN"}</span>
+        </button>
+      </div>
+    );
+  }
+  const chip = (on: boolean, label: string, f: () => void, key?: string) => <button key={key} className={`v15-chip ${on ? "on" : ""}`} onClick={f}>{label}</button>;
+  return (
+    <div className="v15-demo-wrap">
+      <div className="v15-demo-card">
+        <div className="between">
+          <b style={{ fontSize: 13 }}>{v("demo_title")}</b>
+          <button className="btn xs ghost" onClick={() => setOpen(false)}>{v("demo_close")}</button>
+        </div>
+        {demoSections("top").map(({ C }, i) => <C key={i} />)}
+        <div className="v15-demo-sec">
+          <span className="v15-demo-lbl">{v("demo_persona")}</span>
+          <div className="v15-demo-chips">{PERSONAS.map((p) => chip(st.persona === p, v("demo_persona_" + p), () => setPersona(p), p))}</div>
+        </div>
+        <div className="v15-demo-sec">
+          <span className="v15-demo-lbl">{v("demo_runtime")}</span>
+          <div className="v15-demo-chips">{chip(st.runtime === "web", v("demo_runtime_web"), () => setRuntime("web"))}{chip(st.runtime === "electron", v("demo_runtime_electron"), () => setRuntime("electron"))}</div>
+        </div>
+        <div className="v15-demo-sec">
+          <span className="v15-demo-lbl">{v("demo_quota")}</span>
+          <div className="v15-demo-chips">{chip(st.quotaMins > 0, v("demo_quota_ok"), () => setQuota("default"))}{chip(st.quotaMins === 0, v("demo_quota_zero"), () => setQuota(0))}</div>
+        </div>
+        <div className="v15-demo-sec">
+          <span className="v15-demo-lbl">{v("demo_analytics")}</span>
+          <div className="v15-demo-chips">{chip(st.officialAnalytics, v("demo_analytics_on"), () => setAnalytics(true))}{chip(!st.officialAnalytics, v("demo_analytics_off"), () => setAnalytics(false))}</div>
+        </div>
+        {demoSections("bottom").map(({ C }, i) => <C key={i} />)}
+        <div className="between" style={{ paddingTop: 6, borderTop: "1px solid var(--border)" }}>
+          <LangSwitch lang={lang} />
+          <button className="btn xs ghost" onClick={() => setPersona(st.persona || "returning")}><Icon n="refresh" /> {v("demo_reset")}</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// 对照脚本（scripts/compare.mjs）用：切换演示角色
+if (typeof window !== "undefined") (window as unknown as { __setPersona: typeof setPersona }).__setPersona = setPersona;

@@ -1,0 +1,85 @@
+/* 1.5 · Step 3 · 工作区外壳（平台卡、清单、顶栏）+ 主播与声音 + 片段库 */
+/* 左上平台卡：两行 */
+.s3-pc{display:flex;flex-direction:column;gap:3px;width:100%;margin-top:14px;padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--surface);text-align:left;font:inherit;cursor:pointer}
+.s3-pc:hover{border-color:var(--border-strong)}
+.s3-pc1{display:flex;align-items:center;gap:8px;font-size:13.5px;min-width:0}
+.s3-pc1 b{flex:1;min-width:0;font-weight:600}
+.s3-pc1>svg:last-child{width:14px;height:14px;color:var(--faint);flex:none}
+.s3-pc2{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);padding-left:24px;white-space:nowrap;overflow:hidden}
+.s3-pc2 i{width:3px;height:3px;border-radius:50%;background:var(--faint)}
+.s3-pc.empty{flex-direction:row;align-items:center;gap:8px;color:var(--muted);border-style:dashed}
+.s3-pc.empty svg{width:16px;height:16px}
+.s3-warn{color:var(--warn);font-weight:500}
+/* 清单：首播前只高亮下一节 */
+.n1.s3-next:not(.on){box-shadow:inset 0 0 0 1.5px var(--black)}
+.s3-nx{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:99px;background:var(--black);color:#fff;white-space:nowrap}
+/* 平台抽屉 */
+.s3-pfs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.s3-pfc{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px dashed var(--border-strong);border-radius:var(--r)}
+.s3-pfc b{display:block;font-size:13.5px}
+.s3-aff{margin:6px 0;padding-left:18px;font-size:13px;line-height:1.7}
+/* 开播前还差什么 */
+.x3-todo{position:fixed;z-index:60;width:380px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);padding:6px 0}
+.x3-th{padding:12px 16px 10px;border-bottom:1px solid var(--border)}
+.x3-th b{display:block;font-size:14px}
+.x3-th span{font-size:12px;color:var(--muted)}
+.x3-tr{display:flex;align-items:center;gap:10px;padding:10px 16px}
+.x3-tr+.x3-tr{border-top:1px solid var(--border)}
+.x3-tr b{display:block;font-size:13px;font-weight:600}
+.x3-tr .grow span{display:block;font-size:12px;color:var(--muted)}
+.x3-ci{width:18px;height:18px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:11px;font-weight:700;border:1.5px solid var(--border-strong)}
+.x3-ci.warn{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
+.x3-tf{padding:12px 16px;display:flex;justify-content:flex-end}
+/* 预览弹窗 */
+.modal.s3-prevm{width:420px}
+.s3-prev{display:flex;flex-direction:column;align-items:center;gap:12px}
+.s3-prev .phone{width:260px}
+.s3-prev .phone-ctrl{width:260px}
+/* 主播：搜索、分组 */
+.s3-af{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.s3-as{width:220px}
+.s3-as .input{height:32px}
+.s3-grp{margin:16px 0 10px}
+.s3-cl{position:absolute;left:8px;top:8px;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:99px;background:rgba(17,17,16,.78);color:#fff}
+.b6-k .aph{position:relative}
+/* 调音 */
+.s3-tune{display:flex;flex-direction:column;gap:10px;padding:12px 14px;margin-top:8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--subtle)}
+.s3-tune label{display:grid;grid-template-columns:56px 1fr 52px;align-items:center;gap:10px;font-size:12.5px;color:var(--fg-2)}
+.s3-tune input[type=range]{width:100%;accent-color:var(--black)}
+.s3-tune b{text-align:right;font-size:12.5px}
+.s3-tv{font-size:11.5px;color:var(--muted);margin-right:4px}
+.btn.on{background:var(--subtle)}
+/* 片段入口 */
+.s3-clipbox{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-sm)}
+.s3-clipbox b{display:block;font-size:13px}
+/* 片段库：75% 宽抽屉 */
+.drawer:has(.s3-clips){width:75vw;max-width:1100px}
+.s3-clips{display:flex;flex-direction:column;height:100%;min-height:0}
+.s3-clips .drawer-b{flex:1;overflow:auto}
+.s3-cbar{display:flex;align-items:center;gap:16px;margin-top:14px}
+.s3-cap{width:260px}
+.s3-cap .bar2{margin-top:6px}
+.s3-cf{flex-wrap:wrap}
+.s3-cf i{font-style:normal;margin-left:6px;color:var(--muted);font-size:11px}
+.s3-cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px;margin:16px 0 20px}
+.s3-clip{display:flex;flex-direction:column;gap:5px;padding:10px;border:1px solid var(--border);border-radius:var(--r);min-width:0}
+.s3-clip>b{font-size:12.5px;font-weight:600}
+.s3-cth{position:relative;height:150px;border-radius:8px;background:linear-gradient(160deg,#ddd5c8,#b9ab97);display:grid;place-items:center;margin-bottom:4px}
+.s3-cplay{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.9);display:grid;place-items:center}
+.s3-cplay svg{width:14px;height:14px}
+.s3-cdur{position:absolute;right:6px;bottom:6px;font-size:11px;color:#fff;background:rgba(0,0,0,.55);padding:1px 6px;border-radius:6px}
+.s3-cgen{position:absolute;left:6px;top:6px;font-size:10.5px;font-weight:600;background:var(--black);color:#fff;padding:2px 7px;border-radius:99px}
+.s3-cwhy{color:var(--danger)}
+.s3-cact{margin-top:4px;justify-content:space-between}
+.s3-opts{border-top:1px solid var(--border);padding:14px 0}
+.s3-opts summary{cursor:pointer;font-size:13.5px}
+.s3-opt{gap:8px;font-size:13px}
+.s3-main{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid var(--border)}
+.s3-main b{display:block;font-size:13.5px}
+.s3-sched b{white-space:normal;overflow:visible;line-height:1.3}
+/* 复查精简：各节标题下不放说明，只留标题 */
+.b2main .h4 .eyebrow,.b2main .h4>div:first-child>p,.h4>div:first-child>p,.h4 .eyebrow{display:none}
+.x3-th{display:flex;align-items:center;gap:8px}
+.x3-n{min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:var(--black);color:#fff !important;font-size:11.5px !important;font-weight:700;display:inline-grid;place-items:center}
+/* 编辑页底部有操作栏时，演示条抬到操作栏上面，不挡按钮 */
+body:has(.f4) .v15-demo-wrap{bottom:76px}

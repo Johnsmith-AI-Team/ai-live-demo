@@ -1,0 +1,123 @@
+"use client";
+
+/* 弹层：模态框、右侧抽屉、浮动菜单、轻提示。
+   与原型一致：同一时间只有一个弹层；换内容时复用同一个外框（不重播进场动画）；轻提示同时只留一条。 */
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { Icon } from "../components/icon";
+import { type Msg, useTx } from "./i18n";
+import { render } from "./store";
+
+type Overlay = { type: "modal" | "drawer"; view: () => ReactNode; cls?: string } | null;
+let overlay: Overlay = null;
+const subs = new Set<() => void>();
+const emit = () => subs.forEach((f) => f());
+const useOverlay = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => overlay, () => null);
+export const currentOverlay = () => overlay;
+
+/** view 是函数：每次刷新都会重新取，弹层里的内容跟着状态走 */
+export function openModal(view: () => ReactNode, cls = "") { closeMenu(); overlay = { type: "modal", view, cls }; emit(); }
+export function openDrawer(view: () => ReactNode) { closeMenu(); overlay = { type: "drawer", view }; emit(); }
+
+const closeGuards: Array<() => boolean> = [];
+const closeHooks: Array<(was: Overlay) => void> = [];
+/** 关闭前拦截（返回 true 表示已处理，不关）：原型 Step 0 店铺授权的 SKU 核对步骤 */
+export const guardClose = (fn: () => boolean) => closeGuards.push(fn);
+/** 关闭后附加动作：停止试听、停止预览等 */
+export const onClose = (fn: (was: Overlay) => void) => closeHooks.push(fn);
+export function closeOverlay(force = false) {
+  if (!force && closeGuards.some((g) => g())) return;
+  const was = overlay;
+  overlay = null;
+  emit();
+  closeHooks.forEach((h) => h(was));
+}
+
+export function OverlayRoot() {
+  const ov = useOverlay();
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const f = ref.current?.querySelector<HTMLElement>("[autofocus],[data-autofocus]");
+    f?.focus();
+  }, [ov?.type]);
+  return (
+    <div id="overlay" ref={ref}>
+      {ov && (
+        <>
+          <div className="scrim" onClick={() => closeOverlay()} />
+          {ov.type === "drawer" ? (
+            <aside className="drawer" role="dialog" aria-modal="true">{ov.view()}</aside>
+          ) : (
+            <div className={`modal ${ov.cls || ""}`} role="dialog" aria-modal="true">{ov.view()}</div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ---------- 轻提示 ---------- */
+type ToastText = ReactNode | Exclude<Msg, string>;
+let toastMsg: { id: number; text: ToastText } | null = null;
+const toastSubs = new Set<() => void>();
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+/** 轻提示；传 Msg（m("ns.key") / lb("…")）会按当前语言翻译 */
+export function toast(text: ToastText) {
+  toastMsg = { id: Date.now() + Math.random(), text };
+  toastSubs.forEach((f) => f());
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { toastMsg = null; toastSubs.forEach((f) => f()); }, 2600);
+}
+export function ToastRoot() {
+  const t = useSyncExternalStore((f) => { toastSubs.add(f); return () => toastSubs.delete(f); }, () => toastMsg, () => null);
+  const { tx } = useTx();
+  if (!t) return null;
+  const x = t.text as unknown;
+  const isMsg = Array.isArray(x) || (!!x && typeof x === "object" && ("k" in (x as object) || "l" in (x as object)));
+  return createPortal(<div className="toast" key={t.id}><Icon n="check" />{isMsg ? tx(x as Msg) : (x as ReactNode)}</div>, document.body);
+}
+
+/* ---------- 浮动菜单 ---------- */
+export type MenuItem = "-" | { label: ReactNode; on: () => void; disabled?: boolean; why?: string; danger?: boolean };
+let menu: { anchor: DOMRect; items: MenuItem[] } | null = null;
+const menuSubs = new Set<() => void>();
+export function openMenu(anchor: Element, items: MenuItem[]) {
+  menu = { anchor: anchor.getBoundingClientRect(), items };
+  menuSubs.forEach((f) => f());
+}
+export function closeMenu() {
+  if (!menu) return;
+  menu = null;
+  menuSubs.forEach((f) => f());
+}
+export function MenuRoot() {
+  const mn = useSyncExternalStore((f) => { menuSubs.add(f); return () => menuSubs.delete(f); }, () => menu, () => null);
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!mn || !ref.current) { setPos(null); return; }
+    const r = mn.anchor, w = ref.current.offsetWidth, h = ref.current.offsetHeight;
+    setPos({ left: Math.min(window.innerWidth - w - 12, r.right - w), top: r.bottom + h + 8 > window.innerHeight ? r.top - h - 6 : r.bottom + 6 });
+  }, [mn]);
+  useEffect(() => {
+    if (!mn) return;
+    // 点菜单外面关掉（原型在 document 的 click 里处理）
+    const off = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) closeMenu(); };
+    const t = setTimeout(() => document.addEventListener("click", off), 0);
+    return () => { clearTimeout(t); document.removeEventListener("click", off); };
+  }, [mn]);
+  if (!mn) return null;
+  return createPortal(
+    <div className="menu" ref={ref} style={pos ? { left: pos.left, top: pos.top } : { visibility: "hidden" }}>
+      {mn.items.map((i, k) =>
+        i === "-" ? <hr key={k} /> : (
+          <button key={k} disabled={i.disabled} title={i.disabled ? i.why || "" : undefined} className={i.danger ? "btn danger" : ""} style={i.danger ? { color: "var(--danger)" } : undefined}
+            onClick={() => { closeMenu(); i.on(); render(); }}>
+            {i.label}
+          </button>
+        ),
+      )}
+    </div>,
+    document.body,
+  );
+}

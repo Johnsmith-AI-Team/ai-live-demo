@@ -1,0 +1,26 @@
+/* Create live content, round 7: slim picker row, two shelves, cards with voice and quick preview. */
+.b7-mid{gap:12px}
+.b7-row{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border)}
+.b7-chips{display:flex;gap:6px}
+.b7-fmt button{gap:6px}
+.b7-fmt button i{font-style:normal;color:var(--muted);font-size:11.5px}
+.b7-fmt button:disabled{opacity:.4;cursor:not-allowed}
+.cr-grid.b7-scroll{display:block}
+.b7-sh{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 8px}
+.b7-grid{display:grid;gap:8px;margin-bottom:18px}
+.b7-grid.p{grid-template-columns:repeat(5,minmax(0,1fr))}
+.b7-grid.l{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* card additions */
+.b7 .cm-chip{max-width:calc(100% - 48px);border-radius:12px;padding:4px 10px}
+.b7 .cm-chip img{display:none}
+.b7-n{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+.b7-n b{font-size:11.5px;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b7-n em{font-style:normal;font-size:10.5px;color:var(--fg-2);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.b7-play{position:absolute;right:6px;bottom:8px;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.95);display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.18);cursor:pointer}
+.b7-play .ico{width:13px;height:13px}
+.b7-play.on{background:var(--black);color:#fff}
+/* side panel stats */
+.b7-stats{display:flex;gap:18px;margin:2px 0 10px}
+.b7-stats div{display:flex;flex-direction:column}
+.b7-stats b{font-size:15px}
+.b7-stats span{font-size:12px;color:var(--muted)}

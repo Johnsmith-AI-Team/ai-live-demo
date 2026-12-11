@@ -1,0 +1,145 @@
+export type Persona = "new_self" | "new_admin" | "returning";
+export type Runtime = "web" | "electron";
+export type Platform = "Shopee" | "TikTok";
+export type LiveState = "none" | "scheduled" | "live" | "ended" | "error" | "preparing";
+
+export interface ProductProduct {
+  id: string;
+  img: string;
+  name: string;
+  variant: string;
+  price: number;
+  stock: number;
+  icon: string;
+  theme: string;
+  sku: string;
+}
+
+export interface Script {
+  open: string;
+  points: string;
+  use: string;
+  enabled?: boolean;
+  weight?: number;
+  loops?: number;
+  ready?: boolean;
+  carried?: boolean;
+  changed?: unknown;
+}
+
+export interface SessionProduct {
+  pid: string;
+  clicks: number;
+  orders: number;
+  sales: number;
+}
+
+export interface Session {
+  start: number;
+  mins: number;
+  dur: string;
+  viewers: number;
+  avg: number;
+  comments: number;
+  answered: number;
+  clicks: number;
+  orders: number;
+  sales: number;
+  conv: number;
+  end: string;
+  products: SessionProduct[];
+  curve: number[];
+  host: string | null;
+  voice: string | null;
+  platform: Platform | null;
+  shop: string | null;
+  [extra: string]: unknown;
+}
+
+export interface Prep {
+  i: number;
+  n: number;
+  fail: unknown;
+  tried: Record<string, boolean>;
+  t0: number;
+  at: number[];
+  sid: string;
+  room: string;
+}
+
+export interface Draft {
+  id: string;
+  name: string;
+  platform: Platform | null;
+  shop: string | null;
+  region: string | null;
+  lang: string;
+  liveLang?: string;
+  preset: string | null;
+  host: string | null;
+  voice: string | null;
+  scene: string;
+  layout: string;
+  banner: string;
+  products: string[];
+  sample: boolean;
+  scripts: Record<string, Script>;
+  interaction: string | null;
+  guides: Record<string, boolean>;
+  reviewed: boolean;
+  timing: "now" | "schedule";
+  timingSet?: boolean;
+  time: string;
+  planTime?: string;
+  live: LiveState;
+  liveStart?: number;
+  error?: string;
+  prep?: Prep;
+  created: number;
+  updated: number;
+  sessions: Session[];
+  [extra: string]: unknown;
+}
+
+export interface ShopOption {
+  shop: string;
+  region: string;
+  lang: string;
+}
+
+export interface Notification {
+  id: string;
+  type: "launch_ok" | "launch_err" | "avatar_ready";
+  read: boolean;
+  time: string;
+  titleEn: string;
+  titleZh: string;
+  descEn: string;
+  descZh: string;
+  target: string;
+}
+
+export interface AppState {
+  v: number;
+  kind: "new" | "returning";
+  persona: Persona;
+  runtime: Runtime;
+  conn: Record<Platform, ShopOption | null>;
+  drafts: Draft[];
+  dismissedGuide: boolean;
+  goal: string;
+  assetsTab: string;
+  listTab: string;
+  listLayout: string;
+  firstLive: boolean;
+  navCollapsed?: boolean;
+  quotaMins: number;
+  quotaTotal: number;
+  officialAnalytics: boolean;
+  notifications: Notification[];
+  brandName?: string;
+  allow?: string[];
+  s7fail?: boolean;
+  s8tour?: number;
+  [extra: string]: unknown;
+}

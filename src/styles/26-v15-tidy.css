@@ -1,0 +1,12 @@
+/* 1.5 · 整体复查 */
+:is(p,span,div,small):has(> i.v15x:only-child){display:none}
+i.v15x{display:none}
+.v15t-prep i{background:var(--warn,#c47a00);animation:v15tb 1.2s ease-in-out infinite}
+.v15t-err{color:var(--danger)}
+.v15t-err i{background:var(--danger)}
+@keyframes v15tb{50%{opacity:.3}}
+
+/* 演示胶囊平时淡一点，少压内容 */
+.v15-demo-pill{opacity:.55;transition:opacity .2s,background .2s}
+.v15-demo-wrap:hover .v15-demo-pill,.v15-demo-pill:hover,.v15-demo-pill:focus-visible{opacity:1}
+@media (prefers-reduced-motion:reduce){.v15t-prep i{animation:none}}

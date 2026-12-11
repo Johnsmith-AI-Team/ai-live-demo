@@ -1,0 +1,240 @@
+/* 1.5 · Step 0 · 底座层样式（来自 v15/css/v15-base.css），只叠加在 1.0 样式之上 */
+:root {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+}
+
+/* Cross-browser polish fixes on top of v1.0 */
+.select { -webkit-appearance: none; appearance: none; }
+.pill.outline { background: var(--surface); color: var(--fg-2); border: 1px solid var(--border-strong); }
+#overlay .scrim { z-index: 60; }
+#overlay .drawer { z-index: 61; background: var(--surface); }
+#overlay .modal { z-index: 61; background: var(--surface); }
+
+/* Sidebar compact v1.5 footer bar (Quota + Runtime + EN/中文 toggle, blends natively into .nv-foot) */
+.v15-side-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 9px 10px;
+  margin: 0 2px 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fafaf8;
+}
+.v15-side-meta.low {
+  background: var(--danger-bg);
+  border-color: #f1c7c9;
+}
+.shell.nv-c .v15-side-meta {
+  display: none;
+}
+.v15-qbar {
+  height: 4px;
+  border-radius: 99px;
+  background: var(--subtle-2);
+  overflow: hidden;
+}
+.v15-qbar > i {
+  display: block;
+  height: 100%;
+  background: var(--black);
+  border-radius: 99px;
+}
+.v15-side-meta.low .v15-qbar > i { background: var(--danger); }
+
+.v15-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.v15-lang {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--subtle);
+  border: 1px solid var(--border);
+}
+.v15-lang button {
+  height: 21px;
+  padding: 0 7px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.v15-lang button.on {
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+}
+.v15-env-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 99px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 11px;
+  font-weight: 550;
+  color: var(--fg-2);
+  white-space: nowrap;
+}
+.v15-env-chip:hover { border-color: var(--fg); }
+.v15-env-chip.electron {
+  background: #edf3fb;
+  border-color: #bdd3f0;
+  color: #1d4f91;
+}
+.v15-env-chip .ico { width: 12px; height: 12px; }
+
+/* Bell unread badge inside existing .nv-me */
+.v15-bell-btn { position: relative; }
+.v15-bell-count {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 99px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  line-height: 1;
+}
+
+/* Upgraded bottom-right Demo Control Bar (keeps v1.0 .proto-note unobtrusive feel) */
+.v15-demo-wrap {
+  position: fixed;
+  right: 16px;
+  bottom: 14px;
+  z-index: 45;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+.v15-demo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 99px;
+  background: rgba(17, 17, 16, .92);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 550;
+  box-shadow: var(--shadow);
+}
+.v15-demo-pill:hover { background: var(--black); }
+.v15-demo-pill .sep { opacity: .45; }
+.v15-demo-card {
+  width: 336px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 14px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .14);
+  padding: 13px 15px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+.v15-demo-sec { display: flex; flex-direction: column; gap: 5px; }
+.v15-demo-lbl { font-size: 11px; font-weight: 600; color: var(--muted); }
+.v15-demo-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.v15-chip {
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: 11.5px;
+  font-weight: 550;
+  color: var(--fg-2);
+}
+.v15-chip:hover { border-color: var(--fg); }
+.v15-chip.on { background: var(--black); border-color: var(--black); color: #fff; }
+
+/* Notification drawer items */
+.v15-notif-item {
+  display: flex;
+  gap: 11px;
+  padding: 12px 13px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.v15-notif-item:hover { border-color: var(--border-strong); background: #fafaf8; }
+.v15-notif-item.unread { border-color: var(--fg-2); }
+.v15-notif-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.v15-notif-ico.ok { background: #eaf5ef; color: var(--ok); }
+.v15-notif-ico.danger { background: var(--danger-bg); color: var(--danger); }
+.v15-notif-ico.info { background: #edf3fb; color: #1d4f91; }
+
+/* Desktop Handoff & SKU Diff inside v1.0 .modal */
+.v15-handoff-box {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--subtle);
+  border: 1px solid var(--border);
+}
+.v15-handoff-ico {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: var(--black);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.v15-sku-diff {
+  display: grid;
+  grid-template-columns: 44px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fafaf8;
+}
+.v15-modal-f-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 22px 18px;
+  border-top: 1px solid var(--border);
+  background: #fafaf8;
+}
+.v15-modal-f-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.v15-danger-btn {
+  background: var(--danger) !important;
+  border-color: var(--danger) !important;
+  color: #fff !important;
+}
+.v15-danger-btn:hover { background: #961c22 !important; }

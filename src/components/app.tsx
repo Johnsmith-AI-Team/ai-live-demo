@@ -1,0 +1,90 @@
+"use client";
+
+import { useEffect, useReducer, useRef } from "react";
+import { BuilderPage } from "../features/builder";
+import { ControlPage } from "../features/control";
+import "../features/create";
+import { HomePage } from "../features/home";
+import { ConnectionsPage, KbPage, LooksPage, ProductsPage, SettingsPage, VoicesPage } from "../features/library";
+import { CalendarPage, HistoryPage, LivePage } from "../features/lists";
+import { SignupPage, WelcomePage } from "../features/onboard";
+import { ResultPage } from "../features/result";
+import { DemoBar } from "../features/shell/demo";
+import { LocaleProvider } from "../lib/i18n";
+import { closeMenu, closeOverlay, currentOverlay, MenuRoot, OverlayRoot, ToastRoot } from "../lib/overlay";
+import { setRouteRenderer, useRoute } from "../lib/router";
+import { rootSlots } from "../lib/slots";
+import { load, onBeforeRender, render, useApp } from "../lib/store";
+
+let booted = false;
+function boot() {
+  if (booted) return;
+  booted = true;
+  load();
+  onBeforeRender(closeMenu);
+  setRouteRenderer(render);
+  render();
+}
+
+function Page() {
+  const S = useApp();
+  const [a, b, c, d] = useRoute();
+  // 自助注册新客还没走完进场：首页跳到当前进场步骤（原型 Step 1）
+  const onboarding = S.persona === "new_self" && (S.onboard as { stage: string })?.stage !== "done";
+  useEffect(() => {
+    if ((a === "home" || !a) && onboarding) location.hash = "#/" + (S.onboard as { stage: string }).stage;
+  }, [a, onboarding, S.onboard]);
+  if (a === "signup") return <SignupPage />;
+  if (a === "welcome") return <WelcomePage />;
+  if ((a === "home" || !a) && onboarding) return null;
+  if (a === "builder") return <BuilderPage id={b!} sec={c || "platform"} view={d} />;
+  if (a === "control") return <ControlPage id={b!} />;
+  if (a === "live") return <LivePage />;
+  if (a === "avatars") return b === "voices" ? <VoicesPage /> : <LooksPage />;
+  if (a === "calendar" || a === "schedule") return <CalendarPage />;
+  if (a === "history") return <HistoryPage />;
+  if (a === "result") return <ResultPage id={b!} n={c} extra={d} />;
+  if (a === "connections") return <ConnectionsPage />;
+  if (a === "products") return <ProductsPage />;
+  if (a === "kb") return <KbPage sub={b} />;
+  if (a === "settings") return <SettingsPage />;
+  return <HomePage />;
+}
+
+export function App() {
+  boot();
+  const [, bump] = useReducer((x: number) => x + 1, 0);
+  const first = useRef(true);
+  useEffect(() => {
+    // 换页：关弹层、回到顶部、页面淡入（与原型 hashchange 一致）
+    const onHash = () => {
+      if (currentOverlay()) closeOverlay(true);
+      render();
+      window.scrollTo(0, 0);
+      const m = document.querySelector(".shell .main");
+      if (m) { m.classList.remove("nv-enter"); void (m as HTMLElement).offsetWidth; m.classList.add("nv-enter"); }
+      bump();
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (document.querySelector("body > .menu")) closeMenu();
+      else if (currentOverlay()) closeOverlay();
+    };
+    window.addEventListener("hashchange", onHash);
+    document.addEventListener("keydown", onKey);
+    first.current = false;
+    return () => { window.removeEventListener("hashchange", onHash); document.removeEventListener("keydown", onKey); };
+  }, []);
+  return (
+    <LocaleProvider>
+      <div id="app">
+        <Page />
+        <DemoBar />
+      </div>
+      <OverlayRoot />
+      <MenuRoot />
+      <ToastRoot />
+      {rootSlots().map(({ C }, i) => <C key={i} />)}
+    </LocaleProvider>
+  );
+}

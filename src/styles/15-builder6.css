@@ -1,0 +1,56 @@
+/* Builder round 6: compact section headers, Room toolbar with icon tabs,
+   avatar-first Avatar & voice with a voice pop-over. */
+
+/* ---------- Compact section header (no eyebrow, title and description on one line) ---------- */
+.in4{padding-top:20px}
+.h4{align-items:center;margin-bottom:14px;min-height:36px}
+.h4>div:first-child{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;min-width:0}
+.h4 h1{font-size:22px;letter-spacing:-.4px;margin:0}
+.h4 p{font-size:13.5px;margin:0}
+
+/* ---------- Room & visuals: one toolbar row, icon tabs ---------- */
+.b6-bar{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.b6-tabs button{gap:6px}
+.b6-tabs button .ico{width:15px;height:15px}
+.b6-tabs button i{font-style:normal;font-size:11px;background:var(--surface);border-radius:99px;padding:0 6px;color:var(--fg-2)}
+.b6-tabs button[aria-pressed=true] i{background:var(--black);color:#fff}
+
+/* ---------- Avatar & voice ---------- */
+.ws.b6-av{grid-template-columns:minmax(0,1fr) 360px}
+.b6-sub{margin-bottom:10px;min-height:28px}
+.b6-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.b6-k{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:6px 6px 12px;border:1.5px solid var(--border);border-radius:14px;background:#fff;text-align:left}
+.b6-k.on{border-color:var(--black);box-shadow:0 0 0 1.5px var(--black)}
+.b6-k .aph{position:relative;width:100%;aspect-ratio:4/5;border-radius:10px;overflow:hidden;background:var(--subtle)}
+.b6-k .aph img{width:100%;height:100%;object-fit:cover;object-position:center 15%}
+.b6-k .aph .cm-tick{position:absolute;right:8px;top:8px}
+.b6-k .aph.tr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:12px;color:var(--muted);border:1.5px dashed var(--border-strong);background:#fafaf8}
+.b6-k .aph.tr .ico{width:20px;height:20px}
+.b6-k.add{border-style:dashed}
+.b6-k b{font-size:14px;padding-left:2px}
+.b6-insp{padding:12px;top:76px}
+.b6-stage{position:relative;aspect-ratio:4/5;max-height:430px;width:100%;border-radius:10px;overflow:hidden;background:#e9e4da}
+.b6-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 18%}
+.b6-stage .avplay{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%)}
+.b6-stage .avcap{font-size:12.5px;left:12px;right:12px;bottom:12px}
+.b6-who{display:flex;align-items:baseline;gap:8px;margin:12px 2px 0}
+.b6-who b{font-size:18px}
+.b6-n{margin-top:10px}
+.b6-vw{position:relative;margin-top:12px}
+.b6-vh{margin:0 2px 6px}
+.b6-v{display:flex;align-items:center;gap:10px;border:1px solid var(--border);border-radius:12px;padding:8px;background:#fff}
+.b6-v.open{border-color:var(--black)}
+.b6-v b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptag.b6-off{border-style:dashed;color:var(--muted)}
+/* voice pop-over */
+.b6-pop{position:absolute;left:-4px;right:-4px;bottom:calc(100% + 8px);padding:14px;z-index:30;box-shadow:0 16px 40px rgba(0,0,0,.18)}
+.b6-ph{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.b6-ph b{font-size:15px}.b6-ph .btn{margin-left:auto;align-self:center}
+.b6-search{position:relative;margin-bottom:8px}
+.b6-search .ico{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted)}
+.b6-search .input{padding-left:32px;height:36px;font-size:13px}
+.b6-flt{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
+.b6-sel{height:32px;font-size:12.5px;padding:0 28px 0 10px;width:auto}
+.b6-list{max-height:250px;overflow:auto;margin:0 -4px;padding:0 4px 4px}
+.b6-vr b{font-size:13.5px}
+.b6-pf{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--border);padding-top:10px;margin-top:6px}

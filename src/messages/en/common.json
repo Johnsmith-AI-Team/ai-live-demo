@@ -1,0 +1,61 @@
+{
+  "st": {
+    "pickShop": "Pick a shop for this live",
+    "choosePlatform": "Choose a platform",
+    "connectShop": "Connect your {platform} shop",
+    "addOneProduct": "Add at least one product",
+    "replaceSample": "Replace sample products with your shop products",
+    "chooseAvatarVoice": "Choose an avatar and a voice",
+    "mismatch": "Avatar and voice don’t match",
+    "training": "Avatar is still training",
+    "pickLook": "Pick a look",
+    "turnOnScript": "Turn on at least one product script",
+    "flagged1": "{n} script has flagged words",
+    "flaggedN": "{n} scripts have flagged words",
+    "chooseReplies": "Choose how the host replies",
+    "itemsLeft1": "{n} item to finish",
+    "itemsLeftN": "{n} items to finish",
+    "finalCheck": "Run the final check",
+    "liveNow": "Live now",
+    "scheduled": "Scheduled",
+    "goLiveOrSchedule": "Go live or schedule"
+  },
+  "sec": {
+    "whenReady": "Go live when ready",
+    "pickTime": "Pick a start time",
+    "addProducts": "Add products",
+    "products1": "{n} product · {rd} of {en} scripts ready",
+    "productsN": "{n} products · {rd} of {en} scripts ready",
+    "sample": "Sample products · replace them",
+    "flagged1": "{n} script with flagged words",
+    "flaggedN": "{n} scripts with flagged words",
+    "noVoice": "No voice",
+    "chooseAvatar": "Choose an avatar",
+    "room": "Room",
+    "pickRoom": "Pick a room",
+    "needFix1": "1 script needs a fix",
+    "needFixN": "{n} scripts need a fix",
+    "toConfirm1": "1 script to confirm",
+    "toConfirmN": "{n} scripts to confirm"
+  },
+  "pa": {
+    "starting": "Starting…",
+    "viewIssue": "View issue",
+    "openControl": "Open live control",
+    "viewSchedule": "View schedule",
+    "continueSetup": "Continue setup",
+    "goLiveAgain": "Go live again",
+    "goLive": "Go live"
+  },
+  "ago": {
+    "now": "Just now",
+    "min": "{n} min ago",
+    "hr": "{n} hr ago",
+    "yesterday": "Yesterday",
+    "days": "{n} days ago"
+  },
+  "close": "Close",
+  "cancel": "Cancel",
+  "saving": "Saving…",
+  "savedAt": "Saved {time}"
+}

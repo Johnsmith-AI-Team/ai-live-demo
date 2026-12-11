@@ -1,0 +1,221 @@
+/* 直播内容的判定逻辑：原型 core.js 打底，再叠 builder2 / Step 3 / Step 5 / Step 7 / polish 的改写，这里是叠完之后的最终版本。
+   需要给用户看的说明一律返回 Msg（见 i18n.tsx），由组件翻译。 */
+import { FLAG_WORDS, HOSTS, INTERACTION_MODES, PRODUCTS, SCRIPTS, VOICES } from "./data";
+import { lb, m, type Msg, uiLocale } from "./i18n";
+import { byId, hostOf, now, S, sceneOf } from "./store";
+import type { Draft, Script } from "./types";
+
+export type Product = (typeof PRODUCTS)[number] & { local?: boolean; points?: string; src?: string };
+export const prodOf = (id: string | null | undefined) => byId(PRODUCTS as Product[], id);
+export const voiceOf = (id: string | null | undefined) => byId(VOICES, id);
+export const money = (n: number) => "$" + Number(n).toFixed(2).replace(/\.00$/, "");
+export const PROD_BG: Record<string, string> = { "Home & living": "rgb(243 235 224)", Electronics: "rgb(230 233 239)", Beauty: "rgb(244 230 230)" };
+
+/* ---------- 话术文本 ---------- */
+// 富文本里的停顿 ⟦p:…⟧、发音 ⟦s:词|读法⟧、近景 ⟦c:…⟧ 标记，算字数和查敏感词时去掉
+export const plain = (t: string | undefined) => (t || "").replace(/⟦p:[^⟧]*⟧/g, " ").replace(/⟦s:([^|⟧]*)\|[^⟧]*⟧/g, "$1").replace(/⟦c:[^⟧]*⟧/g, " ").replace(/\s+/g, " ").trim();
+export const textOf = (s: Script | undefined) => (s ? ((s as Script & { text?: string }).text != null ? (s as Script & { text?: string }).text! : [s.open, s.points, s.use].filter(Boolean).join(" ")) : "");
+export function scriptText(s: Script | undefined) {
+  const x = s as (Script & { text?: string }) | undefined;
+  if (x && x.text != null) return plain(x.text);
+  return x ? [x.open, x.points, x.use].join(" ") : "";
+}
+/** 命中的敏感词（白名单里的不算） */
+export function flagged(text: string) {
+  const t = (text || "").toLowerCase();
+  const allow = S.allow || [];
+  return FLAG_WORDS.filter((w) => t.includes(w)).filter((w) => !allow.includes(w));
+}
+export const scriptReady = (s: Script | undefined) => !!s && !!s.enabled && s.ready !== false && !flagged(scriptText(s)).length;
+export const freshScript = (pid: string): Script => Object.assign({ enabled: true, weight: 60, loops: 2 }, SCRIPTS[pid as keyof typeof SCRIPTS]);
+
+/* ---------- 复刻主播片段 ---------- */
+export type Clip = { id: string; name: string; dur: string; st: "ready" | "review" | "failed" | "notcloned"; pid: string | null; mb: number; general?: boolean; why?: string };
+const CUTS = ["Closeup", "Pour", "Detail", "Hands_On", "Unbox", "Angle"];
+export const isClone = (h: { kind?: string } | undefined) => !!h && (h.kind === "Clone" || h.kind === "Custom");
+export const cloneOn = (d: Draft) => { const h = hostOf(d.host); return !!h && isClone(h) && h.status === "Ready"; };
+export function clipsFor(hid: string): Clip[] {
+  const st = S as unknown as { clips?: Record<string, Clip[]>; clipSeed?: Record<string, number> };
+  st.clips = st.clips || {};
+  if (!st.clips[hid]) st.clips[hid] = [
+    { id: "c1", name: "Mug_Closeup_01.mp4", dur: "0:18", st: "ready", pid: "p1", mb: 86 },
+    { id: "c2", name: "Kettle_Pour_02.mp4", dur: "0:24", st: "ready", pid: "p2", mb: 112 },
+    { id: "c3", name: "Ceramic_Bowl_Stack_05.mp4", dur: "0:15", st: "ready", pid: null, mb: 74 },
+    { id: "c4", name: "Towel_Fold_03.mp4", dur: "0:21", st: "review", pid: "p4", mb: 98 },
+    { id: "c5", name: "Greeting_General.mp4", dur: "0:09", st: "ready", pid: null, general: true, mb: 41 },
+    { id: "c6", name: "Face_Cream_Apply.mp4", dur: "0:27", st: "failed", pid: "p8", mb: 130, why: "Face not clear in 0:12–0:18" },
+    { id: "c7", name: "Serum_Drops_01.mp4", dur: "0:12", st: "notcloned", pid: null, mb: 55 },
+  ];
+  const l = st.clips[hid]!;
+  st.clipSeed = st.clipSeed || {};
+  if (!st.clipSeed[hid] && !(l as unknown as { s5?: boolean }).s5) {
+    (PRODUCTS as Product[]).filter((p) => !p.local).forEach((p, i) => {
+      const w = p.name.split(" ").filter((x) => x.length > 3).map((x) => x[0]!.toUpperCase() + x.slice(1)).join("_");
+      [0, 1].forEach((k) => {
+        if (k && i % 3) return;
+        const name = `${w}_${CUTS[(i + k) % CUTS.length]}_0${k + 1}.mp4`;
+        if (!l.find((c) => c.name === name)) l.push({ id: "k" + i + k, name, dur: `0:${10 + ((i * 7 + k * 5) % 20)}`, st: i === 9 && k === 0 ? "review" : "ready", pid: null, mb: 40 + i * 3 });
+      });
+    });
+    st.clipSeed[hid] = 1;
+  }
+  return l;
+}
+export const clipOfP = (d: Draft, pid: string) => (cloneOn(d) ? clipsFor(d.host!).find((c) => c.pid === pid) : undefined);
+
+/** 某个商品话术上的问题（英文原文，界面上用 label() 翻译） */
+export function probs(d: Draft, pid: string): string[] {
+  const s = d.scripts[pid]; const out: string[] = [];
+  if (!s || !s.enabled) return out;
+  if (!plain(textOf(s))) out.push("No script");
+  if (flagged(scriptText(s)).length) out.push("Flagged word");
+  if (s.changed) out.push("Product page changed");
+  const c = clipOfP(d, pid); if (c && c.st === "failed") out.push("Clip failed");
+  return out;
+}
+export const unconfirmed = (d: Draft) => d.products.filter((p) => d.scripts[p] && d.scripts[p]!.enabled && d.scripts[p]!.ready === false);
+
+/* ---------- 各步状态（1.0 STEPS 口径，Step 3 补了「已连接但没选店铺」） ---------- */
+export type StepSt = { done: boolean; attn?: boolean; msg?: Msg };
+export const STEP_IDS = ["platform", "products", "avatar", "visuals", "script", "interact", "review", "launch"] as const;
+export function stepState(d: Draft, id: string): StepSt {
+  if (id === "platform" && d.platform && S.conn[d.platform] && !d.shop) return { done: false, msg: m("common.st.pickShop") };
+  const conn = d.platform && d.shop && S.conn[d.platform];
+  switch (id) {
+    case "platform":
+      if (!d.platform) return { done: false, msg: m("common.st.choosePlatform") };
+      if (!conn) return { done: false, msg: m("common.st.connectShop", { platform: d.platform }) };
+      return { done: true };
+    case "products":
+      if (!d.products.length) return { done: false, msg: m("common.st.addOneProduct") };
+      if (d.sample) return { done: false, attn: true, msg: m("common.st.replaceSample") };
+      return { done: true };
+    case "avatar": {
+      if (!d.host || !d.voice) return { done: false, msg: m("common.st.chooseAvatarVoice") };
+      const h = hostOf(d.host)!, v = voiceOf(d.voice)!;
+      if (h.gender !== v.gender) return { done: false, attn: true, msg: m("common.st.mismatch") };
+      if (h.status !== "Ready") return { done: false, attn: true, msg: m("common.st.training") };
+      return { done: true };
+    }
+    case "visuals": return d.scene ? { done: true } : { done: false, msg: m("common.st.pickLook") };
+    case "script": {
+      const en = d.products.filter((p) => d.scripts[p] && d.scripts[p]!.enabled);
+      if (!en.length) return { done: false, msg: m("common.st.turnOnScript") };
+      const bad = en.filter((p) => flagged(scriptText(d.scripts[p])).length);
+      if (bad.length) return { done: false, attn: true, msg: m(bad.length > 1 ? "common.st.flaggedN" : "common.st.flagged1", { n: bad.length }) };
+      return { done: true };
+    }
+    case "interact": return d.interaction ? { done: true } : { done: false, msg: m("common.st.chooseReplies") };
+    case "review": {
+      const pend = STEP_IDS.slice(0, 6).filter((s) => !stepState(d, s).done);
+      if (pend.length) return { done: false, msg: m(pend.length > 1 ? "common.st.itemsLeftN" : "common.st.itemsLeft1", { n: pend.length }) };
+      return d.reviewed ? { done: true } : { done: false, msg: m("common.st.finalCheck") };
+    }
+    case "launch":
+      if (d.live === "live") return { done: true, msg: m("common.st.liveNow") };
+      if (d.live === "scheduled") return { done: true, msg: m("common.st.scheduled") };
+      return { done: false, msg: m("common.st.goLiveOrSchedule") };
+  }
+  return { done: true };
+}
+
+/* ---------- 编辑页 5 节（builder2 的 SECS，Step 3 把第一节改名为「定时和开播设置」） ---------- */
+export const SECS = [
+  { id: "platform", name: "Schedule & live settings", ic: "calendar", short: "Schedule" },
+  { id: "products", name: "Products & scripts", ic: "box", short: "Products" },
+  { id: "avatar", name: "Avatar & voice", ic: "user", short: "Avatar" },
+  { id: "visuals", name: "Room & visuals", ic: "layers", short: "Room" },
+  { id: "interact", name: "Interactions & Q&A", ic: "chat", short: "Q&A" },
+] as const;
+export type SecId = (typeof SECS)[number]["id"];
+export const CONTENT: SecId[] = ["avatar", "visuals", "products", "interact"];
+export const B2LABEL = { ok: "Done", warn: "Fix", pre: "Check", todo: "To do" } as const;
+export type SecSt = { st: keyof typeof B2LABEL; val: Msg };
+
+function secStateBase(d: Draft, id: string): SecSt {
+  const conf = ((d.confirmed as Record<string, boolean>) || {})[id];
+  const fromSetup = d.preset || d.copied;
+  if (id === "platform") {
+    const st = stepState(d, "platform");
+    const when = d.platform === "TikTok" || d.timing !== "schedule" ? m("common.sec.whenReady") : d.time ? fmtTime(d.time) : m("common.sec.pickTime");
+    if (!st.done) return { st: "todo", val: st.msg! };
+    return { st: "ok", val: when };
+  }
+  if (id === "products") {
+    const ps = stepState(d, "products"), n = d.products.length;
+    const en = d.products.filter((p) => d.scripts[p] && d.scripts[p]!.enabled);
+    const rd = en.filter((p) => scriptReady(d.scripts[p])).length;
+    const fl = en.filter((p) => flagged(scriptText(d.scripts[p])).length).length;
+    if (!n) return { st: "todo", val: m("common.sec.addProducts") };
+    const val = m(n > 1 ? "common.sec.productsN" : "common.sec.products1", { n, rd, en: en.length });
+    if (d.sample || fl) return { st: "warn", val: d.sample ? m("common.sec.sample") : m(fl > 1 ? "common.sec.flaggedN" : "common.sec.flagged1", { n: fl }) };
+    if (!ps.done || rd < en.length || !en.length) return { st: "todo", val };
+    return { st: "ok", val };
+  }
+  const st = stepState(d, id);
+  const val: Msg = id === "avatar" ? (d.host ? [hostOf(d.host)!.name, " · ", voiceOf(d.voice) ? lb(voiceOf(d.voice)!.name) : m("common.sec.noVoice")] : m("common.sec.chooseAvatar"))
+    : id === "visuals" ? (d.scene ? (sceneOf(d.scene) ? lb(sceneOf(d.scene)!.name) : m("common.sec.room")) : m("common.sec.pickRoom"))
+    : (d.interaction ? lb(byId(INTERACTION_MODES, d.interaction)!.name) : m("common.st.chooseReplies"));
+  if (!st.done) return { st: st.attn ? "warn" : "todo", val: st.msg || val };
+  if (fromSetup && !conf) return { st: "pre", val };
+  return { st: "ok", val };
+}
+export function secState(d: Draft, id: string): SecSt {
+  let st = secStateBase(d, id);
+  // Step 3：改了平台或语言后要重检的节
+  const why = (d.recheck as Record<string, string> | undefined)?.[id];
+  if (why && (st.st === "ok" || st.st === "pre")) st = { st: "pre", val: lb(why) };
+  // Step 5：有问题的话术让「商品与话术」显示需处理
+  if (id !== "products" || !d.products.length || d.sample) return st;
+  const bad = d.products.filter((p) => probs(d, p).length).length;
+  if (bad) return { st: "warn", val: m(bad === 1 ? "common.sec.needFix1" : "common.sec.needFixN", { n: bad }) };
+  const u = unconfirmed(d).length;
+  if (u) return { st: "todo", val: m(u === 1 ? "common.sec.toConfirm1" : "common.sec.toConfirmN", { n: u }) };
+  return st;
+}
+/** 配置进度：4 节内容（Step 3 口径） */
+export function setupProg(d: Draft) {
+  const l = CONTENT.map((id) => secState(d, id));
+  return { done: l.filter((x) => x.st === "ok" || x.st === "pre").length, total: 4, warn: l.some((x) => x.st === "warn") };
+}
+export function readiness(d: Draft) {
+  const p = setupProg(d);
+  const s = SECS.find((x) => { const st = secState(d, x.id).st; return st === "warn" || st === "todo"; });
+  if (!s) return { done: p.total, total: p.total, ready: true as const, first: null };
+  const st = secState(d, s.id);
+  return { done: Math.min(p.done, p.total - 1), total: p.total, ready: false as const, first: { s: { id: s.id, name: s.name }, st: { done: false, msg: st.val, attn: st.st === "warn" } } };
+}
+export const firstStep = (d: Draft) => { const r = readiness(d); return r.first ? r.first.s.id : "launch"; };
+
+/** 列表、速览上的主按钮（act 字符串由 lib/actions 执行） */
+export type PAction = { label: Msg; act: string; strong?: boolean };
+export function primaryAction(d: Draft): PAction {
+  if (d.live === "preparing") return { label: m("common.pa.starting"), act: `go:#/control/${d.id}`, strong: true };
+  if (d.live === "error" && d.prep) return { label: m("common.pa.viewIssue"), act: `go:#/control/${d.id}`, strong: true };
+  const r = readiness(d);
+  if (d.live === "live") return { label: m("common.pa.openControl"), act: `go:#/control/${d.id}`, strong: true };
+  if (d.live === "error") return { label: m("common.pa.viewIssue"), act: `qv:${d.id}`, strong: true };
+  if (d.live === "scheduled") return r.ready ? { label: m("common.pa.viewSchedule"), act: `go:#/builder/${d.id}/launch` } : { label: m("common.pa.continueSetup"), act: `go:#/builder/${d.id}/${firstStep(d)}` };
+  if (!r.ready) return { label: m("common.pa.continueSetup"), act: `go:#/builder/${d.id}/${firstStep(d)}` };
+  if (d.live === "ended") return { label: m("common.pa.goLiveAgain"), act: `go:#/builder/${d.id}/launch`, strong: true };
+  return { label: m("common.pa.goLive"), act: `go:#/builder/${d.id}/launch`, strong: true };
+}
+
+export const LIVE_LABEL: Record<string, string> = { none: "Not started", scheduled: "Scheduled", live: "Live", ended: "Ended", error: "Needs attention", preparing: "Starting" };
+
+/* ---------- 时间 ---------- */
+export function ago(t: number): Msg {
+  const mm = Math.round((now() - t) / 60e3);
+  if (mm < 1) return m("common.ago.now");
+  if (mm < 60) return m("common.ago.min", { n: mm });
+  const h = Math.round(mm / 60); if (h < 24) return m("common.ago.hr", { n: h });
+  const dd = Math.round(h / 24); return dd === 1 ? m("common.ago.yesterday") : m("common.ago.days", { n: dd });
+}
+/** 日期时间跟界面语言走（原型把 toLocaleString 的默认语言换成了界面语言） */
+export function fmtTime(iso: string | number | undefined) {
+  if (!iso) return "";
+  return new Date(iso).toLocaleString(uiLocale(), { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
+export const fmtClock = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" });
+
+export { HOSTS };

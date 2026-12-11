@@ -1,0 +1,29 @@
+/* Builder v4: Review & schedule page */
+.rvg{display:grid;grid-template-columns:340px minmax(0,1fr);gap:24px;align-items:start}
+.rvp{position:sticky;top:16px}
+.rvl{display:flex;flex-direction:column;margin-top:10px}
+.rvr{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border);color:inherit;text-decoration:none;font-size:14px}
+.rvr:first-child{border-top:0}
+.rvr b{font-weight:600;white-space:nowrap}
+.rvr .muted{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rvr>svg{width:14px;height:14px;color:var(--faint)}
+.rvr .kw{min-width:56px;text-align:center}
+.rvok{width:56px;display:flex;justify-content:center}.rvok svg{width:16px;height:16px;color:var(--ok)}
+.rvdl{display:grid;grid-template-columns:110px 1fr;gap:10px 16px;margin:14px 0 0}
+.rvdl dt{color:var(--muted)}.rvdl dd{margin:0;font-weight:550}
+.rvsep{height:1px;background:var(--border);margin:12px 4px}
+.rvic{display:flex;align-items:center;justify-content:center;background:var(--subtle)}.rvic svg{width:20px;height:20px}
+.f4.b3f .btn.primary[disabled]{background:#d9d9d4;border-color:#d9d9d4;color:#6b6b66;opacity:1;cursor:not-allowed}
+.rv2g{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start;margin-top:16px}
+.rv2room{position:sticky;top:16px}
+.rv2ph{margin-top:14px}
+.rv2c .rvdl{grid-template-columns:140px 1fr}
+.rv2th{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.rv2t{width:44px;height:44px;border-radius:8px;overflow:hidden;background:var(--subtle);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--muted)}
+.rv2t img{width:100%;height:100%;object-fit:cover}
+.rv2av{display:flex;gap:16px;align-items:flex-start}.rv2av img{width:72px;height:72px;border-radius:10px;object-fit:cover;margin-top:14px}.rv2av .rvdl{flex:1}
+.rv2chk{display:flex;align-items:center;gap:12px;padding:14px 20px}
+.rv2chk .rvok{width:auto}
+.rvrow.lock{opacity:.55;cursor:not-allowed}
+.b3stack>.notice{margin:0}
+.in4>.notice{margin-bottom:16px}

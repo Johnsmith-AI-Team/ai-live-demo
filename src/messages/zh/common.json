@@ -1,0 +1,61 @@
+{
+  "st": {
+    "pickShop": "给这一场选个店铺",
+    "choosePlatform": "选择平台",
+    "connectShop": "连接你的 {platform} 店铺",
+    "addOneProduct": "至少添加 1 个商品",
+    "replaceSample": "把示例商品换成你店铺的商品",
+    "chooseAvatarVoice": "选择主播和声音",
+    "mismatch": "主播和声音不匹配",
+    "training": "主播还在训练中",
+    "pickLook": "选择画面",
+    "turnOnScript": "至少开启 1 条商品话术",
+    "flagged1": "{n} 条话术有敏感词",
+    "flaggedN": "{n} 条话术有敏感词",
+    "chooseReplies": "选择主播的回复方式",
+    "itemsLeft1": "还有 {n} 项待完成",
+    "itemsLeftN": "还有 {n} 项待完善",
+    "finalCheck": "完成最后检查",
+    "liveNow": "直播中",
+    "scheduled": "已定时",
+    "goLiveOrSchedule": "开播或定时开播"
+  },
+  "sec": {
+    "whenReady": "准备好就开播",
+    "pickTime": "选择开播时间",
+    "addProducts": "添加商品",
+    "products1": "{n} 个商品 · {rd}/{en} 条话术已就绪",
+    "productsN": "{n} 个商品 · {rd}/{en} 条话术已就绪",
+    "sample": "示例商品 · 需要替换",
+    "flagged1": "{n} 条话术有敏感词",
+    "flaggedN": "{n} 条话术有敏感词",
+    "noVoice": "未选声音",
+    "chooseAvatar": "选择主播",
+    "room": "房间",
+    "pickRoom": "选择房间",
+    "needFix1": "1 条话术要先处理",
+    "needFixN": "{n} 条话术要先处理",
+    "toConfirm1": "1 条话术待确认",
+    "toConfirmN": "{n} 条话术待确认"
+  },
+  "pa": {
+    "starting": "正在开播……",
+    "viewIssue": "查看问题",
+    "openControl": "打开中控",
+    "viewSchedule": "查看定时",
+    "continueSetup": "继续配置",
+    "goLiveAgain": "再次开播",
+    "goLive": "开播"
+  },
+  "ago": {
+    "now": "刚刚",
+    "min": "{n} 分钟前",
+    "hr": "{n} 小时前",
+    "yesterday": "昨天",
+    "days": "{n} 天前"
+  },
+  "close": "关闭",
+  "cancel": "取消",
+  "saving": "保存中……",
+  "savedAt": "已保存 {time}"
+}
