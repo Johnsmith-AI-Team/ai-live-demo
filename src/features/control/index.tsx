@@ -1,4 +1,296 @@
 "use client";
-// 待迁移：中控台（control.js + v15-s7）
+
+/* 中控台（#/control/<id>，原型 v15-s7.js「4. 中控台」）：和配置页同一套外壳；
+   准备中 → 分步进度（失败时单步重试）；直播中 → 指标、手机画面、讲解顺序、弹幕流、系统与平台状态、自动关播；其余状态给一张说明卡。 */
+import { type ReactNode, useEffect, useState } from "react";
+import { Icon } from "../../components/icon";
+import { Plat } from "../../components/plat";
+import { registerAction, runAct } from "../../lib/actions";
+import { INTERACTION_MODES } from "../../lib/data";
+import { m, uiLocale, useTx } from "../../lib/i18n";
+import { money, prodOf } from "../../lib/model";
+import { closeOverlay, openModal, toast } from "../../lib/overlay";
+import { go } from "../../lib/router";
+import { registerDemoSection } from "../../lib/slots";
+import { byId, draftOf, mkSession, now, render, S, save, useApp, useVersion } from "../../lib/store";
+import type { Draft } from "../../lib/types";
+import { BuilderFrame } from "../builder";
 import { Shell } from "../shell/shell";
-export function ControlPage({ id }: { id: string }) { void id; return <Shell active="live" sub="content"><div className="page" /></Shell>; }
+import { b2first, Phone, ProdImg } from "./bits";
+import { curDraft, isLive, PF, stepsOf, subOf, streamOf } from "./golive";
+import { reply } from "./reply";
+import { CT, CTL, END, type FeedItem } from "./state";
+
+export { beginLive } from "./golive";
+
+
+/* ---------- 小工具 ---------- */
+const pad2 = (n: number) => String(n).padStart(2, "0");
+export const queueOf = (d: Draft) => d.products.filter((p) => d.scripts[p] && d.scripts[p]!.enabled !== false);
+export const elapsed = (d: Draft) => { const s = Math.max(0, Math.floor((now() - (d.liveStart || now())) / 1000)); return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(pad2).join(":"); };
+export const hm = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" });
+export const hms = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit", second: "2-digit" });
+const endsOf = (d: Draft) => (d.autoEnd as string) || "120";
+const endsAt = (d: Draft) => (/^\d+$/.test(endsOf(d)) ? (d.liveStart || now()) + Number(endsOf(d)) * 60e3 : null);
+const TZS: [string, string][] = [["Singapore", "Asia/Singapore"], ["Malaysia", "Asia/Kuala_Lumpur"], ["Philippines", "Asia/Manila"], ["Taiwan", "Asia/Taipei"], ["Thailand", "Asia/Bangkok"], ["Vietnam", "Asia/Ho_Chi_Minh"], ["Indonesia", "Asia/Jakarta"], ["Brazil", "America/Sao_Paulo"], ["United Kingdom", "Europe/London"], ["US", "America/Los_Angeles"], ["United States", "America/Los_Angeles"]];
+const inTz = (t: string, d: Draft) => new Date(t).toLocaleString(uiLocale(), { timeZone: (TZS.find((z) => `${d.region || ""} ${d.shop || ""}`.includes(z[0])) || TZS[0]!)[1], weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+const USERS = ["nora.b", "kai_88", "lena.v", "tom_k", "ivy.s", "ray.c", "ana.p", "zoe_m", "mia_lee", "jonny.k"];
+const poolOf = (d: Draft): [string, string][] => {
+  const ps = d.products.map((p) => (prodOf(p)?.name || "").toLowerCase());
+  const qs = ["hello everyone!", "is there a discount today?", "how long does shipping take?", "can I pay cash on delivery?"];
+  ps.slice(0, 4).forEach((n, i) => qs.splice(1 + i * 2, 0, [`does the ${n} come in black?`, `is the ${n} worth it?`, `how much is the ${n}?`, `what is the ${n} made of?`][i % 4]!));
+  return qs.map((q, i) => [USERS[i % USERS.length]!, q]);
+};
+function ctSeed(d: Draft) {
+  if (CT.did === d.id) return;
+  Object.assign(CT, { did: d.id, feed: [], k: 0, pop: null, t: 0 });
+  poolOf(d).slice(0, 3).forEach(([u, q]) => { const r = reply(d, u, q); CT.feed.unshift(Object.assign({ k: CT.k++, u, q, st: "ok" as const }, r)); });
+}
+const okCount = () => CT.feed.filter((c) => c.st === "ok" && c.kind !== "none").length;
+const SRC: Record<string, string> = { qa: "qa", ai: "ai", talk: "talk", fb: "fb", none: "none" };
+
+/* ---------- 顶栏右侧 ---------- */
+function CtlHead({ d }: { d: Draft }) {
+  const { t } = useTx();
+  const pf = PF(d);
+  if (d.live === "live") return (
+    <>
+      <div className="s7-clk"><span className="s7-ld" />{t("control.live")}<b className="num" id="elapsed">{elapsed(d)}</b></div>
+      <button className="btn" onClick={() => runAct("s7View")}><Icon n="external" />{t("control.viewOn", { pf })}</button>
+      <button className="btn s7-endb" onClick={() => runAct("s7End")}><Icon n="power" />{t("control.endLive")}</button>
+    </>
+  );
+  if (d.live === "preparing") return <div className="s7-clk prep"><span className="s7-spin" />{t("control.starting")}</div>;
+  return null;
+}
+
+/* ---------- 直播中 ---------- */
+function FeedRow({ c }: { c: FeedItem }) {
+  const { t } = useTx();
+  return (
+    <div className={`s7-cm ${c.fresh ? "in" : ""}`}><div className="av">{c.u[0]!.toUpperCase()}</div><div className="grow"><div className="s7-cq"><b data-no-i18n="1">{c.u}</b> <span data-no-i18n="1">{c.q}</span></div>
+      {c.st === "wait" ? <div className="s7-cr wait"><span className="s7-dots"><i /><i /><i /></span>{t("control.replying")}</div>
+        : c.kind === "none" ? <div className="s7-cr none"><span className="s7-src none">{t("control.src.none")}</span>{c.why ? t("control.noneWhy." + (c.why.startsWith("Replies") ? "off" : "qa")) : ""}</div>
+          : <div className="s7-cr"><span className={`s7-src ${c.kind}`}>{t("control.src." + (SRC[c.kind || "fb"] || "fb"))}</span><span data-no-i18n="1">{c.a}</span></div>}
+    </div></div>
+  );
+}
+
+function LiveView({ d }: { d: Draft }) {
+  const { t, label } = useTx();
+  const [tk, setTk] = useState(0);
+  const [, bump] = useState(0);
+  const [phoneC, setPhoneC] = useState<{ u: string; q: string } | null>(null);
+  ctSeed(d);
+  // 原型 startControlLoop：每秒走一次；每次整页重绘都从 0 重新数
+  useEffect(() => {
+    const id = d.id; let n = 0;
+    const timer = setInterval(() => {
+      const x = draftOf(id);
+      if (!x || x.live !== "live") { clearInterval(timer); return; }
+      n++;
+      if (n % 3 === 0) CT.v = Math.max(300, CT.v + Math.round((Math.random() - 0.35) * 40));
+      if (n % 6 === 3) {
+        const pool = poolOf(x), [u, q] = pool[CT.k % pool.length]!;
+        const c: FeedItem = { k: CT.k++, u, q, st: "wait", fresh: true }; CT.feed.unshift(c);
+        setPhoneC({ u, q });
+        setTimeout(() => { Object.assign(c, reply(x, u, q), { st: "ok", fresh: false }); bump((v) => v + 1); }, 1500);
+      }
+      setTk(n);
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [d.id]);
+  const pf = PF(d), q = queueOf(d);
+  if (CTL.idx >= q.length) CTL.idx = 0;
+  const pid = q[CTL.idx]!, p = prodOf(pid)!, bagOff = d.bag === false && pf === "Shopee";
+  const ok = okCount();
+  const metric = (l: string, v: ReactNode, src: ReactNode, attr?: Record<string, string>) => <div className="s7-mt"><span>{t("control.m." + l)}</span><b className="num" {...attr}>{v}</b><i>{src}</i></div>;
+  const kv = (k: ReactNode, v: ReactNode, cls = "", key?: string) => <div key={key} className={`s7-kv ${cls}`}><span>{k}</span><b>{v}</b></div>;
+  const ago = (n: number) => (n ? t("control.sAgo", { n }) : t("control.justNow"));
+  const loc = uiLocale();
+  const mode = byId(INTERACTION_MODES, d.interaction);
+  return (
+    <div className={`s7-ctl ${CTL.enter ? "enter" : ""}`}>
+      <div className="s7-mts">
+        {metric("watching", CT.v.toLocaleString(loc), <Plat name={pf} size={11} />, { "data-s7v": "1" })}
+        {metric("likes", CT.likes.toLocaleString(loc), <Plat name={pf} size={11} />)}
+        {metric("comments", CT.feed.length, t("control.xiaoxiao"), { "data-s7c": "1" })}
+        {metric("answered", `${CT.feed.length ? Math.round((ok / CT.feed.length) * 100) : 0}%`, t("control.xiaoxiao"), { "data-s7a": "1" })}
+      </div>
+      <div className="s7-cg">
+        <div className="card pad s7-vw">
+          <div className="s7-ph"><Phone d={d} pid={pid} live id="phone" comment={phoneC} /></div>
+          <div className="s7-np"><span className="eyebrow">{t("control.nowPresenting")}</span><b className="ellipsis" data-no-i18n="1">{pad2(CTL.idx + 1)} · {p.name}</b><span className="small muted">{money(p.price)}</span></div>
+          <div className="grid-2">
+            <button className="btn" onClick={() => runAct("ctrlPause")}><Icon n={CTL.paused ? "play" : "pause"} />{t(CTL.paused ? "control.resume" : "control.pause")}</button>
+            <button className="btn" onClick={() => runAct("ctrlNext")}>{t("control.next")}<Icon n="chev" /></button>
+          </div>
+        </div>
+        <div className="s7-mid">
+          <div className="card s7-ord">
+            <div className="s7-ch pad2"><b className="h-card">{t("control.order")}</b><span className="small muted">{t("control.round", { n: 1 })} · {q.length}</span></div>
+            <div className="s7-ol">{q.map((x, i) => {
+              const pp = prodOf(x)!, isNow = i === CTL.idx, stt = i < CTL.idx ? "presented" : isNow ? "now" : i === CTL.idx + 1 ? "upNext" : "later";
+              return (
+                <div key={x} className={`s7-or ${isNow ? "now" : ""} ${i < CTL.idx ? "done" : ""}`}><span className="s7-on num">{pad2(i + 1)}</span><ProdImg p={pp} /><div className="grow"><b className="ellipsis" data-no-i18n="1">{pp.name}</b><span>{t("control.st." + stt)}</span></div>
+                  <div className="s7-oa">
+                    <button className={`btn xs ${isNow ? "on" : ""}`} disabled={isNow} onClick={() => runAct(`s7Cur:${x}`)}>{t(isNow ? "control.presentingNow" : "control.presentNow")}</button>
+                    <button className="btn xs icon" disabled={bagOff} title={t(bagOff ? "control.notInBag" : "control.popInBag")} aria-label={t("control.popInBag")} onClick={() => runAct(`s7Pop:${x}`)}><Icon n="bag" /></button>
+                  </div>
+                </div>
+              );
+            })}</div>
+          </div>
+          <div className="card s7-cmc">
+            <div className="s7-ch pad2"><b className="h-card">{t("control.comments")}</b><span className="small muted" data-s7cn="1">{t("control.answeredOf", { ok, n: CT.feed.length })}</span></div>
+            <div className="s7-feed" id="s7feed">{CT.feed.slice(0, 30).map((c) => <FeedRow key={c.k} c={c} />)}</div>
+          </div>
+        </div>
+        <div className="s7-side">
+          <div className="card pad s7-sys">
+            <div className="s7-ch"><b className="h-card">{t("control.sys")}</b><span className="s7-tag sys">{t("control.system")}</span></div>
+            {kv(t("control.runSheet"), <>{t("control.round", { n: 1 })} · <span className="num">{pad2(CTL.idx + 1)} / {pad2(q.length)}</span></>)}
+            {pf === "TikTok"
+              ? kv(<>{t("control.heartbeat")}<i>{t("control.every5")}</i></>, <><span className="s7-hb" /><span data-s7hb="1">{ago(tk % 5)}</span></>, "ok")
+              : kv(t("control.cloud"), <><span className="s7-hb" />{t("control.stable")} · 1080p</>, "ok")}
+            {kv(t("control.bagPop"), CT.pop ? <span data-s7pop="1" data-no-i18n="1">{tk ? t("control.popped", { name: prodOf(CT.pop.pid)!.name, n: Math.round((now() - CT.pop.at) / 1000) }) : prodOf(CT.pop.pid)!.name}</span> : t("control.ready"))}
+            {kv(t("control.replies"), label(mode?.name || ""))}
+          </div>
+          <div className="card pad s7-plt">
+            <div className="s7-ch"><b className="h-card">{t("control.pfReports", { pf })}</b><span className="s7-tag"><Plat name={pf} size={13} /></span></div>
+            {kv(t("control.liveStatus"), <><span className="s7-ld" />{t("control.live")}{d.testLive ? ` · ${t("control.testLive")}` : ""}</>, "ok")}
+            {kv(t(pf === "TikTok" ? "control.liveRoom" : "control.liveSession"), <span className="num" data-no-i18n="1">{d.prep ? (pf === "TikTok" ? d.prep.room : (d.sessionId as string) || d.prep.sid) : "—"}</span>)}
+            {kv(t("control.viewersNow"), <span className="num" data-s7v2="1">{CT.v.toLocaleString(loc)}</span>)}
+            {kv(t("control.synced"), <span data-s7sy="1">{ago(tk % 3)}</span>)}
+          </div>
+          <div className="card pad s7-endl">
+            <div className="grow"><span className="small muted">{t("control.autoEnd")}</span><b data-no-i18n="1"><EndsText d={d} /></b></div>
+            <button className="btn sm" onClick={() => runAct("s7Ends")}>{t("control.change")}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+function EndsText({ d }: { d: Draft }) {
+  const { t } = useTx();
+  const e = endsOf(d);
+  if (e === "never") return <>{t("control.noAutoEnd")}</>;
+  if (e === "all3") return <>{t("control.ends.all3")}</>;
+  return <>{t("control.endsAt", { time: hm(endsAt(d)!) })}</>;
+}
+
+/* ---------- 开播中 / 没开起来 ---------- */
+function PrepView({ d }: { d: Draft }) {
+  const { t, tx } = useTx();
+  const P = d.prep!, st = stepsOf(d), pf = PF(d), failed = d.live === "error";
+  return (
+    <div className={`s7-prep ${failed ? "bad" : ""}`}>
+      <div className="card pad s7-pc"><div className="s7-ph dim"><Phone d={d} pid={d.products[0]} id="phone" /><span className="s7-pov">{failed ? <Icon n="alert" /> : <span className="s7-spin lg" />}</span></div></div>
+      <div className="card pad s7-pm">
+        <div className="s7-pmh"><div className="grow"><span className="eyebrow"><Plat name={pf} size={13} /> · <span data-no-i18n="1">{d.shop || ""}</span></span><h2>{t(failed ? "control.didntStart" : "control.startingLive")}</h2></div><span className="small muted num" data-s7pn="1">{t("control.nOf", { i: Math.min(P.i + 1, st.length), n: st.length })}</span></div>
+        <div className={`s7-pbar ${failed ? "bad" : ""}`}><i style={{ width: `${Math.round((P.i / st.length) * 100)}%` }} /></div>
+        <div className="s7-pl" data-s7prep="1">{st.map((s, k) => {
+          const c = k < P.i ? "ok" : k === P.i ? (failed ? "bad" : "run") : "wait";
+          return (
+            <div key={s.id} className={`s7-pr ${c}`} style={{ "--k": k } as React.CSSProperties}>
+              <span className="s7-pi"><i className="sp" /><Icon n="check" /><b>!</b><em>{k + 1}</em></span>
+              <div className="grow"><b>{tx(s.t(d))}</b><span className="s7-ps">{tx(subOf(d, s, k))}</span>
+                {c === "bad" ? <div className="s7-pf"><div className="row"><button className="btn sm primary" onClick={() => runAct(s.fail!.act)}><Icon n="refresh" />{tx(s.fail!.fix)}</button><button className="btn sm ghost" onClick={() => runAct("s7Cancel")}>{t("control.cancelStart")}</button></div></div> : null}
+              </div>
+              <span className="s7-pt num">{k < P.i && P.at[k] ? hms(P.at[k]!) : ""}</span>
+            </div>
+          );
+        })}</div>
+        <div className="s7-pfoot"><span className="small muted">{t(pf === "TikTok" ? "control.keepOpen" : "control.runsCloud")}</span><span className="grow" />
+          <a className="btn ghost" href="#/live">{t("control.backList")}</a>{failed ? null : <button className="btn" onClick={() => runAct("s7Cancel")}>{t("control.cancelStart")}</button>}</div>
+      </div>
+    </div>
+  );
+}
+
+function StateView({ d }: { d: Draft }) {
+  const { t } = useTx();
+  const box = (ic: string, cls: string, title: ReactNode, s: ReactNode, btns: ReactNode) => <div className={`s7-empty ${cls}`}><span className="s7-ei"><Icon n={ic} /></span><h2>{title}</h2>{s ? <p data-no-i18n="1">{s}</p> : null}<div className="row">{btns}</div></div>;
+  if (d.live === "error") return box("alert", "bad", t("control.didntStartLive"), d.error || "", <>{d.platform ? <button className="btn" onClick={() => runAct(`connectFor:${d.id}`)}>{t("control.reconnect", { pf: PF(d) })}</button> : null}<button className="btn primary" onClick={() => runAct("s7Recheck")}><Icon n="refresh" />{t("control.recheck")}</button></>);
+  if (d.live === "ended") return box("clock", "", t("control.ended"), "", <a className="btn primary" href={`#/result/${d.id}/0`}>{t("control.seeReview")}</a>);
+  if (d.live === "scheduled") return box("calendar", "", t("control.notYet"), t("control.startsAt", { time: d.time ? inTz(d.time, d) : "" }), <a className="btn" href={`#/builder/${d.id}/review`}>{t("control.viewSchedule")}</a>);
+  return box("video", "", t("control.notYet"), "", <a className="btn primary" href={`#/builder/${d.id}/${b2first(d)}`}>{t("control.goSetup")}</a>);
+}
+
+/* ---------- 页面 ---------- */
+export function ControlPage({ id }: { id: string }) {
+  useApp();
+  const ver = useVersion();
+  const { t } = useTx();
+  const d = draftOf(id);
+  // 入场动画只在开播成功后的第一次绘制出现
+  useEffect(() => { CTL.enter = false; });
+  if (!d) return <Shell active="live" sub="content"><div className="page"><div className="empty"><h3 className="h-sec">{t("control.gone")}</h3><a className="btn" href="#/live">{t("control.backContent")}</a></div></div></Shell>;
+  const body = d.live === "live" ? <LiveView key={ver} d={d} /> : d.prep && (d.live === "preparing" || d.live === "error") ? <PrepView d={d} /> : <StateView d={d} />;
+  return (
+    <BuilderFrame d={d} active={b2first(d)} control head={<CtlHead d={d} />}>
+      <main className="m4 s7-m"><div className="in4 s7-in">{body}</div></main>
+    </BuilderFrame>
+  );
+}
+
+/* ---------- 关播 ---------- */
+function EndModal() {
+  const { t } = useTx();
+  const d = curDraft()!; const pf = PF(d);
+  return (
+    <>
+      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("control.end.title")}</h2><p className="small muted" style={{ marginTop: 4 }}>{t("control.end.sub", { pf })}</p></div></div>
+      <div className="modal-f"><span className="grow" /><button className="btn" disabled={END.busy} onClick={() => closeOverlay()}>{t("control.end.keep")}</button>
+        <button className="btn s7-endb solid" disabled={END.busy} onClick={() => runAct("s7EndGo")}>{END.busy ? <><span className="s7-spin w" />{t("control.end.ending", { pf })}</> : <><Icon n="power" />{t("control.endLive")}</>}</button></div>
+    </>
+  );
+}
+function EndFail() {
+  const { t } = useTx();
+  const pf = PF(curDraft()!);
+  return (
+    <div className="s7-ef"><span className="s7-efi"><Icon n="alert" /></span><h2>{t("control.end.failTitle", { pf })}</h2><p>{t("control.end.failSub", { pf })}</p>
+      <div className="row"><button className="btn" onClick={() => runAct("s7View")}><Icon n="external" />{t("control.end.open", { pf })}</button><button className="btn s7-endb solid" onClick={() => runAct("s7EndGo")}><Icon n="refresh" />{t("control.end.again")}</button></div></div>
+  );
+}
+function finish(d: Draft) {
+  const mins = Math.max(1, Math.round((now() - (d.liveStart || now())) / 60e3));
+  const s = mkSession(d, d.liveStart || now(), mins, Math.max(CT.v, 900), 0.27, "Completed");
+  s.fresh = now(); s.exact = { a: d.liveStart, b: now() };
+  d.sessions = [s, ...(d.sessions || [])];
+  S.quotaMins = Math.max(0, S.quotaMins - mins);
+  d.live = "ended"; d.prep = undefined; CT.did = null;
+  save(d); closeOverlay(true); go(`#/result/${d.id}/0`); toast(m("control.end.done"));
+}
+
+/* ---------- 演示面板：开播 / 关播是否失败一次 ---------- */
+function DemoGoLive() {
+  const st = useApp();
+  const { t } = useTx();
+  return (
+    <div className="v15-demo-sec"><span className="v15-demo-lbl">{t("control.demo.title")}</span><div className="v15-demo-chips">
+      <button className={`v15-chip ${!st.s7fail ? "on" : ""}`} onClick={() => runAct("s7Fail:0")}>{t("control.demo.smooth")}</button>
+      <button className={`v15-chip ${st.s7fail ? "on" : ""}`} onClick={() => runAct("s7Fail:1")}>{t("control.demo.fail")}</button>
+    </div></div>
+  );
+}
+registerDemoSection("bottom", 10, DemoGoLive);
+
+/* ---------- actions（自动关播弹窗 s7Ends 与直播中锁定提示 s7Locked 由 sections / builder 登记） ---------- */
+registerAction("ctrlPause", () => { CTL.paused = !CTL.paused; render(); toast(m(CTL.paused ? "control.paused" : "control.resumed")); });
+registerAction("ctrlNext", () => { CTL.idx++; render(); });
+registerAction("s7Cur", (pid) => { const d = curDraft(); if (!d) return; const i = queueOf(d).indexOf(pid); if (i < 0) return; CTL.idx = i; render(); toast(m("control.switching", { name: prodOf(pid)!.name })); });
+registerAction("s7Pop", (pid) => { CT.pop = { pid, at: now() }; render(); toast(m("control.poppedIn", { name: prodOf(pid)!.name })); });
+registerAction("s7View", () => { const d = curDraft(); if (d) toast(m("control.opens", { pf: PF(d) })); });
+registerAction("s7End", () => { END.busy = false; openModal(() => <EndModal />, "sm s7-endm"); });
+registerAction("s7EndGo", () => {
+  const d = curDraft(); if (!d || END.busy) return;
+  END.busy = true; openModal(() => <EndModal />, "sm s7-endm");
+  setTimeout(() => { END.busy = false; if (S.s7fail && !END.tried) { END.tried = true; openModal(() => <EndFail />, "sm s7-efm"); return; } END.tried = false; finish(d); }, 1300);
+});
+registerAction("s7Fail", (f) => { S.s7fail = f === "1"; END.tried = false; save(); render(); });
+// 原型 streamOf 也给开播弹窗用
+export { streamOf };

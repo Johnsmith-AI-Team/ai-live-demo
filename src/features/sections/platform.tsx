@@ -1,0 +1,206 @@
+"use client";
+
+/* 定时和开播设置（原型 builder3 B2.platform → v15-s2 直播语言 / 计划时间 → v15-s3 精简 → v15-s7 开播设置，tidy 改短说明）
+   平台、店铺、语言在左上卡片里（s3Pf 抽屉），这一节只留排期和平台开播设置；直播中换成锁定后的只读信息 */
+import { Fragment } from "react";
+import { Icon } from "../../components/icon";
+import { runAct } from "../../lib/actions";
+import { m, uiLocale, useTx } from "../../lib/i18n";
+import { fmtTime, prodOf } from "../../lib/model";
+import { closeOverlay, openModal, toast } from "../../lib/overlay";
+import { localISO, now, render, S, save, useApp, useVersion } from "../../lib/store";
+import type { Draft } from "../../lib/types";
+import { openDesktopHandoff } from "../shell/overlays";
+import { connectFor } from "./products";
+import { cur, isLive, PF, PLAT_LABEL } from "./core";
+import { CloseX, Head, PImg, Sw } from "./ui";
+
+/* ---------- 时区、结束方式 ---------- */
+const TZS: Array<[string, string, string]> = [["Singapore", "Asia/Singapore", "GMT+8"], ["Malaysia", "Asia/Kuala_Lumpur", "GMT+8"], ["Philippines", "Asia/Manila", "GMT+8"], ["Taiwan", "Asia/Taipei", "GMT+8"],
+  ["Thailand", "Asia/Bangkok", "GMT+7"], ["Vietnam", "Asia/Ho_Chi_Minh", "GMT+7"], ["Indonesia", "Asia/Jakarta", "GMT+7"], ["Brazil", "America/Sao_Paulo", "GMT-3"],
+  ["United Kingdom", "Europe/London", "GMT+0"], ["US", "America/Los_Angeles", "GMT-8"], ["United States", "America/Los_Angeles", "GMT-8"]];
+export const tzOf = (d: Draft) => TZS.find((z) => `${d.region || ""} ${d.shop || ""}`.includes(z[0])) || TZS[0]!;
+export const inTz = (t: string | number, d: Draft) => new Date(t).toLocaleString(uiLocale(), { timeZone: tzOf(d)[1], weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const hm = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" });
+const hms = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit", second: "2-digit" });
+export const ENDS: Array<[string, string]> = [["120", "end120"], ["240", "end240"], ["all3", "endAll3"], ["never", "endNever"]];
+export const endsOf = (d: Draft) => (d.autoEnd as string) || "120";
+type Stream = { mode: "obs" | "rtmp"; url: string; key: string };
+export const streamOf = (d: Draft) => (d.stream = Object.assign({ mode: "obs", url: "", key: "" }, d.stream as Stream)) as Stream;
+export const S7 = { adv: false, show: false, keyErr: false, endPick: "" };
+const planned = (d: Draft) => d.platform === "TikTok" && !!d.planTime && d.live !== "live" && d.live !== "error";
+
+export function EndsField({ d }: { d: Draft }) {
+  const { t } = useTx();
+  return (
+    <div className="field"><label>{t("launch.pf.ends")}</label>
+      <select className="select" value={endsOf(d)} onChange={(e) => { d.autoEnd = e.target.value; save(d); render(); }}>{ENDS.map(([k, n]) => <option key={k} value={k}>{t("launch.pf." + n)}</option>)}</select></div>
+  );
+}
+export function StreamFields({ d }: { d: Draft }) {
+  useVersion();
+  const { t } = useTx();
+  const s = streamOf(d);
+  const set = (k: "url" | "key", v: string) => { s[k] = v.trim(); S7.keyErr = false; save(d); render(); };
+  return (
+    <>
+      <div className="seg full s7-sm">{([["obs", "obs"], ["rtmp", "rtmp"]] as const).map(([k, n]) => <button key={k} aria-pressed={s.mode === k} onClick={() => { s.mode = k; save(d); render(); }}>{t("launch.pf." + n)}</button>)}</div>
+      {s.mode === "obs" ? <p className="small muted s7-smn">{t("launch.pf.obsNote")}</p> : (
+        <>
+          <div className="grid-2 s7-smn">
+            <div className="field"><label>{t("launch.pf.serverUrl")}</label><input className="input" value={s.url} placeholder="rtmp://…" data-no-i18n="1" onChange={(e) => set("url", e.target.value)} /></div>
+            <div className="field"><label>{t("launch.pf.streamKey")}</label><div className="s7-key"><input className="input" type={S7.show ? "text" : "password"} value={s.key} autoComplete="off" data-no-i18n="1" onChange={(e) => set("key", e.target.value)} /><button className="btn sm icon ghost" aria-label={t("launch.pf.show")} onClick={() => { S7.show = !S7.show; render(); }}><Icon n="eye" /></button></div>
+              {S7.keyErr ? <span className="s7-ser">{t("launch.pf.keyFirst")}</span> : null}</div>
+          </div>
+          <p className="small muted">{t("launch.pf.copyBoth")}</p>
+        </>
+      )}
+    </>
+  );
+}
+
+export function PlatformSection({ d }: { d: Draft; view?: string }) {
+  useApp();
+  const { t, label } = useTx();
+  const head = <Head title={label("Schedule & live settings")} desc={t("launch.pf.desc")} />;
+  if (d.platform && isLive(d)) return <>{head}<div className="b3stack"><Locked d={d} /></div></>;
+  const conn = d.platform && S.conn[d.platform];
+  const top = !d.platform ? (
+    <div className="card pad b3conn"><div className="grow"><b className="h-card">{t("launch.pf.choosePf")}</b></div><button className="btn primary" onClick={() => runAct("s3Pf")}>{t("launch.pf.pfShop")}</button></div>
+  ) : conn && d.shop ? null : conn ? (
+    <div className="card pad b3conn"><div className="grow"><b className="h-card">{t("launch.pf.noShop")}</b></div><button className="btn primary" onClick={() => runAct("s3Pf")}>{t("launch.pf.pfShop")}</button></div>
+  ) : (
+    <div className="card pad b3conn"><div className="grow"><b className="h-card">{t("launch.pf.connectShop", { platform: d.platform })}</b></div><button className="btn primary" onClick={() => connectFor(d)}>{t("launch.pf.connect")}</button></div>
+  );
+  if (!d.platform) return <>{head}<div className="b3stack">{top}</div></>;
+  const timing = (v: "now" | "schedule") => {
+    if (isLive(d)) { toast(m("launch.lock.pf")); return; }
+    d.timingSet = true; d.timing = v; if (v === "schedule" && !d.time) d.time = localISO(now() + 86400e3); save(d); render();
+  };
+  if (d.platform === "TikTok") {
+    return (
+      <>
+        {head}
+        <div className="b3stack">
+          {top}
+          <div className="card pad"><b className="h-card">{t("launch.pf.schedule")}</b>
+            <div className="b3note"><Icon n="info" /><span>{t("launch.pf.ttNote")}</span></div>
+            {planned(d) ? <p className="small muted" style={{ marginTop: 8 }}>{t("launch.pf.planned", { time: fmtTime(d.planTime) })}</p> : null}</div>
+          <div className="card pad"><b className="h-card">{t("launch.pf.settingsOf", { pf: PLAT_LABEL(d.platform) })}</b>
+            <div className="grid-2" style={{ marginTop: 14 }}>
+              <div className="field"><label>{t("launch.pf.titleSee")}</label><input className="input" maxLength={40} value={(d.roomTitle as string) ?? d.name} onChange={(e) => { d.roomTitle = e.target.value; save(d); render(); }} /></div>
+              <div className="field"><label>{t("launch.pf.topic")}</label><select className="select"><option>{t("launch.pf.tHome")}</option><option>{t("launch.pf.tBeauty")}</option><option>{t("launch.pf.tElec")}</option></select></div>
+              <div className="field"><label>{t("launch.pf.whoComment")}</label><select className="select"><option>{t("launch.pf.everyone")}</option><option>{t("launch.pf.followers")}</option></select></div>
+            </div></div>
+        </div>
+        {S.runtime !== "electron" ? (
+          <div className="card pad s7-st web"><span className="s7-sti"><Icon n="laptop" /></span><div className="grow"><b className="h-card">{t("launch.pf.streamDesk")}</b><p className="small muted">{t("launch.pf.goesDesk")}</p></div>
+            <button className="btn" onClick={() => openDesktopHandoff("tiktok_live", () => render())}><Icon n="external" />{t("launch.pf.openDesk")}</button></div>
+        ) : (
+          <div className="card pad s7-st"><div className="s7-ch"><b className="h-card">{t("launch.pf.stream")}</b><span className="pill"><Icon n="laptop" />{t("launch.pf.desktopApp")}</span></div><StreamFields d={d} /></div>
+        )}
+        <div className="card pad s7-endc"><div className="s7-ch"><b className="h-card">{t("launch.pf.autoEnd")}</b><span className="small muted">{t("launch.pf.onlyManual")}</span></div><EndsField d={d} /></div>
+      </>
+    );
+  }
+  const sched = d.timing === "schedule";
+  return (
+    <>
+      {head}
+      <div className="b3stack">
+        {top}
+        <div className="card pad"><b className="h-card">{t("launch.pf.schedule")}</b>
+          <div className="grid-2" style={{ marginTop: 14 }}>
+            <button className="option" role="radio" aria-checked={sched} onClick={() => timing("schedule")}><span className="radio" /><b>{t("launch.pf.schedStart")}</b></button>
+            <button className="option" role="radio" aria-checked={!sched} onClick={() => timing("now")}><span className="radio" /><b>{t("launch.pf.whenReady")}</b></button>
+          </div>
+          {sched ? (
+            <>
+              <div className="grid-2" style={{ marginTop: 14 }}>
+                <div className="field"><label htmlFor="when">{t("launch.pf.starts")}</label><input id="when" type="datetime-local" className="input" min={localISO(now() + 10 * 60e3)} value={d.time || ""} onChange={(e) => { d.time = e.target.value; save(d); render(); }} /></div>
+                <EndsField d={d} />
+              </div>
+              <p className="small muted" style={{ marginTop: 10 }}>{t("launch.pf.startsOwn")}</p>
+              <div className="s7-tz"><Icon n="globe" /><span>{t("launch.pf.shopTime")} · {tzOf(d)[0]} ({tzOf(d)[2]})</span><b data-no-i18n="1">{d.time ? inTz(d.time, d) : ""}</b></div>
+            </>
+          ) : null}
+        </div>
+        <ShopeeCard d={d} />
+      </div>
+    </>
+  );
+}
+
+function ShopeeCard({ d }: { d: Draft }) {
+  const { t } = useTx();
+  const last = (d.sessions || [])[0], bagOn = d.bag !== false, n = d.products.length;
+  const cover = d.cover as string | undefined;
+  const tog = (k: "bag" | "testLive" | "webview") => { d[k] = k === "bag" ? d.bag === false : !d[k]; save(d); render(); };
+  const fill = () => {
+    const s = (d.sessions || [])[0]; if (!s) return;
+    d.roomTitle = (s.title as string) || d.roomTitle || d.name; d.roomDesc = d.roomDesc || "Weekend picks for slow mornings. Live-only prices on every item.";
+    d.cover = d.cover || d.products[0]; d.bag = true; save(d); render();
+    setTimeout(() => document.querySelectorAll(".s7-sc .input, .s7-cv").forEach((e) => e.classList.add("s7-fl")), 0);
+    toast(m("launch.pf.filled", { date: new Date(s.start).toLocaleDateString(uiLocale(), { month: "short", day: "numeric" }) }));
+  };
+  return (
+    <div className="card pad s7-sc">
+      <div className="s7-ch"><b className="h-card">{t("launch.pf.settingsOf", { pf: "Shopee" })}</b>{last ? <button className="btn sm" onClick={fill}><Icon n="copy" />{t("launch.pf.fill")}</button> : null}</div>
+      <div className="s7-sg">
+        <div className="s7-cov"><button className={`s7-cv ${cover ? "on" : ""}`} aria-label={t("launch.pf.changeCover")} onClick={() => { const i = d.products.indexOf(cover || ""); d.cover = d.products[(i + 1) % Math.max(1, d.products.length)]; save(d); render(); toast(m("launch.pf.coverDone")); }}>
+          {cover && prodOf(cover) ? <span className="s7-cvi"><PImg p={prodOf(cover)} /></span> : <span className="s7-cve"><Icon n="upload" /><b>{t("launch.pf.cover")}</b></span>}</button>
+          <span className="small muted">{t("launch.pf.coverSpec")}</span></div>
+        <div className="stack" style={{ gap: 12 }}>
+          <div className="field"><label>{t("launch.pf.titleSee")}</label><input className="input" maxLength={40} value={(d.roomTitle as string) || d.name} data-no-i18n="1" onChange={(e) => { d.roomTitle = e.target.value; save(d); render(); }} /></div>
+          <div className="field"><label>{t("launch.pf.description")}</label><textarea className="input" rows={2} maxLength={200} placeholder={t("launch.pf.descPh")} data-no-i18n="1" value={(d.roomDesc as string) || ""} onChange={(e) => { d.roomDesc = e.target.value; save(d); render(); }} /></div>
+        </div>
+      </div>
+      <div className="s7-rows">
+        <div className="s7-row"><div className="grow"><b>{t("launch.pf.bag")}</b><span>{bagOn ? t("launch.pf.bagN", { n }) : t("launch.pf.bagOff")}</span></div><Sw on={bagOn} onClick={() => tog("bag")} /></div>
+        <div className="s7-row"><div className="grow"><b>{t("launch.pf.testLive")}</b><span>{t("launch.pf.testSub")}</span></div><Sw on={!!d.testLive} onClick={() => tog("testLive")} /></div>
+      </div>
+      <div className={`s7-adv ${S7.adv ? "open" : ""}`}><button className="s7-advh" onClick={() => { S7.adv = !S7.adv; render(); }}>{t("launch.pf.more")}<Icon n="chevd" /></button>
+        <div className="s7-advb"><div className="s7-advi">
+          <div className="field"><label>{t("launch.pf.sid")} <span className="muted">· {t("launch.pf.optional")}</span></label><input className="input" value={(d.sessionId as string) || ""} placeholder="2418…" data-no-i18n="1" onChange={(e) => { d.sessionId = e.target.value; save(d); render(); }} /><span className="small muted">{t("launch.pf.sidSub")}</span></div>
+          <div className="s7-row"><div className="grow"><b>{t("launch.pf.webview")}</b><span>{t("launch.pf.webviewSub")}</span></div><Sw on={!!d.webview} onClick={() => tog("webview")} /></div>
+        </div></div></div>
+    </div>
+  );
+}
+
+/* ---------- 直播中：锁定的开播设置 + 自动结束 ---------- */
+function Locked({ d }: { d: Draft }) {
+  const { t } = useTx();
+  const P = (d.prep || {}) as { room?: string; sid?: string };
+  const tt = PF(d) === "TikTok";
+  const rows: Array<[string, string]> = [[t("launch.pf.started"), d.liveStart ? hms(d.liveStart) : "—"], [t("launch.pf.titleSee"), (d.roomTitle as string) || d.name],
+    [tt ? t("launch.pf.liveRoom") : t("launch.pf.liveSession"), (tt ? P.room : (d.sessionId as string) || P.sid) || "—"]];
+  if (!tt) rows.push([t("launch.pf.inBag"), d.bag === false ? t("launch.pf.skipped") : String(d.products.length)]);
+  return (
+    <>
+      <div className="card pad s7-lkc"><div className="s7-ch"><b className="h-card">{t("launch.pf.settingsOf", { pf: PF(d) })}</b><span className="pill"><Icon n="lock" />{t("launch.pf.lockedLive")}</span></div>
+        <dl className="s7-dl">{rows.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd data-no-i18n="1">{v}</dd></Fragment>)}</dl><p className="small muted">{t("launch.pf.lockedLive")}</p></div>
+      <div className="card pad s7-endc"><div className="s7-ch"><b className="h-card">{t("launch.pf.autoEnd")}</b><span className="small muted" data-no-i18n="1">{endsText(d, t)}</span></div><button className="btn" onClick={() => openEnds(d)}><Icon n="clock" />{t("launch.pf.changeEnd")}</button></div>
+    </>
+  );
+}
+export function endsText(d: Draft, t: ReturnType<typeof useTx>["t"]) {
+  const e = endsOf(d);
+  if (e === "never") return t("launch.pf.noAutoEnd");
+  if (e === "all3") return t("launch.pf.endAll3");
+  return t("launch.pf.endsAt", { time: hm((d.liveStart || now()) + Number(e) * 60e3) });
+}
+/** 中控台也用（原型 s7Ends） */
+export function openEnds(d: Draft) { S7.endPick = endsOf(d); openModal(() => <EndsM />, "sm s7-eom"); void d; }
+function EndsM() {
+  useVersion();
+  const { t } = useTx();
+  const d = cur(); if (!d) return null;
+  return (
+    <>
+      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("launch.pf.changeEnd")}</h2><p className="small muted" style={{ marginTop: 4 }}>{t("launch.pf.endNow")}</p></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
+      <div className="modal-b stack" style={{ gap: 8 }}>{ENDS.map(([k, n]) => <button key={k} className="option s7-eo" role="radio" aria-checked={S7.endPick === k} onClick={() => { S7.endPick = k; render(); }}><span className="radio" /><b className="grow">{t("launch.pf." + n)}</b>{/^\d+$/.test(k) && d.liveStart ? <span className="small muted num">{hm(d.liveStart + Number(k) * 60e3)}</span> : null}</button>)}</div>
+      <div className="modal-f"><span className="grow" /><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" onClick={() => { d.autoEnd = S7.endPick || endsOf(d); save(d); closeOverlay(); render(); toast(m("launch.pf.endChanged")); }}>{t("launch.pf.save")}</button></div>
+    </>
+  );
+}

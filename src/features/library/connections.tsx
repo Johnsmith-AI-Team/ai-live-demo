@@ -1,0 +1,58 @@
+"use client";
+
+/* Platform connections（原型 pages.js pageConnections；断开走 Step 0 二次确认） */
+import { Icon } from "../../components/icon";
+import { PlatMark } from "../../components/plat";
+import { registerAction } from "../../lib/actions";
+import { m, useTx } from "../../lib/i18n";
+import { toast } from "../../lib/overlay";
+import { render, S, save, useApp } from "../../lib/store";
+import type { Platform } from "../../lib/types";
+import { openConfirm, openConnect } from "../shell/overlays";
+import { Shell } from "../shell/shell";
+import { Removed } from "./common";
+
+export function connectShop(p: Platform) { openConnect(p, () => render()); }
+export function disconnectShop(p: Platform) {
+  const shop = S.conn[p]?.shop || p;
+  openConfirm("disc", { platform: p, shop }, () => { S.conn[p] = null; save(); render(); toast(m("library.conn.disconnected", { p })); });
+}
+registerAction("connect", (p) => connectShop(p as Platform));
+registerAction("disconnect", (p) => disconnectShop(p as Platform));
+
+export function ConnectionsPage() {
+  const st = useApp();
+  const { t, label } = useTx();
+  return (
+    <Shell active="connections">
+      <div className="page">
+        <div className="page-head"><div><h1 className="h-page">{t("shell.nav.connections")}</h1><p className="muted"><Removed /></p></div></div>
+        <div className="grid-2">
+          {(["Shopee", "TikTok"] as Platform[]).map((p) => {
+            const c = st.conn[p];
+            const pn = p === "TikTok" ? "TikTok Shop" : p;
+            return (
+              <div className="card pad" key={p}>
+                <div className="between">
+                  <div className="row"><PlatMark name={p} size={22} /><b className="h-card">{pn}</b></div>
+                  {c ? <span className="pill"><Icon n="check" />{t("library.conn.connected")}</span> : <span className="pill outline">{t("library.conn.notConnected")}</span>}
+                </div>
+                <div className="row" style={{ margin: "12px 0 4px", flexWrap: "wrap" }}>
+                  {[t("library.conn.import"), t("library.conn.streaming"), t(p === "Shopee" ? "library.conn.scheduled" : "library.conn.nowOnly")].map((x) => <span className="tag" key={x}>{x}</span>)}
+                </div>
+                <p className="muted small" style={{ margin: "6px 0 16px" }}><Removed /></p>
+                {c ? <>
+                  <dl className="kv"><dt>{t("library.conn.shop")}</dt><dd>{c.shop}</dd><dt>{t("library.conn.region")}</dt><dd>{label(c.region)}</dd><dt>{t("library.conn.session")}</dt><dd>{t("library.conn.valid")}</dd></dl>
+                  <div className="row" style={{ marginTop: 16 }}>
+                    <button className="btn sm" onClick={() => toast(m("library.conn.refreshed"))}>{t("library.conn.refresh")}</button>
+                    <button className="btn sm ghost danger" onClick={() => disconnectShop(p)}>{t("library.conn.disconnect")}</button>
+                  </div>
+                </> : <button className="btn primary" onClick={() => connectShop(p)}>{t("library.conn.connect", { p: pn })}</button>}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </Shell>
+  );
+}

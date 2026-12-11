@@ -1,0 +1,82 @@
+"use client";
+
+/* Products（原型 pages.js pageProducts + Step 8 勾选后带着商品进创建） */
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { Icon } from "../../components/icon";
+import { registerAction, runAct } from "../../lib/actions";
+import { PRODUCTS } from "../../lib/data";
+import { m, useTx } from "../../lib/i18n";
+import { money, prodOf, type Product } from "../../lib/model";
+import { toast } from "../../lib/overlay";
+import { render, useApp } from "../../lib/store";
+import { openCreate } from "../create";
+import { openConnect } from "../shell/overlays";
+import { Shell } from "../shell/shell";
+import { ProdImg } from "./common";
+
+const P8 = { sel: new Set<string>() };
+const all = () => PRODUCTS as Product[];
+registerAction("s8Sel", (id) => { if (P8.sel.has(id)) P8.sel.delete(id); else P8.sel.add(id); render(); });
+registerAction("s8All", () => { if (P8.sel.size === all().length) P8.sel.clear(); else all().forEach((p) => P8.sel.add(p.id)); render(); });
+registerAction("s8Clear", () => { P8.sel.clear(); render(); });
+registerAction("s8New", () => { const l = [...P8.sel]; if (!l.length) return; P8.sel.clear(); openCreate({ products: l }); });
+
+/** 底部选择条：原型插在 .shell 末尾（.main 之后），这里用 portal 放回同一位置 */
+function SelBar() {
+  const { t } = useTx();
+  const [host, setHost] = useState<Element | null>(null);
+  // 外壳的 DOM 要等这一轮提交后才有，挂载后再取
+  useEffect(() => { queueMicrotask(() => setHost(document.querySelector(".shell.nv1"))); }, []);
+  const n = P8.sel.size;
+  if (!host) return null;
+  return createPortal(
+    <div className={`s8-bar ${n ? "in" : ""}`}>
+      <span className="s8-bp">{[...P8.sel].slice(0, 4).map((id) => <ProdImg key={id} p={prodOf(id)!} />)}</span>
+      <b>{t("library.products.selected", { n })}</b>
+      <button className="btn sm ghost" onClick={() => runAct("s8Clear")}>{t("library.products.clear")}</button>
+      <button className="btn primary" onClick={() => runAct("s8New")}><Icon n="video" />{t("library.products.useInNew")}</button>
+    </div>,
+    host,
+  );
+}
+
+export function ProductsPage() {
+  const st = useApp();
+  const { t, label } = useTx();
+  const shopConn = st.conn.Shopee || st.conn.TikTok;
+  const list = all(), n = P8.sel.size;
+  return (
+    <Shell active="products">
+      <div className="page">
+        <div className="page-head">
+          <div><h1 className="h-page">{t("library.products.title")}</h1><p className="muted">{shopConn ? t("library.products.synced", { shop: shopConn.shop }) : t("library.products.connectToImport")}</p></div>
+          <div className="row">
+            <button className="btn lg" onClick={() => toast(m("library.products.importToast"))}>{t("library.products.importFile")}</button>
+            <button className="btn primary lg" onClick={() => (shopConn ? toast(m("library.products.syncedToast")) : openConnect("Shopee", () => render()))}><Icon n="refresh" />{t(shopConn ? "library.products.sync" : "library.products.connectShop")}</button>
+          </div>
+        </div>
+        <div className="table-wrap"><table className="table">
+          <thead><tr>
+            <th className="s8-ck"><button className={`s8-cb ${n === list.length ? "on" : n ? "part" : ""}`} onClick={() => runAct("s8All")} aria-label={t("library.products.selectAll")} /></th>
+            <th>{t("library.products.product")}</th><th>{t("library.products.sku")}</th><th>{t("library.products.category")}</th><th>{t("library.products.price")}</th><th>{t("library.products.stock")}</th><th>{t("library.products.script")}</th>
+          </tr></thead>
+          <tbody>
+            {list.map((p) => { const on = P8.sel.has(p.id); return (
+              <tr key={p.id} className={`s8-pr ${on ? "on" : ""}`} onClick={() => runAct(`s8Sel:${p.id}`)}>
+                <td className="s8-ck"><span className={`s8-cb ${on ? "on" : ""}`} /></td>
+                <td><div className="name"><ProdImg p={p} /><div><b>{p.name}</b><span className="sub">{p.variant}</span></div></div></td>
+                <td className="sub">{p.sku}</td>
+                <td>{label(p.theme)}</td>
+                <td className="num">{money(p.price)}</td>
+                <td className="num">{p.stock}</td>
+                <td><span className="tag">{t("library.products.templateReady")}</span></td>
+              </tr>
+            ); })}
+          </tbody>
+        </table></div>
+      </div>
+      <SelBar />
+    </Shell>
+  );
+}

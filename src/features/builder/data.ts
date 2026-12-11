@@ -1,0 +1,90 @@
+"use client";
+
+/* 编辑页共用的数据和判定（原型 builder2–7、v15-s3、v15-s7 叠完之后的最终口径） */
+import { CUSTOM_HOST, HOSTS } from "../../lib/data";
+import { type Clip, isClone, SECS, secState } from "../../lib/model";
+import { route } from "../../lib/router";
+import { draftOf, localISO, now, S } from "../../lib/store";
+import type { Draft } from "../../lib/types";
+import "../library/voices-data";
+
+/** 编辑页用到的草稿扩展字段 */
+export type Layer = {
+  id: string; kind: "sticker" | "banner" | "card" | "video" | "qa"; name: string; x: number; y: number; w: number;
+  hidden?: boolean; locked?: boolean; op?: number; art?: string; frames?: string[]; play?: string; text?: string;
+  tint?: string; dur?: string; loop?: boolean; q?: string; a?: string; u?: string;
+};
+export type Vis = {
+  general: { layers: Layer[] };
+  product: Record<string, { rounds: { layers: Layer[] }[] }>;
+  qa: Record<string, { layers: Layer[] }>;
+  brk: Record<string, { dur: number; layers: Layer[] }>;
+  trans: { mode: string; line: string; items: { id: string; on: boolean }[] };
+};
+export type BD = Draft & {
+  recheck?: Record<string, string>; confirmed?: Record<string, boolean>; liveLang?: string;
+  voiceRate?: number; voiceVol?: number; voiceManual?: boolean; vis?: Vis; custom?: Record<string, boolean>;
+  ov?: Record<string, boolean>; format?: string;
+};
+
+/** 当前路由上的草稿 */
+export const cur = () => draftOf(route()[1]) as BD | undefined;
+
+/* ---------- 节的顺序：builder7 定稿为 主播 → 画面 → 商品 → 互动 → 排期 ---------- */
+const ORDER = ["avatar", "visuals", "products", "interact", "platform"] as const;
+export const SECS5 = ORDER.map((id) => SECS.find((s) => s.id === id)!);
+export const CONTENT = ["avatar", "visuals", "products", "interact"] as const;
+export const b2first = (d: Draft) => (SECS5.find((s) => secState(d, s.id).st !== "ok") || { id: "review" }).id;
+export const rv2Ready = (d: Draft) => SECS5.every((s) => secState(d, s.id).st === "ok");
+export const b3goLabel = (d: Draft) => (d.platform !== "TikTok" && d.timing === "schedule" ? "reviewSchedule" : "reviewGoLive");
+export const goLabel = (d: Draft) => (d.platform === "Shopee" && d.timing === "schedule" ? "scheduleLive" : "goLiveNow");
+export const isLive = (d: Draft | undefined) => !!d && (d.live === "live" || d.live === "preparing");
+
+/** 先排期：Shopee 草稿默认明天 19:00 开播（builder4 rv3Def，每次渲染编辑页都跑） */
+export function rv3Def(d: Draft) {
+  if (d.platform !== "TikTok" && !d.timingSet && d.live !== "live") {
+    d.timing = "schedule";
+    if (!d.time) { const x = new Date(now() + 86400e3); x.setHours(19, 0, 0, 0); d.time = localISO(x.getTime()); }
+  }
+}
+
+/* ---------- 平台、语言 ---------- */
+export const LANGS = ["English", "Bahasa Melayu", "Bahasa Indonesia", "ไทย", "Tiếng Việt", "Filipino", "繁體中文", "日本語", "Português", "Español"];
+export const PLAT_NAME = (p: string) => (p === "TikTok" ? "TikTok Shop" : p);
+export const REGIONS: Record<string, string[]> = {
+  Shopee: ["Singapore", "Malaysia", "Philippines", "Thailand", "Indonesia", "Vietnam", "Taiwan", "Brazil", "Mexico"],
+  TikTok: ["United States", "United Kingdom", "Malaysia", "Philippines", "Thailand", "Indonesia", "Vietnam"],
+};
+const TZS = [["Singapore", "Asia/Singapore"], ["Malaysia", "Asia/Kuala_Lumpur"], ["Philippines", "Asia/Manila"], ["Taiwan", "Asia/Taipei"]];
+export const tzOf = (d: Draft) => TZS.find((z) => `${d.region || ""} ${d.shop || ""}`.includes(z[0]!)) || TZS[0]!;
+
+/* ---------- 主播与声音 ---------- */
+export const PAIR: Record<string, string> = { mia: "samantha", jordan: "daniel", sofia: "karen", you: "samantha", alex: "calm" };
+export type Host = (typeof HOSTS)[number] & { progress?: number };
+export const publicHosts = () => (HOSTS as Host[]).filter((h) => !isClone(h));
+export const cloneHosts = () => [...(HOSTS as Host[]).filter(isClone), CUSTOM_HOST as unknown as Host];
+export const CLIP_ST = { notcloned: "Not cloned", review: "In review", ready: "Ready", failed: "Failed" } as const;
+/** 片段库（原型 v15-s3 clipsOf：只放基础 7 段；Step 5 商品节用 model.clipsFor 时再补商品片段，和原型一样共用 S.clips） */
+export function clipsOf(hid: string): Clip[] {
+  const st = S as unknown as { clips?: Record<string, Clip[]> };
+  st.clips = st.clips || {};
+  if (!st.clips[hid]) st.clips[hid] = [
+    { id: "c1", name: "Mug_Closeup_01.mp4", dur: "0:18", st: "ready", pid: "p1", mb: 86 },
+    { id: "c2", name: "Kettle_Pour_02.mp4", dur: "0:24", st: "ready", pid: "p2", mb: 112 },
+    { id: "c3", name: "Ceramic_Bowl_Stack_05.mp4", dur: "0:15", st: "ready", pid: null, mb: 74 },
+    { id: "c4", name: "Towel_Fold_03.mp4", dur: "0:21", st: "review", pid: "p4", mb: 98 },
+    { id: "c5", name: "Greeting_General.mp4", dur: "0:09", st: "ready", pid: null, general: true, mb: 41 },
+    { id: "c6", name: "Face_Cream_Apply.mp4", dur: "0:27", st: "failed", pid: "p8", mb: 130, why: "Face not clear in 0:12–0:18" },
+    { id: "c7", name: "Serum_Drops_01.mp4", dur: "0:12", st: "notcloned", pid: null, mb: 55 },
+  ];
+  return st.clips[hid]!;
+}
+export function clipStats(hid: string) {
+  const l = clipsOf(hid);
+  return { ready: l.filter((c) => c.st === "ready").length, review: l.filter((c) => c.st === "review").length, unlinked: l.filter((c) => !c.pid && !c.general).length, linked: l.filter((c) => c.pid).length };
+}
+
+/** 主播节的界面状态（离开这一节时收起换声音、调音） */
+export const A = { q: "", g: "all", tune: false, vopen: false, vlang: null as string | null, vq: "" };
+/** 左侧清单收起 */
+export const UI = { col: false };

@@ -1,1 +1,36 @@
-{}
+{
+  "connect": {
+    "title": "在 {platform} 上授权 Xiaoxiao",
+    "shop": "店铺",
+    "region": "地区",
+    "liveLanguage": "直播语言",
+    "connected": "{platform} connected · {shop}"
+  },
+  "ho": {
+    "title": "在桌面客户端继续",
+    "web": "网页端",
+    "setupDone": "配置已完成",
+    "desktop": "桌面客户端",
+    "signIn": "登录",
+    "stream": "推流并开播",
+    "saved": "配置都已保存。",
+    "finish": "只需要在桌面端完成这一步，不用重新配置。",
+    "why_tiktok_live": "TikTok 只允许在桌面客户端开播和读取评论。",
+    "why_tiktok_auth": "TikTok Shop 的登录要在桌面客户端打开的浏览器窗口里完成。",
+    "why_obs": "OBS 和虚拟摄像头只能在桌面客户端里用。",
+    "opensOn": "打开后直接到",
+    "download": "下载客户端",
+    "notNow": "以后再说",
+    "opening": "正在打开…",
+    "open": "打开桌面客户端",
+    "downloadToast": "已开始下载安装包（演示）",
+    "switched": "已切到桌面客户端，停在你刚才的位置"
+  },
+  "close": "关闭",
+  "cancel": "取消",
+  "time": {
+    "min": "{n} 分钟前",
+    "hr": "{n} 小时前",
+    "now": "刚刚"
+  }
+}

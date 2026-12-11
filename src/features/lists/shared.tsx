@@ -1,0 +1,139 @@
+"use client";
+
+/* 列表、速览、日历共用的小件和动作（原型 pages.js / app.js / result.js / v15-s0 / v15-s2 / v15-s7 叠完后的最终版本） */
+import type { ReactNode } from "react";
+import { Icon } from "../../components/icon";
+import { Plat } from "../../components/plat";
+import { registerAction } from "../../lib/actions";
+import { m, type Msg, uiLocale, useTx } from "../../lib/i18n";
+import { ago, fmtTime, readiness, SECS, secState, setupProg } from "../../lib/model";
+import { closeMenu, closeOverlay, openMenu, toast } from "../../lib/overlay";
+import { go } from "../../lib/router";
+import { draftOf, now, render, S, save } from "../../lib/store";
+import type { Draft } from "../../lib/types";
+import { openConfirm } from "../shell/overlays";
+
+export const PLAT_NAME = (p: string | null | undefined) => (p === "TikTok" ? "TikTok Shop" : p || "");
+/** TikTok 只能记计划时间、到点手动开播 */
+export const planned = (d: Draft) => d.platform === "TikTok" && !!d.planTime && d.live !== "live" && d.live !== "error";
+export const money0 = (n: number) => "$" + Math.round(n).toLocaleString(uiLocale());
+export const fmtMD = (t: number | string) => new Date(t).toLocaleDateString(uiLocale(), { month: "short", day: "numeric" });
+
+/** 编辑页各节的实际顺序（原型 builder7 把清单改成 主播 → 画面 → 商品 → 互动 → 定时） */
+export const SECS_ORDER = ["avatar", "visuals", "products", "interact", "platform"].map((id) => SECS.find((s) => s.id === id)!);
+/** 进编辑页时落到的第一节（builder2 的 b2first） */
+export const b2first = (d: Draft) => { const s = SECS_ORDER.find((x) => secState(d, x.id).st !== "ok"); return s ? s.id : "review"; };
+
+/** 把 Msg 放进菜单、提示等非组件位置时用 */
+export function Tx({ m: msg }: { m: Msg }) {
+  const { tx } = useTx();
+  return <>{tx(msg)}</>;
+}
+
+/* ---------- 单元格 ---------- */
+export function SetupCell({ d }: { d: Draft }) {
+  const { t } = useTx();
+  const r = readiness(d), p = setupProg(d);
+  if (r.ready) return <span className="sdot ok"><i />{t("lists.st.ready")}</span>;
+  return <span className={`sdot ${p.warn || r.first.st.attn ? "warn" : "todo"}`}><i />{t("lists.setupN", { done: p.done, total: p.total })}</span>;
+}
+export function LiveCell({ d }: { d: Draft }) {
+  const { t } = useTx();
+  if (d.live === "live") return <span className="pill dark"><span className="d" />{t("lists.st.live")}</span>;
+  if (d.live === "error") return <span className="pill danger">{t("lists.st.attn")}</span>;
+  if (d.live === "scheduled") return <span className="sdot s2-sched"><i />{t("lists.st.scheduled")}</span>;
+  if (planned(d)) return <span className="sdot s2-plan"><i />{t("lists.plannedManual")}</span>;
+  if (d.live === "ended") return <span className="sdot muted-d"><i />{t("lists.st.ended")}</span>;
+  // Step 7：开播准备中
+  if (d.live === "preparing") return <span className="pill s7-pill"><span className="s7-spin" />{t("lists.st.starting")}</span>;
+  return <span className="small muted">{t("lists.st.notStarted")}</span>;
+}
+export function ShopLine({ d }: { d: Draft }) {
+  const { t } = useTx();
+  return (
+    <>
+      {d.platform ? <Plat name={d.platform} size={14} label={PLAT_NAME(d.platform)} /> : <span className="muted">{t("lists.noPlatformYet")}</span>}
+      <span className="muted"> · {d.shop ? <span data-no-i18n="1">{d.shop}</span> : t("lists.noShopYet")}</span>
+    </>
+  );
+}
+export const nProd = (n: number): Msg => (n === 1 ? m("lists.oneProduct") : m("lists.nProducts", { n }));
+
+/** 卡片布局里就绪项的说明（pages.js nextText + v15-s2 nextCell） */
+export function nextText(d: Draft): Msg {
+  if (planned(d)) return m("lists.plannedYourself", { time: fmtTime(d.planTime) });
+  if (d.live === "live") return liveFor(d.liveStart || now());
+  if (d.live === "error") return m("lists.shopExpired");
+  if (d.live === "scheduled") return m("lists.startsAt", { time: fmtTime(d.time) });
+  const r = readiness(d);
+  if (!r.ready) return m("lists.nLeft", { n: 7 - r.done, msg: r.first.st.msg! });
+  if (d.live === "ended" && d.sessions && d.sessions[0]) return m("lists.lastLiveOn", { date: fmtMD(d.sessions[0].start) });
+  return m("lists.readyToGo");
+}
+// 「Live for 42 min」：1.0 是 ago() 去掉 ago
+function liveFor(t: number): Msg {
+  const mm = Math.round((now() - t) / 60e3);
+  if (mm < 1) return m("common.ago.now");
+  if (mm < 60) return m("lists.forMin", { n: mm });
+  const h = Math.round(mm / 60); if (h < 24) return m("lists.forHr", { n: h });
+  const dd = Math.round(h / 24); return dd === 1 ? m("common.ago.yesterday") : m("lists.forDays", { n: dd });
+}
+export const startedAgo = (t: number): Msg => m("lists.startedAgo", { ago: ago(t) });
+
+/* ---------- 动作 ---------- */
+export function dupDraft(id: string) {
+  closeOverlay();
+  const d = draftOf(id); if (!d) return;
+  const c = JSON.parse(JSON.stringify(d)) as Draft;
+  Object.assign(c, { id: "d" + Math.random().toString(36).slice(2, 8), name: (d.name + " (copy)").slice(0, 40), live: "none", sessions: [], created: now(), updated: now(), time: "" });
+  S.drafts.unshift(c); save(); closeMenu(); render(); toast(m("lists.duplicated"));
+  if (c.planTime) { delete c.planTime; save(c); }
+}
+function delDraft(id: string) {
+  const d = draftOf(id); if (!d) return;
+  closeMenu();
+  openConfirm("del", { name: d.name }, () => { S.drafts = S.drafts.filter((x) => x.id !== id); save(); closeMenu(); render(); toast(m("lists.deleted")); });
+}
+function unschedDraft(id: string) {
+  const d = draftOf(id); if (!d) return;
+  closeMenu();
+  openConfirm("unsched", { name: d.name }, () => { d.live = "none"; d.timing = "now"; save(d); closeMenu(); closeOverlay(); render(); toast(m("lists.schedCancelled")); });
+}
+const whyNoDel = (busy: boolean) => m(busy ? "lists.cantDelLive" : "lists.cancelFirst");
+/** 列表行「…」菜单（result.js 版本） */
+export function moreMenu(el: Element, id: string, tx: (x: Msg) => string) {
+  const d = draftOf(id); if (!d) return;
+  const busy = d.live === "live" || d.live === "preparing", n = (d.sessions || []).length;
+  const items: Parameters<typeof openMenu>[1] = [
+    { label: <Tx m={m("lists.openBuilder")} />, on: () => go(`#/builder/${id}/${b2first(d)}`) },
+    { label: <Tx m={m("lists.preview")} />, on: () => go(`#/builder/${id}/review`) },
+  ];
+  if (n) items.push({ label: <Tx m={m(n === 1 ? "lists.viewResults1" : "lists.viewResultsN", { n })} />, on: () => go(`#/result/${id}/0`) });
+  items.push("-", { label: <Tx m={m("lists.duplicate")} />, on: () => dupDraft(id) });
+  if (d.live === "scheduled") items.push({ label: <Tx m={m("lists.cancelSchedule")} />, on: () => unschedDraft(id) });
+  items.push({ label: <Tx m={m("lists.delete")} />, on: () => delDraft(id), danger: true, disabled: busy || d.live === "scheduled", why: tx(whyNoDel(busy)) });
+  openMenu(el, items);
+}
+/** 历史行「…」菜单 */
+export function hmoreMenu(el: Element, k: string) {
+  const [id, n] = k.split(":");
+  const d = draftOf(id); if (!d) return;
+  openMenu(el, [
+    { label: <Tx m={m("lists.viewResults")} />, on: () => go(`#/result/${id}/${n}`) },
+    { label: <Tx m={m("lists.openContent")} />, on: () => go(`#/builder/${id}/${b2first(d)}`) },
+    { label: <Tx m={m("lists.goAgainSetup")} />, on: () => go(`#/result/${id}/${n}`) },
+    "-",
+    { label: <Tx m={m("lists.dupAsNew")} />, on: () => dupDraft(id!) },
+  ]);
+}
+export { whyNoDel };
+
+registerAction("dup", dupDraft);
+registerAction("del", delDraft);
+registerAction("unsched", unschedDraft);
+registerAction("s2Unplan", (id) => { const d = draftOf(id); if (!d) return; delete d.planTime; save(d); closeOverlay(); render(); toast(m("lists.planCleared")); });
+
+/** 原型整体复查去掉的说明句留下的占位（CSS 用 :has(> i.v15x:only-child) 把空段落藏掉） */
+export const Removed = () => <i className="v15x" />;
+export type { ReactNode };
+export { Icon };

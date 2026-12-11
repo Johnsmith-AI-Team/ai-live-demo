@@ -6,7 +6,7 @@ import { type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncEx
 import { createPortal } from "react-dom";
 import { Icon } from "../components/icon";
 import { type Msg, useTx } from "./i18n";
-import { render } from "./store";
+import { render, useVersion } from "./store";
 
 type Overlay = { type: "modal" | "drawer"; view: () => ReactNode; cls?: string } | null;
 let overlay: Overlay = null;
@@ -35,6 +35,7 @@ export function closeOverlay(force = false) {
 
 export function OverlayRoot() {
   const ov = useOverlay();
+  useVersion(); // 状态变了弹层内容跟着重算（原型 render() 会重画弹层）
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const f = ref.current?.querySelector<HTMLElement>("[autofocus],[data-autofocus]");

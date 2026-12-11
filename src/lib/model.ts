@@ -119,13 +119,13 @@ export function stepState(d: Draft, id: string): StepSt {
   return { done: true };
 }
 
-/* ---------- 编辑页 5 节（builder2 的 SECS，Step 3 把第一节改名为「定时和开播设置」） ---------- */
+/* ---------- 编辑页 5 节（builder2 的 SECS；Step 3 把第一节改名为「定时和开播设置」并挪到最后，内容 4 节在前） ---------- */
 export const SECS = [
-  { id: "platform", name: "Schedule & live settings", ic: "calendar", short: "Schedule" },
-  { id: "products", name: "Products & scripts", ic: "box", short: "Products" },
   { id: "avatar", name: "Avatar & voice", ic: "user", short: "Avatar" },
   { id: "visuals", name: "Room & visuals", ic: "layers", short: "Room" },
+  { id: "products", name: "Products & scripts", ic: "box", short: "Products" },
   { id: "interact", name: "Interactions & Q&A", ic: "chat", short: "Q&A" },
+  { id: "platform", name: "Schedule & live settings", ic: "calendar", short: "Schedule" },
 ] as const;
 export type SecId = (typeof SECS)[number]["id"];
 export const CONTENT: SecId[] = ["avatar", "visuals", "products", "interact"];

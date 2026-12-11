@@ -36,3 +36,13 @@ pnpm typecheck && pnpm lint
 ```bash
 node scripts/compare.mjs "#/builder/{draft:Tech week}/avatar" --lang zh
 ```
+
+## 与 r2 的已知差异
+
+- 复刻主播头像：r2 内联 data URI，这里用 `public/assets/host-clone.svg`，画面相同。
+- TikTok 草稿未开播时的「定时和开播设置」：r2 里多插了一个闭合标签，底栏被挤出主区域横跨全宽；这里保持底栏在主区域内，不照搬这个问题。
+- 时间相关的显示（开播时长、当前时间）两边截取时刻不同会有分钟 / 秒级差异。
+
+## 调试入口
+
+对照脚本会用到几个挂在 `window` 上的入口：`__setPersona`（切角色）、`__s7Begin`（直接开播）、`__runAct`、`__e2` 等，只用于演示与对照。

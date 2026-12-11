@@ -1,0 +1,349 @@
+"use client";
+
+/* ③ 商品与话术（原型 builder2 B2.products → builder3 空状态 → v15-s3 示例商品 → v15-s5 改写后的最终版本）
+   商品页签：搜索、4 种筛选、多选删除、清空重选、点行开商品知识抽屉；复刻主播多出「关联片段」列和「批量匹配」
+   话术页签：整段富文本（停顿胶囊、发音标注、近景标记）、敏感词、一键全部沿用确认 */
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Icon } from "../../components/icon";
+import { SCRIPTS } from "../../lib/data";
+import { useTx } from "../../lib/i18n";
+import { flagged, money, plain, prodOf, scriptReady, scriptText, textOf, unconfirmed, voiceOf } from "../../lib/model";
+import { closeOverlay, currentOverlay, openMenu, toast } from "../../lib/overlay";
+import { m } from "../../lib/i18n";
+import { route } from "../../lib/router";
+import { render, S, save, useApp } from "../../lib/store";
+import type { Draft } from "../../lib/types";
+import { openConnect } from "../shell/overlays";
+import { clipOfP, cloneOn, cur, draftScript, isLocal, P5, probs, setText, SRC_LABEL, UI } from "./core";
+import { clipMenu, openAi, openBatchAi, openClear, openComp, openKnow, openMatch, openPick, openStrat, openTimeline, pauseEd, sayEd, sayNew, tokenMenu, flagMenu } from "./product-overlays";
+import { Chip, Head, PImg, Sw, Tabs4, Thumb } from "./ui";
+
+type T = ReturnType<typeof useTx>;
+
+/* ---------- 状态胶囊（s5 chipFor） ---------- */
+export function ChipFor({ d, pid }: { d: Draft; pid: string }) {
+  const { t, label } = useTx();
+  const pr = probs(d, pid), s = d.scripts[pid];
+  if (!s || !s.enabled) return <Chip k="todo">{label("Off")}</Chip>;
+  if (pr.length) return <Chip k="warn">{label(pr[0])}</Chip>;
+  if (s.ready === false) return <Chip k="pre">{label(s.carried ? "From last live · check it" : "Draft · check it")}</Chip>;
+  return <Chip k="ok">{t("scripts.readyMark")}</Chip>;
+}
+
+/* ---------- 动画：切页签时内容淡入（原型 render 包装：.s5-pane 加 .in、.s5-rows 加 .stag，同一页内重绘不重播） ---------- */
+/* 类名直接加在 DOM 上（React 不管这两个类），之后同一页签内重绘保留；切页签时 key 变化换新元素再加 */
+function usePaneAnim(key: string) {
+  useLayoutEffect(() => {
+    document.querySelector(".s5-pane")?.classList.add("in");
+    document.querySelector(".s5-rows")?.classList.add("stag");
+  }, [key]);
+}
+
+export function ProductsSection({ d, view }: { d: Draft; view?: string }) {
+  useApp();
+  const tx = useTx(), { t } = tx;
+  const once = useRef(false);
+  if (!once.current) { once.current = true; if (view === "scripts" || view === "script") UI.tab = "scripts"; }
+  const tab = UI.tab;
+  const en = d.products.filter((p) => d.scripts[p] && d.scripts[p]!.enabled);
+  const rd = en.filter((p) => scriptReady(d.scripts[p]) && !probs(d, p).length).length;
+  usePaneAnim(tab);
+  return (
+    <>
+      <Head title={tx.label("Products & scripts")} desc="">
+        {tab === "products" ? (
+          <button className="btn primary" onClick={() => openPick()}><Icon n="plus" />{t("scripts.addProducts")}</button>
+        ) : (
+          <><button className="btn" onClick={() => openStrat()}><Icon n="settings" />{t("scripts.strategy")}</button><button className="btn" onClick={() => openBatchAi()}><Icon n="sparkle" />{t("scripts.writeAi")}</button></>
+        )}
+      </Head>
+      <Tabs4 tabs={[["products", t("scripts.tabProducts"), d.products.length], ["scripts", t("scripts.tabScripts"), `${rd}/${en.length}`]]} on={tab} onPick={(k) => { UI.tab = k as typeof UI.tab; render(); }} />
+      <div key={tab} className="s5-pane" data-t={tab}>{tab === "products" ? <ProductsTab d={d} tx={tx} /> : <ScriptsTab d={d} tx={tx} />}</div>
+    </>
+  );
+}
+
+/* ---------- 空状态 / 示例商品提示（builder2 b2products → builder3 → v15-s3） ---------- */
+function SampleBanner({ d, t }: { d: Draft; t: T["t"] }) {
+  if (!d.sample) return null;
+  const conn = !!(d.platform && S.conn[d.platform] && d.shop);
+  return (
+    <div className={`notice ${conn ? "" : "warn"}`} style={{ marginBottom: 14 }}>
+      <Icon n={conn ? "info" : "store"} />
+      <div className="grow"><b>{t(conn ? "scripts.sample.replaceT" : "scripts.sample.usingT")}</b>{t(conn ? "scripts.sample.replaceD" : "scripts.sample.usingD")}</div>
+      <button className={`btn sm ${conn ? "primary" : ""}`} onClick={() => (conn ? openPick() : connectFor(d))}>{t(conn ? "scripts.sample.choose" : "scripts.sample.connect")}</button>
+    </div>
+  );
+}
+export function connectFor(d: Draft) {
+  openConnect(d.platform || "Shopee", (p, o) => {
+    d.platform = p; d.shop = o.shop; d.region = o.region; save(d); render();
+    if (route()[2] === "products" && d.sample) openPick();
+  });
+}
+function EmptyProducts({ d, t }: { d: Draft; t: T["t"] }) {
+  const sampleBtn = !S.firstLive ? <button className="btn" onClick={() => trySample()}><Icon n="sparkle" />{t("scripts.trySample")}</button> : null;
+  const prev = d.prevProducts as string[] | undefined;
+  if (prev) {
+    return (
+      <div className="card"><div className="empty"><Icon n="box" /><p><b>{t("scripts.pickForLive")}</b></p><p className="muted small">{t("scripts.prevBack", { from: String(d.prevFrom || "") })}</p>
+        <button className="btn primary" onClick={() => openPick()}><Icon n="plus" />{t("scripts.addProducts")}</button>{sampleBtn}</div></div>
+    );
+  }
+  return (
+    <>
+      <SampleBanner d={d} t={t} />
+      <div className="card"><div className="empty"><Icon n="box" /><p className="muted">{t("scripts.noProducts")}</p><button className="btn primary" onClick={() => openPick()}><Icon n="plus" />{t("scripts.addProducts")}</button>{sampleBtn}</div></div>
+    </>
+  );
+}
+function trySample() {
+  const d = cur(); if (!d) return;
+  d.products = ["p1", "p2", "p3"]; d.sample = true;
+  d.products.forEach((id) => { if (!d.scripts[id]) d.scripts[id] = Object.assign({ enabled: true, weight: 60, loops: 2 }, SCRIPTS[id as keyof typeof SCRIPTS]); });
+  save(d); render(); toast(m("scripts.sampleAdded"));
+}
+
+/* ---------- 商品页签 ---------- */
+function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
+  const { t, label } = tx;
+  if (P5.did !== d.id) { P5.did = d.id; P5.q = ""; P5.f = "all"; P5.sel = []; }
+  if (!d.products.length) return <EmptyProducts d={d} t={t} />;
+  const clone = cloneOn(d);
+  const vis = ((d.vis as { product?: Record<string, unknown> } | undefined)?.product) || {};
+  const fl: Record<string, (p: string) => boolean> = {
+    all: () => true,
+    noscript: (p) => !plain(textOf(d.scripts[p])),
+    flag: (p) => !!d.scripts[p] && !!flagged(scriptText(d.scripts[p])).length,
+    noclip: (p) => !clipOfP(d, p),
+    vis: (p) => !!vis[p],
+  };
+  const cnt = (k: string) => d.products.filter(fl[k]!).length;
+  if (!clone && P5.f === "noclip") P5.f = "all";
+  const q = P5.q.toLowerCase();
+  const list = d.products.filter((pid) => { const p = prodOf(pid)!; return fl[P5.f]!(pid) && (!q || p.name.toLowerCase().includes(q) || (p.sku || "").toLowerCase().includes(q)); });
+  P5.sel = P5.sel.filter((x) => d.products.includes(x));
+  const chips: Array<[string, string]> = [["all", "chipAll"], ["noscript", "chipNoScript"], ["flag", "chipFlagged"], ...(clone ? ([["noclip", "chipNoClip"]] as Array<[string, string]>) : []), ["vis", "chipVisuals"]];
+  const nSel = P5.sel.length;
+  const cols = clone ? "s5-g clone" : "s5-g";
+  const allOn = !!list.length && list.every((p) => P5.sel.includes(p));
+  const selAll = () => { const all = list.every((x) => P5.sel.includes(x)); P5.sel = all ? P5.sel.filter((x) => !list.includes(x)) : [...new Set([...P5.sel, ...list])]; render(); };
+  const rmSel = () => { const n = P5.sel.length; d.products = d.products.filter((p) => !P5.sel.includes(p)); P5.sel = []; save(d); render(); toast(m("scripts.removedN", { n })); };
+  return (
+    <>
+      <SampleBanner d={d} t={t} />
+      <div className="s5-tools">
+        <div className="search s5-q"><Icon n="search" /><input className="input" placeholder={t("scripts.searchProducts")} value={P5.q} onChange={(e) => { P5.q = e.target.value; render(); }} /></div>
+        <div className="s5-fcs">{chips.map(([k, n]) => <button key={k} className={`s5-fc ${P5.f === k ? "on" : ""}`} onClick={() => { P5.f = k; render(); }}>{t("scripts." + n)}<i className="num">{cnt(k)}</i></button>)}</div>
+        <div className="grow" />
+        {nSel ? <button className="btn sm ghost danger" onClick={rmSel}><Icon n="trash" />{t("scripts.removeN", { n: nSel })}</button> : (
+          <>{clone ? <button className="btn sm" onClick={() => openMatch()}><Icon n="link" />{t("scripts.matchClips")}</button> : null}
+            <button className="btn sm icon ghost" aria-label={t("scripts.more")} onClick={(e) => openMenu(e.currentTarget, [{ label: t("scripts.clearRepick"), on: () => openClear() }])}><Icon n="more" /></button></>
+        )}
+      </div>
+      <div className="card s5-tbl">
+        <div className={`${cols} s5-hd`}><span className={`s5-cb ${allOn ? "on" : ""}`} onClick={selAll}><Icon n="check" /></span><span>#</span><span /><span>{t("scripts.colProduct")}</span><span>{t("scripts.colScript")}</span>{clone ? <span>{t("scripts.colClip")}</span> : null}<span>{t("scripts.colVisuals")}</span><span /></div>
+        <div className="s5-rows">
+          {list.length ? list.map((pid) => {
+            const p = prodOf(pid)!, i = d.products.indexOf(pid), c = clone ? clipOfP(d, pid) : undefined, on = P5.sel.includes(pid);
+            return (
+              <div key={pid} className={`${cols} s5-r ${on ? "on" : ""}`} style={{ ["--k" as string]: Math.min(i, 12) }} onClick={(e) => { if ((e.target as Element).closest("button,.s5-cb")) return; openKnow(pid); }}>
+                <span className={`s5-cb ${on ? "on" : ""}`} onClick={() => { P5.sel = on ? P5.sel.filter((x) => x !== pid) : [...P5.sel, pid]; render(); }}><Icon n="check" /></span>
+                <span className="pnum num">{i + 1}</span><PImg p={p} cls="s5-pi" />
+                <span className="s5-pn"><b className="ellipsis" data-no-i18n="1">{p.name}</b><span className="small muted"><span className="num">{p.price ? money(p.price) : "—"}</span>{p.sku ? <> · <span data-no-i18n="1">{p.sku}</span></> : null}{d.sample ? ` · ${t("scripts.sampleTag")}` : ""}{isLocal(p) ? <em className="s5-src">{label(SRC_LABEL[String(p.local)])}</em> : null}</span></span>
+                <span><button className="linkish" onClick={() => b2script(pid)}><ChipFor d={d} pid={pid} /></button></span>
+                {clone ? (
+                  <span><button className={`s5-clip ${c ? (c.st === "failed" ? "bad" : "on") : ""}`} onClick={(e) => clipMenu(pid, e.currentTarget, t)}>
+                    {c ? <><Icon n="video" /><span className="ellipsis" data-no-i18n="1">{c.name.replace(/\.mp4$/, "")}</span></> : <span className="muted">{t("scripts.generalClips")}</span>}<Icon n="chevd" />
+                  </button></span>
+                ) : null}
+                <span>{vis[pid] ? <span className="s5-vd">{t("scripts.custom")}</span> : <span className="muted small">—</span>}</span>
+                <span className="s5-mv">
+                  <button className="btn xs icon ghost" disabled={i === 0} onClick={() => moveProd(d, i, -1)} aria-label={t("scripts.moveUp")}><Icon n="chev" /></button>
+                  <button className="btn xs icon ghost" disabled={i === d.products.length - 1} onClick={() => moveProd(d, i, 1)} aria-label={t("scripts.moveDown")}><Icon n="chev" /></button>
+                </span>
+              </div>
+            );
+          }) : <p className="small muted s5-none">{t("scripts.noMatch")}</p>}
+        </div>
+      </div>
+    </>
+  );
+}
+export function moveProd(d: Draft, i: number, dir: number) {
+  const j = i + dir; [d.products[i], d.products[j]] = [d.products[j]!, d.products[i]!]; save(d); render();
+}
+export function b2script(pid: string) { UI.sel = pid; UI.tab = "scripts"; render(); }
+
+/* ---------- 话术页签 ---------- */
+const TK = /⟦(p|s|c):([^⟧]*)⟧/g;
+function EdBody({ text, pid }: { text: string; pid: string }) {
+  const allow = S.allow || [];
+  const words = ["best ever", "guaranteed", "100%", "cure"].filter((w) => !allow.includes(w));
+  const mark = (s: string, k: string) => {
+    if (!s) return [];
+    const re = words.length ? new RegExp(words.map((w) => w.replace(/[.*+?^${}()|[\]\\%]/g, "\\$&")).join("|"), "gi") : null;
+    if (!re) return [s];
+    const out: React.ReactNode[] = []; let last = 0, mm: RegExpExecArray | null, n = 0;
+    while ((mm = re.exec(s))) {
+      if (mm.index > last) out.push(s.slice(last, mm.index));
+      const w = words.find((x) => x.toLowerCase() === mm![0].toLowerCase())!;
+      out.push(<span key={k + n++} className="flag s5-fw" onClick={(e) => flagMenu(w, pid, e.currentTarget)}>{mm[0]}</span>);
+      last = re.lastIndex;
+    }
+    if (last < s.length) out.push(s.slice(last));
+    return out;
+  };
+  const out: React.ReactNode[] = [];
+  let last = 0, i = 0, mm: RegExpExecArray | null; TK.lastIndex = 0;
+  while ((mm = TK.exec(text))) {
+    out.push(...mark(text.slice(last, mm.index), "m" + i));
+    last = TK.lastIndex;
+    const k = mm[1], v = mm[2]!, tk = mm[0], idx = i;
+    if (k === "p") out.push(<span key={"t" + i} className="s5-tk p" contentEditable={false} data-tk={tk} data-i={i} onClick={() => pauseEd(idx)}><Icon n="pause" /><b className="num">{v}s</b></span>);
+    if (k === "s") { const [w, r] = v.split("|"); out.push(<span key={"t" + i} className="s5-tk s" contentEditable={false} data-tk={tk} data-i={i} title={r} onClick={() => sayEd(idx)}>{w}<i>{r}</i></span>); }
+    if (k === "c") out.push(<span key={"t" + i} className="s5-tk c" contentEditable={false} data-tk={tk} data-i={i} onClick={(e) => tokenMenu(idx, e.currentTarget)}><Icon n="video" /><b data-no-i18n="1">{v}</b></span>);
+    i++;
+  }
+  out.push(...mark(text.slice(last), "z"));
+  return <>{out}</>;
+}
+
+/* 编辑器：输入时不重绘（原型同样只在失焦后提交），提交后换 key 让内容按新文本重建 */
+export const ED = { gen: 0, dirty: false, needR: false, range: null as Range | null };
+export const edEl = () => document.querySelector<HTMLElement>("[data-s5ed]");
+function serialize(el: Node): string {
+  let s = "";
+  el.childNodes.forEach((n) => {
+    if (n.nodeType === 3) s += n.textContent;
+    else if ((n as HTMLElement).dataset && (n as HTMLElement).dataset.tk) s += (n as HTMLElement).dataset.tk;
+    else if ((n as Element).tagName === "BR") s += "\n";
+    else { if ((n as Element).tagName === "DIV" || (n as Element).tagName === "P") s += "\n"; s += serialize(n); }
+  });
+  return s;
+}
+export function commitEd() {
+  const ed = edEl(); if (!ed) return;
+  const d = cur(); if (!d) return;
+  const pid = ed.dataset.s5ed!, s = d.scripts[pid]!;
+  setText(s, serialize(ed).replace(/ /g, " "));
+  if (!probs(d, pid).length) s.ready = true;
+  ED.gen++;
+  save(d);
+}
+/** 在光标处插入一个标记（停顿 / 发音 / 近景），然后提交并重绘 */
+export function insertTk(tk: string) {
+  const ed = edEl(); if (!ed) return;
+  const node = document.createElement("span"); node.dataset.tk = tk; node.contentEditable = "false";
+  let r = ED.range && ed.contains(ED.range.startContainer) ? ED.range : null;
+  if (!r) { r = document.createRange(); r.selectNodeContents(ed); r.collapse(false); }
+  r.deleteContents(); r.insertNode(document.createTextNode(" ")); r.insertNode(node);
+  commitEd(); render();
+}
+if (typeof document !== "undefined") {
+  document.addEventListener("selectionchange", () => { const ed = edEl(), s = getSelection(); if (ed && s && s.rangeCount && ed.contains(s.getRangeAt(0).startContainer)) ED.range = s.getRangeAt(0).cloneRange(); });
+  document.addEventListener("click", () => {
+    if (!ED.needR) return;
+    setTimeout(() => {
+      if (!ED.needR || currentOverlay() || document.querySelector("body > .menu")) return;
+      const a = document.activeElement; if (a && a.closest && a.closest("[data-s5ed]")) return;
+      ED.needR = false; render();
+    }, 0);
+  });
+}
+
+/* 试听（1.0 listen） */
+const LS = { on: false };
+function stopAudio() { LS.on = false; if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel(); render(); }
+function listen(d: Draft, pid: string) {
+  const was = LS.on; if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel(); LS.on = false;
+  if (was) { render(); return; }
+  LS.on = true; render();
+  if (typeof speechSynthesis === "undefined") return;
+  const u = new SpeechSynthesisUtterance(scriptText(d.scripts[pid]));
+  const v = voiceOf(d.voice); const mt = speechSynthesis.getVoices().find((x) => v && x.name.startsWith((v as { synth?: string }).synth || "\u0000"));
+  if (mt) u.voice = mt; u.onend = () => stopAudio(); speechSynthesis.speak(u);
+}
+
+function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
+  const { t, label } = tx;
+  const [, force] = useState(0); void force;
+  if (!d.products.length) {
+    return <div className="card"><div className="empty"><Icon n="box" /><p className="muted">{t("scripts.needProduct")}</p><button className="btn" onClick={() => { UI.tab = "products"; render(); }}>{t("scripts.goProducts")}</button></div></div>;
+  }
+  if (!UI.sel || !d.products.includes(UI.sel)) UI.sel = d.products[0]!;
+  const pid = UI.sel, p = prodOf(pid)!;
+  if (!d.scripts[pid]) draftScript(d, pid);
+  const s = d.scripts[pid]!;
+  const bad = d.products.filter((x) => probs(d, x).length), good = d.products.filter((x) => !probs(d, x).length);
+  const u = unconfirmed(d), uOk = u.filter((x) => !probs(d, x).length);
+  const needFix = (n: number) => t(n === 1 ? "scripts.needFix1" : "scripts.needFixN", { n });
+  const toConfirm = (n: number) => t(n === 1 ? "scripts.toConfirm1" : "scripts.toConfirmN", { n });
+  const confirmAll = () => { let n = 0; unconfirmed(d).forEach((x) => { if (!probs(d, x).length) { d.scripts[x]!.ready = true; n++; } }); save(d); render(); toast(m("scripts.confirmedN", { n })); };
+  const item = (x: string) => {
+    const q = prodOf(x)!;
+    return <button key={x} className={`sl ${x === pid ? "on" : ""}`} onClick={() => { UI.sel = x; render(); }}><span className="pnum num">{d.products.indexOf(x) + 1}</span><Thumb p={q} /><span className="grow"><b data-no-i18n="1">{q.name}</b><span><ChipFor d={d} pid={x} /></span></span></button>;
+  };
+  const text = textOf(s), words = plain(text).split(/\s+/).filter(Boolean).length;
+  const fl = flagged(plain(text));
+  const c = clipOfP(d, pid);
+  const changed = (s as { changed?: string }).changed;
+  return (
+    <>
+      {u.length || bad.length ? (
+        <div className="s5-cbar"><span className="s5-cbi"><Icon n={bad.length ? "alert" : "check"} /></span>
+          <div className="grow"><b>{uOk.length ? toConfirm(uOk.length) : needFix(bad.length)}</b>{uOk.length && bad.length ? <span className="small muted">{needFix(bad.length)}</span> : null}</div>
+          {uOk.length ? <button className="btn primary" onClick={confirmAll}><Icon n="check" />{t("scripts.confirmAll", { n: uOk.length })}</button> : null}
+        </div>
+      ) : null}
+      <div className="ws l s5-ws">
+        <div className="card sllist s5-sl">
+          {bad.length ? <><div className="s5-lh warn"><Icon n="alert" />{t("scripts.needsFix")}<i className="num">{bad.length}</i></div>{bad.map(item)}<div className="s5-lh">{t("scripts.chipAll")}<i className="num">{good.length}</i></div></> : null}
+          {good.map(item)}
+        </div>
+        <div className="card pad s5-sc">
+          <div className="between">
+            <div className="row"><Thumb p={p} /><div><b className="h-card" data-no-i18n="1">{p.name}</b><div className="small muted">{words ? t("scripts.aboutSec", { n: Math.max(1, Math.round(words / 2.6)) }) : "—"}{c ? <> · <Icon n="video" /><span data-no-i18n="1">{c.name.replace(/\.mp4$/, "")}</span></> : null}</div></div></div>
+            <button className={`btn sm ${LS.on ? "on" : ""}`} onClick={() => listen(d, pid)}>{LS.on ? <Icon n="pause" /> : <><Icon n="volume" />{t("scripts.listen")}</>}</button>
+          </div>
+          {changed ? (
+            <div className="notice warn s5-nt"><Icon n="info" /><div className="grow"><b>{label("Product page changed")}</b><span data-no-i18n="1">{changed}</span></div>
+              <button className="btn sm" onClick={() => { delete (s as { changed?: string }).changed; save(d); render(); }}>{t("scripts.keepScript")}</button>
+              <button className="btn sm primary" onClick={() => openAi(pid)}><Icon n="sparkle" />{t("scripts.updateAi")}</button></div>
+          ) : null}
+          {fl.length ? (
+            <div className="notice warn s5-nt"><Icon n="alert" /><div className="grow"><b>{t("scripts.flaggedN", { n: fl.length })}</b><span data-no-i18n="1">“{fl.join("”, “")}”</span></div><button className="btn sm" onClick={() => openComp()}>{t("scripts.review")}</button></div>
+          ) : null}
+          {c && c.st === "failed" ? (
+            <div className="notice warn s5-nt"><Icon n="video" /><div className="grow"><b>{label("Clip failed")}</b><span data-no-i18n="1">{c.name} · {c.why || ""}</span></div><button className="btn sm" onClick={(e) => clipMenu(pid, e.currentTarget, t)}>{t("scripts.replace")}</button></div>
+          ) : null}
+          <div className="s5-tb" onMouseDown={(e) => { if ((e.target as Element).closest(".s5-tbb")) e.preventDefault(); }}>
+            <button className="s5-tbb" onClick={() => insertTk("⟦p:1.0⟧")}><Icon n="pause" />{t("scripts.addPause")}</button>
+            <button className="s5-tbb" onClick={() => sayNew()}><Icon n="mic" />{t("scripts.pronunciation")}</button>
+            <button className="s5-tbb" onClick={(e) => closeUpMenu(d, pid, e.currentTarget, t)}><Icon n="video" />{t("scripts.closeUp")}</button>
+            <i className="s5-sep" />
+            <button className="s5-tbb" onClick={() => openAi(pid)}><Icon n="sparkle" />{t("scripts.writeAi")}</button>
+            <div className="grow" />
+            <button className="s5-tbb" onClick={() => openTimeline()}><Icon n="layers" />{t("scripts.timeline")}<em className="s5-p2">{t("scripts.phase2")}</em></button>
+          </div>
+          <div key={pid + ":" + ED.gen + ":" + text.length} className="s5-ed" contentEditable suppressContentEditableWarning spellCheck={false} data-s5ed={pid} data-ph={t("scripts.edPh")} data-no-i18n="1"
+            onInput={() => { ED.dirty = true; }} onBlur={() => { if (ED.dirty) { ED.dirty = false; commitEd(); ED.needR = true; } }}>
+            <EdBody text={text} pid={pid} />
+          </div>
+          <div className="between s5-sf">
+            <label className="row small" style={{ gap: 8 }}><Sw on={!!s.enabled} label={t("scripts.present")} onClick={() => { s.enabled = !s.enabled; save(d); render(); }} />{t("scripts.present")}</label>
+            <span className="small muted">{s.ready === false && !probs(d, pid).length ? <ChipFor d={d} pid={pid} /> : null}</span>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function closeUpMenu(d: Draft, pid: string, el: Element, t: T["t"]) {
+  const c = clipOfP(d, pid);
+  const opts: Array<[string, string]> = [...(c ? ([[c.name.replace(/\.mp4$/, ""), c.name.replace(/\.mp4$/, "")]] as Array<[string, string]>) : []), ["Detail shot", t("scripts.cu.detail")], ["In use", t("scripts.cu.inUse")], ["Packaging", t("scripts.cu.pack")]];
+  openMenu(el, opts.map(([v, n]) => ({ label: <span className="s5-mi"><Icon n="video" /><span>{n}</span></span>, on: () => insertTk(`⟦c:${v}⟧`) })));
+}
+
+export { closeOverlay };

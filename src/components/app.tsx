@@ -23,6 +23,8 @@ function boot() {
   booted = true;
   load();
   onBeforeRender(closeMenu);
+  // r2 每次 render 都重建 .main，换页时加的 nv-enter 在下一次刷新就没了
+  onBeforeRender(() => document.querySelector(".shell .main")?.classList.remove("nv-enter"));
   setRouteRenderer(render);
   render();
 }
@@ -52,8 +54,10 @@ function Page() {
   return <HomePage />;
 }
 
+// 模块加载时（只在浏览器里）初始化，不在渲染过程中触发刷新
+boot();
+
 export function App() {
-  boot();
   const [, bump] = useReducer((x: number) => x + 1, 0);
   const first = useRef(true);
   useEffect(() => {
@@ -63,7 +67,11 @@ export function App() {
       render();
       window.scrollTo(0, 0);
       const m = document.querySelector(".shell .main");
-      if (m) { m.classList.remove("nv-enter"); void (m as HTMLElement).offsetWidth; m.classList.add("nv-enter"); }
+      if (m) {
+        m.classList.remove("nv-enter"); void (m as HTMLElement).offsetWidth; m.classList.add("nv-enter");
+        // r2 下一次整页重画时这个类就没了；这里动画结束后摘掉，避免页内刷新后还挂着
+        m.addEventListener("animationend", () => m.classList.remove("nv-enter"), { once: true });
+      }
       bump();
     };
     const onKey = (e: KeyboardEvent) => {

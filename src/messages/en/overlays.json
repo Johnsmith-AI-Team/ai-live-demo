@@ -1,1 +1,36 @@
-{}
+{
+  "connect": {
+    "title": "Authorize Xiaoxiao on {platform}",
+    "shop": "Shop",
+    "region": "Region",
+    "liveLanguage": "Live language",
+    "connected": "{platform} connected · {shop}"
+  },
+  "ho": {
+    "title": "Continue in the desktop app",
+    "web": "Web app",
+    "setupDone": "Setup done",
+    "desktop": "Desktop app",
+    "signIn": "Sign in",
+    "stream": "Stream and go live",
+    "saved": "Your setup is saved.",
+    "finish": "Just finish this step in the desktop app. You don’t need to set anything up again.",
+    "why_tiktok_live": "TikTok only allows going live and reading comments from the desktop app.",
+    "why_tiktok_auth": "TikTok Shop sign-in happens in a browser window the desktop app opens for you.",
+    "why_obs": "OBS and virtual cameras only work from the desktop app.",
+    "opensOn": "Opens on",
+    "download": "Download the app",
+    "notNow": "Not now",
+    "opening": "Opening…",
+    "open": "Open the desktop app",
+    "downloadToast": "Installer download started (demo)",
+    "switched": "You’re in the desktop app now, right where you left off"
+  },
+  "close": "Close",
+  "cancel": "Cancel",
+  "time": {
+    "min": "{n}m ago",
+    "hr": "{n}h ago",
+    "now": "Just now"
+  }
+}

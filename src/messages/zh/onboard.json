@@ -1,1 +1,23 @@
-{}
+{
+  "createAccount": "创建销销账号",
+  "workEmail": "工作邮箱",
+  "brandName": "品牌或店铺名称",
+  "brandPh": "例如 Juniper Home",
+  "brandErr": "请填写品牌或店铺名称",
+  "trial": "含 60 分钟免费试播",
+  "create": "创建账号",
+  "haveAccount": "已有账号？",
+  "signIn": "登录",
+  "signInToast": "这里会打开登录页",
+  "twoQuestions": "两个小问题",
+  "skip": "暂时跳过",
+  "whereSell": "你打算在哪个平台直播带货？",
+  "pickOne": "可多选",
+  "notSure": "还没想好",
+  "whichMarket": "主要卖到哪里？主播说什么语言？",
+  "market": "市场",
+  "liveLanguage": "直播语言",
+  "goWorkspace": "进入工作台",
+  "skipped": "已跳过，之后可以在设置里补。",
+  "savedMatch": "已保存，模板和声音已按 {market} 预选。"
+}

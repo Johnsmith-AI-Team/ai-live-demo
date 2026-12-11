@@ -1,1 +1,23 @@
-{}
+{
+  "createAccount": "Create your Xiaoxiao account",
+  "workEmail": "Work email",
+  "brandName": "Brand or store name",
+  "brandPh": "e.g. Juniper Home",
+  "brandErr": "Please enter your brand or store name",
+  "trial": "Includes 60 min free live trial",
+  "create": "Create account",
+  "haveAccount": "Already have an account?",
+  "signIn": "Sign in",
+  "signInToast": "Sign in opens here",
+  "twoQuestions": "Two quick questions",
+  "skip": "Skip for now",
+  "whereSell": "Where will you sell live?",
+  "pickOne": "Pick one or both",
+  "notSure": "Not sure yet",
+  "whichMarket": "Which market, and what will the host speak?",
+  "market": "Market",
+  "liveLanguage": "Live language",
+  "goWorkspace": "Go to my workspace",
+  "skipped": "Skipped. You can set this later in Settings.",
+  "savedMatch": "Saved. Templates and voices now match {market}."
+}

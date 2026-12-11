@@ -1,0 +1,261 @@
+"use client";
+
+/* 开播链路（原型 v15-s6 第 4–5 节三档播前检查 + 额度闭环，v15-s0 / s7 的 startLive 决策）
+   顶栏「开播」→ 检查弹窗（必须处理 / 提醒 / 已通过）→ 开播：时长不足先补；TikTok 网页端先切桌面客户端；
+   Shopee 定时 → 预约；TikTok → 选推流方式；其余进中控（D 子任务的 s7Begin）。 */
+import { useEffect } from "react";
+import { Icon } from "../../components/icon";
+import { runAct } from "../../lib/actions";
+import { m, useTx } from "../../lib/i18n";
+import { flagged, plain, prodOf, SECS, secState, scriptText, textOf, voiceOf } from "../../lib/model";
+import { closeMenu, closeOverlay, currentOverlay, openModal, toast } from "../../lib/overlay";
+import { go, route } from "../../lib/router";
+import { hostOf, now, QUOTA_DEFAULT, render, S, save, useVersion } from "../../lib/store";
+import type { Draft } from "../../lib/types";
+import { openConnect, openDesktopHandoff } from "../shell/overlays";
+import { clipsFor, cloneOn, cur, PLAT_LABEL, pvQueue, reduceM } from "./core";
+import { qaOf } from "./interact";
+import { EndsField, inTz, S7, streamOf, StreamFields } from "./platform";
+import { doAllow, doFix } from "./product-overlays";
+import { pvPause } from "./preview";
+import { CloseX, PImg } from "./ui";
+
+const need = () => 120;
+const isSched = (d: Draft) => d.platform === "Shopee" && d.timing === "schedule";
+const STEP_ICON: Record<string, string> = { platform: "store", products: "box", avatar: "user", visuals: "layers", script: "edit", interact: "chat", review: "eye", launch: "video" };
+const PAIR: Record<string, string> = { mia: "samantha", jordan: "daniel", sofia: "karen", you: "samantha" };
+const ovCls = () => currentOverlay()?.cls || "";
+
+/** 检查通过时记下的内容签名：之后改了内容，汇总页显示「待重检」 */
+export function ckSig(d: Draft) {
+  const s = JSON.stringify([d.products, d.scripts, d.host, d.voice, d.platform, d.shop, d.interaction, d.qa, d.rules, d.vis, d.layout, d.banner, d.scene, d.time, d.timing, S.allow]);
+  let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) | 0; return h;
+}
+function flagHits(d: Draft) { const out: Array<{ pid: string; w: string }> = []; d.products.forEach((pid) => { const s = d.scripts[pid]; if (s && s.enabled) flagged(scriptText(s)).forEach((w) => out.push({ pid, w })); }); return out; }
+function flagOnly(d: Draft) {
+  if (d.sample) return false;
+  const fails = cloneOn(d) ? clipsFor(d.host!).filter((c) => c.st === "failed").map((c) => c.pid) : [];
+  return d.products.every((pid) => { const s = d.scripts[pid]; if (!s || !s.enabled) return true; const fl = flagged(scriptText(s)).length; return !!plain(textOf(s)) && !(s as { changed?: string }).changed && !fails.includes(pid) && (s.ready !== false || !!fl); });
+}
+
+type Row = { kind?: "quota" | "flag"; ic?: string; t?: string; tv?: Record<string, string | number>; tl?: string; s?: string; sv?: Record<string, string | number>; sRaw?: string; act?: () => void; b?: string; hits?: Array<{ pid: string; w: string }> };
+type Pass = { k: string; v?: Record<string, string | number> };
+function runChecks(d: Draft) {
+  const B: Row[] = [], W: Row[] = [], P: Pass[] = [];
+  const secs = SECS.filter((s) => { const st = secState(d, s.id).st; return st === "warn" || st === "todo"; });
+  const fo = flagOnly(d);
+  secs.forEach((s) => { if (s.id === "products" && fo) return; B.push({ ic: STEP_ICON[s.id] || "edit", tl: s.name, sRaw: "@sec:" + s.id, act: () => secGo(s.id), b: "open" }); });
+  if (!B.length) P.push({ k: "pAllSecs" });
+  if (d.platform && !S.conn[d.platform]) B.push({ ic: "store", t: "notConn", tv: { pf: PLAT_LABEL(d.platform) }, s: "connAgain", act: () => openConnect(d.platform!, () => openChecks(true)), b: "connect" });
+  else if (d.platform) P.push({ k: "pConnected", v: { shop: d.shop || PLAT_LABEL(d.platform) } });
+  const other = d.platform && S.drafts.find((x) => x.id !== d.id && x.live === "live" && x.platform === d.platform && x.shop === d.shop);
+  if (other) B.push({ ic: "video", t: "shopLive", sRaw: other.name, s: "oneShop", act: () => go(`#/control/${other.id}`), b: "openCtl" });
+  else P.push({ k: "pNoOther" });
+  const pres = pvQueue(d);
+  if (!pres.length && !secs.find((s) => s.id === "products")) B.push({ ic: "box", t: "noPresent", s: "addScript", act: () => secGo("products"), b: "open" });
+  else if (pres.length) P.push({ k: "pReady", v: { n: pres.length } });
+  const h = hostOf(d.host), v = voiceOf(d.voice);
+  if (h && h.status !== "Ready") B.push({ ic: "clock", t: "training", sRaw: h.name, act: () => secGo("avatar"), b: "open" }); else if (h) P.push({ k: "pAvatar" });
+  if (h && v && h.gender !== v.gender) B.push({ ic: "alert", t: "mismatch", sRaw: `${h.name} · ${v.name}`, act: () => { d.voice = PAIR[d.host!] || d.voice; d.voiceManual = false; save(d); render(); refresh(); }, b: "usePaired" }); else if (h && v) P.push({ k: "pVoice" });
+  const fh = flagHits(d); if (fh.length) W.push({ kind: "flag", hits: fh }); else P.push({ k: "pNoFlag" });
+  const left = S.quotaMins, nd = need();
+  if (left <= 0) B.unshift({ kind: "quota" }); else if (left < nd) W.push({ kind: "quota" }); else P.push({ k: "pTime", v: { n: nd, left } });
+  if (d.platform === "TikTok") W.push({ ic: "clock", t: "ttLong", s: "ttLongSub" });
+  const qa = qaOf(d).length; P.push(d.interaction === "off" ? { k: "pRepliesOff" } : { k: "pAnswers", v: { n: qa } });
+  return { B, W, P };
+}
+function secGo(id: string) { const d = cur(); if (!d) return; closeOverlay(); go(`#/builder/${d.id}/${id}`); }
+
+const CK = { i: 0, res: null as ReturnType<typeof runChecks> | null, ack: false, passOpen: false };
+const CKS = ["sections", "shop", "other", "products", "avatar", "flagged", "time"];
+/** 顶栏 / 汇总页「开播」：先停掉试播小窗，再逐项检查 */
+export function openChecks(fast = false) {
+  const d = cur(); if (!d) return;
+  closeMenu();
+  if (pvPause()) toast(m("launch.pv.paused"));
+  Object.assign(CK, { i: 0, res: null, ack: false, passOpen: false });
+  openModal(() => <Checks />, "s6-ckm"); render();
+  const step = () => {
+    if (ovCls() !== "s6-ckm") return;
+    CK.i++;
+    if (CK.i >= CKS.length) { CK.res = runChecks(d); if (!CK.res.B.length) { d.ck = { sig: ckSig(d), at: Date.now(), w: CK.res.W.length }; save(d); } render(); return; }
+    render(); setTimeout(step, reduceM() ? 0 : fast ? 70 : 160);
+  };
+  setTimeout(step, reduceM() ? 0 : fast ? 70 : 200);
+}
+function refresh() {
+  const d = cur(); if (!d || ovCls() !== "s6-ckm" || !CK.res) return;
+  CK.res = runChecks(d); if (!CK.res.B.length) { d.ck = { sig: ckSig(d), at: Date.now(), w: CK.res.W.length }; save(d); } render();
+}
+
+function QuotaCard({ warn }: { warn: boolean }) {
+  const { t } = useTx();
+  const nd = need(), left = Math.max(0, S.quotaMins), short = nd - left, admin = S.persona === "new_admin", trial = S.persona === "new_self";
+  return (
+    <div className={`s6-qc ${warn ? "w" : ""}`}>
+      <div className="s6-qhd"><span className="s6-qi"><Icon n="clock" /></span><div className="grow"><b>{t(warn ? "launch.ck.notEnough" : trial ? "launch.ck.trialUsed" : "launch.ck.noTime")}</b><span className="small muted">{t(warn ? "launch.ck.stops" : "launch.ck.saved")}</span></div></div>
+      <div className="s6-qg"><div><span>{t("launch.ck.needs")}</span><b className="num">~{nd} min</b></div><div><span>{t("launch.ck.have")}</span><b className="num">{left} min</b></div><div className="sh"><span>{t("launch.ck.short")}</span><b className="num">{short} min</b></div></div>
+      <div className="s6-qbar"><i style={{ ["--w" as string]: Math.max(2, (left / nd) * 100) + "%" }} /></div>
+      <div className="s6-qa">{admin ? <button className="btn sm primary" onClick={advisor}><Icon n="chat" />{t("launch.ck.renew")}</button> : (
+        <><button className="btn sm primary" onClick={openBuy}><Icon n="plus" />{t("launch.ck.addTime")}</button><button className="btn sm" onClick={advisor}>{t(trial ? "launch.ck.askTrial" : "launch.ck.contact")}</button></>
+      )}</div>
+    </div>
+  );
+}
+function CkRow({ x, tone }: { x: Row; tone: string }) {
+  const { t, tx, label } = useTx();
+  const d = cur()!;
+  if (x.kind === "quota") return <QuotaCard warn={tone === "w"} />;
+  if (x.kind === "flag") return (
+    <div className={`s6-cr ${tone} fl`}><span className="s6-cx"><Icon n="alert" /></span><div className="grow"><b>{t("launch.ck.flaggedN", { n: x.hits!.length })}</b>
+      <div className="s6-fh2">{x.hits!.map((h, i) => (
+        <div key={i} className="s6-fw"><span className="row" style={{ gap: 8, minWidth: 0 }}><PImg p={prodOf(h.pid)} cls="s5-pi sm" /><span className="ellipsis small" data-no-i18n="1">{prodOf(h.pid)?.name}</span><mark data-no-i18n="1">{h.w}</mark></span>
+          <span className="row" style={{ gap: 6 }}><button className="btn xs" onClick={() => { doFix(h.pid, h.w); refresh(); }}>{t("launch.ck.replace")}</button><button className="btn xs ghost" onClick={() => { doAllow(h.w); refresh(); }}>{t("launch.ck.allow")}</button></span></div>
+      ))}</div></div></div>
+  );
+  const title = x.tl ? label(x.tl) : t("launch.ck." + x.t, x.tv);
+  const sub = x.sRaw?.startsWith("@sec:") ? tx(secState(d, x.sRaw.slice(5)).val) : x.sRaw && x.s ? `${x.sRaw} · ${t("launch.ck." + x.s)}` : x.sRaw || (x.s ? t("launch.ck." + x.s, x.sv) : "");
+  return (
+    <div className={`s6-cr ${tone}`}><span className="s6-cx"><Icon n={x.ic || "alert"} /></span><div className="grow"><b>{title}</b>{sub ? <span>{sub}</span> : null}</div>
+      {x.act ? <button className="btn sm" onClick={x.act}>{t("launch.ck.b_" + x.b)}</button> : null}</div>
+  );
+}
+function Checks() {
+  useVersion();
+  const { t } = useTx();
+  const d = cur(); if (!d) return null;
+  const sched = isSched(d);
+  const head = (
+    <div className="modal-h"><div><span className="eyebrow">{t(sched ? "launch.ck.beforeSched" : "launch.ck.beforeGo")}</span><h2 style={{ fontSize: 19, marginTop: 2 }} data-no-i18n="1">{d.name}</h2></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
+  );
+  if (!CK.res) {
+    return (
+      <>{head}
+        <div className="modal-b"><div className="s6-run">{CKS.map((n, i) => <div key={n} className={`s6-rr ${i < CK.i ? "ok" : i === CK.i ? "on" : ""}`}><span className="s6-rd">{i < CK.i ? <Icon n="check" /> : i === CK.i ? <span className="s5-spin" /> : null}</span><b>{t("launch.ck.run_" + n)}</b></div>)}</div></div>
+        <div className="modal-f"><span className="small muted" style={{ marginRight: "auto" }}>{t("launch.ck.checking")}</span><button className="btn primary" disabled>{t(sched ? "launch.ck.schedLive" : "launch.ck.goNow")}</button></div>
+      </>
+    );
+  }
+  const { B, W, P } = CK.res;
+  const tone = B.length ? "b" : W.length ? "w" : "ok";
+  const sum = B.length ? (B.length === 1 ? t("launch.ck.fix1") : t("launch.ck.fixN", { n: B.length })) : W.length ? (W.length === 1 ? t("launch.ck.warn1") : t("launch.ck.warnN", { n: W.length })) : t("launch.ck.allPassed");
+  const grp = (cls: string, title: string, list: Row[]) => (list.length ? <section className={`s6-grp ${cls}`}><h4>{t("launch.ck." + title)}<i className="num">{list.length}</i></h4>{list.map((x, i) => <CkRow key={i} x={x} tone={cls} />)}</section> : null);
+  const btn = sched ? (W.length ? "schedAnyway" : "schedLive") : W.length ? "goAnyway" : "goNow";
+  const can = !B.length && (!W.length || CK.ack);
+  return (
+    <>{head}
+      <div className="modal-b s6-ckb">
+        <div className={`s6-sum ${tone}`}><span className="s6-si"><Icon n={tone === "ok" ? "check" : "alert"} /></span><b>{sum}</b></div>
+        {grp("b", "mustFix", B)}{grp("w", "warnings", W)}
+        <section className={`s6-grp ok ${CK.passOpen ? "open" : ""}`}><button className="s6-ph2" onClick={() => { CK.passOpen = !CK.passOpen; render(); }}><span className="s6-cx"><Icon n="check" /></span><b>{t("launch.ck.passedN", { n: P.length })}</b><span className="grow" /><Icon n="chevd" /></button>
+          <div className="s6-pl2"><div>{P.map((p, i) => <div key={i} className="s6-pr"><Icon n="check" /><span>{t("launch.ck." + p.k, p.v)}</span></div>)}</div></div></section>
+      </div>
+      <div className="modal-f">
+        {!B.length && W.length ? <label className="row small s6-ack" onClick={() => { CK.ack = !CK.ack; render(); }}><span className={`s5-cb ${CK.ack ? "on" : ""}`}><Icon n="check" /></span>{t("launch.ck.ack")}</label> : <span className="small muted" style={{ marginRight: "auto" }}>{t("launch.ck.free")}</span>}
+        <button className="btn ghost" onClick={() => openChecks(true)}><Icon n="refresh" />{t("launch.ck.recheck")}</button>
+        <button className="btn primary" disabled={!can} onClick={() => { if (!CK.res || CK.res.B.length) return; closeOverlay(); startLive(d); }}><Icon n={sched ? "calendar" : "video"} />{t("launch.ck." + btn)}</button>
+      </div>
+    </>
+  );
+}
+
+/* ================= 额度：购买时长包 / 联系顾问 ================= */
+const PACKS = [{ m: 300, p: 29 }, { m: 1000, p: 89, rec: 1 }, { m: 3000, p: 239 }];
+const BUY = { sel: 1, st: 0 };
+const fmtN = (n: number) => n.toLocaleString("en-US");
+export function openBuy() { BUY.st = 0; BUY.sel = 1; openModal(() => <Buy />, "sm s6-buym"); }
+function back() { if (CK.res) { CK.res = runChecks(cur()!); openModal(() => <Checks />, "s6-ckm"); } else closeOverlay(); }
+function Buy() {
+  useVersion();
+  const { t } = useTx();
+  const k = PACKS[BUY.sel]!;
+  if (BUY.st === 2) return <div className="modal-b s6-ok"><span className="s6-okc"><Icon n="check" /></span><h2 style={{ fontSize: 20 }}>{t("launch.buy.added", { n: fmtN(k.m) })}</h2><p className="small muted">{t("launch.buy.nowHave", { n: fmtN(S.quotaMins) })}</p></div>;
+  const pay = () => {
+    BUY.st = 1; render();
+    setTimeout(() => {
+      S.quotaMins = Math.max(0, S.quotaMins) + k.m; S.quotaTotal = (S.quotaTotal || 0) + k.m; save(); BUY.st = 2; render();
+      setTimeout(() => { if (ovCls().includes("s6-buym")) { if (cur()) openChecks(true); else closeOverlay(); } }, reduceM() ? 300 : 1300);
+    }, reduceM() ? 100 : 1100);
+  };
+  return (
+    <>
+      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("launch.ck.addTime")}</h2><p className="small muted" style={{ marginTop: 4 }}>{t("launch.buy.sub")}</p></div><CloseX onClick={back} label={t("common.close")} /></div>
+      <div className="modal-b">
+        <div className="s6-packs">{PACKS.map((x, i) => <button key={i} className={`s6-pk ${BUY.sel === i ? "on" : ""}`} onClick={() => { BUY.sel = i; render(); }}>{x.rec ? <span className="s6-rec">{t("scripts.ia.recommended")}</span> : null}<b className="num">{fmtN(x.m)}</b><span>{t("launch.buy.min")}</span><i>{t("launch.buy.hours", { n: Math.round(x.m / 60) })}</i><em className="num">${x.p}</em><small>{t("launch.buy.samplePrice")}</small></button>)}</div>
+        <div className="s6-pay"><Icon n="shield" /><span className="grow">{t("launch.buy.card")} · <span data-no-i18n="1">Visa •••• 4242</span></span><span className="small muted">{t("launch.buy.demo")}</span></div>
+        <p className="small muted" style={{ marginTop: 10 }}>{t("launch.buy.samplePrices")}</p>
+      </div>
+      <div className="modal-f"><button className="btn" onClick={back}>{t(cur() ? "launch.buy.backChecks" : "common.cancel")}</button>
+        <button className="btn primary" disabled={BUY.st === 1} onClick={pay}>{BUY.st === 1 ? <><span className="s5-spin" />{t("launch.buy.processing")}</> : t("launch.buy.pay", { n: k.p })}</button></div>
+    </>
+  );
+}
+export function openAdvisor() { advisor(); }
+function advisor() { openModal(() => <Advisor />, "sm s6-advm"); }
+function Advisor() {
+  const { t } = useTx();
+  return <><div className="modal-b s6-ok"><span className="s6-okc"><Icon n="chat" /></span><h2 style={{ fontSize: 19 }}>{t("launch.buy.advTitle")}</h2><p className="small muted">{t("launch.buy.advSub")}</p></div><div className="modal-f"><button className="btn primary" onClick={back}>{t("launch.buy.backChecks")}</button></div></>;
+}
+
+/* ================= 开播决策 ================= */
+let quotaRetry: (() => void) | null = null;
+export function startLive(d: Draft) {
+  if (S.quotaMins <= 0) { quotaRetry = () => startLive(d); openModal(() => <NoQuota />, "sm"); return; }
+  if (d.platform === "TikTok" && S.runtime === "web") { openDesktopHandoff("tiktok_live", () => startLive(d)); return; }
+  if (d.platform !== "TikTok" && d.timing === "schedule") { schedule(d); return; }
+  if (d.platform === "TikTok") { S7.keyErr = false; openModal(() => <StreamM />, "sm s7-stm"); return; }
+  runAct(`s7Begin:${d.id}`);
+}
+function NoQuota() {
+  const { t } = useTx();
+  const trial = S.persona === "new_self";
+  const top = () => { S.quotaMins = QUOTA_DEFAULT[S.persona] || 60; save(); closeOverlay(); render(); toast(m("launch.buy.addedDemo")); const f = quotaRetry; quotaRetry = null; if (f) f(); };
+  return (
+    <>
+      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t(trial ? "launch.ck.trialUsed" : "launch.ck.noTime")}</h2></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
+      <div className="modal-b"><p className="small muted">{t("launch.ck.saved")}</p></div>
+      <div className="modal-f"><button className="btn" onClick={() => closeOverlay()}>{t("launch.buy.notNow")}</button><button className="btn primary" onClick={top}>{t("launch.ck.addTime")}</button></div>
+    </>
+  );
+}
+function schedule(d: Draft) {
+  const tt = document.querySelector<HTMLInputElement>("#when")?.value || d.time;
+  if (!tt || new Date(tt) < new Date()) { closeOverlay(); go(`#/builder/${d.id}/platform`); toast(m("launch.go.future")); return; }
+  d.time = tt; d.live = "scheduled"; d.schedSnap = { at: now(), title: d.roomTitle || d.name, n: d.products.length };
+  save(d); closeOverlay();
+  if (location.hash === `#/builder/${d.id}/review`) render(); else go(`#/builder/${d.id}/review`);
+  toast(m("launch.go.scheduled", { time: inTz(tt, d) }));
+}
+function StreamM() {
+  useVersion();
+  const { t } = useTx();
+  const d = cur(); if (!d) return null;
+  const goNow = () => { const s = streamOf(d); if (s.mode === "rtmp" && !s.key) { S7.keyErr = true; render(); return; } runAct(`s7Begin:${d.id}`); };
+  return (
+    <>
+      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("launch.go.howStream")}</h2><p className="small muted" style={{ marginTop: 4 }} data-no-i18n="1">{d.name}</p></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
+      <div className="modal-b stack" style={{ gap: 14 }}><div className="s7-smb"><StreamFields d={d} /></div><EndsField d={d} /></div>
+      <div className="modal-f"><span className="grow" /><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" onClick={goNow}><Icon n="video" />{t("launch.go.start")}</button></div>
+    </>
+  );
+}
+
+/* 已预约改成现在开播 */
+export function openNowInstead(d: Draft) { openModal(() => <NowInstead id={d.id} />, "sm"); }
+function NowInstead({ id }: { id: string }) {
+  const { t } = useTx();
+  const d = S.drafts.find((x) => x.id === id); if (!d) return null;
+  const ok = () => { d.timing = "now"; d.timingSet = true; d.live = "none"; save(d); closeOverlay(); render(); setTimeout(() => openChecks(), 200); };
+  return (
+    <>
+      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("launch.go.nowTitle")}</h2><p className="small muted" style={{ marginTop: 4 }}>{t("launch.go.nowSub", { time: d.time ? inTz(d.time, d) : "" })}</p></div></div>
+      <div className="modal-f"><span className="grow" /><button className="btn" onClick={() => closeOverlay()}>{t("launch.go.keep")}</button><button className="btn primary" onClick={ok}>{t("launch.go.cancelAndGo")}</button></div>
+    </>
+  );
+}
+export function cancelSchedule(d: Draft) { d.live = "none"; save(d); render(); toast(m("launch.go.cancelled")); }
+
+/** 顶栏「开播」 */
+export function openGoLive(d: Draft) { void d; openChecks(); }
+export { route };
+export function useNoop() { useEffect(() => {}, []); }
