@@ -51,7 +51,9 @@ function trICU(en) {
 const EN = "src/messages/en", ZH = "src/messages/zh";
 fs.mkdirSync(ZH, { recursive: true });
 let miss = 0;
-for (const f of fs.readdirSync(EN).filter((x) => x.endsWith(".json"))) {
+// 只处理指定命名空间：node scripts/gen-zh.mjs lists create labels（不带参数则全部）
+const only = process.argv.slice(2);
+for (const f of fs.readdirSync(EN).filter((x) => x.endsWith(".json") && (!only.length || only.includes(x.replace(/\.json$/, ""))))) {
   const en = JSON.parse(fs.readFileSync(path.join(EN, f), "utf8"));
   const zp = path.join(ZH, f);
   const old = fs.existsSync(zp) ? JSON.parse(fs.readFileSync(zp, "utf8")) : {};

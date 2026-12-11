@@ -9,7 +9,8 @@ const COPY = {
   "Uses your prepared answers first, then AI answers from your product knowledge.": "Prepared answers first, then AI",
   "AI answers every relevant comment from your product knowledge.": "AI replies to every relevant comment",
 };
-const extra = JSON.parse(fs.readFileSync("scripts/labels-extra.json", "utf8"));
+// 额外标签：scripts/labels-extra.json 以及各模块自己的 scripts/labels-extra.<模块>.json
+const extra = fs.readdirSync("scripts").filter((f) => /^labels-extra(\.[\w-]+)?\.json$/.test(f)).flatMap((f) => JSON.parse(fs.readFileSync("scripts/" + f, "utf8")));
 const vals = new Set(extra);
 const add = (...xs) => xs.forEach((x) => x && vals.add(x));
 [...data.HOSTS, data.CUSTOM_HOST].forEach((h) => add(h.style, h.fit, h.kind, h.status));
