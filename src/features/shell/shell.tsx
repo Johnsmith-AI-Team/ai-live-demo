@@ -23,8 +23,8 @@ const NAV: NavItem[] = [
 ];
 
 // 手动开合过的分组；换页后重置，默认只展开当前所在分组
-let navManual: Record<string, boolean> = {};
-let navManualAt = "";
+const navManual: Record<string, boolean> = {};
+if (typeof window !== "undefined") window.addEventListener("hashchange", () => { for (const k in navManual) delete navManual[k]; });
 
 export function toggleNav() {
   S.navCollapsed = !S.navCollapsed;
@@ -46,7 +46,6 @@ export function Shell({ active, sub, children }: { active: string; sub?: string 
   const lang = useLang();
   const [, setTick] = useState(0);
   useNavShortcut();
-  if (navManualAt !== location.hash) { navManual = {}; navManualAt = location.hash; }
 
   const needs = homeNeeds().length;
   const live = st.drafts.filter((d) => d.live === "live").length;

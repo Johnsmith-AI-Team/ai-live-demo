@@ -173,7 +173,6 @@ export function seed(persona: Persona): AppState {
 }
 
 /* ---------- 读写 ---------- */
-// eslint-disable-next-line import/no-mutable-exports
 export let S: AppState = undefined as unknown as AppState;
 export function setState(next: AppState) {
   S = next;
