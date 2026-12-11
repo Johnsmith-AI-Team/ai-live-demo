@@ -2,22 +2,38 @@
 
 /* 弹层：模态框、右侧抽屉、浮动菜单、轻提示。
    与原型一致：同一时间只有一个弹层；换内容时复用同一个外框（不重播进场动画）；轻提示同时只留一条。 */
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../components/icon";
 import { type Msg, useTx } from "./i18n";
-import { render, useVersion } from "./store";
+import { dropFocus, markRedraw, render, repaint, runRedrawFx, useVersion } from "./store";
 
-type Overlay = { type: "modal" | "drawer"; view: () => ReactNode; cls?: string } | null;
+type Overlay = { type: "modal" | "drawer"; view: () => ReactNode; cls?: string; seq: number } | null;
 let overlay: Overlay = null;
 const subs = new Set<() => void>();
-const emit = () => subs.forEach((f) => f());
+// r2 开关弹层只重画 #overlay：弹层里的焦点丢掉，页面上的焦点保留
+const emit = () => { dropFocus("#overlay"); subs.forEach((f) => f()); };
 const useOverlay = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => overlay, () => null);
 export const currentOverlay = () => overlay;
 
+/** 只重画弹层（原型 openModal / xxDraw / drawOverlay）：不跑整页重绘前的钩子，页面上的焦点、换页淡入等都不动；
+ *  弹层里的焦点会丢（原型整块换了 innerHTML） */
+export function redrawOverlay() { dropFocus("#overlay"); markRedraw("overlay"); repaint(); }
+
+/** 放在树的最前面：每次提交后先跑「整块重建」的模拟（见 store.ts runRedrawFx） */
+export function RedrawFx() {
+  useVersion();
+  useOverlay();
+  useLayoutEffect(() => { runRedrawFx(); });
+  return null;
+}
+
 /** view 是函数：每次刷新都会重新取，弹层里的内容跟着状态走 */
-export function openModal(view: () => ReactNode, cls = "") { closeMenu(); overlay = { type: "modal", view, cls }; emit(); }
-export function openDrawer(view: () => ReactNode) { closeMenu(); overlay = { type: "drawer", view }; emit(); }
+// 原型：弹层已开且类型相同就原地换内容；从无到有（包括同一刻先关再开）或模态框↔抽屉互换时整块重画，入场动画重播
+let ovSeq = 0;
+const bumpSeq = (type: "modal" | "drawer") => { if (!overlay || overlay.type !== type) ovSeq++; else { dropFocus("#overlay"); markRedraw("overlay"); } };
+export function openModal(view: () => ReactNode, cls = "") { closeMenu(); bumpSeq("modal"); overlay = { type: "modal", view, cls, seq: ovSeq }; emit(); }
+export function openDrawer(view: () => ReactNode) { closeMenu(); bumpSeq("drawer"); overlay = { type: "drawer", view, seq: ovSeq }; emit(); }
 
 const closeGuards: Array<() => boolean> = [];
 const closeHooks: Array<(was: Overlay) => void> = [];
@@ -40,18 +56,18 @@ export function OverlayRoot() {
   useEffect(() => {
     const f = ref.current?.querySelector<HTMLElement>("[autofocus],[data-autofocus]");
     f?.focus();
-  }, [ov?.type]);
+  }, [ov?.seq]);
   return (
     <div id="overlay" ref={ref}>
       {ov && (
-        <>
+        <Fragment key={ov.seq}>
           <div className="scrim" onClick={() => closeOverlay()} />
           {ov.type === "drawer" ? (
             <aside className="drawer" role="dialog" aria-modal="true">{ov.view()}</aside>
           ) : (
             <div className={`modal ${ov.cls || ""}`} role="dialog" aria-modal="true">{ov.view()}</div>
           )}
-        </>
+        </Fragment>
       )}
     </div>
   );

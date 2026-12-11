@@ -48,7 +48,7 @@ export function DemoBar() {
     return (
       <div className="v15-demo-wrap">
         <button className="v15-demo-pill" onClick={() => setOpen(true)}>
-          <span>{v("demo_btn")} ▴</span><span className="sep">|</span><span>{v("demo_runtime_" + st.runtime)}</span><span className="sep">|</span><span>{lang === "zh" ? "中文" : "EN"}</span>
+          <span>{`${v("demo_btn")} ▴`}</span><span className="sep">|</span><span>{v("demo_runtime_" + st.runtime)}</span><span className="sep">|</span><span>{lang === "zh" ? "中文" : "EN"}</span>
         </button>
       </div>
     );
@@ -81,7 +81,7 @@ export function DemoBar() {
         {demoSections("bottom").map(({ C }, i) => <C key={i} />)}
         <div className="between" style={{ paddingTop: 6, borderTop: "1px solid var(--border)" }}>
           <LangSwitch lang={lang} />
-          <button className="btn xs ghost" onClick={() => setPersona(st.persona || "returning")}><Icon n="refresh" /> {v("demo_reset")}</button>
+          <button className="btn xs ghost" onClick={() => setPersona(st.persona || "returning")}><Icon n="refresh" />{` ${v("demo_reset")}`}</button>
         </div>
       </div>
     </div>

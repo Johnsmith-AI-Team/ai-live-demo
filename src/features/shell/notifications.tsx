@@ -54,7 +54,7 @@ function Notifications() {
         })}
       </div>
       <div className="drawer-f" style={{ justifyContent: "space-between" }}>
-        <button className="btn sm" onClick={pushNotif}><Icon n="bell" /> {t("demo.v15.notif_simPush")}</button>
+        <button className="btn sm" onClick={pushNotif}><Icon n="bell" />{` ${t("demo.v15.notif_simPush")}`}</button>
         <button className="btn sm ghost" disabled={!unread} onClick={readAll}>{t("demo.v15.notif_markAll")}</button>
       </div>
     </>

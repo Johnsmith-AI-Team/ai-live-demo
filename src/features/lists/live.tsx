@@ -68,7 +68,7 @@ export function LivePage() {
               <div style={{ minWidth: 0 }}>
                 <b className="ellipsis" style={{ display: "block", fontSize: 15 }} title={d.name}>{d.name}</b>
                 <div className="small" style={{ marginTop: 4 }}><ShopLine d={d} /></div>
-                <div className="row small" style={{ marginTop: 8, color: "var(--fg-2)" }}>{hh ? hh.name : t("lists.noAvatar")} · {v ? label(v.name) : t("lists.noVoice")} · {tx(nProd(d.products.length))}</div>
+                <div className="row small" style={{ marginTop: 8, color: "var(--fg-2)" }}>{`${hh ? hh.name : t("lists.noAvatar")} · ${v ? label(v.name) : t("lists.noVoice")} · ${tx(nProd(d.products.length))}`}</div>
               </div>
               <div>
                 <div className="row" style={{ gap: 14 }}><SetupCell d={d} /><LiveCell d={d} /></div>
@@ -100,7 +100,7 @@ export function LivePage() {
                     <div style={{ minWidth: 0 }}><b className="ellipsis" style={{ display: "block", maxWidth: 260 }} title={d.name}>{d.name}</b>
                       <span className="small">{d.platform ? <Plat name={d.platform} size={12} label={PLAT_NAME(d.platform)} /> : <span className="muted">{t("lists.noPlatformYet")}</span>}</span></div></div></td>
                   <td><span className="small ellipsis" style={{ display: "block", maxWidth: 136 }}>{d.shop ? <span data-no-i18n="1">{d.shop}</span> : <span className="muted">{t("lists.noShopYet")}</span>}</span>
-                    <span className="small muted">{hh ? hh.name : "—"} · {tx(nProd(d.products.length))}</span></td>
+                    <span className="small muted">{`${hh ? hh.name : "—"} · ${tx(nProd(d.products.length))}`}</span></td>
                   <td><SetupCell d={d} /></td>
                   <td><LiveCell d={d} /></td>
                   <td><span className={`small num ${tc === "—" ? "muted" : ""}`}>{tc}</span></td>

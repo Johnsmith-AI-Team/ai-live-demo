@@ -45,9 +45,9 @@ function PlanCard() {
       <div className="card pad s8-plan">
         <div className="s8-ph">
           <div>
-            <span className="eyebrow">{t(name)}{p === "new_admin" ? ` · ${t("library.set.byAdvisor")}` : ""}</span>
+            <span className="eyebrow">{`${t(name)}${p === "new_admin" ? ` · ${t("library.set.byAdvisor")}` : ""}`}</span>
             <div className="s8-big"><b className="num">{left.toLocaleString(uiLocale())}</b><span>{t("library.set.min")}</span></div>
-            <span className="small muted">{t("library.set.leftOf", { left, total })}{p === "new_self" ? "" : ` · ${t("library.set.renews", { date: renew })}`}</span>
+            <span className="small muted">{`${t("library.set.leftOf", { left, total })}${p === "new_self" ? "" : ` · ${t("library.set.renews", { date: renew })}`}`}</span>
           </div>
           {p === "new_admin"
             ? <button className="btn" onClick={() => runAct("s6Advisor")}><Icon n="chat" />{t("library.set.advisor")}</button>

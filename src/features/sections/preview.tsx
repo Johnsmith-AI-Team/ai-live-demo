@@ -2,15 +2,15 @@
 
 /* 随时预览（原型 v15-s6 第 3 节）：弹窗（本机预览 / 手机扫码、安全区、按句试播 + 朗读、商品与声音 / 测试评论）
    和悬浮小窗（挂在页面之外，切节跟着刷新，离开编辑页自动收起）。关预览弹窗时停止试播（缩成小窗除外） */
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "../../components/icon";
 import { INTERACTION_MODES, SAMPLE_COMMENTS } from "../../lib/data";
 import { useTx } from "../../lib/i18n";
 import { prodOf, voiceOf } from "../../lib/model";
-import { closeOverlay, currentOverlay, onClose, openModal, toast } from "../../lib/overlay";
+import { closeOverlay, currentOverlay, onClose, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go, route, useRoute } from "../../lib/router";
 import { registerRoot } from "../../lib/slots";
-import { byId, render, useVersion } from "../../lib/store";
+import { byId, repaint, useVersion } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { Phone } from "../control/bits";
 import { cur, pvLines, pvQueue, reduceM } from "./core";
@@ -19,7 +19,7 @@ import { PImg, Sw } from "./ui";
 import { m } from "../../lib/i18n";
 
 type Log = { u: string; c: string; r: string; kind: "qa" | "ai" | "talk" | "fb" | "none"; ref?: string; why?: string; qid?: string; fresh?: boolean };
-const PV = { pid: null as string | null, cap: null as string | null, capN: 0, mode: "phone", safe: false, tab: "pv", rate: 1, log: [] as Log[], playing: false, li: 0, mini: false, mx: null as number | null, my: null as number | null, did: null as string | null, out: false };
+const PV = { pid: null as string | null, cap: null as string | null, capN: 0, mode: "phone", safe: false, tab: "pv", rate: 1, log: [] as Log[], playing: false, li: 0, mini: false, mx: null as number | null, my: null as number | null, did: null as string | null, out: false, draw: 0 };
 let pvT: ReturnType<typeof setTimeout> | undefined;
 const pname = (pid: string | null | undefined) => (pid ? prodOf(pid)?.name || "" : "");
 
@@ -45,7 +45,8 @@ function pvStep() {
   let L = pvLines(d, PV.pid);
   if (PV.li >= L.length) { PV.pid = q[(q.indexOf(PV.pid) + 1) % q.length]!; PV.li = 0; L = pvLines(d, PV.pid); }
   const tx = L[PV.li++] || "";
-  setCap(tx); speak(tx); render();
+  // 原型这里只就地改字幕和进度，不整页重绘（整页 render 会先 stopAudio，刚说就被掐断）
+  setCap(tx); repaint(); speak(tx);
   pvT = setTimeout(pvStep, Math.max(1800, (tx.split(" ").length * 330) / PV.rate));
 }
 function pvPlay() {
@@ -54,7 +55,7 @@ function pvPlay() {
   if (!PV.pid || !q.includes(PV.pid)) { PV.pid = q[0]!; PV.li = 0; }
   PV.playing = true; pvStep();
 }
-export function pvStop() { PV.playing = false; clearTimeout(pvT); if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel(); render(); }
+export function pvStop() { PV.playing = false; clearTimeout(pvT); if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel(); repaint(); }
 /** 开播检查前停掉试播；返回是否真的停了（用于提示） */
 export function pvPause() {
   const was = PV.mini || (PV.playing && currentOverlay()?.cls === "s6-pvm");
@@ -81,8 +82,11 @@ function PvPhone({ d, id }: { d: Draft; id: string }) {
     const c = el.querySelector("[data-comments]");
     if (c) { c.textContent = ""; PV.log.slice(0, 2).reverse().forEach((l) => { const div = document.createElement("div"); const b = document.createElement("b"); b.textContent = l.u; div.append(b, " " + l.c); c.append(div); }); }
   });
+  // 原型只在 setCap 那一刻给已有的字幕加淡入；打开预览、开小窗时新画出来的不播
+  const seenCap = useRef(capN);
   useEffect(() => {
-    if (!capN) return;
+    if (seenCap.current === capN) return;
+    seenCap.current = capN;
     const c = el0()?.querySelector("[data-caption]"); if (!c) return;
     c.classList.remove("s6-capin"); void (c as HTMLElement).offsetWidth; c.classList.add("s6-capin");
   }, [capN]);
@@ -113,47 +117,50 @@ function Pv() {
   const d = cur(); if (!d) return null;
   const q = pvQueue(d), i = Math.max(0, q.indexOf(PV.pid || "")), L = PV.pid ? pvLines(d, PV.pid) : [];
   const bar = (L.length ? Math.min(100, (PV.li / L.length) * 100) : 0) + "%";
+  // 原型切模式、切页签是 openModal 整块重画：画面缩放等入场动画会重播，用 key 换新节点
   return (
-    <>
+    <Fragment key={PV.draw}>
       <div className="modal-h">
         <div className="row" style={{ gap: 10 }}><h2 style={{ fontSize: 19 }}>{t("launch.pv.title")}</h2><span className="s6-free"><Icon n="check" />{t("launch.pv.free")}</span></div>
         <div className="row" style={{ gap: 6 }}><button className="btn sm ghost" onClick={() => { PV.mini = true; closeOverlay(); miniEmit(); }}><Icon n="pip" />{t("launch.pv.popOut")}</button><button className="btn sm icon ghost" aria-label={t("common.close")} onClick={() => closeOverlay()}><Icon n="close" /></button></div>
       </div>
       <div className="s6-pv">
         <section className="s6-stage">
-          <div className="seg sm s6-pm"><button aria-pressed={PV.mode === "phone"} onClick={() => { PV.mode = "phone"; render(); }}><Icon n="eye" />{t("launch.pv.here")}</button><button aria-pressed={PV.mode === "qr"} onClick={() => { PV.mode = "qr"; pvStop(); }}><Icon n="qr" />{t("launch.pv.onPhone")}</button></div>
+          <div className="seg sm s6-pm"><button aria-pressed={PV.mode === "phone"} onClick={() => { PV.mode = "phone"; PV.draw++; redrawOverlay(); }}><Icon n="eye" />{t("launch.pv.here")}</button><button aria-pressed={PV.mode === "qr"} onClick={() => { PV.mode = "qr"; PV.draw++; pvStop(); redrawOverlay(); }}><Icon n="qr" />{t("launch.pv.onPhone")}</button></div>
           <div className="s6-stw">{PV.mode === "qr" ? (
             <div className="s6-qrw"><div className="s6-qrc"><QrGrid /></div><b>{t("launch.pv.scan")}</b><span className="small muted">{t("launch.pv.scanSub")}</span></div>
           ) : <div className={`s6-ph ${PV.safe ? "safe" : ""}`}><PvPhone d={d} id="s6phone" /></div>}</div>
           <div className={`s6-ctl ${PV.mode === "qr" ? "hide" : ""}`}>
             <button className={`s6-play ${PV.playing ? "on" : ""}`} aria-label={t("launch.pv.play")} onClick={() => (PV.playing ? pvStop() : pvPlay())}><Icon n={PV.playing ? "pause" : "play"} /></button>
             <div className="grow"><b data-no-i18n="1">{PV.pid ? `${pname(PV.pid)} · ${i + 1}/${q.length}` : "—"}</b><div className="s6-bar"><i style={{ width: bar }} /></div></div>
-            <label className="row small s6-sa"><Sw on={PV.safe} label={t("launch.pv.safe")} onClick={() => { PV.safe = !PV.safe; render(); }} />{t("launch.pv.safe")}</label>
+            <label className="row small s6-sa"><Sw on={PV.safe} label={t("launch.pv.safe")} onClick={() => { PV.safe = !PV.safe; repaint(); }} />{t("launch.pv.safe")}</label>
           </div>
         </section>
         <aside className="s6-side">
-          <div className="seg sm full"><button aria-pressed={PV.tab === "pv"} onClick={() => { PV.tab = "pv"; render(); }}>{t("launch.pv.tabPv")}</button><button aria-pressed={PV.tab === "cm"} onClick={() => { PV.tab = "cm"; render(); setTimeout(() => document.querySelector<HTMLInputElement>("[data-s6c]")?.focus(), 40); }}>{t("launch.pv.tabCm")}</button></div>
+          <div className="seg sm full"><button aria-pressed={PV.tab === "pv"} onClick={() => { PV.tab = "pv"; PV.draw++; redrawOverlay(); }}>{t("launch.pv.tabPv")}</button><button aria-pressed={PV.tab === "cm"} onClick={() => { PV.tab = "cm"; PV.draw++; redrawOverlay(); setTimeout(() => document.querySelector<HTMLInputElement>("[data-s6c]")?.focus(), 40); }}>{t("launch.pv.tabCm")}</button></div>
           <div className="s6-sb">{PV.tab === "pv" ? <SidePv d={d} /> : <SideCm d={d} />}</div>
         </aside>
       </div>
-    </>
+    </Fragment>
   );
   void label;
 }
 function SidePv({ d }: { d: Draft }) {
   const { t, label } = useTx();
+  // 语速滑块只刷新自己（原型就地改 DOM），不整页重绘，正在说的句子不打断
+  const [, bumpRate] = useState(0);
   const v = voiceOf(d.voice), q = pvQueue(d);
   const listen = () => { const L = q.length ? pvLines(d, PV.pid && q.includes(PV.pid) ? PV.pid : q[0]!) : []; speak(L[0] || "Hi everyone, welcome to the live."); };
   const pick = (pid: string) => {
     PV.pid = pid; PV.li = 0; PV.cap = null;
     if (q.includes(pid)) { const L = pvLines(d, pid); PV.cap = L[0] || null; }
-    if (PV.playing) { clearTimeout(pvT); pvStep(); } else render();
+    if (PV.playing) { clearTimeout(pvT); pvStep(); } else repaint();
   };
   return (
     <>
       <div className="s6-vc">
         <div className="between"><span className="row" style={{ gap: 8 }}><Icon n="volume" /><b data-no-i18n="1">{v ? v.name : "—"}</b></span><button className="btn xs" onClick={listen}><Icon n="play" />{t("scripts.listen")}</button></div>
-        <label className="s6-sp"><span>{t("launch.pv.speed")}</span><input type="range" min="0.8" max="1.3" step="0.05" value={PV.rate} style={{ ["--p" as string]: ((PV.rate - 0.8) / 0.5) * 100 + "%" }} onChange={(e) => { PV.rate = Number(e.target.value); render(); }} /><b className="num">{PV.rate.toFixed(2)}×</b></label>
+        <label className="s6-sp"><span>{t("launch.pv.speed")}</span><input type="range" min="0.8" max="1.3" step="0.05" value={PV.rate} style={{ ["--p" as string]: ((PV.rate - 0.8) / 0.5) * 100 + "%" }} onChange={(e) => { PV.rate = Number(e.target.value); bumpRate((n) => n + 1); }} /><b className="num">{`${PV.rate.toFixed(2)}×`}</b></label>
       </div>
       <div className="s6-plh small muted">{t("launch.pv.products")}</div>
       <div className="s6-pl">{d.products.map((pid) => { const ok = q.includes(pid); return (
@@ -192,8 +199,9 @@ function send(d: Draft, text: string) {
   const reply = r.a ? (r.kind === "qa" || r.kind === "ai" ? compose(d, u, text, r.a) : (rulesOf(d).name ? "@" + u + ", " : "") + r.a) : "";
   PV.log.forEach((l) => { l.fresh = false; });
   PV.log.unshift({ u, c: text, r: reply, kind: r.kind, ref: r.ref, why: r.why, qid: r.qid, fresh: true });
-  if (reply) { setCap(reply); speak(reply); }
-  render();
+  if (reply) setCap(reply);
+  repaint();
+  if (reply) speak(reply);
   setTimeout(() => { const i = document.querySelector<HTMLInputElement>("[data-s6c]"); if (i) { i.value = ""; i.focus(); } }, 0);
 }
 const KIND: Record<string, [string, string]> = { qa: ["chat", "kQa"], ai: ["sparkle", "kAi"], talk: ["sparkle", "kTalk"], fb: ["shield", "kFb"], none: ["close", "kNone"] };
@@ -208,7 +216,7 @@ function SideCm({ d }: { d: Draft }) {
       <div className="s6-sug"><span className="small muted">{t("launch.pv.try")}</span>{sugg.map((s) => <button key={s} className="s6-sg" data-no-i18n="1" onClick={() => send(d, s)}>{s}</button>)}</div>
       <div className="s6-log">{PV.log.length ? PV.log.map((l, i) => (
         <div key={PV.log.length - i} className={`s6-le ${i === 0 && l.fresh ? "new" : ""} k-${l.kind}`}>
-          <div className="s6-lc"><b>@{l.u}</b><span data-no-i18n="1">{l.c}</span></div>{l.r ? <div className="s6-lr" data-no-i18n="1">{l.r}</div> : null}
+          <div className="s6-lc"><b>{`@${l.u}`}</b><span data-no-i18n="1">{l.c}</span></div>{l.r ? <div className="s6-lr" data-no-i18n="1">{l.r}</div> : null}
           <div className="s6-ls"><span className="s6-src"><Icon n={KIND[l.kind]![0]} />{t("launch.pv." + KIND[l.kind]![1])}</span>{l.ref ? <span className="small muted ellipsis" data-no-i18n="1">{l.ref}</span> : null}{l.why ? <span className="small muted">{t("launch.pv.why_" + l.why)}</span> : null}
             {l.qid ? <button className="link small" onClick={() => { closeOverlay(); s6.fold.qa = true; s6.q = ""; s6.ed = l.qid!; go(`#/builder/${d.id}/interact`); void edit; }}>{t("launch.pv.editAns")}</button> : null}</div>
         </div>
@@ -241,7 +249,7 @@ function Mini() {
   useEffect(() => { if (PV.mini && (!d || !inB)) { PV.mini = false; pvStop(); } });
   useEffect(() => {
     if (show) { was.current = true; PV.out = false; return; }
-    if (was.current) { was.current = false; PV.out = true; miniEmit(); const x = setTimeout(() => { PV.out = false; miniEmit(); render(); }, reduceM() ? 0 : 180); return () => clearTimeout(x); }
+    if (was.current) { was.current = false; PV.out = true; miniEmit(); const x = setTimeout(() => { PV.out = false; miniEmit(); repaint(); }, reduceM() ? 0 : 180); return () => clearTimeout(x); }
   }, [show]);
   if (!show && !PV.out) return null;
   if (!d) return null;

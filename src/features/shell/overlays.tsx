@@ -8,7 +8,7 @@ import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
 import { registerAction } from "../../lib/actions";
 import { m, useTx } from "../../lib/i18n";
-import { closeOverlay, openModal, toast } from "../../lib/overlay";
+import { closeOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { route } from "../../lib/router";
 import { draftOf, render, S, save, useVersion } from "../../lib/store";
 import { SHOP_OPTIONS } from "../../lib/data";
@@ -32,7 +32,7 @@ function Handoff() {
           <div className={`s7-hoa ${HO.busy ? "go" : ""}`}><i /><i /><i /><i /><i /></div>
           <div className="s7-hot on"><span><Icon n="laptop" /></span><b>{t("overlays.ho.desktop")}</b><i>{t(HO.reason === "tiktok_auth" ? "overlays.ho.signIn" : "overlays.ho.stream")}</i></div>
         </div>
-        <p className="s7-hol"><b>{t("overlays.ho.saved")}</b> {t("overlays.ho.finish")}</p>
+        <p className="s7-hol"><b>{t("overlays.ho.saved")}</b>{` ${t("overlays.ho.finish")}`}</p>
         <p className="small muted">{t("overlays.ho.why_" + HO.reason)}</p>
         {d ? <div className="s7-hod"><Icon n="video" /><span>{t("overlays.ho.opensOn")}</span><b className="ellipsis" data-no-i18n="1">{d.name}</b></div> : null}
       </div>
@@ -47,7 +47,7 @@ function Handoff() {
 }
 function handoffGo() {
   if (HO.busy) return;
-  HO.busy = true; render();
+  HO.busy = true; redrawOverlay();
   setTimeout(() => {
     HO.busy = false; S.runtime = "electron"; save(); closeOverlay(); render();
     toast(m("overlays.ho.switched"));
@@ -78,7 +78,7 @@ function Connect() {
     <>
       <div className="modal-h">
         <div>
-          <span className={`pill ${isShopee ? "" : "outline"}`} style={{ marginBottom: 6 }}><Icon n={isShopee ? "globe" : "laptop"} /> {t(isShopee ? "demo.v15.oauth_webBadge" : "demo.v15.oauth_desktopBadge")}</span>
+          <span className={`pill ${isShopee ? "" : "outline"}`} style={{ marginBottom: 6 }}><Icon n={isShopee ? "globe" : "laptop"} />{` ${t(isShopee ? "demo.v15.oauth_webBadge" : "demo.v15.oauth_desktopBadge")}`}</span>
           <h2 style={{ fontSize: 19 }}>{t("overlays.connect.title", { platform: c.platform })}</h2>
           <p className="muted small" style={{ marginTop: 4 }}>{hint}</p>
         </div>
@@ -113,7 +113,7 @@ function drawConnect() {
     return;
   }
   openModal(() => <Connect />, "sm");
-  render();
+  redrawOverlay();
 }
 function doConnect() {
   const c = ctx, o = SHOP_OPTIONS[c.platform][c.idx]!;

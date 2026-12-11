@@ -126,7 +126,8 @@
     "title": "Title",
     "back": "Back",
     "cancelSched": "Cancel schedule",
-    "changeTime": "Change time"
+    "changeTime": "Change time",
+    "noLines": "Add a product with a script to preview the host."
   },
   "pv": {
     "title": "Preview",

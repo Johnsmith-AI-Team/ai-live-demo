@@ -11,7 +11,7 @@ import { flagged, money, plain, prodOf, scriptReady, scriptText, textOf, unconfi
 import { closeOverlay, currentOverlay, openMenu, toast } from "../../lib/overlay";
 import { m } from "../../lib/i18n";
 import { route } from "../../lib/router";
-import { render, S, save, useApp } from "../../lib/store";
+import { onBeforeRender, render, repaint, S, save, useApp } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { openConnect } from "../shell/overlays";
 import { clipOfP, cloneOn, cur, draftScript, isLocal, P5, probs, setText, SRC_LABEL, UI } from "./core";
@@ -32,8 +32,13 @@ export function ChipFor({ d, pid }: { d: Draft; pid: string }) {
 
 /* ---------- 动画：切页签时内容淡入（原型 render 包装：.s5-pane 加 .in、.s5-rows 加 .stag，同一页内重绘不重播） ---------- */
 /* 类名直接加在 DOM 上（React 不管这两个类），之后同一页签内重绘保留；切页签时 key 变化换新元素再加 */
+// 原型下一次整页重绘就换成了没有这两个类的新节点；这里在下一次重绘前摘掉，之后新出现的行不会再错位淡入
+// 换页时路由订阅会先把页面画出来，紧接着同一轮里才跑整页 render；同一轮里加上的不摘
+let paneFresh = false;
+onBeforeRender(() => { if (paneFresh) return; document.querySelector(".s5-pane")?.classList.remove("in"); document.querySelector(".s5-rows")?.classList.remove("stag"); });
 function usePaneAnim(key: string) {
   useLayoutEffect(() => {
+    paneFresh = true; setTimeout(() => { paneFresh = false; }, 0);
     document.querySelector(".s5-pane")?.classList.add("in");
     document.querySelector(".s5-rows")?.classList.add("stag");
   }, [key]);
@@ -200,7 +205,7 @@ function EdBody({ text, pid }: { text: string; pid: string }) {
     out.push(...mark(text.slice(last, mm.index), "m" + i));
     last = TK.lastIndex;
     const k = mm[1], v = mm[2]!, tk = mm[0], idx = i;
-    if (k === "p") out.push(<span key={"t" + i} className="s5-tk p" contentEditable={false} data-tk={tk} data-i={i} onClick={() => pauseEd(idx)}><Icon n="pause" /><b className="num">{v}s</b></span>);
+    if (k === "p") out.push(<span key={"t" + i} className="s5-tk p" contentEditable={false} data-tk={tk} data-i={i} onClick={() => pauseEd(idx)}><Icon n="pause" /><b className="num">{`${v}s`}</b></span>);
     if (k === "s") { const [w, r] = v.split("|"); out.push(<span key={"t" + i} className="s5-tk s" contentEditable={false} data-tk={tk} data-i={i} title={r} onClick={() => sayEd(idx)}>{w}<i>{r}</i></span>); }
     if (k === "c") out.push(<span key={"t" + i} className="s5-tk c" contentEditable={false} data-tk={tk} data-i={i} onClick={(e) => tokenMenu(idx, e.currentTarget)}><Icon n="video" /><b data-no-i18n="1">{v}</b></span>);
     i++;
@@ -252,13 +257,13 @@ if (typeof document !== "undefined") {
   });
 }
 
-/* 试听（1.0 listen） */
+/* 试听（1.0 listen）：r2 只就地换按钮图标，不重绘 */
 const LS = { on: false };
-function stopAudio() { LS.on = false; if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel(); render(); }
+function stopAudio() { LS.on = false; if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel(); repaint(); }
 function listen(d: Draft, pid: string) {
   const was = LS.on; if (typeof speechSynthesis !== "undefined") speechSynthesis.cancel(); LS.on = false;
-  if (was) { render(); return; }
-  LS.on = true; render();
+  if (was) { repaint(); return; }
+  LS.on = true; repaint();
   if (typeof speechSynthesis === "undefined") return;
   const u = new SpeechSynthesisUtterance(scriptText(d.scripts[pid]));
   const v = voiceOf(d.voice); const mt = speechSynthesis.getVoices().find((x) => v && x.name.startsWith((v as { synth?: string }).synth || "\u0000"));
@@ -312,10 +317,10 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
               <button className="btn sm primary" onClick={() => openAi(pid)}><Icon n="sparkle" />{t("scripts.updateAi")}</button></div>
           ) : null}
           {fl.length ? (
-            <div className="notice warn s5-nt"><Icon n="alert" /><div className="grow"><b>{t("scripts.flaggedN", { n: fl.length })}</b><span data-no-i18n="1">“{fl.join("”, “")}”</span></div><button className="btn sm" onClick={() => openComp()}>{t("scripts.review")}</button></div>
+            <div className="notice warn s5-nt"><Icon n="alert" /><div className="grow"><b>{t("scripts.flaggedN", { n: fl.length })}</b><span data-no-i18n="1">{`“${fl.join("”, “")}”`}</span></div><button className="btn sm" onClick={() => openComp()}>{t("scripts.review")}</button></div>
           ) : null}
           {c && c.st === "failed" ? (
-            <div className="notice warn s5-nt"><Icon n="video" /><div className="grow"><b>{label("Clip failed")}</b><span data-no-i18n="1">{c.name} · {c.why || ""}</span></div><button className="btn sm" onClick={(e) => clipMenu(pid, e.currentTarget, t)}>{t("scripts.replace")}</button></div>
+            <div className="notice warn s5-nt"><Icon n="video" /><div className="grow"><b>{label("Clip failed")}</b><span data-no-i18n="1">{`${c.name} · ${c.why || ""}`}</span></div><button className="btn sm" onClick={(e) => clipMenu(pid, e.currentTarget, t)}>{t("scripts.replace")}</button></div>
           ) : null}
           <div className="s5-tb" onMouseDown={(e) => { if ((e.target as Element).closest(".s5-tbb")) e.preventDefault(); }}>
             <button className="s5-tbb" onClick={() => insertTk("⟦p:1.0⟧")}><Icon n="pause" />{t("scripts.addPause")}</button>

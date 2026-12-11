@@ -44,7 +44,7 @@ export function HistoryPage() {
   const delta = (k: (typeof kpis)[number]) => {
     if (!histPeriod || !k.p) return <span className="small muted">{t(histPeriod ? "lists.h.noEarlier" : "lists.h.allSessions")}</span>;
     const ch = (k.c - k.p) / k.p;
-    return <><span className="small" style={{ color: ch >= 0 ? "var(--ok)" : "var(--danger)" }}>{ch >= 0 ? "↑" : "↓"} {pct(Math.abs(ch))}</span> <span className="small muted">{t("lists.h.vsPrev", { n: histPeriod })}</span></>;
+    return <><span className="small" style={{ color: ch >= 0 ? "var(--ok)" : "var(--danger)" }}>{`${ch >= 0 ? "↑" : "↓"} ${pct(Math.abs(ch))}`}</span> <span className="small muted">{t("lists.h.vsPrev", { n: histPeriod })}</span></>;
   };
   const rows = cur.filter((s) => !histQuery || s.d.name.toLowerCase().includes(histQuery.toLowerCase()))
     .filter((s) => histPlatform === "all" || s.platform === histPlatform)

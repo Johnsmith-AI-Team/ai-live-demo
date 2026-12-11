@@ -4,6 +4,7 @@
    一层（工作区里）：「画面 / 贴片」两个页签、9:16 画布、右上角进画室；按商品、问答、插播、转场的入口收成几行
    二层（全屏画室）：通用 / 商品 / 问答 / 插播 4 个视角；拖动、拖角缩放、吸附参考线、图层显隐锁定排序、撤销；商品多轮；转场；素材库
    动效：画室进出、视角与轮次滑块、选中手柄弹出、拖动投影、上传进度；系统要求减弱动效时全部关闭 */
+import { flushSync } from "react-dom";
 import { type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { Icon } from "../../components/icon";
 import { registerAction } from "../../lib/actions";
@@ -11,7 +12,7 @@ import { m, useTx } from "../../lib/i18n";
 import { prodOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openMenu, openModal, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
-import { render, save, useVersion } from "../../lib/store";
+import { render, repaint, save, useVersion } from "../../lib/store";
 import { Room, SCENES2 } from "../create/room";
 import { ArtEl, assetOf, BREAKS, CARD_POS, clone, customFrom, KIND_IC, ProdImg, QAS, reduce, reId, seedBreak, Stage, sticker, syncGeneral, uid, VidEl, vis } from "./art";
 import { SecHead } from "./avatar";
@@ -60,6 +61,7 @@ function useIndSlide() {
   useEffect(() => () => { indPrev = {}; }, []);
 }
 /** 和上一次提交时比，值变了没有（开发模式下渲染会跑两遍，不能在渲染里改模块变量） */
+const lastScene: Record<string, string | null | undefined> = {};
 function useChanged(v: string | null) {
   const r = useRef<string | null | undefined>(undefined);
   const changed = r.current !== undefined && r.current !== v;
@@ -85,7 +87,10 @@ export function VisualsSection({ d }: { d: BD }) {
   const v = vis(d), G = v.general.layers;
   const tab = S4.tab === "overlays" ? "overlays" : "look";
   const ovs = G.filter((L) => L.kind === "sticker" || L.kind === "video");
-  const sc = useChanged(d.scene);
+  // 原型 S4.lastScene 按草稿记、跨页面保留：在画室素材里换了背景，退出来也会淡入
+  const prevScene = lastScene[d.id];
+  const sceneChanged = prevScene !== undefined && prevScene !== d.scene;
+  useEffect(() => { lastScene[d.id] = d.scene; });
   const pos = cardPos(G);
   const nP = Object.keys(v.product).filter((p) => d.products.includes(p)).length, nQ = Object.keys(v.qa).length, nT = v.trans.items.filter((x) => x.on && assetOf(x.id)).length;
   const row = (view: string, ic: string, name: string, val: ReactNode) => (
@@ -104,7 +109,7 @@ export function VisualsSection({ d }: { d: BD }) {
       </div>
       <div className="ws s4-ws">
         <div className="rcv s4-rcv">
-          <Stage key={d.scene} d={d} layers={G} o={{ pid: d.products[0], cls: sc.changed ? "s4-fade" : "" }} />
+          <Stage key={d.scene} d={d} layers={G} o={{ pid: d.products[0], cls: sceneChanged ? "s4-fade" : "" }} />
           <button className="s4-edit" onClick={() => openStudio("general")}><Icon n="wand" /><span>{t("studio.editCanvas")}</span></button>
         </div>
         <aside className="card insp s4-insp">
@@ -117,7 +122,7 @@ export function VisualsSection({ d }: { d: BD }) {
                   <button className="s4-lnk" onClick={() => openLib("bg")}><Icon n="image" />{t("studio.moreBg")}<Icon n="chev" /></button>
                 </div>
                 <div className="field"><label>{t("studio.productCard")}</label><Seg k="vcard" opts={[["Bottom", t("studio.bottom")], ["Side", t("studio.side")], ["Hidden", t("studio.hidden")]]} val={pos} on={setCard} /></div>
-                <div className="field"><label htmlFor="banner">{t("studio.banner")}</label><input id="banner" className="input" maxLength={44} value={d.banner} onChange={(e) => { d.banner = e.target.value; const L = G.find((x) => x.kind === "banner"); if (L) L.hidden = !e.target.value; save(d); render(); }} /></div>
+                <div className="field"><label htmlFor="banner">{t("studio.banner")}</label><input id="banner" className="input" maxLength={44} value={d.banner} onChange={(e) => { d.banner = e.target.value; const L = G.find((x) => x.kind === "banner"); if (L) L.hidden = !e.target.value; save(d); repaint(); }} /></div>
               </>
             ) : (
               <>
@@ -191,6 +196,11 @@ export function Studio({ d }: { d: BD }) {
   useEffect(() => () => stopPlay(), []);
   const key = [S4.view, S4.pid, S4.round, S4.qid, S4.bid].join("|");
   const sw = useChanged(key), pp = useChanged(S4.sel);
+  // r2 微移只改 DOM 不重绘，选中框的 pop 会一直留到下次真正重绘；这里微移触发的那次重绘沿用上一次的 pop
+  const popRef = useRef(false);
+  const pop = holdPop ? popRef.current : pp.changed;
+  popRef.current = pop;
+  useEffect(() => { holdPop = false; });
   const views = [["general", "general", "layers"], ["product", "products", "box"], ["qa", "qa", "chat"], ["break", "breakIns", "sparkle"]] as const;
   const vi = views.findIndex((x) => x[0] === S4.view);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -217,7 +227,7 @@ export function Studio({ d }: { d: BD }) {
           <CtxBar d={d} c={c} />
           <div className="s4-sw">
             {c.none ? <div className="s4-empty"><Icon n="box" /><b>{t("studio.addFirst")}</b><a className="btn sm" href={`#/builder/${d.id}/products`}>{label("Products")}</a></div>
-              : <Stage key={key} d={d} layers={c.layers} o={{ edit: c.custom, sel: S4.sel, pop: pp.changed, pid: c.pid, ghost: !c.custom, guides: S4.guides, cls: (sw.changed ? "s4-swap " : "") + (S4.play ? "playing" : ""), frames: S4.play ? frames : undefined }} />}
+              : <Stage key={key} d={d} layers={c.layers} o={{ edit: c.custom, sel: S4.sel, pop, pid: c.pid, ghost: !c.custom, guides: S4.guides, cls: (sw.changed ? "s4-swap " : "") + (S4.play ? "playing" : ""), frames: S4.play ? frames : undefined }} />}
             {!c.custom && !c.none && <div className="s4-cta"><span><Icon n="layers" />{t("studio.usesGeneral")}</span><button className="btn sm primary" onClick={customize}>{t("studio.customize")}</button></div>}
           </div>
         </main>
@@ -248,7 +258,7 @@ function CtxBar({ d, c }: { d: BD; c: Ctx }) {
     );
   }
   if (S4.view === "qa") { const q = QAS().find((x) => x.id === S4.qid)!; return <div className="s4-ctx"><span className="s4-chip"><Icon n="chat" /><b className="ellipsis">{q.q}</b></span></div>; }
-  if (S4.view === "break") { const b = BREAKS.find((x) => x.id === S4.bid)!; return <div className="s4-ctx"><span className="s4-chip"><Icon n="sparkle" /><b>{label(b.name)}</b><i className="num">{c.b!.dur} s</i></span></div>; }
+  if (S4.view === "break") { const b = BREAKS.find((x) => x.id === S4.bid)!; return <div className="s4-ctx"><span className="s4-chip"><Icon n="sparkle" /><b>{label(b.name)}</b><i className="num">{`${c.b!.dur} s`}</i></span></div>; }
   void d;
   return <div className="s4-ctx"><span className="s4-chip"><Icon n="layers" /><b>{t("studio.generalWhole")}</b></span></div>;
 }
@@ -286,7 +296,7 @@ function Left({ d, c }: { d: BD; c: Ctx }) {
       <div className="s4-sec"><div className="s4-sh"><b>{t("studio.breakIns")}</b></div>
         {BREAKS.map((b) => (
           <button key={b.id} className={`s4-it ${b.id === S4.bid ? "on" : ""}`} onClick={() => { S4.bid = b.id; S4.sel = null; render(); }}>
-            <span className="s4-ii"><Icon n="sparkle" /></span><span className="grow"><b>{label(b.name)}</b><i className="num">{(v.brk[b.id] || { dur: b.id === "follow" ? 8 : 15 }).dur} s</i></span>
+            <span className="s4-ii"><Icon n="sparkle" /></span><span className="grow"><b>{label(b.name)}</b><i className="num">{`${(v.brk[b.id] || { dur: b.id === "follow" ? 8 : 15 }).dur} s`}</i></span>
           </button>
         ))}
       </div>
@@ -321,14 +331,14 @@ function Left({ d, c }: { d: BD; c: Ctx }) {
 let inSnap: string | null = null;
 function commit(d: BD) {
   if (inSnap && inSnap !== JSON.stringify(d.vis)) { S4.hist.push(inSnap); inSnap = JSON.stringify(d.vis); }
-  save(d); render();
+  save(d); repaint(); // 原型 change 只存盘、点亮撤销，不重绘
 }
 function Sld({ d, k, label, min, max, step, val, set }: { d: BD; k: string; label: string; min: number; max: number; step: number; val: number; set: (v: number) => void }) {
   return (
     <label className="s4-sl"><span>{label}</span>
       <input type="range" min={min} max={max} step={step} value={val} data-s4r={k} style={{ "--p": `${((val - min) / (max - min)) * 100}%` } as CSSProperties}
-        onChange={(e) => { set(Number(e.target.value)); render(); }} onPointerUp={() => commit(d)} onKeyUp={() => commit(d)} />
-      <b className="num" data-s4v={k}>{val}%</b>
+        onChange={(e) => { set(Number(e.target.value)); repaint(); }} onPointerUp={() => commit(d)} onKeyUp={() => commit(d)} />
+      <b className="num" data-s4v={k}>{`${val}%`}</b>
     </label>
   );
 }
@@ -339,7 +349,7 @@ function Right({ d, c }: { d: BD; c: Ctx }) {
   let body: ReactNode = null;
   if (L) {
     const extra = L.kind === "banner" ? (
-      <div className="s4-sec"><div className="s4-sh"><b>{t("studio.text")}</b></div><input className="input" maxLength={44} value={L.text != null ? L.text : d.banner} onFocus={snap} onBlur={() => commit(d)} onChange={(e) => { if (L.text != null || L.id !== "banner") L.text = e.target.value; else d.banner = e.target.value; render(); }} /></div>
+      <div className="s4-sec"><div className="s4-sh"><b>{t("studio.text")}</b></div><input className="input" maxLength={44} value={L.text != null ? L.text : d.banner} onFocus={snap} onBlur={() => commit(d)} onChange={(e) => { if (L.text != null || L.id !== "banner") L.text = e.target.value; else d.banner = e.target.value; repaint(); }} /></div>
     ) : L.kind === "sticker" && L.frames ? (
       <div className="s4-sec">
         <div className="s4-sh"><b>{t("studio.images", { n: L.frames.length })}</b><button className="btn xs ghost" onClick={() => openLib("frame")}><Icon n="plus" />{t("studio.addImage")}</button></div>
@@ -353,7 +363,7 @@ function Right({ d, c }: { d: BD; c: Ctx }) {
       <>
         <div className="s4-sec s4-lh">
           <span className="s4-li big"><Icon n={KIND_IC[L.kind] || "layers"} /></span>
-          <input className="input s4-nm" value={label(L.name)} onFocus={snap} onBlur={() => commit(d)} onChange={(e) => { L.name = e.target.value; render(); }} />
+          <input className="input s4-nm" value={label(L.name)} onFocus={snap} onBlur={() => commit(d)} onChange={(e) => { L.name = e.target.value; repaint(); }} />
           {L.kind !== "card" && <button className="btn sm icon ghost danger" onClick={del} aria-label={t("studio.delete")} title={t("studio.deleteTip")}><Icon n="trash" /></button>}
         </div>
         <div className="s4-sec">
@@ -399,7 +409,7 @@ function Right({ d, c }: { d: BD; c: Ctx }) {
             <div className="s4-sec"><button className="btn s4-wide" onClick={restore}><Icon n="refresh" />{t("studio.useGeneral")}</button></div>
             <div className="s4-sec">
               <div className="s4-sh"><b>{t("studio.closeUps")}</b><button className="btn xs ghost" onClick={() => openLib("close")}><Icon n="plus" />{t("studio.addCloseUp")}</button></div>
-              {closes.map((x) => <button key={x.id} className="s4-it" onClick={() => { S4.sel = x.id; render(); }}><span className="s4-ovt"><VidEl tint={x.tint} dur={x.dur} /></span><span className="grow"><b className="ellipsis">{x.name}</b><i className="num">{x.dur} · {x.loop ? t("studio.loop") : t("studio.once")}</i></span></button>)}
+              {closes.map((x) => <button key={x.id} className="s4-it" onClick={() => { S4.sel = x.id; render(); }}><span className="s4-ovt"><VidEl tint={x.tint} dur={x.dur} /></span><span className="grow"><b className="ellipsis">{x.name}</b><i className="num">{`${(x.dur) ?? ""}${` · ${x.loop ? t("studio.loop") : t("studio.once")}`}`}</i></span></button>)}
             </div>
           </>
         )}
@@ -411,15 +421,15 @@ function Right({ d, c }: { d: BD; c: Ctx }) {
               const a = assetOf(x.id); if (!a) return null;
               return (
                 <div key={x.id} className={`s4-tr2 ${x.on ? "" : "off"}`}>
-                  <span className="s4-ovt"><VidEl tint={a.tint} dur={"0:0" + a.dur} /></span><span className="grow"><b className="ellipsis">{a.name}</b><i className="num">{a.dur} s</i></span>
+                  <span className="s4-ovt"><VidEl tint={a.tint} dur={"0:0" + a.dur} /></span><span className="grow"><b className="ellipsis">{a.name}</b><i className="num">{`${(a.dur) ?? ""} s`}</i></span>
                   <button className="switch" role="switch" aria-checked={x.on} onClick={() => { x.on = !x.on; save(d); render(); }} aria-label={a.name} />
                 </div>
               );
             })}
           </div>
           <button className="btn sm ghost s4-wide" onClick={() => openLib("trans")}><Icon n="plus" />{t("studio.addVideo")}</button>
-          <div className="s4-sh" style={{ marginTop: 14 }}><b>{t("studio.transLine")}</b><span className={`num small ${T.line.length > lim ? "s4-over" : "muted"}`}>{T.line.length}/{lim}</span></div>
-          <textarea className="input s4-ta" rows={2} value={T.line} onFocus={snap} onBlur={() => commit(d)} onChange={(e) => { T.line = e.target.value; render(); }} />
+          <div className="s4-sh" style={{ marginTop: 14 }}><b>{t("studio.transLine")}</b><span className={`num small ${T.line.length > lim ? "s4-over" : "muted"}`}>{`${T.line.length}/${lim}`}</span></div>
+          <textarea className="input s4-ta" rows={2} value={T.line} onFocus={snap} onBlur={() => commit(d)} onChange={(e) => { T.line = e.target.value; repaint(); }} />
         </div>
       </>
     );
@@ -516,7 +526,8 @@ function onStagePointer(e: PointerEvent) {
   if (!el) { if (S4.sel) { S4.sel = null; render(); } return; }
   const c = ctx(d), L = c.layers.find((x) => x.id === el.dataset.l); if (!L) return;
   const hk = target.closest<HTMLElement>(".s4-h")?.dataset.h;
-  if (S4.sel !== L.id) { S4.sel = L.id; render(); }
+  // 原型 redraw 是同步的，之后才给新节点加 drag；React 要立刻提交，否则提交时会把 drag 类冲掉
+  if (S4.sel !== L.id) { S4.sel = L.id; flushSync(render); }
   if (L.locked) return;
   e.preventDefault();
   const stage = document.querySelector<HTMLElement>("[data-stage]")!, node = stage.querySelector<HTMLElement>(`[data-l="${L.id}"]`); if (!node) return;
@@ -561,7 +572,8 @@ function onStagePointer(e: PointerEvent) {
     window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
     if (raf) { cancelAnimationFrame(raf); apply(); }
     node.classList.remove("drag"); stage.classList.remove("dragging"); gv.classList.remove("on"); gh.classList.remove("on");
-    if (moved) { S4.hist.push(snap0); save(d); render(); }
+    // r2 松手后整块重绘，参考线是新节点；React 复用节点，手动清掉拖动时写的位置
+    if (moved) { gv.style.left = ""; gh.style.top = ""; S4.hist.push(snap0); save(d); render(); }
   };
   window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
 }
@@ -587,15 +599,18 @@ function dragRow(e: RPointerEvent, row: HTMLElement) {
   };
   const up = () => {
     window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up);
-    row.classList.remove("lift"); list.classList.remove("sorting"); rows.forEach((r) => { r.style.transform = ""; });
-    if (to === from) return;
-    mut(d); const n = c.layers.length, L = c.layers.splice(n - 1 - from, 1)[0]!; c.layers.splice(n - 1 - to, 0, L); save(d); render();
+    if (to === from) { row.classList.remove("lift"); list.classList.remove("sorting"); rows.forEach((r) => { r.style.transform = ""; }); return; }
+    // 原型整块重绘，行直接出现在新位置；React 复用节点，先关掉过渡再清位移，避免从旧位置滑过去
+    rows.forEach((r) => { r.style.transition = "none"; r.style.transform = ""; });
+    row.classList.remove("lift"); list.classList.remove("sorting");
+    mut(d); const n = c.layers.length, L = c.layers.splice(n - 1 - from, 1)[0]!; c.layers.splice(n - 1 - to, 0, L); save(d); flushSync(render);
+    requestAnimationFrame(() => rows.forEach((r) => { r.style.transition = ""; }));
   };
   window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
 }
 
 // 键盘：方向键微移（Shift 大步）、⌫ 删除、⌘D 复制、⌘Z 撤销、Esc 取消选中 / 退出画室
-let nudgeT: ReturnType<typeof setTimeout> | undefined, nudgeSnap: string | null = null;
+let nudgeT: ReturnType<typeof setTimeout> | undefined, nudgeSnap: string | null = null, holdPop = false;
 function onKey(e: KeyboardEvent) {
   if (route()[3] !== "studio" || !document.querySelector(".s4-studio")) return;
   if (currentOverlay() || document.querySelector("body > .menu")) return;
@@ -615,7 +630,7 @@ function onKey(e: KeyboardEvent) {
     L.x = Math.round((L.x + mv[0]!) * 10) / 10; L.y = Math.round((L.y + mv[1]!) * 10) / 10;
     const node = document.querySelector<HTMLElement>(`.s4-stage [data-l="${L.id}"]`); if (node) { node.style.left = L.x + "%"; node.style.top = L.y + "%"; }
     liveFields(L);
-    clearTimeout(nudgeT); nudgeT = setTimeout(() => { if (nudgeSnap) S4.hist.push(nudgeSnap); nudgeSnap = null; save(d); render(); }, 400);
+    clearTimeout(nudgeT); nudgeT = setTimeout(() => { if (nudgeSnap) S4.hist.push(nudgeSnap); nudgeSnap = null; save(d); holdPop = true; render(); }, 400);
   }
 }
 if (typeof window !== "undefined") {

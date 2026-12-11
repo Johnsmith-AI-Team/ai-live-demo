@@ -8,8 +8,8 @@ import { INTERACTION_MODES, SAMPLE_COMMENTS, SCRIPTS } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
 import { cloneOn, prodOf } from "../../lib/model";
 import { runAct } from "../../lib/actions";
-import { closeOverlay, openModal, toast } from "../../lib/overlay";
-import { render, S, save, useApp, useVersion } from "../../lib/store";
+import { closeOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
+import { render, repaint, S, save, useApp, useVersion } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { cur, reduceM } from "./core";
 import { CloseX, Head, PImg, Sw } from "./ui";
@@ -54,7 +54,7 @@ function Fold({ k, ic, title, sub, cls, children }: { k: string; ic: string; tit
   const on = !!S6.fold[k];
   return (
     <div className={`card s6-fold ${on ? "open" : ""} ${cls || ""}`}>
-      <button className="s6-fh" aria-expanded={on} onClick={() => { S6.fold[k] = !S6.fold[k]; render(); }}><span className="s6-fi"><Icon n={ic} /></span><span className="grow"><b>{title}</b><span className="small muted">{sub}</span></span><span className="s6-fc"><Icon n="chevd" /></span></button>
+      <button className="s6-fh" aria-expanded={on} onClick={() => { S6.fold[k] = !S6.fold[k]; repaint(); }}><span className="s6-fi"><Icon n={ic} /></span><span className="grow"><b>{title}</b><span className="small muted">{sub}</span></span><span className="s6-fc"><Icon n="chevd" /></span></button>
       <div className="s6-fb"><div className="s6-fbi">{children}</div></div>
     </div>
   );
@@ -96,7 +96,7 @@ export function InteractSection({ d }: { d: Draft; view?: string }) {
             {note ? <p className="s6-note"><Icon n="info" />{note}</p> : null}
           </div>
         </div>
-        <Fold k="qa" ic="chat" title={<>{t("scripts.ia.qaTitle")} <i className="num s6-n">{qa.length}</i></>} sub={sub} cls={off ? "dim" : ""}>
+        <Fold k="qa" ic="chat" title={<>{`${t("scripts.ia.qaTitle")} `}<i className="num s6-n">{qa.length}</i></>} sub={sub} cls={off ? "dim" : ""}>
           <div className="s6-qt">
             <div className="search s6-qs"><Icon n="search" /><input className="input" placeholder={t("scripts.ia.searchQ")} value={S6.q} onChange={(e) => { S6.q = e.target.value; render(); }} /></div><span className="grow" />
             <button className="btn sm" onClick={() => openGen()}><Icon n="sparkle" />{t("scripts.ia.gen")}</button>
@@ -110,7 +110,7 @@ export function InteractSection({ d }: { d: Draft; view?: string }) {
             <div className="s6-gr"><b>{t("scripts.ia.repeat")}</b><Sw on={r.repeat} onClick={() => rule("repeat")} /></div>
             <div className="s6-gr"><b>{t("scripts.ia.sayName")}</b><Sw on={r.name} onClick={() => rule("name")} /></div>
             <div className="s6-say"><span className="s6-sl"><Icon n="chat" />{t("scripts.ia.soundsLike")}</span><p data-no-i18n="1">{compose(d, sample.u, sample.q, sample.a)}</p></div>
-            <div className="field"><label>{t("scripts.ia.fallback")}</label><input className="input" value={r.fallback} data-no-i18n="1" maxLength={140} onChange={(e) => { r.fallback = e.target.value; save(d); render(); }} /><span className="s6-hint">{t("scripts.ia.fallbackHint")}</span></div>
+            <div className="field"><label>{t("scripts.ia.fallback")}</label><input className="input" value={r.fallback} data-no-i18n="1" maxLength={140} onChange={(e) => { r.fallback = e.target.value; save(d); repaint(); }} /><span className="s6-hint">{t("scripts.ia.fallbackHint")}</span></div>
             <div className="s6-gr s6-p2"><div><b>{t("scripts.ia.freq")}</b><div className="small muted">{t("scripts.ia.freqSub")}</div></div><em className="s5-p2">{t("scripts.phase2")}</em></div>
             <div><button className="btn sm ghost" onClick={() => { (d as Draft & { rules?: Rules }).rules = { ...RULES0 }; save(d); render(); toast(m("scripts.ia.restored")); }}><Icon n="refresh" />{t("scripts.ia.restore")}</button></div>
           </div>
@@ -154,21 +154,21 @@ function QaEd({ d, e }: { d: Draft; e: Qa }) {
   const sv = () => save(d);
   return (
     <div className="s6-qe">
-      <div className="field"><label>{t("scripts.ia.question")}</label><input className="input" value={e.q} data-s6f="q" data-no-i18n="1" maxLength={120} onChange={(x) => { e.q = x.target.value; sv(); render(); }} /></div>
+      <div className="field"><label>{t("scripts.ia.question")}</label><input className="input" value={e.q} data-s6f="q" data-no-i18n="1" maxLength={120} onChange={(x) => { e.q = x.target.value; sv(); repaint(); }} /></div>
       <div className="field"><label>{t("scripts.ia.otherWays")}</label>
         <div className="s6-sims">{e.sim.map((s, i) => <span key={i} className="s6-sim" data-no-i18n="1">{s}<button aria-label={t("scripts.remove")} onClick={() => { e.sim.splice(i, 1); sv(); render(); }}><Icon n="close" /></button></span>)}
           <input className="s6-simi" placeholder={t("scripts.ia.simPh")} data-s6sim="1" data-no-i18n="1" onKeyDown={(x) => {
             if (x.key !== "Enter") return; x.preventDefault(); const v = x.currentTarget.value.trim();
             if (v && !e.sim.includes(v)) { e.sim.push(v); x.currentTarget.value = ""; sv(); render(); setTimeout(() => document.querySelector<HTMLInputElement>("[data-s6sim]")?.focus(), 0); }
           }} /></div></div>
-      <div className="field"><label>{t("scripts.ia.publicReply")}</label><textarea className="input" rows={2} data-no-i18n="1" maxLength={300} value={e.a} onChange={(x) => { e.a = x.target.value; sv(); render(); }} /><span className="s6-hint"><Icon n="info" />{t("scripts.ia.publicHint")}</span></div>
+      <div className="field"><label>{t("scripts.ia.publicReply")}</label><textarea className="input" rows={2} data-no-i18n="1" maxLength={300} value={e.a} onChange={(x) => { e.a = x.target.value; sv(); repaint(); }} /><span className="s6-hint"><Icon n="info" />{t("scripts.ia.publicHint")}</span></div>
       <div className="s6-g2">
         <div className="field"><label>{t("scripts.ia.appliesTo")}</label><div className="s6-pc">
           <button className={`s6-pp ${e.prods.length ? "" : "on"}`} onClick={() => { e.prods = []; sv(); render(); }}>{t("scripts.chipAll")}</button>
           {d.products.map((pid) => <button key={pid} className={`s6-pp ${e.prods.includes(pid) ? "on" : ""}`} data-no-i18n="1" onClick={() => { e.prods = e.prods.includes(pid) ? e.prods.filter((x) => x !== pid) : [...e.prods, pid]; sv(); render(); }}>{pname(pid)}</button>)}
         </div></div>
         <div className="field"><label>{t("scripts.ia.showBag")}</label>
-          <select className="select sm" value={e.bag} onChange={(x) => { e.bag = x.target.value; sv(); render(); }}><option value="">{t("scripts.ia.none")}</option>{d.products.map((pid) => <option key={pid} value={pid}>{pname(pid)}</option>)}</select>
+          <select className="select sm" value={e.bag} onChange={(x) => { e.bag = x.target.value; sv(); repaint(); }}><option value="">{t("scripts.ia.none")}</option>{d.products.map((pid) => <option key={pid} value={pid}>{pname(pid)}</option>)}</select>
           {clips ? <div className="field"><label>{t("scripts.colClip")}</label><select className="select sm" value={e.clip || ""} onChange={(x) => { e.clip = x.target.value; sv(); }}><option value="">{t("scripts.generalClips")}</option>{clips.map((c) => <option key={c.id} value={c.id}>{c.name.replace(/\.mp4$/, "")}</option>)}</select></div> : null}
         </div>
       </div>
@@ -180,7 +180,7 @@ function QaEd({ d, e }: { d: Draft; e: Qa }) {
 
 /* ---------- 按商品生成 / 导入 ---------- */
 type GenRow = { pid: string; q: string; a: string; on: boolean };
-let GEN: { st: number; rows: GenRow[]; first: boolean } = { st: 0, rows: [], first: true };
+let GEN: { st: number; rows: GenRow[]; first: boolean; draw?: number } = { st: 0, rows: [], first: true, draw: 0 };
 function addQa(list: Array<{ q: string; a: string; sim?: string | string[]; pid?: string }>, src: string) {
   const d = cur()!, qa = qaOf(d);
   list.forEach((r) => qa.push({ id: qid(), q: r.q, sim: r.sim ? (Array.isArray(r.sim) ? r.sim : [r.sim]) : [], a: r.a, prods: r.pid ? [r.pid] : [], bag: "", src }));
@@ -195,7 +195,7 @@ export function openGen() {
       [{ q: `What is the ${n} made of?`, a: b ? b.points : p.points || `${p.variant || "Quality materials"}, made to last.` }, { q: `How do I care for the ${n}?`, a: b && b.use ? b.use : "Wipe it clean with a soft cloth." }]
         .forEach((x) => { if (!have.includes(x.q.toLowerCase()) && GEN.rows.length < 8) GEN.rows.push({ pid, on: true, ...x }); });
     });
-    GEN.st = 2; render();
+    GEN.st = 2; redrawOverlay();
   }, reduceM() ? 30 : 1000);
 }
 function Gen() {
@@ -206,13 +206,13 @@ function Gen() {
     <>
       <div className="modal-h"><div><h2 style={{ fontSize: 18 }}>{t("scripts.ia.gen")}</h2><p className="small muted" style={{ marginTop: 4 }}>{t("scripts.ia.genSub")}</p></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
       <div className="modal-b">{GEN.st === 1 ? <><div className="s6-gen"><span className="s5-spin" />{t("scripts.ia.genRun")}</div>{[0, 1, 2, 3].map((i) => <i key={i} className="s6-sk" />)}</> : (
-        <div className="s6-gl2 stag">{GEN.rows.map((r, i) => <div key={i} className="s6-gi" style={{ ["--k" as string]: i }}><span className={`s5-cb ${r.on ? "on" : ""}`} onClick={() => { r.on = !r.on; render(); }}><Icon n="check" /></span><PImg p={prodOf(r.pid)} cls="s5-pi sm" /><div className="grow"><b data-no-i18n="1">{r.q}</b><span data-no-i18n="1">{r.a}</span></div></div>)}</div>
+        <div key={GEN.draw} className="s6-gl2 stag">{GEN.rows.map((r, i) => <div key={i} className="s6-gi" style={{ ["--k" as string]: i }}><span className={`s5-cb ${r.on ? "on" : ""}`} onClick={() => { r.on = !r.on; GEN.draw = (GEN.draw || 0) + 1; redrawOverlay(); }}><Icon n="check" /></span><PImg p={prodOf(r.pid)} cls="s5-pi sm" /><div className="grow"><b data-no-i18n="1">{r.q}</b><span data-no-i18n="1">{r.a}</span></div></div>)}</div>
       )}</div>
       <div className="modal-f"><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" disabled={!(GEN.st === 2 && n)} onClick={() => addQa(GEN.rows.filter((r) => r.on), "ai")}>{t("scripts.ia.addQ", { n })}</button></div>
     </>
   );
 }
-const IMP = { src: "lib", sel: [] as number[], xl: 0, anim: false };
+const IMP = { src: "lib", sel: [] as number[], xl: 0, anim: false, n: 0 };
 export function openImp() { Object.assign(IMP, { src: "lib", sel: [], xl: 0, anim: false }); openModal(() => <Imp />, "s6-impm"); }
 function Imp() {
   useVersion();
@@ -223,18 +223,19 @@ function Imp() {
   const have = qaOf(d).map((e) => e.q);
   const n = IMP.src === "lib" ? IMP.sel.length : IMP.xl === 2 ? XLQ.filter((r) => !r.err).length : 0;
   const lib = <div className="s6-gl2">{LIB.map((r, i) => { const had = have.includes(r.q); return (
-    <div key={i} className={`s6-gi ${had ? "had" : ""}`}><span className={`s5-cb ${had || IMP.sel.includes(i) ? "on" : ""} ${had ? "dis" : ""}`} onClick={() => { if (had) return; IMP.sel = IMP.sel.includes(i) ? IMP.sel.filter((x) => x !== i) : [...IMP.sel, i]; render(); }}><Icon n="check" /></span>
+    <div key={i} className={`s6-gi ${had ? "had" : ""}`}><span className={`s5-cb ${had || IMP.sel.includes(i) ? "on" : ""} ${had ? "dis" : ""}`} onClick={() => { if (had) return; IMP.sel = IMP.sel.includes(i) ? IMP.sel.filter((x) => x !== i) : [...IMP.sel, i]; redrawOverlay(); }}><Icon n="check" /></span>
       <div className="grow"><b data-no-i18n="1">{r.q}</b><span data-no-i18n="1">{r.a}</span></div>{had ? <span className="small muted">{t("scripts.ia.added")}</span> : null}</div>
   ); })}</div>;
-  const xl = IMP.xl === 0 ? <button className="s5-drop s6-drop" onClick={() => { IMP.xl = 1; render(); setTimeout(() => { IMP.xl = 2; render(); }, reduceM() ? 30 : 900); }}><Icon n="upload" /><b>{t("scripts.ia.dropXl")}</b><span className="small muted">{t("scripts.ia.cols")}</span></button>
+  const xl = IMP.xl === 0 ? <button className="s5-drop s6-drop" onClick={() => { IMP.xl = 1; redrawOverlay(); setTimeout(() => { IMP.xl = 2; redrawOverlay(); }, reduceM() ? 30 : 900); }}><Icon n="upload" /><b>{t("scripts.ia.dropXl")}</b><span className="small muted">{t("scripts.ia.cols")}</span></button>
     : IMP.xl === 1 ? <div className="s5-parse"><span className="s5-spin" />{t("scripts.ia.readingFile")}</div>
     : <div className="s6-xt"><div className="s6-xh"><span>{t("scripts.ia.question")}</span><span>{t("scripts.ia.otherWays")}</span><span>{t("scripts.ia.reply")}</span><span /></div>
       {XLQ.map((r, i) => <div key={i} className={`s6-xr ${r.err ? "err" : ""}`} data-no-i18n="1"><span>{r.q}</span><span>{r.sim || "—"}</span><span>{r.a || "—"}</span><span>{r.err ? <i className="s6-xe"><Icon n="alert" />{t("scripts.ia.missingReply")}</i> : <Icon n="check" />}</span></div>)}</div>;
   return (
     <>
       <div className="modal-h"><h2 style={{ fontSize: 18 }}>{t("scripts.ia.import")}</h2><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
-      <div className="modal-b"><div className="seg sm" style={{ marginBottom: 14 }}><button aria-pressed={IMP.src === "lib"} onClick={() => { IMP.src = "lib"; IMP.anim = true; render(); }}><Icon n="book" />{t("scripts.ia.lib")}</button><button aria-pressed={IMP.src === "xl"} onClick={() => { IMP.src = "xl"; IMP.anim = true; render(); }}><Icon n="upload" />{t("scripts.ia.fromXl")}</button></div>
-        <div className={`s6-impb ${anim ? "anim" : ""}`}>{IMP.src === "lib" ? lib : xl}</div></div>
+      <div className="modal-b"><div className="seg sm" style={{ marginBottom: 14 }}><button aria-pressed={IMP.src === "lib"} onClick={() => { IMP.src = "lib"; IMP.anim = true; IMP.n++; redrawOverlay(); }}><Icon n="book" />{t("scripts.ia.lib")}</button><button aria-pressed={IMP.src === "xl"} onClick={() => { IMP.src = "xl"; IMP.anim = true; IMP.n++; redrawOverlay(); }}><Icon n="upload" />{t("scripts.ia.fromXl")}</button></div>
+        {/* 原型每次切来源都重建这块，动画每次都播：用 key 换新节点 */}
+        <div key={IMP.n} className={`s6-impb ${anim ? "anim" : ""}`}>{IMP.src === "lib" ? lib : xl}</div></div>
       <div className="modal-f"><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" disabled={!n} onClick={() => addQa(IMP.src === "lib" ? IMP.sel.map((i) => LIB[i]!) : XLQ.filter((r) => !r.err), IMP.src === "lib" ? "lib" : "excel")}>{t("scripts.ia.addQ", { n })}</button></div>
     </>
   );

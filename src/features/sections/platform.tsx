@@ -2,18 +2,22 @@
 
 /* 定时和开播设置（原型 builder3 B2.platform → v15-s2 直播语言 / 计划时间 → v15-s3 精简 → v15-s7 开播设置，tidy 改短说明）
    平台、店铺、语言在左上卡片里（s3Pf 抽屉），这一节只留排期和平台开播设置；直播中换成锁定后的只读信息 */
+import { flushSync } from "react-dom";
 import { Fragment } from "react";
 import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
 import { m, uiLocale, useTx } from "../../lib/i18n";
 import { fmtTime, prodOf } from "../../lib/model";
-import { closeOverlay, openModal, toast } from "../../lib/overlay";
-import { localISO, now, render, S, save, useApp, useVersion } from "../../lib/store";
+import { closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
+import { localISO, now, onBeforeRender, render, repaint, S, save, useApp, useVersion } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { openDesktopHandoff } from "../shell/overlays";
 import { connectFor } from "./products";
 import { cur, isLive, PF, PLAT_LABEL } from "./core";
 import { CloseX, Head, PImg, Sw } from "./ui";
+
+// 「沿用上次」的闪烁类：原型下一次重绘换成新节点就没了
+onBeforeRender(() => document.querySelectorAll(".s7-fl").forEach((e) => e.classList.remove("s7-fl")));
 
 /* ---------- 时区、结束方式 ---------- */
 const TZS: Array<[string, string, string]> = [["Singapore", "Asia/Singapore", "GMT+8"], ["Malaysia", "Asia/Kuala_Lumpur", "GMT+8"], ["Philippines", "Asia/Manila", "GMT+8"], ["Taiwan", "Asia/Taipei", "GMT+8"],
@@ -34,22 +38,24 @@ export function EndsField({ d }: { d: Draft }) {
   const { t } = useTx();
   return (
     <div className="field"><label>{t("launch.pf.ends")}</label>
-      <select className="select" value={endsOf(d)} onChange={(e) => { d.autoEnd = e.target.value; save(d); render(); }}>{ENDS.map(([k, n]) => <option key={k} value={k}>{t("launch.pf." + n)}</option>)}</select></div>
+      <select className="select" value={endsOf(d)} onChange={(e) => { d.autoEnd = e.target.value; save(d); repaint(); }}>{ENDS.map(([k, n]) => <option key={k} value={k}>{t("launch.pf." + n)}</option>)}</select></div>
   );
 }
 export function StreamFields({ d }: { d: Draft }) {
   useVersion();
   const { t } = useTx();
   const s = streamOf(d);
-  const set = (k: "url" | "key", v: string) => { s[k] = v.trim(); S7.keyErr = false; save(d); render(); };
+  const set = (k: "url" | "key", v: string) => { s[k] = v.trim(); S7.keyErr = false; save(d); repaint(); };
+  // r2 s7Sm：在推流弹窗里只换弹窗里这块，在页面上才整页重绘
+  const mode = (k: Stream["mode"]) => { s.mode = k; save(d); if (currentOverlay()?.cls === "sm s7-stm") redrawOverlay(); else render(); };
   return (
     <>
-      <div className="seg full s7-sm">{([["obs", "obs"], ["rtmp", "rtmp"]] as const).map(([k, n]) => <button key={k} aria-pressed={s.mode === k} onClick={() => { s.mode = k; save(d); render(); }}>{t("launch.pf." + n)}</button>)}</div>
+      <div className="seg full s7-sm">{([["obs", "obs"], ["rtmp", "rtmp"]] as const).map(([k, n]) => <button key={k} aria-pressed={s.mode === k} onClick={() => mode(k)}>{t("launch.pf." + n)}</button>)}</div>
       {s.mode === "obs" ? <p className="small muted s7-smn">{t("launch.pf.obsNote")}</p> : (
         <>
           <div className="grid-2 s7-smn">
             <div className="field"><label>{t("launch.pf.serverUrl")}</label><input className="input" value={s.url} placeholder="rtmp://…" data-no-i18n="1" onChange={(e) => set("url", e.target.value)} /></div>
-            <div className="field"><label>{t("launch.pf.streamKey")}</label><div className="s7-key"><input className="input" type={S7.show ? "text" : "password"} value={s.key} autoComplete="off" data-no-i18n="1" onChange={(e) => set("key", e.target.value)} /><button className="btn sm icon ghost" aria-label={t("launch.pf.show")} onClick={() => { S7.show = !S7.show; render(); }}><Icon n="eye" /></button></div>
+            <div className="field"><label>{t("launch.pf.streamKey")}</label><div className="s7-key"><input className="input" type={S7.show ? "text" : "password"} value={s.key} autoComplete="off" data-no-i18n="1" onChange={(e) => set("key", e.target.value)} /><button className="btn sm icon ghost" aria-label={t("launch.pf.show")} onClick={() => { S7.show = !S7.show; repaint(); }}><Icon n="eye" /></button></div>
               {S7.keyErr ? <span className="s7-ser">{t("launch.pf.keyFirst")}</span> : null}</div>
           </div>
           <p className="small muted">{t("launch.pf.copyBoth")}</p>
@@ -88,7 +94,7 @@ export function PlatformSection({ d }: { d: Draft; view?: string }) {
             {planned(d) ? <p className="small muted" style={{ marginTop: 8 }}>{t("launch.pf.planned", { time: fmtTime(d.planTime) })}</p> : null}</div>
           <div className="card pad"><b className="h-card">{t("launch.pf.settingsOf", { pf: PLAT_LABEL(d.platform) })}</b>
             <div className="grid-2" style={{ marginTop: 14 }}>
-              <div className="field"><label>{t("launch.pf.titleSee")}</label><input className="input" maxLength={40} value={(d.roomTitle as string) ?? d.name} onChange={(e) => { d.roomTitle = e.target.value; save(d); render(); }} /></div>
+              <div className="field"><label>{t("launch.pf.titleSee")}</label><input className="input" maxLength={40} value={(d.roomTitle as string) ?? d.name} onChange={(e) => { d.roomTitle = e.target.value; save(d); repaint(); }} /></div>
               <div className="field"><label>{t("launch.pf.topic")}</label><select className="select"><option>{t("launch.pf.tHome")}</option><option>{t("launch.pf.tBeauty")}</option><option>{t("launch.pf.tElec")}</option></select></div>
               <div className="field"><label>{t("launch.pf.whoComment")}</label><select className="select"><option>{t("launch.pf.everyone")}</option><option>{t("launch.pf.followers")}</option></select></div>
             </div></div>
@@ -117,11 +123,11 @@ export function PlatformSection({ d }: { d: Draft; view?: string }) {
           {sched ? (
             <>
               <div className="grid-2" style={{ marginTop: 14 }}>
-                <div className="field"><label htmlFor="when">{t("launch.pf.starts")}</label><input id="when" type="datetime-local" className="input" min={localISO(now() + 10 * 60e3)} value={d.time || ""} onChange={(e) => { d.time = e.target.value; save(d); render(); }} /></div>
+                <div className="field"><label htmlFor="when">{t("launch.pf.starts")}</label><input id="when" type="datetime-local" className="input" min={localISO(now() + 10 * 60e3)} value={d.time || ""} onChange={(e) => { d.time = e.target.value; save(d); repaint(); }} /></div>
                 <EndsField d={d} />
               </div>
               <p className="small muted" style={{ marginTop: 10 }}>{t("launch.pf.startsOwn")}</p>
-              <div className="s7-tz"><Icon n="globe" /><span>{t("launch.pf.shopTime")} · {tzOf(d)[0]} ({tzOf(d)[2]})</span><b data-no-i18n="1">{d.time ? inTz(d.time, d) : ""}</b></div>
+              <div className="s7-tz"><Icon n="globe" /><span>{`${t("launch.pf.shopTime")} · ${tzOf(d)[0]} (${tzOf(d)[2]})`}</span><b data-no-i18n="1">{d.time ? inTz(d.time, d) : ""}</b></div>
             </>
           ) : null}
         </div>
@@ -139,8 +145,9 @@ function ShopeeCard({ d }: { d: Draft }) {
   const fill = () => {
     const s = (d.sessions || [])[0]; if (!s) return;
     d.roomTitle = (s.title as string) || d.roomTitle || d.name; d.roomDesc = d.roomDesc || "Weekend picks for slow mornings. Live-only prices on every item.";
-    d.cover = d.cover || d.products[0]; d.bag = true; save(d); render();
-    setTimeout(() => document.querySelectorAll(".s7-sc .input, .s7-cv").forEach((e) => e.classList.add("s7-fl")), 0);
+    d.cover = d.cover || d.products[0]; d.bag = true; save(d); flushSync(render);
+    // 原型每次重绘都是新节点，闪一下每次都播；React 复用节点，先摘掉、强制回流再加
+    document.querySelectorAll<HTMLElement>(".s7-sc .input, .s7-cv").forEach((e) => { e.classList.remove("s7-fl"); void e.offsetWidth; e.classList.add("s7-fl"); });
     toast(m("launch.pf.filled", { date: new Date(s.start).toLocaleDateString(uiLocale(), { month: "short", day: "numeric" }) }));
   };
   return (
@@ -151,17 +158,17 @@ function ShopeeCard({ d }: { d: Draft }) {
           {cover && prodOf(cover) ? <span className="s7-cvi"><PImg p={prodOf(cover)} /></span> : <span className="s7-cve"><Icon n="upload" /><b>{t("launch.pf.cover")}</b></span>}</button>
           <span className="small muted">{t("launch.pf.coverSpec")}</span></div>
         <div className="stack" style={{ gap: 12 }}>
-          <div className="field"><label>{t("launch.pf.titleSee")}</label><input className="input" maxLength={40} value={(d.roomTitle as string) || d.name} data-no-i18n="1" onChange={(e) => { d.roomTitle = e.target.value; save(d); render(); }} /></div>
-          <div className="field"><label>{t("launch.pf.description")}</label><textarea className="input" rows={2} maxLength={200} placeholder={t("launch.pf.descPh")} data-no-i18n="1" value={(d.roomDesc as string) || ""} onChange={(e) => { d.roomDesc = e.target.value; save(d); render(); }} /></div>
+          <div className="field"><label>{t("launch.pf.titleSee")}</label><input className="input" maxLength={40} value={(d.roomTitle as string) || d.name} data-no-i18n="1" onChange={(e) => { d.roomTitle = e.target.value; save(d); repaint(); }} /></div>
+          <div className="field"><label>{t("launch.pf.description")}</label><textarea className="input" rows={2} maxLength={200} placeholder={t("launch.pf.descPh")} data-no-i18n="1" value={(d.roomDesc as string) || ""} onChange={(e) => { d.roomDesc = e.target.value; save(d); repaint(); }} /></div>
         </div>
       </div>
       <div className="s7-rows">
         <div className="s7-row"><div className="grow"><b>{t("launch.pf.bag")}</b><span>{bagOn ? t("launch.pf.bagN", { n }) : t("launch.pf.bagOff")}</span></div><Sw on={bagOn} onClick={() => tog("bag")} /></div>
         <div className="s7-row"><div className="grow"><b>{t("launch.pf.testLive")}</b><span>{t("launch.pf.testSub")}</span></div><Sw on={!!d.testLive} onClick={() => tog("testLive")} /></div>
       </div>
-      <div className={`s7-adv ${S7.adv ? "open" : ""}`}><button className="s7-advh" onClick={() => { S7.adv = !S7.adv; render(); }}>{t("launch.pf.more")}<Icon n="chevd" /></button>
+      <div className={`s7-adv ${S7.adv ? "open" : ""}`}><button className="s7-advh" onClick={() => { S7.adv = !S7.adv; repaint(); }}>{t("launch.pf.more")}<Icon n="chevd" /></button>
         <div className="s7-advb"><div className="s7-advi">
-          <div className="field"><label>{t("launch.pf.sid")} <span className="muted">· {t("launch.pf.optional")}</span></label><input className="input" value={(d.sessionId as string) || ""} placeholder="2418…" data-no-i18n="1" onChange={(e) => { d.sessionId = e.target.value; save(d); render(); }} /><span className="small muted">{t("launch.pf.sidSub")}</span></div>
+          <div className="field"><label>{`${t("launch.pf.sid")} `}<span className="muted">{`· ${t("launch.pf.optional")}`}</span></label><input className="input" value={(d.sessionId as string) || ""} placeholder="2418…" data-no-i18n="1" onChange={(e) => { d.sessionId = e.target.value; save(d); repaint(); }} /><span className="small muted">{t("launch.pf.sidSub")}</span></div>
           <div className="s7-row"><div className="grow"><b>{t("launch.pf.webview")}</b><span>{t("launch.pf.webviewSub")}</span></div><Sw on={!!d.webview} onClick={() => tog("webview")} /></div>
         </div></div></div>
     </div>
@@ -199,7 +206,7 @@ function EndsM() {
   return (
     <>
       <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("launch.pf.changeEnd")}</h2><p className="small muted" style={{ marginTop: 4 }}>{t("launch.pf.endNow")}</p></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
-      <div className="modal-b stack" style={{ gap: 8 }}>{ENDS.map(([k, n]) => <button key={k} className="option s7-eo" role="radio" aria-checked={S7.endPick === k} onClick={() => { S7.endPick = k; render(); }}><span className="radio" /><b className="grow">{t("launch.pf." + n)}</b>{/^\d+$/.test(k) && d.liveStart ? <span className="small muted num">{hm(d.liveStart + Number(k) * 60e3)}</span> : null}</button>)}</div>
+      <div className="modal-b stack" style={{ gap: 8 }}>{ENDS.map(([k, n]) => <button key={k} className="option s7-eo" role="radio" aria-checked={S7.endPick === k} onClick={() => { S7.endPick = k; repaint(); }}><span className="radio" /><b className="grow">{t("launch.pf." + n)}</b>{/^\d+$/.test(k) && d.liveStart ? <span className="small muted num">{hm(d.liveStart + Number(k) * 60e3)}</span> : null}</button>)}</div>
       <div className="modal-f"><span className="grow" /><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" onClick={() => { d.autoEnd = S7.endPick || endsOf(d); save(d); closeOverlay(); render(); toast(m("launch.pf.endChanged")); }}>{t("launch.pf.save")}</button></div>
     </>
   );

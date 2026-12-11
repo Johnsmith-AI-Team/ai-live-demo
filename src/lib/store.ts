@@ -23,8 +23,64 @@ const beforeRender: Array<() => void> = [];
 export function onBeforeRender(fn: () => void) {
   beforeRender.push(fn);
 }
+/** r2 每次重绘都整块替换 innerHTML，焦点落在按钮、勾选框、下拉框上的会丢回 body；
+ *  React 复用节点会保留焦点，之后按键会多出焦点框、回车会再触发一次。这里按 r2 的结果丢掉焦点。
+ *  正在输入的文本框不动（r2 输入时不重绘，或重绘后自己把焦点放回去）。 */
+export function dropFocus(scope: string) {
+  if (typeof document === "undefined") return;
+  const a = document.activeElement as HTMLElement | null;
+  if (!a || a === document.body || !a.closest(scope) || a.isContentEditable || a.tagName === "TEXTAREA") return;
+  if (a.tagName === "INPUT" && !/^(checkbox|radio|range|button|submit|reset|file|color)$/.test((a as HTMLInputElement).type)) return;
+  a.blur();
+}
+/* ---------- 模拟原型的「整块重建」 ----------
+   原型 render() 用 innerHTML 整块重建 #app（并原地重画弹层内容）：
+   1) 挂在元素上的入场动画（.s5-head、.s6-qe、.s7-cr 等）每次重绘都会重播；
+   2) 新节点没有「上一状态」，类名变化不会触发 CSS 过渡。
+   React 复用节点，这两点都会不同。这里在每次整页重绘提交后，把范围内挂着的动画重播一遍，并在这次提交里关掉过渡。
+   只重画弹层（redrawOverlay）时只作用于弹层内容；正在输入文字时不做（原型打字时不重绘）。 */
+let fx: "" | "app" | "overlay" = "";
+const typing = () => {
+  const a = document.activeElement as HTMLElement | null;
+  if (!a || !a.closest("#app, #overlay")) return false;
+  return a.isContentEditable || a.tagName === "TEXTAREA" || (a.tagName === "INPUT" && !/^(checkbox|radio|range|button|submit|reset|file|color)$/.test((a as HTMLInputElement).type));
+};
+export function markRedraw(scope: "app" | "overlay") {
+  if (typeof document === "undefined" || typing()) return;
+  if (fx !== "app") fx = scope;
+  document.documentElement.classList.add(fx === "app" ? "r2-redraw" : "r2-ovdraw");
+  // 保险：万一这次没有提交，下一帧也把类摘掉
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (fx) runRedrawFx(); }));
+}
+const OV = "#overlay .modal > *, #overlay .drawer > *";
+/** 提交后立刻调用（RedrawFx 在树的最前面，它的 layout effect 先于页面里的跑，新 DOM 已经在了） */
+export function runRedrawFx() {
+  if (!fx) return;
+  const scope = fx === "app" ? "#app, " + OV : OV;
+  fx = "";
+  const els: HTMLElement[] = [];
+  document.querySelectorAll<HTMLElement>(scope).forEach((root) => {
+    [root, ...root.querySelectorAll<HTMLElement>("*")].forEach((el) => { if (getComputedStyle(el).animationName !== "none") els.push(el); });
+  });
+  const keep = els.map((el) => el.style.animationName);
+  els.forEach((el) => { el.style.animationName = "none"; });
+  void document.body.offsetWidth; // 在关掉过渡的状态下算一次样式：类名变化直接到位
+  els.forEach((el, i) => { el.style.animationName = keep[i]!; });
+  document.documentElement.classList.remove("r2-redraw", "r2-ovdraw");
+}
+
 export function render() {
+  // 调试：window.__traceRender = true 后每次整页重绘打印调用栈（对照多余的重绘用）
+  if (typeof window !== "undefined" && (window as { __traceRender?: boolean }).__traceRender) console.log("render", new Error().stack);
+  dropFocus("#app, #overlay");
+  markRedraw("app");
   beforeRender.forEach((fn) => fn());
+  version++;
+  listeners.forEach((l) => l());
+}
+/** 原型里就地改 DOM、不整页重绘的操作（收起侧栏、展开分组等）用这个：只刷新界面，
+ *  不跑重绘前的钩子（关菜单、停试听等），也不丢焦点 */
+export function repaint() {
   version++;
   listeners.forEach((l) => l());
 }

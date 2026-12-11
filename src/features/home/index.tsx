@@ -102,11 +102,11 @@ function ReturningHome() {
         {ag.length ? ag.map((a) => (
           <div className="hc-ag" role="button" key={a.d.id + a.st} onClick={act(a.act)}>
             <span className="hc-when">{t(new Date(a.when).toDateString() === new Date(tn).toDateString() ? "home.whenToday" : "home.when", { d: fmtD(a.when), t: fmtT(a.when) })}</span>
-            <span className="ellipsis"><b style={{ fontWeight: 600 }} data-no-i18n="1">{a.d.name}</b><span className="muted"> · {a.d.platform === "TikTok" ? "TikTok Shop" : a.d.platform || t("home.noPlatform")}</span></span>
+            <span className="ellipsis"><b style={{ fontWeight: 600 }} data-no-i18n="1">{a.d.name}</b><span className="muted">{` · ${a.d.platform === "TikTok" ? "TikTok Shop" : a.d.platform || t("home.noPlatform")}`}</span></span>
             {cell(a)}<Icon n="chev" />
           </div>
         )) : (
-          <p className="muted small" style={{ padding: "12px 0" }}>{t("home.nothingThisWeek")} · <a className="link" onClick={act("create")}>{t("home.create")}</a></p>
+          <p className="muted small" style={{ padding: "12px 0" }}>{`${t("home.nothingThisWeek")} · `}<a className="link" onClick={act("create")}>{t("home.create")}</a></p>
         )}
       </div>
     </section>
@@ -150,7 +150,7 @@ function ReturningHome() {
         <span className="eyebrow">{t(again.length ? "home.orPreset" : "home.fromPreset")}</span>
         <div className="hc-quick" style={{ marginTop: 10 }}>
           {["kitchen", "tech", "beauty"].map((id) => { const p = byId(PRESETS, id)!, h = hostOf(p.host)!; return (
-            <button className="hc-preset" key={id} onClick={act("create")}><div className="img"><img src={h.img!} alt="" /></div><b>{p.name}</b><span className="small muted">{h.name} · {label(voiceOf(p.voice)!.name)}</span></button>
+            <button className="hc-preset" key={id} onClick={act("create")}><div className="img"><img src={h.img!} alt="" /></div><b>{p.name}</b><span className="small muted">{`${h.name} · ${label(voiceOf(p.voice)!.name)}`}</span></button>
           ); })}
         </div>
       </div>
@@ -282,7 +282,7 @@ function ContentList() {
         {list.length ? list.map((d) => { const r = readiness(d); const h = hostOf(d.host); return (
           <div className="draft-row" key={d.id}>
             <Thumb cls="thumb-sm" img={h?.img} />
-            <div style={{ minWidth: 0 }}><b className="ellipsis" style={{ display: "block" }}>{d.name}</b><div className="small muted"><Plat name={d.platform} empty={t("home.noPlatformYet")} size={14} /> · {t("home.ofReady", { done: r.done, total: r.total })}</div></div>
+            <div style={{ minWidth: 0 }}><b className="ellipsis" style={{ display: "block" }}>{d.name}</b><div className="small muted"><Plat name={d.platform} empty={t("home.noPlatformYet")} size={14} />{` · ${t("home.ofReady", { done: r.done, total: r.total })}`}</div></div>
             <a className="btn sm" href={`#/builder/${d.id}/${firstStep(d)}`}>{t("common.pa.continueSetup")}</a>
           </div>
         ); }) : <p className="small muted" style={{ padding: "8px 0" }}>{t("home.noContent")}</p>}
@@ -298,9 +298,9 @@ function HelpCard() {
     <section className="card">
       <div className="card-h"><h2 className="h-sec">{t("home.help")}</h2></div>
       <div className="card-b help-list">
-        {st.dismissedGuide && !st.firstLive ? <a href="#" onClick={act("s1ShowGuide")}>{t("home.showGuide")} <Icon n="chev" /></a> : null}
-        <a href="#/connections">{t("home.prepareShopLong")} <Icon n="chev" /></a>
-        <a href="#" onClick={(e) => { e.preventDefault(); toast(t("home.reqGuideToast")); }}>{t("home.reqLong")} <Icon n="chev" /></a>
+        {st.dismissedGuide && !st.firstLive ? <a href="#" onClick={act("s1ShowGuide")}>{`${t("home.showGuide")} `}<Icon n="chev" /></a> : null}
+        <a href="#/connections">{`${t("home.prepareShopLong")} `}<Icon n="chev" /></a>
+        <a href="#" onClick={(e) => { e.preventDefault(); toast(t("home.reqGuideToast")); }}>{`${t("home.reqLong")} `}<Icon n="chev" /></a>
       </div>
     </section>
   );

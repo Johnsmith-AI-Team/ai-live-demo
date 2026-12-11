@@ -33,7 +33,7 @@ const clock = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: 
 function EvBtn({ e }: { e: Ev }) {
   return (
     <button className={`cal-ev ${e.kind === "planned" ? "scheduled s2-planned" : e.kind}`} onClick={(x) => { x.stopPropagation(); runAct(evAct(e)); }} title={e.d.name}>
-      <span className="num">{clock(e.t)}</span> {e.d.name}
+      <span className="num">{clock(e.t)}</span>{` ${e.d.name}`}
     </button>
   );
 }
@@ -128,7 +128,7 @@ export function CalendarPage() {
               {upcoming.length ? upcoming.map((e, k) => (
                 <div key={k} className="session" style={{ gridTemplateColumns: "1fr auto", cursor: "pointer" }} onClick={() => runAct(evAct(e))}>
                   <b className="ellipsis">{e.d.name}</b>{upLabel(e)}
-                  <span className="small muted">{e.kind === "live" ? tx(startedAgo(e.t)) : fmtTime(e.t)} · {PLAT_NAME(e.d.platform)}</span>
+                  <span className="small muted">{`${e.kind === "live" ? tx(startedAgo(e.t)) : fmtTime(e.t)} · ${PLAT_NAME(e.d.platform)}`}</span>
                 </div>
               )) : <p className="muted small">{t("lists.cal.nothingUp")}</p>}
             </div>
@@ -167,7 +167,7 @@ function DayModal() {
     const saveTime = () => planSave(timeRef.current?.value || "20:00");
     return (
       <>
-        <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("lists.cal.tikManual")}</h2><p className="small muted" style={{ marginTop: 4 }}>{d.name} · {lbl}</p></div><button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div>
+        <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("lists.cal.tikManual")}</h2><p className="small muted" style={{ marginTop: 4 }}>{`${d.name} · ${lbl}`}</p></div><button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div>
         <div className="modal-b stack" style={{ gap: 16 }}>
           <div className="notice warn"><Icon n="info" /><div>{t("lists.cal.wontStart")}</div></div>
           <div className="field" style={{ maxWidth: 200 }}><label htmlFor="s2pt">{t("lists.cal.plannedTime")}</label><input id="s2pt" ref={timeRef} type="time" className="input" defaultValue="20:00" /></div>

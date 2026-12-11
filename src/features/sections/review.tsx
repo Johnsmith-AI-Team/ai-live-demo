@@ -2,13 +2,14 @@
 
 /* 汇总 / 开播页（原型 builder4 rv2Page → builder5 卡片顺序 → v15-s6 检查卡「待重检」→ v15-polish 按各节实际状态出）
    只渲染内容区（标题 + 卡片）；底部按钮、未完成时回到第一个没完成的节由编辑页外壳负责 */
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
 import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
-import { INTERACTION_MODES } from "../../lib/data";
+import { INTERACTION_MODES, SAMPLE_COMMENTS } from "../../lib/data";
 import { useTx } from "../../lib/i18n";
 import { fmtTime, prodOf, SECS, secState, voiceOf } from "../../lib/model";
-import { byId, hostOf, sceneOf, useApp } from "../../lib/store";
+import { byId, hostOf, onBeforeRender, sceneOf, useApp } from "../../lib/store";
+import { onStopAudio, stopAudio } from "../library/audio";
 import type { Draft } from "../../lib/types";
 import { Phone } from "../control/bits";
 import { PLAT_LABEL, pvLines, pvQueue } from "./core";
@@ -25,26 +26,56 @@ function Card({ d, sec, title, children }: { d: Draft; sec: string; title: strin
 }
 const Dl = ({ rows }: { rows: Array<[React.ReactNode, React.ReactNode]> }) => <dl className="rvdl">{rows.map(([k, v], i) => <Fragment key={i}><dt>{k}</dt><dd>{v}</dd></Fragment>)}</dl>;
 
-/* 手机预览：点播放按句轮播话术（1.0 preview） */
-const PV = { on: false, i: 0, timer: 0 as unknown as ReturnType<typeof setTimeout> };
+/* 手机预览：点播放按句轮播（原型 pages.js runPreview）。
+   前三个有话术的商品各取开场和卖点，第 3 句插一条示例弹幕回复；有配音就念完再走（兜底 时长+2.5 s），
+   没有配音按 max(2.2 s, 词数×330 ms)。进度条先画再走。任何整页重绘都会停掉并复位。 */
+type RpLine = { pid?: string; text: string; comment?: { u: string; q: string } };
+const RP = { on: false, pid: undefined as string | undefined, cap: undefined as string | undefined, comment: null as { u: string; q: string } | null, pct: null as number | null, timer: undefined as ReturnType<typeof setTimeout> | undefined };
+let rpVer = 0;
+const rpSubs = new Set<() => void>();
+const rpBump = () => { rpVer++; rpSubs.forEach((f) => f()); };
+const useRp = () => useSyncExternalStore((f) => { rpSubs.add(f); return () => { rpSubs.delete(f); }; }, () => rpVer, () => rpVer);
+onStopAudio(() => { if (RP.on) { RP.on = false; rpBump(); } });
+onBeforeRender(() => { clearTimeout(RP.timer); Object.assign(RP, { on: false, pid: undefined, cap: undefined, comment: null, pct: null }); });
+function runPreview(d: Draft, empty: string) {
+  const wasOn = RP.on;
+  stopAudio(); if (wasOn) return;
+  RP.on = true; rpBump();
+  const queue = d.products.filter((id) => d.scripts[id] && d.scripts[id]!.enabled);
+  const lines: RpLine[] = [];
+  queue.slice(0, 3).forEach((id) => { const s = d.scripts[id]!; lines.push({ pid: id, text: s.open }); lines.push({ pid: id, text: s.points }); });
+  if (d.interaction && d.interaction !== "off" && lines.length) { const c = SAMPLE_COMMENTS[0]!; lines.splice(2, 0, { pid: lines[1]!.pid, text: c.a, comment: c }); }
+  if (!lines.length) lines.push({ text: empty });
+  let i = 0; const total = lines.length;
+  const v = voiceOf(d.voice) as { synth?: string } | undefined;
+  const step = () => {
+    if (!RP.on) return;
+    if (i >= total) { stopAudio(); RP.pct = 100; rpBump(); return; }
+    const L = lines[i]!;
+    if (L.pid) { RP.pid = L.pid; RP.comment = null; }
+    if (L.comment) RP.comment = { u: L.comment.u, q: L.comment.q };
+    RP.cap = L.text; RP.pct = Math.round((i / total) * 100); i++; rpBump();
+    const dur = Math.max(2200, L.text.split(" ").length * 330);
+    if (typeof window !== "undefined" && window.speechSynthesis && v) {
+      const u = new SpeechSynthesisUtterance(L.text);
+      const vs = speechSynthesis.getVoices(), match = vs.find((x) => x.name.startsWith(v.synth || "\u0000")) || vs.find((x) => x.lang.startsWith("en"));
+      if (match) u.voice = match; u.rate = 1.02;
+      let done = false; const next = () => { if (done) return; done = true; clearTimeout(fallback); step(); };
+      u.onend = next; const fallback = setTimeout(next, dur + 2500);
+      speechSynthesis.speak(u);
+    } else RP.timer = setTimeout(step, dur);
+  };
+  step();
+}
 function RoomCard({ d }: { d: Draft }) {
   const { t, label } = useTx();
-  const [st, setSt] = useState<{ on: boolean; cap?: string; pct: number }>({ on: false, pct: 0 });
-  useEffect(() => () => { clearTimeout(PV.timer); PV.on = false; }, []);
+  useRp();
   const sc = sceneOf(d.scene);
-  const play = () => {
-    clearTimeout(PV.timer);
-    if (st.on) { setSt({ on: false, pct: 0 }); return; }
-    const pid = pvQueue(d)[0] || d.products[0]; const L = pid ? pvLines(d, pid) : [];
-    let i = 0;
-    const step = () => { if (i >= L.length) { setSt({ on: false, pct: 100 }); return; } setSt({ on: true, cap: L[i], pct: ((i + 1) / L.length) * 100 }); i++; PV.timer = setTimeout(step, 1800); };
-    step();
-  };
   return (
     <div className="card pad rv2room">
       <div className="between"><b className="h-card">{label("Room & visuals")}</b><a className="link small" href={`#/builder/${d.id}/visuals`}>{t("launch.rv.edit")}</a></div>
-      <div className="rv2ph"><Phone d={d} id="phone" caption={st.cap} /></div>
-      <div className="phone-ctrl"><button className="play" aria-label={t("launch.rv.playPreview")} onClick={play}><Icon n={st.on ? "pause" : "play"} /></button><div className="progress"><i id="pbar" style={st.pct ? { width: st.pct + "%" } : undefined} /></div></div>
+      <div className="rv2ph"><Phone d={d} id="phone" pid={RP.pid} caption={RP.cap} comment={RP.comment} /></div>
+      <div className="phone-ctrl"><button className={RP.on ? "play on" : "play"} aria-label={t("launch.rv.playPreview")} onClick={() => runPreview(d, t("launch.rv.noLines"))}><Icon n={RP.on ? "pause" : "play"} /></button><div className="progress"><i id="pbar" style={RP.pct != null ? { width: RP.pct + "%" } : undefined} /></div></div>
       <Dl rows={[[t("launch.rv.room"), sc ? label(sc.name) : t("launch.rv.roomDef")], [t("launch.rv.format"), t("launch.rv.mobile")]]} />
     </div>
   );
@@ -100,7 +131,7 @@ export function ReviewSection({ d }: { d: Draft; view?: string }) {
         <div><RoomCard d={d} /></div>
         <div className="b3stack">
           <Card d={d} sec="products" title={label("Products & scripts")}>
-            <div className="rv2th">{d.products.slice(0, 8).map((id) => <span key={id} className="rv2t"><PImg p={prodOf(id)} /></span>)}{d.products.length > 8 ? <span className="rv2t more">+{d.products.length - 8}</span> : null}</div>
+            <div className="rv2th">{d.products.slice(0, 8).map((id) => <span key={id} className="rv2t"><PImg p={prodOf(id)} /></span>)}{d.products.length > 8 ? <span className="rv2t more">{`+${d.products.length - 8}`}</span> : null}</div>
             <Dl rows={[[t("launch.rv.products"), t("launch.rv.inOrder", { n: d.products.length })], [t("launch.rv.scripts"), ps.st !== "ok" ? t("launch.rv.scriptsOnVal", { n: en.length, val: tx(ps.val) }) : t("launch.rv.scriptsOn", { n: en.length })]]} />
           </Card>
           <Card d={d} sec="avatar" title={label("Avatar & voice")}>

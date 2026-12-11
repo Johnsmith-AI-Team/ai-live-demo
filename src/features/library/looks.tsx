@@ -24,7 +24,7 @@ function TrainAvatarModal() {
       <div className="modal-b stack" style={{ gap: 16 }}>
         <div className="stub" style={{ padding: 36 }}>
           <Icon n="upload" />
-          <p style={{ marginTop: 8, color: "var(--fg)" }}><b>{t("library.train.drop")}</b> {t("library.train.browse")}</p>
+          <p style={{ marginTop: 8, color: "var(--fg)" }}><b>{t("library.train.drop")}</b>{` ${t("library.train.browse")}`}</p>
           <p className="small">{t("library.train.fmt")}</p>
         </div>
         <div className="notice"><Icon n="info" /><div><b>{t("library.train.noWait")}</b>{t("library.train.noWaitBody")}</div></div>

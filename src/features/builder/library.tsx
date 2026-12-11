@@ -4,7 +4,7 @@
 import { type CSSProperties, useEffect, useRef } from "react";
 import { Icon } from "../../components/icon";
 import { m, useTx } from "../../lib/i18n";
-import { closeOverlay, currentOverlay, openModal, toast } from "../../lib/overlay";
+import { closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { route } from "../../lib/router";
 import { render, save, useVersion } from "../../lib/store";
 import { ART, type Asset, assetOf, assets, clone, reduce, sticker, syncGeneral, Thumb, uid, vis } from "./art";
@@ -35,13 +35,13 @@ function Lib() {
   const n = LIB.sel.length;
   const use = ({ add: "addCanvas", frame: "addImage", close: "addCanvas", trans: "addVideo", bg: "useBg", replace: "use" } as Record<string, string>)[LIB.mode];
   const gRow = (g: { id: string; name: string }) => LIB.edit === g.id ? (
-    <div key={g.id} className="s4-g on"><input ref={editRef} className="input" defaultValue={label(g.name)} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} onBlur={(e) => { const x = assets().groups.find((y) => y.id === g.id); if (x && e.target.value.trim()) x.name = e.target.value.trim(); LIB.edit = null; save(); render(); }} /></div>
+    <div key={g.id} className="s4-g on"><input ref={editRef} className="input" defaultValue={label(g.name)} onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }} onBlur={(e) => { const x = assets().groups.find((y) => y.id === g.id); if (x && e.target.value.trim()) x.name = e.target.value.trim(); LIB.edit = null; save(); redrawOverlay(); }} /></div>
   ) : (
-    <div key={g.id} className={`s4-g ${LIB.g === g.id ? "on" : ""}`} onClick={() => { LIB.g = g.id; LIB.stagN++; render(); }}>
+    <div key={g.id} className={`s4-g ${LIB.g === g.id ? "on" : ""}`} onClick={() => { LIB.g = g.id; LIB.stagN++; redrawOverlay(); }}>
       <span className="s4-gi"><Icon n="folder" /></span><span className="grow ellipsis">{label(g.name)}</span><i className="num">{cnt(g.id)}</i>
       {g.id && g.id !== "all" ? (
         <>
-          <button className="s4-ib" onClick={(e) => { e.stopPropagation(); LIB.edit = g.id; render(); }} aria-label={t("studio.lib.rename")} title={t("studio.lib.rename")}><Icon n="edit" /></button>
+          <button className="s4-ib" onClick={(e) => { e.stopPropagation(); LIB.edit = g.id; redrawOverlay(); }} aria-label={t("studio.lib.rename")} title={t("studio.lib.rename")}><Icon n="edit" /></button>
           <button className="s4-ib" onClick={(e) => { e.stopPropagation(); gDel(g.id); }} aria-label={t("studio.delete")} title={t("studio.delete")}><Icon n="trash" /></button>
         </>
       ) : null}
@@ -59,21 +59,21 @@ function Lib() {
                 <span className="s4-selc">{t("studio.lib.nSel", { n })}</span>
                 <select className="select sm s4-mv" value="" onChange={(e) => moveTo(e.target.value)}><option value="">{t("studio.lib.moveTo")}</option>{A.groups.map((g) => <option key={g.id} value={g.id}>{label(g.name)}</option>)}</select>
                 <button className="btn sm ghost danger" onClick={libDel}><Icon n="trash" />{t("studio.delete")}</button>
-                <button className="btn sm ghost" onClick={() => { LIB.sel = []; render(); }}>{t("studio.lib.clear")}</button>
+                <button className="btn sm ghost" onClick={() => { LIB.sel = []; redrawOverlay(); }}>{t("studio.lib.clear")}</button>
               </>
             ) : (
-              <div className="search s4-ls"><Icon n="search" /><input className="input" placeholder={t("studio.lib.search")} value={LIB.q} onChange={(e) => { LIB.q = e.target.value; render(); }} /></div>
+              <div className="search s4-ls"><Icon n="search" /><input className="input" placeholder={t("studio.lib.search")} value={LIB.q} onChange={(e) => { LIB.q = e.target.value; redrawOverlay(); }} /></div>
             )}
             <span className="grow" />
             <button className="btn sm" onClick={upload}><Icon n="upload" />{t("studio.lib.upload")}</button>
           </div>
           {LIB.conflict && <div className="s4-msg warn"><Icon n="alert" /><span className="grow">{t("studio.lib.exists", { name: LIB.conflict })}</span><button className="btn xs" onClick={() => conf("keep")}>{t("studio.lib.keepBoth")}</button><button className="btn xs primary" onClick={() => conf("replace")}>{t("studio.replace")}</button></div>}
-          {LIB.errs.map((e, i) => <div key={i} className="s4-msg err"><Icon n="alert" /><span className="grow"><b>{e.name}</b> · {WHY[e.why] ? t(WHY[e.why]!) : e.why}</span><button className="s4-ib" onClick={() => { LIB.errs.splice(i, 1); render(); }} aria-label={t("studio.lib.dismiss")}><Icon n="close" /></button></div>)}
+          {LIB.errs.map((e, i) => <div key={i} className="s4-msg err"><Icon n="alert" /><span className="grow"><b>{e.name}</b>{` · ${WHY[e.why] ? t(WHY[e.why]!) : e.why}`}</span><button className="s4-ib" onClick={() => { LIB.errs.splice(i, 1); redrawOverlay(); }} aria-label={t("studio.lib.dismiss")}><Icon n="close" /></button></div>)}
           <div key={LIB.stagN} className={`s4-ag ${!reduce() ? "stag" : ""}`}>
             {LIB.up.map((u) => <div key={u.name} className="s4-at up"><div className="s4-th st"><i className="s4-upb" /></div><b className="ellipsis">{u.name}</b><i>{t("studio.lib.uploading")}</i></div>)}
             {items.map((it, k) => (
               <button key={it.id} className={`s4-at ${LIB.sel.includes(it.id) ? "on" : ""}`} onClick={() => pickItem(it.id)} style={{ "--k": k } as CSSProperties}>
-                <Thumb it={it} /><span className="s4-ck"><Icon n="check" /></span><b className="ellipsis">{it.name}</b><i>{it.fmt} · {it.size}</i>
+                <Thumb it={it} /><span className="s4-ck"><Icon n="check" /></span><b className="ellipsis">{it.name}</b><i>{`${it.fmt} · ${it.size}`}</i>
               </button>
             ))}
             {!items.length && !LIB.up.length && <p className="small muted s4-none">{t("studio.lib.none")}</p>}
@@ -81,7 +81,7 @@ function Lib() {
         </section>
       </div>
       <div className="modal-f">
-        {use ? <><button className="btn" onClick={libClose}>{t("common.cancel")}</button><button className="btn primary" onClick={libUse} disabled={!n}>{t("studio.lib." + use)}{n > 1 ? ` · ${n}` : ""}</button></> : <button className="btn primary" onClick={libClose}>{t("studio.done")}</button>}
+        {use ? <><button className="btn" onClick={libClose}>{t("common.cancel")}</button><button className="btn primary" onClick={libUse} disabled={!n}>{`${t("studio.lib." + use)}${n > 1 ? ` · ${n}` : ""}`}</button></> : <button className="btn primary" onClick={libClose}>{t("studio.done")}</button>}
       </div>
     </>
   );
@@ -92,15 +92,16 @@ export function openLib(mode: Mode) {
   LIB.stagN++;
   openModal(() => <Lib />, "s4-libm");
 }
+// 弹窗里的操作在 r2 都是 libDraw()（只重画弹窗）；只有 libUse 关窗后整页重绘
 function libClose() { LIB.up = []; closeOverlay(); }
 function pickItem(id: string) {
   const single = LIB.mode === "bg" || LIB.mode === "replace";
-  LIB.sel = LIB.sel.includes(id) ? LIB.sel.filter((x) => x !== id) : single ? [id] : [...LIB.sel, id]; render();
+  LIB.sel = LIB.sel.includes(id) ? LIB.sel.filter((x) => x !== id) : single ? [id] : [...LIB.sel, id]; redrawOverlay();
 }
-function libDel() { const A = assets(), n = LIB.sel.length; A.items = A.items.filter((it) => !LIB.sel.includes(it.id)); LIB.sel = []; save(); render(); toast(m("studio.lib.nDeleted", { n })); }
-function moveTo(g: string) { if (!g) return; const A = assets(), n = LIB.sel.length; A.items.forEach((it) => { if (LIB.sel.includes(it.id)) it.g = g; }); LIB.sel = []; save(); render(); toast(m("studio.lib.nMoved", { n })); }
-function gNew() { const A = assets(), g = { id: "g" + Date.now().toString(36), name: "New group" }; A.groups.push(g); LIB.edit = g.id; LIB.g = g.id; save(); render(); }
-function gDel(g: string) { const A = assets(); A.groups = A.groups.filter((x) => x.id !== g); A.items.forEach((it) => { if (it.g === g) it.g = ""; }); if (LIB.g === g) LIB.g = "all"; save(); render(); toast(m("studio.lib.gDeleted")); }
+function libDel() { const A = assets(), n = LIB.sel.length; A.items = A.items.filter((it) => !LIB.sel.includes(it.id)); LIB.sel = []; save(); redrawOverlay(); toast(m("studio.lib.nDeleted", { n })); }
+function moveTo(g: string) { if (!g) return; const A = assets(), n = LIB.sel.length; A.items.forEach((it) => { if (LIB.sel.includes(it.id)) it.g = g; }); LIB.sel = []; save(); redrawOverlay(); toast(m("studio.lib.nMoved", { n })); }
+function gNew() { const A = assets(), g = { id: "g" + Date.now().toString(36), name: "New group" }; A.groups.push(g); LIB.edit = g.id; LIB.g = g.id; save(); redrawOverlay(); }
+function gDel(g: string) { const A = assets(); A.groups = A.groups.filter((x) => x.id !== g); A.items.forEach((it) => { if (it.g === g) it.g = ""; }); if (LIB.g === g) LIB.g = "all"; save(); redrawOverlay(); toast(m("studio.lib.gDeleted")); }
 function upload() {
   const A = assets(), g = LIB.g !== "all" && LIB.g ? LIB.g : "stk";
   const files: { name: string; ok?: 1; dup?: 1; why?: string }[] = g === "close" || g === "trans"
@@ -109,13 +110,13 @@ function upload() {
   LIB.errs = files.filter((f) => f.why).map((f) => ({ name: f.name, why: f.why! }));
   const okF = files.filter((f) => f.ok && !A.items.some((it) => it.name === f.name));
   const dupF = files.find((f) => f.dup && A.items.some((it) => it.name === f.name));
-  LIB.up = okF.map((f) => ({ name: f.name })); LIB.conflict = null; render();
+  LIB.up = okF.map((f) => ({ name: f.name })); LIB.conflict = null; redrawOverlay();
   setTimeout(() => {
     okF.forEach((f, i) => A.items.unshift(g === "close" || g === "trans"
       ? { id: "u" + Date.now() + i, kind: g === "trans" ? "trans" : "video", name: f.name, tint: "rgb(216 207 196)", dur: g === "trans" ? 3 : "0:05", g, fmt: "MP4", size: "2.6 MB" }
       : { id: "u" + Date.now() + i, kind: "sticker", art: "gift", name: f.name, g, fmt: "PNG", size: "64 KB" }));
     LIB.up = []; if (dupF) LIB.conflict = dupF.name; save();
-    if (isLib()) render();
+    if (isLib()) redrawOverlay();
   }, reduce() ? 50 : 1300);
 }
 function conf(how: string) {
@@ -123,7 +124,7 @@ function conf(how: string) {
   const old = A.items.find((it) => it.name === name);
   if (how === "keep" && old && name) A.items.unshift(Object.assign(clone(old), { id: "u" + Date.now(), name: name.replace(/(\.\w+)$/, " (2)$1") }));
   if (how === "replace" && old) old.size = "52 KB";
-  save(); render();
+  save(); redrawOverlay();
 }
 function libUse() {
   const d = cur(); if (!d) return;

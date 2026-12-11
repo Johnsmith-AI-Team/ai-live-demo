@@ -7,7 +7,7 @@ import { useEffect, useSyncExternalStore } from "react";
 import { Icon } from "../../components/icon";
 import { registerAction, runAct } from "../../lib/actions";
 import { m, type Msg, useTx } from "../../lib/i18n";
-import { closeOverlay, openModal, toast } from "../../lib/overlay";
+import { closeOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { registerRoot } from "../../lib/slots";
 import { draftOf, now, render, S, save } from "../../lib/store";
@@ -53,6 +53,15 @@ export function subOf(d: Draft, s: Step, i: number): Msg {
 
 /* ---------- 推进 ---------- */
 let TK: ReturnType<typeof setInterval> | null = null;
+/* 原型 paint：准备步骤在原地更新，不整页重绘（不会关掉菜单、打断试听）；页面上没有步骤列表时才整页画 */
+let prepVer = 0;
+const prepSubs = new Set<() => void>();
+export const usePrep = () => useSyncExternalStore((f) => { prepSubs.add(f); return () => { prepSubs.delete(f); }; }, () => prepVer, () => prepVer);
+function paint(d: Draft) {
+  if (!onCtl(d)) return;
+  if (!document.querySelector("[data-s7prep]")) { render(); return; }
+  prepVer++; prepSubs.forEach((f) => f());
+}
 export function tickStart() { if (!TK) TK = setInterval(tick, 900); }
 const onCtl = (d: Draft) => route()[0] === "control" && route()[1] === d.id;
 function tick() {
@@ -61,11 +70,11 @@ function tick() {
   list.forEach((d) => {
     const P = d.prep!, st = stepsOf(d), s = st[P.i]!;
     P.n++;
-    if (P.n < (s.wait || (P.i % 2 ? 2 : 1))) { if (onCtl(d)) render(); return; }
+    if (P.n < (s.wait || (P.i % 2 ? 2 : 1))) { paint(d); return; }
     if (S.s7fail && s.fail && !P.tried[s.id]) return failStep(d, s);
     P.at[P.i] = now(); P.i++; P.n = 0;
     if (P.i >= st.length) return done(d);
-    save(d); if (onCtl(d)) render();
+    save(d); paint(d);
   });
 }
 function failStep(d: Draft, s: Step) {
@@ -137,7 +146,7 @@ function ResignModal() {
       <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("control.resign.title")}</h2></div><button className="btn sm icon ghost" aria-label={t("common.close")} onClick={() => closeOverlay()}><Icon n="close" /></button></div>
       <div className="modal-b"><ol className="s7-ol2"><li>{t("control.resign.l1")}</li><li>{t("control.resign.l2")}</li><li>{t("control.resign.l3")}</li></ol></div>
       <div className="modal-f"><span className="grow" /><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button>
-        <button className="btn primary" disabled={RS.busy} onClick={() => { RS.busy = true; render(); setTimeout(() => runAct("s7Retry"), 1000); }}>
+        <button className="btn primary" disabled={RS.busy} onClick={() => { RS.busy = true; redrawOverlay(); setTimeout(() => runAct("s7Retry"), 1000); }}>
           {RS.busy ? <><span className="s7-spin w" />{t("control.resign.reading")}</> : t("control.resign.done")}
         </button>
       </div>

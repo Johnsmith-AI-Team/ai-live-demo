@@ -36,7 +36,7 @@ export function Phone({ d, pid: pidIn, live, id, comment, caption: capIn }: { d:
       <div className="tint" {...rawStyle(`background:${sc.tint};opacity:.35`)} />
       <div className="frame-top"><span className={`live-badge ${live ? "" : "prev"}`}>{t(live ? "control.phone.live" : "control.phone.preview")}</span><span className="viewer">{live ? t("control.phone.watching") : d.platform || t("control.phone.noPlatform")}</span></div>
       {d.banner ? <div className="banner">{d.banner}</div> : null}
-      <div className="comments" data-comments="">{comment ? <div><b>{comment.u}</b> {comment.q}</div> : null}</div>
+      <div className="comments" data-comments="">{comment ? <div><b>{comment.u}</b>{` ${comment.q}`}</div> : null}</div>
       <div className="caption" data-caption="">{caption}</div>
       {p ? (
         <div className="pcard">

@@ -3,12 +3,12 @@
 /* 开播链路（原型 v15-s6 第 4–5 节三档播前检查 + 额度闭环，v15-s0 / s7 的 startLive 决策）
    顶栏「开播」→ 检查弹窗（必须处理 / 提醒 / 已通过）→ 开播：时长不足先补；TikTok 网页端先切桌面客户端；
    Shopee 定时 → 预约；TikTok → 选推流方式；其余进中控（D 子任务的 s7Begin）。 */
-import { useEffect } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
 import { m, useTx } from "../../lib/i18n";
 import { flagged, plain, prodOf, SECS, secState, scriptText, textOf, voiceOf } from "../../lib/model";
-import { closeMenu, closeOverlay, currentOverlay, openModal, toast } from "../../lib/overlay";
+import { closeMenu, closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { hostOf, now, QUOTA_DEFAULT, render, S, save, useVersion } from "../../lib/store";
 import type { Draft } from "../../lib/types";
@@ -66,7 +66,7 @@ function runChecks(d: Draft) {
 }
 function secGo(id: string) { const d = cur(); if (!d) return; closeOverlay(); go(`#/builder/${d.id}/${id}`); }
 
-const CK = { i: 0, res: null as ReturnType<typeof runChecks> | null, ack: false, passOpen: false };
+const CK = { i: 0, res: null as ReturnType<typeof runChecks> | null, ack: false, passOpen: false, draw: 0 };
 const CKS = ["sections", "shop", "other", "products", "avatar", "flagged", "time"];
 /** 顶栏 / 汇总页「开播」：先停掉试播小窗，再逐项检查 */
 export function openChecks(fast = false) {
@@ -74,19 +74,21 @@ export function openChecks(fast = false) {
   closeMenu();
   if (pvPause()) toast(m("launch.pv.paused"));
   Object.assign(CK, { i: 0, res: null, ack: false, passOpen: false });
-  openModal(() => <Checks />, "s6-ckm"); render();
+  CK.draw++; openModal(() => <Checks />, "s6-ckm");
   const step = () => {
     if (ovCls() !== "s6-ckm") return;
     CK.i++;
-    if (CK.i >= CKS.length) { CK.res = runChecks(d); if (!CK.res.B.length) { d.ck = { sig: ckSig(d), at: Date.now(), w: CK.res.W.length }; save(d); } render(); return; }
-    render(); setTimeout(step, reduceM() ? 0 : fast ? 70 : 160);
+    if (CK.i >= CKS.length) { CK.res = runChecks(d); if (!CK.res.B.length) { d.ck = { sig: ckSig(d), at: Date.now(), w: CK.res.W.length }; save(d); } ckDraw(); return; }
+    ckDraw(); setTimeout(step, reduceM() ? 0 : fast ? 70 : 160);
   };
   setTimeout(step, reduceM() ? 0 : fast ? 70 : 200);
 }
 function refresh() {
   const d = cur(); if (!d || ovCls() !== "s6-ckm" || !CK.res) return;
-  CK.res = runChecks(d); if (!CK.res.B.length) { d.ck = { sig: ckSig(d), at: Date.now(), w: CK.res.W.length }; save(d); } render();
+  CK.res = runChecks(d); if (!CK.res.B.length) { d.ck = { sig: ckSig(d), at: Date.now(), w: CK.res.W.length }; save(d); } ckDraw();
 }
+/** 原型 ckDraw 每次都 openModal 整块重画：完成项的勾、汇总、分组的入场动画都会重播；展开「已通过」是原地切类，不算 */
+function ckDraw() { CK.draw++; redrawOverlay(); }
 
 function QuotaCard({ warn }: { warn: boolean }) {
   const { t } = useTx();
@@ -94,7 +96,7 @@ function QuotaCard({ warn }: { warn: boolean }) {
   return (
     <div className={`s6-qc ${warn ? "w" : ""}`}>
       <div className="s6-qhd"><span className="s6-qi"><Icon n="clock" /></span><div className="grow"><b>{t(warn ? "launch.ck.notEnough" : trial ? "launch.ck.trialUsed" : "launch.ck.noTime")}</b><span className="small muted">{t(warn ? "launch.ck.stops" : "launch.ck.saved")}</span></div></div>
-      <div className="s6-qg"><div><span>{t("launch.ck.needs")}</span><b className="num">~{nd} min</b></div><div><span>{t("launch.ck.have")}</span><b className="num">{left} min</b></div><div className="sh"><span>{t("launch.ck.short")}</span><b className="num">{short} min</b></div></div>
+      <div className="s6-qg"><div><span>{t("launch.ck.needs")}</span><b className="num">{`~${nd} min`}</b></div><div><span>{t("launch.ck.have")}</span><b className="num">{`${left} min`}</b></div><div className="sh"><span>{t("launch.ck.short")}</span><b className="num">{`${short} min`}</b></div></div>
       <div className="s6-qbar"><i style={{ ["--w" as string]: Math.max(2, (left / nd) * 100) + "%" }} /></div>
       <div className="s6-qa">{admin ? <button className="btn sm primary" onClick={advisor}><Icon n="chat" />{t("launch.ck.renew")}</button> : (
         <><button className="btn sm primary" onClick={openBuy}><Icon n="plus" />{t("launch.ck.addTime")}</button><button className="btn sm" onClick={advisor}>{t(trial ? "launch.ck.askTrial" : "launch.ck.contact")}</button></>
@@ -122,6 +124,7 @@ function CkRow({ x, tone }: { x: Row; tone: string }) {
 }
 function Checks() {
   useVersion();
+  const [, bump] = useState(0);
   const { t } = useTx();
   const d = cur(); if (!d) return null;
   const sched = isSched(d);
@@ -130,10 +133,10 @@ function Checks() {
   );
   if (!CK.res) {
     return (
-      <>{head}
+      <Fragment key={CK.draw}>{head}
         <div className="modal-b"><div className="s6-run">{CKS.map((n, i) => <div key={n} className={`s6-rr ${i < CK.i ? "ok" : i === CK.i ? "on" : ""}`}><span className="s6-rd">{i < CK.i ? <Icon n="check" /> : i === CK.i ? <span className="s5-spin" /> : null}</span><b>{t("launch.ck.run_" + n)}</b></div>)}</div></div>
         <div className="modal-f"><span className="small muted" style={{ marginRight: "auto" }}>{t("launch.ck.checking")}</span><button className="btn primary" disabled>{t(sched ? "launch.ck.schedLive" : "launch.ck.goNow")}</button></div>
-      </>
+      </Fragment>
     );
   }
   const { B, W, P } = CK.res;
@@ -143,19 +146,19 @@ function Checks() {
   const btn = sched ? (W.length ? "schedAnyway" : "schedLive") : W.length ? "goAnyway" : "goNow";
   const can = !B.length && (!W.length || CK.ack);
   return (
-    <>{head}
+    <Fragment key={CK.draw}>{head}
       <div className="modal-b s6-ckb">
         <div className={`s6-sum ${tone}`}><span className="s6-si"><Icon n={tone === "ok" ? "check" : "alert"} /></span><b>{sum}</b></div>
         {grp("b", "mustFix", B)}{grp("w", "warnings", W)}
-        <section className={`s6-grp ok ${CK.passOpen ? "open" : ""}`}><button className="s6-ph2" onClick={() => { CK.passOpen = !CK.passOpen; render(); }}><span className="s6-cx"><Icon n="check" /></span><b>{t("launch.ck.passedN", { n: P.length })}</b><span className="grow" /><Icon n="chevd" /></button>
+        <section className={`s6-grp ok ${CK.passOpen ? "open" : ""}`}><button className="s6-ph2" onClick={() => { CK.passOpen = !CK.passOpen; bump((n) => n + 1); }}><span className="s6-cx"><Icon n="check" /></span><b>{t("launch.ck.passedN", { n: P.length })}</b><span className="grow" /><Icon n="chevd" /></button>
           <div className="s6-pl2"><div>{P.map((p, i) => <div key={i} className="s6-pr"><Icon n="check" /><span>{t("launch.ck." + p.k, p.v)}</span></div>)}</div></div></section>
       </div>
       <div className="modal-f">
-        {!B.length && W.length ? <label className="row small s6-ack" onClick={() => { CK.ack = !CK.ack; render(); }}><span className={`s5-cb ${CK.ack ? "on" : ""}`}><Icon n="check" /></span>{t("launch.ck.ack")}</label> : <span className="small muted" style={{ marginRight: "auto" }}>{t("launch.ck.free")}</span>}
+        {!B.length && W.length ? <label className="row small s6-ack" onClick={() => { CK.ack = !CK.ack; ckDraw(); }}><span className={`s5-cb ${CK.ack ? "on" : ""}`}><Icon n="check" /></span>{t("launch.ck.ack")}</label> : <span className="small muted" style={{ marginRight: "auto" }}>{t("launch.ck.free")}</span>}
         <button className="btn ghost" onClick={() => openChecks(true)}><Icon n="refresh" />{t("launch.ck.recheck")}</button>
         <button className="btn primary" disabled={!can} onClick={() => { if (!CK.res || CK.res.B.length) return; closeOverlay(); startLive(d); }}><Icon n={sched ? "calendar" : "video"} />{t("launch.ck." + btn)}</button>
       </div>
-    </>
+    </Fragment>
   );
 }
 
@@ -164,14 +167,14 @@ const PACKS = [{ m: 300, p: 29 }, { m: 1000, p: 89, rec: 1 }, { m: 3000, p: 239 
 const BUY = { sel: 1, st: 0 };
 const fmtN = (n: number) => n.toLocaleString("en-US");
 export function openBuy() { BUY.st = 0; BUY.sel = 1; openModal(() => <Buy />, "sm s6-buym"); }
-function back() { if (CK.res) { CK.res = runChecks(cur()!); openModal(() => <Checks />, "s6-ckm"); } else closeOverlay(); }
+function back() { if (CK.res) { CK.res = runChecks(cur()!); CK.draw++; openModal(() => <Checks />, "s6-ckm"); } else closeOverlay(); }
 function Buy() {
   useVersion();
   const { t } = useTx();
   const k = PACKS[BUY.sel]!;
   if (BUY.st === 2) return <div className="modal-b s6-ok"><span className="s6-okc"><Icon n="check" /></span><h2 style={{ fontSize: 20 }}>{t("launch.buy.added", { n: fmtN(k.m) })}</h2><p className="small muted">{t("launch.buy.nowHave", { n: fmtN(S.quotaMins) })}</p></div>;
   const pay = () => {
-    BUY.st = 1; render();
+    BUY.st = 1; redrawOverlay();
     setTimeout(() => {
       S.quotaMins = Math.max(0, S.quotaMins) + k.m; S.quotaTotal = (S.quotaTotal || 0) + k.m; save(); BUY.st = 2; render();
       setTimeout(() => { if (ovCls().includes("s6-buym")) { if (cur()) openChecks(true); else closeOverlay(); } }, reduceM() ? 300 : 1300);
@@ -181,8 +184,8 @@ function Buy() {
     <>
       <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("launch.ck.addTime")}</h2><p className="small muted" style={{ marginTop: 4 }}>{t("launch.buy.sub")}</p></div><CloseX onClick={back} label={t("common.close")} /></div>
       <div className="modal-b">
-        <div className="s6-packs">{PACKS.map((x, i) => <button key={i} className={`s6-pk ${BUY.sel === i ? "on" : ""}`} onClick={() => { BUY.sel = i; render(); }}>{x.rec ? <span className="s6-rec">{t("scripts.ia.recommended")}</span> : null}<b className="num">{fmtN(x.m)}</b><span>{t("launch.buy.min")}</span><i>{t("launch.buy.hours", { n: Math.round(x.m / 60) })}</i><em className="num">${x.p}</em><small>{t("launch.buy.samplePrice")}</small></button>)}</div>
-        <div className="s6-pay"><Icon n="shield" /><span className="grow">{t("launch.buy.card")} · <span data-no-i18n="1">Visa •••• 4242</span></span><span className="small muted">{t("launch.buy.demo")}</span></div>
+        <div className="s6-packs">{PACKS.map((x, i) => <button key={i} className={`s6-pk ${BUY.sel === i ? "on" : ""}`} onClick={() => { BUY.sel = i; redrawOverlay(); }}>{x.rec ? <span className="s6-rec">{t("scripts.ia.recommended")}</span> : null}<b className="num">{fmtN(x.m)}</b><span>{t("launch.buy.min")}</span><i>{t("launch.buy.hours", { n: Math.round(x.m / 60) })}</i><em className="num">{`$${x.p}`}</em><small>{t("launch.buy.samplePrice")}</small></button>)}</div>
+        <div className="s6-pay"><Icon n="shield" /><span className="grow">{`${t("launch.buy.card")} · `}<span data-no-i18n="1">Visa •••• 4242</span></span><span className="small muted">{t("launch.buy.demo")}</span></div>
         <p className="small muted" style={{ marginTop: 10 }}>{t("launch.buy.samplePrices")}</p>
       </div>
       <div className="modal-f"><button className="btn" onClick={back}>{t(cur() ? "launch.buy.backChecks" : "common.cancel")}</button>

@@ -7,7 +7,7 @@ import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
 import { setLang, useLang, useTx } from "../../lib/i18n";
 import { toast } from "../../lib/overlay";
-import { render, S, save, useApp } from "../../lib/store";
+import { render, repaint, S, save, useApp } from "../../lib/store";
 import { homeNeeds } from "../home/needs";
 import { openNotifications } from "./notifications";
 
@@ -26,10 +26,11 @@ const NAV: NavItem[] = [
 const navManual: Record<string, boolean> = {};
 if (typeof window !== "undefined") window.addEventListener("hashchange", () => { for (const k in navManual) delete navManual[k]; });
 
+// 原型就地切 .nv-c，不整页重绘（焦点、菜单都不动）；不在带侧栏的页面才整页画
 export function toggleNav() {
   S.navCollapsed = !S.navCollapsed;
   save();
-  render();
+  if (document.querySelector(".shell.nv1")) repaint(); else render();
 }
 
 function useNavShortcut() {

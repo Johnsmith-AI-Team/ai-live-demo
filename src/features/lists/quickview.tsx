@@ -53,10 +53,10 @@ function QuickView({ id }: { id: string }) {
           <div className="notice"><Icon n="calendar" /><div className="grow"><b>{t("lists.plannedAt", { time: fmtTime(d.planTime) })}</b><span className="small muted" style={{ display: "block" }}>{t("lists.goYourself")}</span></div><button className="btn sm ghost" onClick={() => runAct(`s2Unplan:${d.id}`)}>{t("lists.clearPlanned")}</button></div>
         ) : null}
         {last ? (
-          <a className="s2-last" href={`#/result/${d.id}/0`}><span className="small muted">{t("lists.lastLive")}</span><b className="num">{fmtMD(last.start)} · {money0(last.sales)}</b><span className="link small">{t("lists.viewResultsLink")} <Icon n="chev" /></span></a>
+          <a className="s2-last" href={`#/result/${d.id}/0`}><span className="small muted">{t("lists.lastLive")}</span><b className="num">{`${fmtMD(last.start)} · ${money0(last.sales)}`}</b><span className="link small">{`${t("lists.viewResultsLink")} `}<Icon n="chev" /></span></a>
         ) : null}
         <section>
-          <div className="between"><b className="h-card">{t("lists.checklist")}</b><span className="small muted">{prog.done}/{prog.total}</span></div>
+          <div className="between"><b className="h-card">{t("lists.checklist")}</b><span className="small muted">{`${prog.done}/${prog.total}`}</span></div>
           <div className="s2-cks">
             {SECS_ORDER.map((s) => {
               const st = secState(d, s.id);

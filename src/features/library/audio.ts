@@ -12,10 +12,14 @@ let playing: string | null = null;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
 
+const stopHooks: Array<() => void> = [];
+/** 停止时附带的动作：原型 stopAudio 会把所有 .play.on 按钮复位（检查页的手机预览） */
+export const onStopAudio = (fn: () => void) => { stopHooks.push(fn); };
 export function stopAudio() {
   if (audio) { audio.pause(); audio = null; }
   if (typeof window !== "undefined" && window.speechSynthesis) speechSynthesis.cancel();
   if (playing) { playing = null; emit(); }
+  stopHooks.forEach((f) => f());
 }
 export function playVoice(id: string) {
   const was = playing === id;

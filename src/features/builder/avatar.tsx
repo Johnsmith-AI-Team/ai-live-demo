@@ -9,9 +9,14 @@ import { CUSTOM_HOST, HOSTS, VOICES } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
 import { isClone, prodOf, voiceOf } from "../../lib/model";
 import { closeOverlay, openDrawer, openModal, toast } from "../../lib/overlay";
-import { hostOf, render, S, save, useVersion } from "../../lib/store";
+import { hostOf, render, repaint, S, save, useVersion } from "../../lib/store";
 import { playVoice, stopAudio, usePlaying } from "../library/audio";
 import { A, type BD, clipsOf, clipStats, cloneHosts, cur, type Host, isLive, LANGS, PAIR, publicHosts } from "./data";
+
+// 原型滑条：拖动时只改旁边的数字，松手（原生 change）才整页重绘
+const onRelease = (el: HTMLInputElement | null) => {
+  if (el && !el.dataset.rel) { el.dataset.rel = "1"; el.addEventListener("change", () => render()); }
+};
 
 type Voice = (typeof VOICES)[number] & { lang?: string };
 
@@ -76,25 +81,25 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
           <div className="b6-stage">
             {h.img ? <img src={h.img} alt="" /> : <div className="avph"><Icon n="clock" /><span>{t("builder.av.training", { n: CUSTOM_HOST.progress })}</span></div>}
             <VPlay id={v.id} k="stage" cls="avplay" label={t("builder.av.previewAv")} />
-            <div className="avcap">“{line}”</div>
+            <div className="avcap">{`“${line}”`}</div>
           </div>
           <div className="b6-who"><b>{label(h.name)}</b><span className="muted small">{label(h.style)}</span></div>
           {mism && <div className="notice danger b6-n"><Icon n="alert" /><div className="grow"><b>{t("builder.av.mismatch")}</b></div><button className="btn sm" onClick={pair}>{t("builder.av.usePaired")}</button></div>}
-          {h.status !== "Ready" && <div className="notice warn b6-n"><Icon n="clock" /><div><b>{t("builder.av.stillTraining", { n: CUSTOM_HOST.progress })}</b> {t("builder.av.needed")}</div></div>}
+          {h.status !== "Ready" && <div className="notice warn b6-n"><Icon n="clock" /><div><b>{t("builder.av.stillTraining", { n: CUSTOM_HOST.progress })}</b>{` ${t("builder.av.needed")}`}</div></div>}
           <div className="b6-vw">
             <div className="b6-vh small muted between"><span>{t("builder.av.voice")}</span><span>{d.liveLang || "English"}</span></div>
             <div className={`b6-v ${A.vopen ? "open" : ""}`}>
               <VPlay id={v.id} k="row" cls="vplay" label={t("builder.av.playVoice")} />
               <b className="grow ellipsis" title={label(v.name)}>{label(v.name)}</b>
-              {(rate !== 1 || vol !== 100) && <span className="s3-tv num">{rate.toFixed(1)}× · {vol}%</span>}
+              {(rate !== 1 || vol !== 100) && <span className="s3-tv num">{`${rate.toFixed(1)}× · ${vol}%`}</span>}
               {mism && <span className="ptag b6-off">{t("builder.av.noMatchTag")}</span>}
               <button className={`btn sm ghost ${A.tune ? "on" : ""}`} onClick={() => { A.tune = !A.tune; A.vopen = false; render(); }}>{t("builder.av.tune")}</button>
               <button className="btn sm" onClick={() => { A.vopen = !A.vopen; A.tune = false; A.vlang = null; render(); }}>{t("builder.av.change")}</button>
             </div>
             {A.tune && (
               <div className="s3-tune">
-                <label><span>{t("builder.av.speed")}</span><input type="range" min="0.5" max="2" step="0.1" value={rate} onChange={(e) => { d.voiceRate = Number(e.target.value); save(d); render(); }} /><b className="num">{rate.toFixed(1)}×</b></label>
-                <label><span>{t("builder.av.volume")}</span><input type="range" min="50" max="120" step="5" value={vol} onChange={(e) => { d.voiceVol = Number(e.target.value); save(d); render(); }} /><b className="num">{vol}%</b></label>
+                <label><span>{t("builder.av.speed")}</span><input type="range" min="0.5" max="2" step="0.1" value={rate} onChange={(e) => { d.voiceRate = Number(e.target.value); save(d); repaint(); }} ref={onRelease} /><b className="num">{`${rate.toFixed(1)}×`}</b></label>
+                <label><span>{t("builder.av.volume")}</span><input type="range" min="50" max="120" step="5" value={vol} onChange={(e) => { d.voiceVol = Number(e.target.value); save(d); repaint(); }} ref={onRelease} /><b className="num">{`${vol}%`}</b></label>
                 <div className="row">
                   <button className="btn sm" onClick={() => tunePlay(d)}><Icon n="play" />{t("builder.av.playTuned")}</button>
                   <button className="btn sm ghost" onClick={() => { delete d.voiceRate; delete d.voiceVol; save(d); render(); }}>{t("builder.av.reset")}</button>
@@ -132,7 +137,7 @@ function VoicePop({ d, h }: { d: BD; h: Host }) {
         {list.map((x) => (
           <div key={x.id} className={`vrow b6-vr ${d.voice === x.id ? "on" : ""}`} onClick={() => pick(x.id)}>
             <VPlay id={x.id} k={"pop-" + x.id} cls="vplay" label={t("builder.av.playName", { name: label(x.name) })} />
-            <b className="grow">{label(x.name)}<span className="small muted" style={{ fontWeight: 400 }}> · {t(x.gender === "F" ? "builder.av.female" : "builder.av.male")}</span></b>
+            <b className="grow">{label(x.name)}<span className="small muted" style={{ fontWeight: 400 }}>{` · ${t(x.gender === "F" ? "builder.av.female" : "builder.av.male")}`}</span></b>
             {x.id === pr ? <span className="ptag"><Icon n="link" />{t("builder.av.paired")}</span> : h.gender !== x.gender ? <span className="ptag b6-off">{t("builder.av.noMatchTag")}</span> : null}
             {d.voice === x.id && <span className="nm ok"><Icon n="check" /></span>}
           </div>

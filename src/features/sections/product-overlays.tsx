@@ -8,8 +8,8 @@ import { PlatMark } from "../../components/plat";
 import { SCRIPTS } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
 import { clipsFor, flagged, money, plain, prodOf, type Product, probs, scriptText, textOf, unconfirmed } from "../../lib/model";
-import { closeOverlay, currentOverlay, openDrawer, openMenu, openModal, toast } from "../../lib/overlay";
-import { render, S, save, useVersion } from "../../lib/store";
+import { closeOverlay, currentOverlay, openDrawer, openMenu, openModal, redrawOverlay, toast } from "../../lib/overlay";
+import { render, repaint, S, save, useVersion } from "../../lib/store";
 import type { Draft, Script } from "../../lib/types";
 import { openConnect } from "../shell/overlays";
 import { clipOfP, clipSay, cur, draftScript, FIX, fixWord, isLocal, know, newLocal, reduceM, score, setText, shopProds, SRC_LABEL, st, UI } from "./core";
@@ -36,7 +36,7 @@ export function openPick() {
   Object.assign(PK, { basket: [], seen: new Set(), lastSrc: null, idRes: null, linkSt: 0, xl: 0, past: null, q: "", src: shopOk(d) ? "shop" : "quick" });
   openModal(() => <Pick />, "s5-pkm");
 }
-const pkDraw = () => render();
+const pkDraw = () => redrawOverlay();
 function tog(id: string) { const d = cur()!; if (!d.sample && d.products.includes(id)) return; PK.basket = PK.basket.includes(id) ? PK.basket.filter((x) => x !== id) : [...PK.basket, id]; pkDraw(); }
 
 function Pick() {
@@ -52,7 +52,7 @@ function Pick() {
   const prow = (p: Product, extra: React.ReactNode = null) => (
     <div key={p.id} className={`s5-pr ${inB(p.id) ? "on" : ""}`} onClick={() => tog(p.id)}>
       <span className={`s5-cb ${inB(p.id) ? "on" : ""} ${d.products.includes(p.id) ? "dis" : ""}`}><Icon n="check" /></span><PImg p={p} cls="s5-pi" />
-      <span className="grow"><b data-no-i18n="1">{p.name}</b><span className="small muted" data-no-i18n="1">{p.variant || ""}{p.sku ? " · " + p.sku : ""}</span></span>{extra}
+      <span className="grow"><b data-no-i18n="1">{p.name}</b><span className="small muted" data-no-i18n="1">{`${p.variant || ""}${p.sku ? " · " + p.sku : ""}`}</span></span>{extra}
       <span className="num s5-pp">{p.price ? money(p.price) : "—"}</span>
     </div>
   );
@@ -112,7 +112,7 @@ function Pick() {
         <div className="s5-mfa"><button className="btn" onClick={findIds}><Icon n="search" />{t("scripts.pk.find")}</button></div>
         {r ? (
           <>
-            <div className="s5-res"><span className="s5-ok"><Icon n="check" />{t("scripts.pk.found", { n: r.ok.length })}</span>{r.miss.length ? <span className="s5-miss"><Icon n="alert" />{t("scripts.pk.notFound", { n: r.miss.length })} · <span data-no-i18n="1">{r.miss.join(", ")}</span></span> : null}</div>
+            <div className="s5-res"><span className="s5-ok"><Icon n="check" />{t("scripts.pk.found", { n: r.ok.length })}</span>{r.miss.length ? <span className="s5-miss"><Icon n="alert" />{`${t("scripts.pk.notFound", { n: r.miss.length })} · `}<span data-no-i18n="1">{r.miss.join(", ")}</span></span> : null}</div>
             <div className="s5-pl">{r.ok.map((id) => prow(prodOf(id)!))}</div>
           </>
         ) : null}
@@ -124,7 +124,7 @@ function Pick() {
       <>
         <div className="s5-form row"><input className="input grow" placeholder={t("scripts.pk.pasteLink")} defaultValue={PK.link} data-s5f="link" data-no-i18n="1" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); readLink(); } }} /><button className="btn" onClick={readLink}><Icon n="link" />{t("scripts.pk.readPage")}</button></div>
         {PK.linkSt === 1 ? <div className="s5-parse"><span className="s5-spin" />{t("scripts.pk.reading")}</div> : PK.linkSt === 2 ? (
-          <div className="s5-pcard"><PImg p={p} cls="s5-pi lg" /><div className="grow"><b data-no-i18n="1">{p.name}</b><span className="small muted" data-no-i18n="1">{p.variant} · {p.sku} · {money(p.price)}</span><p className="small" data-no-i18n="1">{SCRIPTS.p17 ? SCRIPTS.p17.points : ""}</p></div>
+          <div className="s5-pcard"><PImg p={p} cls="s5-pi lg" /><div className="grow"><b data-no-i18n="1">{p.name}</b><span className="small muted" data-no-i18n="1">{`${p.variant} · ${p.sku} · ${money(p.price)}`}</span><p className="small" data-no-i18n="1">{SCRIPTS.p17 ? SCRIPTS.p17.points : ""}</p></div>
             <button className={`btn ${inB(p.id) ? "" : "primary"}`} onClick={() => tog(p.id)}>{inB(p.id) ? <><Icon n="check" />{t("scripts.pk.selected")}</> : t("scripts.pk.addThis")}</button></div>
         ) : null}
       </>
@@ -232,7 +232,7 @@ function Sku() {
       <div className="modal-b"><div className="s5-sku">{SKU.hits.map((h, i) => { const a = prodOf(h.l)!, b = prodOf(h.s)!; return (
         <div key={i} className="s5-skr"><div className="s5-skp"><PImg p={a} cls="s5-pi sm" /><span><b data-no-i18n="1">{a.name}</b><i>{label(SRC_LABEL[String(a.local)])}</i></span></div><span className="s5-sk num" data-no-i18n="1">{a.sku}</span>
           <div className="s5-skp"><PImg p={b} cls="s5-pi sm" /><span><b data-no-i18n="1">{b.name}</b><i>{label("Shop products")}</i></span></div>
-          <div className="seg sm s5-skseg"><button aria-pressed={h.how === "merge"} onClick={() => { h.how = "merge"; render(); }}>{t("scripts.sku.merge")}</button><button aria-pressed={h.how === "both"} onClick={() => { h.how = "both"; render(); }}>{t("scripts.sku.both")}</button></div></div>
+          <div className="seg sm s5-skseg"><button aria-pressed={h.how === "merge"} onClick={() => { h.how = "merge"; redrawOverlay(); }}>{t("scripts.sku.merge")}</button><button aria-pressed={h.how === "both"} onClick={() => { h.how = "both"; redrawOverlay(); }}>{t("scripts.sku.both")}</button></div></div>
       ); })}</div><p className="small muted" style={{ marginTop: 12 }}>{t("scripts.sku.note")}</p></div>
       <div className="modal-f"><button className="btn primary" onClick={skuOk}>{t("scripts.sku.confirm")}</button></div>
     </>
@@ -264,7 +264,7 @@ export function clipMenu(pid: string, el: Element, t: TFn) {
   const ranked = all.map((c) => ({ c, v: score(p, c) })).sort((a, b) => b.v - a.v).slice(0, 7);
   openMenu(el, [
     ...ranked.map(({ c, v }) => ({
-      label: <span className="s5-mi"><Icon n={c === curC ? "check" : "video"} /><span data-no-i18n="1">{c.name.replace(/\.mp4$/, "")}</span>{c.pid && c.pid !== pid ? <i>{t("scripts.mm.linkedTo", { name: prodOf(c.pid)?.name || "" })}</i> : v >= 50 ? <i className="s5-good">{v}%</i> : null}</span>,
+      label: <span className="s5-mi"><Icon n={c === curC ? "check" : "video"} /><span data-no-i18n="1">{c.name.replace(/\.mp4$/, "")}</span>{c.pid && c.pid !== pid ? <i>{t("scripts.mm.linkedTo", { name: prodOf(c.pid)?.name || "" })}</i> : v >= 50 ? <i className="s5-good">{`${v}%`}</i> : null}</span>,
       on: () => bind(pid, c.id),
     })),
     "-",
@@ -303,7 +303,7 @@ function Match() {
   const n = MM.rows.filter((r) => r.on && r.cid).length;
   const pick = (r: MmRow, v: string) => {
     if (v) MM!.rows.forEach((o) => { if (o !== r && !o.had && o.cid === v) { o.cid = ""; o.on = false; o.sc = 0; } });
-    r.cid = v; r.on = !!v; const c = cl.find((x) => x.id === v); r.sc = c ? Math.max(score(prodOf(r.pid)!, c), 30) : 0; render();
+    r.cid = v; r.on = !!v; const c = cl.find((x) => x.id === v); r.sc = c ? Math.max(score(prodOf(r.pid)!, c), 30) : 0; redrawOverlay();
   };
   const ok = () => {
     const l = clipsFor(d.host!); let k = 0;
@@ -316,7 +316,7 @@ function Match() {
       <div className="modal-b s5-mmb"><div className="s5-mmh"><span /><span>{t("scripts.colProduct")}</span><span>{t("scripts.mm.suggested")}</span><span>{t("scripts.mm.match")}</span></div>
         <div className={`s5-mml ${MM.first ? "stag" : ""}`}>{MM.rows.map((r, i) => { const p = prodOf(r.pid)!; return (
           <div key={r.pid} className={`s5-mmr ${r.had ? "had" : ""}`} style={{ ["--k" as string]: i }}>
-            <span className={`s5-cb ${r.on ? "on" : ""} ${r.had ? "dis" : ""}`} onClick={() => { if (r.had) return; r.on = !r.on; render(); }}><Icon n="check" /></span>
+            <span className={`s5-cb ${r.on ? "on" : ""} ${r.had ? "dis" : ""}`} onClick={() => { if (r.had) return; r.on = !r.on; redrawOverlay(); }}><Icon n="check" /></span>
             <span className="row" style={{ gap: 8, minWidth: 0 }}><PImg p={p} cls="s5-pi sm" /><b className="ellipsis" data-no-i18n="1">{p.name}</b></span>
             {r.had ? <span className="s5-had ellipsis" data-no-i18n="1"><Icon n="video" />{clipOfP(d, r.pid)?.name || ""}</span> : (
               <select className="select sm" value={r.cid} onChange={(e) => pick(r, e.target.value)}><option value="">{t("scripts.mm.noMatch")}</option>{cl.filter((c) => !c.pid || c.pid === r.pid).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
@@ -324,7 +324,7 @@ function Match() {
             <span className="s5-sc2"><i style={{ ["--v" as string]: (r.cid ? r.sc : 0) + "%" }} /><b className="num">{r.had ? <Icon n="check" /> : r.cid ? r.sc + "%" : "—"}</b></span>
           </div>
         ); })}</div></div>
-      <div className="modal-f"><label className="row small s5-say" style={{ gap: 8, marginRight: "auto" }}><Sw on={MM.say} label={t("scripts.mm.say")} onClick={() => { MM!.say = !MM!.say; render(); }} />{t("scripts.mm.say")}</label>
+      <div className="modal-f"><label className="row small s5-say" style={{ gap: 8, marginRight: "auto" }}><Sw on={MM.say} label={t("scripts.mm.say")} onClick={() => { MM!.say = !MM!.say; redrawOverlay(); }} />{t("scripts.mm.say")}</label>
         <button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" disabled={!n} onClick={ok}>{t("scripts.mm.linkN", { n })}</button></div>
     </>
   );
@@ -340,14 +340,14 @@ function aiDraft(pid: string, sty: string, str: string) {
 }
 const AI = { pid: "", sty: "warm", str: "hook", st: 0, out: "" };
 export function openAi(pid?: string) { Object.assign(AI, { pid: pid || UI.sel || "", sty: "warm", str: "hook", st: 0 }); openModal(() => <AiOne />, "s5-aim"); }
-function aiGen() { AI.st = 1; render(); setTimeout(() => { AI.out = aiDraft(AI.pid, AI.sty, AI.str); AI.st = 2; render(); }, reduceM() ? 30 : 900); }
+function aiGen() { AI.st = 1; redrawOverlay(); setTimeout(() => { AI.out = aiDraft(AI.pid, AI.sty, AI.str); AI.st = 2; redrawOverlay(); }, reduceM() ? 30 : 900); }
 function AiOne() {
   useVersion();
   const { t } = useTx();
   const d = cur(); if (!d) return null;
   const s = d.scripts[AI.pid];
   const seg = (k: "sty" | "str", opts: Array<[string, string]>) => (
-    <div className="seg sm full">{opts.map(([v, n]) => <button key={v} aria-pressed={AI[k] === v} onClick={() => { AI[k] = v; if (AI.st === 2) AI.st = 0; render(); }}>{t("scripts.ai." + n)}</button>)}</div>
+    <div className="seg sm full">{opts.map(([v, n]) => <button key={v} aria-pressed={AI[k] === v} onClick={() => { AI[k] = v; if (AI.st === 2) AI.st = 0; redrawOverlay(); }}>{t("scripts.ai." + n)}</button>)}</div>
   );
   const use = () => { const sc = d.scripts[AI.pid]!; setText(sc, AI.out); delete (sc as { changed?: string }).changed; sc.ready = !probs(d, AI.pid).length; ED.gen++; save(d); closeOverlay(); render(); toast(m("scripts.updated")); };
   return (
@@ -372,12 +372,13 @@ const BA = { mode: "skip", go: false, rows: [] as BaRow[] };
 export function openBatchAi() { Object.assign(BA, { mode: "skip", go: false, rows: [] }); openModal(() => <Batch />, "s5-bam"); }
 function baRun() {
   const d = cur()!, r = BA.rows.find((x) => x.st === "wait"); if (!r) return;
-  r.st = "run"; render();
+  r.st = "run"; redrawOverlay();
   setTimeout(() => {
     const p = prodOf(r.pid)!;
     if (isLocal(p) && !p.points && !r.retry) r.st = "fail";
     else { r.st = "ok"; const s = d.scripts[r.pid]!; setText(s, aiDraft(r.pid, "warm", "hook")); s.ready = false; delete (s as { changed?: string }).changed; ED.gen++; }
-    save(d); render(); if (ovCls() === "s5-bam") baRun();
+    // r2：弹窗还开着只重画弹窗并接着跑下一条；弹窗关了才整页重绘
+    save(d); if (ovCls() === "s5-bam") { redrawOverlay(); baRun(); } else render();
   }, reduceM() ? 30 : 380);
 }
 function Batch() {
@@ -397,8 +398,8 @@ function Batch() {
         ); })}</div>
       ) : (
         <div className="stack" style={{ gap: 8 }}>
-          <button className="option" role="radio" aria-checked={BA.mode === "skip"} onClick={() => { BA.mode = "skip"; render(); }}><span className="radio" /><b>{t("scripts.ba.skip")}</b></button>
-          <button className="option" role="radio" aria-checked={BA.mode === "all"} onClick={() => { BA.mode = "all"; render(); }}><span className="radio" /><b>{t("scripts.ba.all")}</b></button>
+          <button className="option" role="radio" aria-checked={BA.mode === "skip"} onClick={() => { BA.mode = "skip"; redrawOverlay(); }}><span className="radio" /><b>{t("scripts.ba.skip")}</b></button>
+          <button className="option" role="radio" aria-checked={BA.mode === "all"} onClick={() => { BA.mode = "all"; redrawOverlay(); }}><span className="radio" /><b>{t("scripts.ba.all")}</b></button>
         </div>
       )}</div>
       <div className="modal-f">{BA.go ? (
@@ -473,11 +474,11 @@ function StratD() {
   const { t } = useTx();
   const d = cur(); if (!d) return null;
   const g = stratOf(d), w = g.order !== "order";
-  const set = (k: keyof Strat, v: unknown) => { (g as Record<string, unknown>)[k] = v; save(d); render(); };
+  const set = (k: keyof Strat, v: unknown) => { (g as Record<string, unknown>)[k] = v; save(d); redrawOverlay(); };
   const seg = (k: "order" | "loops", opts: Array<[string, string]>) => <div className="seg sm full">{opts.map(([v, n]) => <button key={v} aria-pressed={String(g[k]) === v} onClick={() => set(k, v)}>{n}</button>)}</div>;
   const brk = (k: "deal" | "brand", n: "dealN" | "brandN", l: string) => (
     <div className="s5-brk"><Sw on={g[k]} label={l} onClick={() => set(k, !g[k])} /><b className="grow">{l}</b>
-      {g[k] ? <select className="select sm" value={g[n]} onChange={(e) => { g[n] = Number(e.target.value); save(d); render(); }}>{[2, 3, 4, 5, 6].map((v) => <option key={v} value={v}>{t("scripts.st.every", { n: v })}</option>)}</select> : null}</div>
+      {g[k] ? <select className="select sm" value={g[n]} onChange={(e) => { g[n] = Number(e.target.value); save(d); repaint(); }}>{[2, 3, 4, 5, 6].map((v) => <option key={v} value={v}>{t("scripts.st.every", { n: v })}</option>)}</select> : null}</div>
   );
   return (
     <>
@@ -488,7 +489,7 @@ function StratD() {
         <div className="field"><label className="between"><span>{t("scripts.st.rotation")}</span>{w ? <span className="small muted">{t("scripts.st.weight")}</span> : null}</label>
           <div className="s5-strl">{d.products.map((pid) => { const p = prodOf(pid)!, s = d.scripts[pid] || ({} as Script); const wt = s.weight || 60; return (
             <div key={pid} className={`s5-str ${s.enabled ? "" : "off"}`}><PImg p={p} cls="s5-pi sm" /><b className="grow ellipsis" data-no-i18n="1">{p.name}</b>
-              {w ? <><input type="range" min={10} max={100} step={5} value={wt} style={{ ["--p" as string]: ((wt - 10) / 90) * 100 + "%" }} onChange={(e) => { s.weight = Number(e.target.value); render(); }} onMouseUp={() => save(d)} /><b className="num s5-wv">{wt}</b></> : null}
+              {w ? <><input type="range" min={10} max={100} step={5} value={wt} style={{ ["--p" as string]: ((wt - 10) / 90) * 100 + "%" }} onChange={(e) => { s.weight = Number(e.target.value); repaint(); }} onMouseUp={() => save(d)} /><b className="num s5-wv">{wt}</b></> : null}
               <Sw on={!!s.enabled} label={t("scripts.st.inRotation")} onClick={() => { s.enabled = !s.enabled; save(d); render(); }} /></div>
           ); })}</div></div>
         <div className="field"><label>{t("scripts.st.breakIns")}</label>{brk("deal", "dealN", t("scripts.st.deal"))}{brk("brand", "brandN", t("scripts.st.brand"))}</div>
@@ -511,7 +512,7 @@ function Timeline() {
     <>
       <div className="s5-tlh"><div><b>{t("scripts.tl.title")}</b><em className="s5-p2">{t("scripts.phase2")}</em><span className="small muted">{t("scripts.tl.sub")}</span></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
       <div className="s5-tlb">
-        <div className="s5-rul">{Array.from({ length: 7 }, (_, i) => <span key={i} style={{ left: ((i / 6) * 100).toFixed(2) + "%" }}>{Math.floor((total * i) / 6 / 60)}:{String(Math.round(((total * i) / 6) % 60)).padStart(2, "0")}</span>)}</div>
+        <div className="s5-rul">{Array.from({ length: 7 }, (_, i) => <span key={i} style={{ left: ((i / 6) * 100).toFixed(2) + "%" }}>{`${Math.floor((total * i) / 6 / 60)}:${String(Math.round(((total * i) / 6) % 60)).padStart(2, "0")}`}</span>)}</div>
         {track(t("scripts.tl.script"), "chat", blocks.map((b, i) => <i key={i} className="s5-blk sc" style={{ left: pc(b.t), width: pc(b.len), ["--k" as string]: i }} data-no-i18n="1">{prodOf(b.pid)!.name}</i>))}
         {track(t("scripts.tl.pauses"), "pause", blocks.map((b, i) => <span key={i}><i className="s5-dot" style={{ left: pc(b.t + b.len * 0.42) }} /><i className="s5-dot" style={{ left: pc(b.t + b.len * 0.74) }} /></span>))}
         {track(t("scripts.tl.clips"), "video", blocks.map((b, i) => { const c = clipOfP(d, b.pid); return i % 2 === 0 || c ? <i key={i} className="s5-blk cl" style={{ left: pc(b.t + b.len * 0.3), width: pc(b.len * 0.3), ["--k" as string]: i }} data-no-i18n="1">{c ? c.name.replace(/\.mp4$/, "") : "Close-up"}</i> : null; }))}
@@ -540,7 +541,7 @@ function PauseM({ v }: { v: string }) {
     <>
       <div className="modal-h"><h2 style={{ fontSize: 17 }}>{t("scripts.pz.title")}</h2></div>
       <div className="modal-b"><div className="row s5-pz"><input className="input num" type="number" min="0.01" max="99.99" step="0.1" defaultValue={v} data-s5pz="1" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); saveIt(); } }} /><span className="small muted">{t("scripts.pz.range")}</span></div>
-        <div className="row s5-pzq">{["0.3", "0.5", "1.0", "1.5", "2.0"].map((x) => <button key={x} className="btn sm" onClick={() => { const n = document.querySelector<HTMLInputElement>("[data-s5pz]"); if (n) n.value = x; }}>{x}s</button>)}</div></div>
+        <div className="row s5-pzq">{["0.3", "0.5", "1.0", "1.5", "2.0"].map((x) => <button key={x} className="btn sm" onClick={() => { const n = document.querySelector<HTMLInputElement>("[data-s5pz]"); if (n) n.value = x; }}>{`${x}s`}</button>)}</div></div>
       <div className="modal-f"><button className="btn ghost danger" style={{ marginRight: "auto" }} onClick={() => { tkAt(PEND.i)?.remove(); commitEd(); closeOverlay(); render(); }}>{t("scripts.remove")}</button><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" onClick={saveIt}>{t("scripts.save")}</button></div>
     </>
   );

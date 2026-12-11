@@ -2,7 +2,7 @@
 
 /* 中控台（#/control/<id>，原型 v15-s7.js「4. 中控台」）：和配置页同一套外壳；
    准备中 → 分步进度（失败时单步重试）；直播中 → 指标、手机画面、讲解顺序、弹幕流、系统与平台状态、自动关播；其余状态给一张说明卡。 */
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
 import { registerAction, runAct } from "../../lib/actions";
@@ -17,7 +17,7 @@ import type { Draft } from "../../lib/types";
 import { BuilderFrame } from "../builder";
 import { Shell } from "../shell/shell";
 import { b2first, Phone, ProdImg } from "./bits";
-import { curDraft, isLive, PF, stepsOf, subOf, streamOf } from "./golive";
+import { curDraft, isLive, PF, stepsOf, subOf, streamOf, usePrep } from "./golive";
 import { reply } from "./reply";
 import { CT, CTL, END, type FeedItem } from "./state";
 
@@ -50,9 +50,17 @@ function ctSeed(d: Draft) {
 const okCount = () => CT.feed.filter((c) => c.st === "ok" && c.kind !== "none").length;
 const SRC: Record<string, string> = { qa: "qa", ai: "ai", talk: "talk", fb: "fb", none: "none" };
 
+/* 直播中的每秒刷新：原型直接改 DOM（#elapsed、弹幕列表），不走整页重绘。
+   这里用一个独立的小订阅，顶栏时钟和弹幕各自跟着刷新；计时器仍在 LiveView 里，整页重绘时从 0 重新数。 */
+let liveVer = 0;
+const liveSubs = new Set<() => void>();
+const liveEmit = () => { liveVer++; liveSubs.forEach((f) => f()); };
+const useLive = () => useSyncExternalStore((f) => { liveSubs.add(f); return () => { liveSubs.delete(f); }; }, () => liveVer, () => liveVer);
+
 /* ---------- 顶栏右侧 ---------- */
 function CtlHead({ d }: { d: Draft }) {
   const { t } = useTx();
+  useLive();
   const pf = PF(d);
   if (d.live === "live") return (
     <>
@@ -68,6 +76,8 @@ function CtlHead({ d }: { d: Draft }) {
 /* ---------- 直播中 ---------- */
 function FeedRow({ c }: { c: FeedItem }) {
   const { t } = useTx();
+  // 原型 paintFeed 画完就把 fresh 清掉：入场动画只播一次，之后重绘不再重播
+  useEffect(() => { c.fresh = false; }, [c]);
   return (
     <div className={`s7-cm ${c.fresh ? "in" : ""}`}><div className="av">{c.u[0]!.toUpperCase()}</div><div className="grow"><div className="s7-cq"><b data-no-i18n="1">{c.u}</b> <span data-no-i18n="1">{c.q}</span></div>
       {c.st === "wait" ? <div className="s7-cr wait"><span className="s7-dots"><i /><i /><i /></span>{t("control.replying")}</div>
@@ -80,7 +90,7 @@ function FeedRow({ c }: { c: FeedItem }) {
 function LiveView({ d }: { d: Draft }) {
   const { t, label } = useTx();
   const [tk, setTk] = useState(0);
-  const [, bump] = useState(0);
+  useLive();
   const [phoneC, setPhoneC] = useState<{ u: string; q: string } | null>(null);
   ctSeed(d);
   // 原型 startControlLoop：每秒走一次；每次整页重绘都从 0 重新数
@@ -95,9 +105,9 @@ function LiveView({ d }: { d: Draft }) {
         const pool = poolOf(x), [u, q] = pool[CT.k % pool.length]!;
         const c: FeedItem = { k: CT.k++, u, q, st: "wait", fresh: true }; CT.feed.unshift(c);
         setPhoneC({ u, q });
-        setTimeout(() => { Object.assign(c, reply(x, u, q), { st: "ok", fresh: false }); bump((v) => v + 1); }, 1500);
+        setTimeout(() => { Object.assign(c, reply(x, u, q), { st: "ok" }); liveEmit(); }, 1500);
       }
-      setTk(n);
+      setTk(n); liveEmit();
     }, 1000);
     return () => clearInterval(timer);
   }, [d.id]);
@@ -121,7 +131,7 @@ function LiveView({ d }: { d: Draft }) {
       <div className="s7-cg">
         <div className="card pad s7-vw">
           <div className="s7-ph"><Phone d={d} pid={pid} live id="phone" comment={phoneC} /></div>
-          <div className="s7-np"><span className="eyebrow">{t("control.nowPresenting")}</span><b className="ellipsis" data-no-i18n="1">{pad2(CTL.idx + 1)} · {p.name}</b><span className="small muted">{money(p.price)}</span></div>
+          <div className="s7-np"><span className="eyebrow">{t("control.nowPresenting")}</span><b className="ellipsis" data-no-i18n="1">{`${pad2(CTL.idx + 1)} · ${p.name}`}</b><span className="small muted">{money(p.price)}</span></div>
           <div className="grid-2">
             <button className="btn" onClick={() => runAct("ctrlPause")}><Icon n={CTL.paused ? "play" : "pause"} />{t(CTL.paused ? "control.resume" : "control.pause")}</button>
             <button className="btn" onClick={() => runAct("ctrlNext")}>{t("control.next")}<Icon n="chev" /></button>
@@ -129,7 +139,7 @@ function LiveView({ d }: { d: Draft }) {
         </div>
         <div className="s7-mid">
           <div className="card s7-ord">
-            <div className="s7-ch pad2"><b className="h-card">{t("control.order")}</b><span className="small muted">{t("control.round", { n: 1 })} · {q.length}</span></div>
+            <div className="s7-ch pad2"><b className="h-card">{t("control.order")}</b><span className="small muted">{`${t("control.round", { n: 1 })} · ${q.length}`}</span></div>
             <div className="s7-ol">{q.map((x, i) => {
               const pp = prodOf(x)!, isNow = i === CTL.idx, stt = i < CTL.idx ? "presented" : isNow ? "now" : i === CTL.idx + 1 ? "upNext" : "later";
               return (
@@ -150,16 +160,16 @@ function LiveView({ d }: { d: Draft }) {
         <div className="s7-side">
           <div className="card pad s7-sys">
             <div className="s7-ch"><b className="h-card">{t("control.sys")}</b><span className="s7-tag sys">{t("control.system")}</span></div>
-            {kv(t("control.runSheet"), <>{t("control.round", { n: 1 })} · <span className="num">{pad2(CTL.idx + 1)} / {pad2(q.length)}</span></>)}
+            {kv(t("control.runSheet"), <>{`${t("control.round", { n: 1 })} · `}<span className="num">{`${pad2(CTL.idx + 1)} / ${pad2(q.length)}`}</span></>)}
             {pf === "TikTok"
               ? kv(<>{t("control.heartbeat")}<i>{t("control.every5")}</i></>, <><span className="s7-hb" /><span data-s7hb="1">{ago(tk % 5)}</span></>, "ok")
-              : kv(t("control.cloud"), <><span className="s7-hb" />{t("control.stable")} · 1080p</>, "ok")}
+              : kv(t("control.cloud"), <><span className="s7-hb" />{`${t("control.stable")} · 1080p`}</>, "ok")}
             {kv(t("control.bagPop"), CT.pop ? <span data-s7pop="1" data-no-i18n="1">{tk ? t("control.popped", { name: prodOf(CT.pop.pid)!.name, n: Math.round((now() - CT.pop.at) / 1000) }) : prodOf(CT.pop.pid)!.name}</span> : t("control.ready"))}
             {kv(t("control.replies"), label(mode?.name || ""))}
           </div>
           <div className="card pad s7-plt">
             <div className="s7-ch"><b className="h-card">{t("control.pfReports", { pf })}</b><span className="s7-tag"><Plat name={pf} size={13} /></span></div>
-            {kv(t("control.liveStatus"), <><span className="s7-ld" />{t("control.live")}{d.testLive ? ` · ${t("control.testLive")}` : ""}</>, "ok")}
+            {kv(t("control.liveStatus"), <><span className="s7-ld" />{`${t("control.live")}${d.testLive ? ` · ${t("control.testLive")}` : ""}`}</>, "ok")}
             {kv(t(pf === "TikTok" ? "control.liveRoom" : "control.liveSession"), <span className="num" data-no-i18n="1">{d.prep ? (pf === "TikTok" ? d.prep.room : (d.sessionId as string) || d.prep.sid) : "—"}</span>)}
             {kv(t("control.viewersNow"), <span className="num" data-s7v2="1">{CT.v.toLocaleString(loc)}</span>)}
             {kv(t("control.synced"), <span data-s7sy="1">{ago(tk % 3)}</span>)}
@@ -183,6 +193,7 @@ function EndsText({ d }: { d: Draft }) {
 
 /* ---------- 开播中 / 没开起来 ---------- */
 function PrepView({ d }: { d: Draft }) {
+  usePrep();
   const { t, tx } = useTx();
   const P = d.prep!, st = stepsOf(d), pf = PF(d), failed = d.live === "error";
   return (

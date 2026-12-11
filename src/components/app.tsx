@@ -1,5 +1,6 @@
 "use client";
 
+import { flushSync } from "react-dom";
 import { useEffect, useReducer, useRef } from "react";
 import { BuilderPage } from "../features/builder";
 import { ControlPage } from "../features/control";
@@ -12,7 +13,7 @@ import { ResultPage } from "../features/result";
 import "../features/tours";
 import { DemoBar } from "../features/shell/demo";
 import { LocaleProvider } from "../lib/i18n";
-import { closeMenu, closeOverlay, currentOverlay, MenuRoot, OverlayRoot, ToastRoot } from "../lib/overlay";
+import { closeMenu, closeOverlay, currentOverlay, MenuRoot, OverlayRoot, RedrawFx, ToastRoot } from "../lib/overlay";
 import { setRouteRenderer, useRoute } from "../lib/router";
 import { rootSlots } from "../lib/slots";
 import { load, onBeforeRender, render, useApp } from "../lib/store";
@@ -64,13 +65,13 @@ export function App() {
     // 换页：关弹层、回到顶部、页面淡入（与原型 hashchange 一致）
     const onHash = () => {
       if (currentOverlay()) closeOverlay(true);
-      render();
+      // 原型 render 是同步的，紧接着给新页面的 .main 加 nv-enter；这里也要先把新页面提交出来
+      flushSync(render);
       window.scrollTo(0, 0);
       const m = document.querySelector(".shell .main");
       if (m) {
+        // 和原型一样一直挂到下一次整页重绘（onBeforeRender 里摘掉）
         m.classList.remove("nv-enter"); void (m as HTMLElement).offsetWidth; m.classList.add("nv-enter");
-        // r2 下一次整页重画时这个类就没了；这里动画结束后摘掉，避免页内刷新后还挂着
-        m.addEventListener("animationend", () => m.classList.remove("nv-enter"), { once: true });
       }
       bump();
     };
@@ -86,6 +87,7 @@ export function App() {
   }, []);
   return (
     <LocaleProvider>
+      <RedrawFx />
       <div id="app">
         <Page />
         <DemoBar />

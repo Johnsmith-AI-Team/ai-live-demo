@@ -8,7 +8,7 @@ import { Plat } from "../../components/plat";
 import { m, useTx } from "../../lib/i18n";
 import { toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
-import { render, S, save, useApp } from "../../lib/store";
+import { render, repaint, S, save, useApp } from "../../lib/store";
 
 /** 市场与直播语言（框架文档里的 10 个目标地区） */
 export const MARKETS = [
@@ -54,14 +54,14 @@ export function SignupPage() {
         <div className="field"><label>{t("onboard.workEmail")}</label><input className="input" value="alex@juniperhome.co" disabled readOnly /></div>
         <div className="field"><label>{t("onboard.brandName")}</label>
           <input ref={ref} className={`input ${err ? "s1-bad" : ""}`} id="s1-brand" placeholder={t("onboard.brandPh")} value={val} autoComplete="off"
-            onChange={(e) => { S._s1brand = e.target.value; if (S._s1err && e.target.value.trim()) S._s1err = false; render(); }}
+            onChange={(e) => { S._s1brand = e.target.value; if (S._s1err && e.target.value.trim()) S._s1err = false; repaint(); }}
             onKeyDown={(e) => { if (e.key === "Enter") signup(); }} />
           {err ? <span className="small s1-err">{t("onboard.brandErr")}</span> : null}
         </div>
       </div>
       <div className="s1-trial"><Icon n="sparkle" /><b>{t("onboard.trial")}</b></div>
       <button className="btn primary lg s1-wide" onClick={signup}>{t("onboard.create")}</button>
-      <p className="small muted s1-center">{t("onboard.haveAccount")} <a className="link" onClick={() => toast(m("onboard.signInToast"))}>{t("onboard.signIn")}</a></p>
+      <p className="small muted s1-center">{`${t("onboard.haveAccount")} `}<a className="link" onClick={() => toast(m("onboard.signInToast"))}>{t("onboard.signIn")}</a></p>
     </div></div>
   );
 }
@@ -107,7 +107,7 @@ export function WelcomePage() {
             </select>
           </div>
           <div className="field"><label>{t("onboard.liveLanguage")}</label>
-            <select className="select" data-no-i18n="1" value={lang} onChange={(e) => { ob().liveLang = e.target.value; save(); render(); }}>
+            <select className="select" data-no-i18n="1" value={lang} onChange={(e) => { ob().liveLang = e.target.value; save(); repaint(); }}>
               {LIVE_LANGS.map((l) => <option key={l}>{l}</option>)}
             </select>
           </div>

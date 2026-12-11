@@ -9,9 +9,9 @@ import { registerAction } from "../../lib/actions";
 import { PRESETS, SAMPLE_COMMENTS, SCENES, SCRIPTS, SHOP_OPTIONS } from "../../lib/data";
 import { m, type Msg, uiLocale, useTx } from "../../lib/i18n";
 import { plain, prodOf, secState, SECS, voiceOf } from "../../lib/model";
-import { closeOverlay, currentOverlay, openModal, toast } from "../../lib/overlay";
+import { closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
-import { applyPreset, blankDraft, hostOf, now, render, S, save, sceneOf, useApp } from "../../lib/store";
+import { applyPreset, blankDraft, hostOf, now, render, repaint, S, save, sceneOf, useApp } from "../../lib/store";
 import type { Draft, Platform, Script, Session, ShopOption } from "../../lib/types";
 import { playVoice, usePlaying } from "../library/audio";
 import { openConnect } from "../shell/overlays";
@@ -177,8 +177,8 @@ function Preview({ it }: { it: Item | undefined }) {
       <Room id={d.scene} fmt="p" host={HOSTIMG[d.host || ""] ? d.host : null} />
       <div className="cm-top"><span className="cm-live">{t("create.live")}</span><span className="cm-view"><Icon n="eye" />1.2k</span></div>
       <div className="cm-ban">{label(d.banner || sceneOf(d.scene)?.banner || "")}</div>
-      <div className="cm-cmts"><p><b>{c0.u}</b> {c0.q}</p><p><b>{h ? h.name : "Host"}</b> {c0.a.split("!")[0]}!</p></div>
-      {pr ? <div className="cm-pcard"><span className="ic ph">{pr.img ? <img className="pimg" src={pr.img} alt="" /> : <Icon n={pr.icon} />}</span><span><b>{pr.name}</b><i>${pr.price}</i></span><span className="buy">{t("create.buy")}</span></div> : null}
+      <div className="cm-cmts"><p><b>{c0.u}</b>{` ${c0.q}`}</p><p><b>{h ? h.name : "Host"}</b>{` ${(c0.a.split("!")[0]) ?? ""}!`}</p></div>
+      {pr ? <div className="cm-pcard"><span className="ic ph">{pr.img ? <img className="pimg" src={pr.img} alt="" /> : <Icon n={pr.icon} />}</span><span><b>{pr.name}</b><i>{`$${pr.price}`}</i></span><span className="buy">{t("create.buy")}</span></div> : null}
     </div>
   );
 }
@@ -199,7 +199,7 @@ function Info({ it }: { it: Item | undefined }) {
       <span className="cm-lab">{lab}</span><h3>{name}</h3>{stats}
       <div className="cm-rows">
         <div><span>{t("create.avatar")}</span><b>{h && h.img ? <img src={h.img} alt="" /> : null}{h ? h.name : "—"}</b></div>
-        <div><span>{t("create.voice")}</span><b>{v ? label(v.name) : "—"} {v ? <PlayBtn k="info" vid={v.id} cls="cm-play" aria={t("create.playVoice", { name: label(v.name) })} /> : null}</b></div>
+        <div><span>{t("create.voice")}</span><b>{`${v ? label(v.name) : "—"} `}{v ? <PlayBtn k="info" vid={v.id} cls="cm-play" aria={t("create.playVoice", { name: label(v.name) })} /> : null}</b></div>
         <div><span>{t("create.room")}</span><b>{label((SCENES2[d.scene] || sceneOf(d.scene))?.name || "")}</b></div>
       </div>
     </>
@@ -224,7 +224,7 @@ function Picker() {
         <label className="s2-lab">{t("create.shop")}</label>
         <div className="s2-cell">
           {conn ? (
-            <select className="select" data-no-i18n="1" value={cr.shop} onChange={(e) => { cr.shop = e.target.value; const o = shopsOf(cr.plat).find((x) => x.shop === cr.shop); if (o) cr.lang = o.lang; render(); }}>
+            <select className="select" data-no-i18n="1" value={cr.shop} onChange={(e) => { cr.shop = e.target.value; const o = shopsOf(cr.plat).find((x) => x.shop === cr.shop); if (o) cr.lang = o.lang; redrawOverlay(); }}>
               {shopsOf(cr.plat).map((o) => <option key={o.shop} value={o.shop}>{o.shop}</option>)}
               <option value="later">{t("create.chooseLater")}</option>
             </select>
@@ -234,7 +234,7 @@ function Picker() {
         </div>
         <label className="s2-lab" title={hint}>{t("create.liveLang")}</label>
         <div className="s2-cell s2-lang">
-          <select className="select" data-no-i18n="1" title={hint} value={cr.lang} onChange={(e) => { cr.lang = e.target.value; render(); }}>
+          <select className="select" data-no-i18n="1" title={hint} value={cr.lang} onChange={(e) => { cr.lang = e.target.value; repaint(); }}>
             {LANGS.map((l) => <option key={l}>{l}</option>)}
           </select>
         </div>
@@ -284,10 +284,10 @@ function CreateModal() {
         <div className="b7-sh">
           <div className="row"><button className="btn xs ghost" onClick={() => pastAll(false)}><Icon n="back" />{t("create.back")}</button><b className="h-card">{t("create.allPast")}</b></div>
           <div className="row s2-filt">
-            <select className="select" value={cr.pf} onChange={(e) => { cr.pf = e.target.value; resetScroll = true; render(); }}>
+            <select className="select" value={cr.pf} onChange={(e) => { cr.pf = e.target.value; resetScroll = true; redrawOverlay(); }}>
               <option value="all">{t("create.allPlatforms")}</option>{["Shopee", "TikTok"].map((p) => <option key={p} value={p}>{PLAT_NAME(p)}</option>)}
             </select>
-            <select className="select" value={cr.range} onChange={(e) => { cr.range = Number(e.target.value); resetScroll = true; render(); }}>
+            <select className="select" value={cr.range} onChange={(e) => { cr.range = Number(e.target.value); resetScroll = true; redrawOverlay(); }}>
               {([[30, "d30"], [90, "d90"], [0, "all"]] as const).map(([v, l]) => <option key={v} value={v}>{t("create.range." + l)}</option>)}
             </select>
           </div>
@@ -305,7 +305,7 @@ function CreateModal() {
     );
     const shelfTpl = (
       <>
-        <div className="b7-sh"><b className="h-card">{t("create.templates")}</b><div className="cr-cats">{CATS.map((c) => <button key={c} className={c === cr.cat ? "on" : ""} onClick={() => { cr.cat = c; resetScroll = true; render(); }}>{c === "All" ? t("create.catAll") : label(c)}</button>)}</div></div>
+        <div className="b7-sh"><b className="h-card">{t("create.templates")}</b><div className="cr-cats">{CATS.map((c) => <button key={c} className={c === cr.cat ? "on" : ""} onClick={() => { cr.cat = c; resetScroll = true; redrawOverlay(); }}>{c === "All" ? t("create.catAll") : label(c)}</button>)}</div></div>
         <div className="b7-grid p">{pres.map((it) => <Card key={it.id} it={it} sel={it.id === cr.sel} />)}</div>
       </>
     );
@@ -332,7 +332,8 @@ const MODAL_CLS = "cm-modal cm-a cm-k cr-modal";
 const isOpen = () => { const o = currentOverlay(); return !!o && o.type === "modal" && o.cls === MODAL_CLS; };
 function crDraw(top = false) {
   if (top) resetScroll = true;
-  if (isOpen()) render(); else openModal(() => <CreateModal />, MODAL_CLS);
+  // r2 crDraw：弹窗已开就原地换内容，不整页重绘
+  if (isOpen()) redrawOverlay(); else openModal(() => <CreateModal />, MODAL_CLS);
 }
 function crSel(id: string) {
   const cr = CR!;

@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
 import { PlatMark } from "../../components/plat";
 import { registerAction } from "../../lib/actions";
+import { registerRoot } from "../../lib/slots";
 import { SAMPLE_COMMENTS } from "../../lib/data";
 import { m, uiLocale, useTx } from "../../lib/i18n";
 import { B2LABEL, fmtClock, prodOf, secState } from "../../lib/model";
@@ -80,7 +81,7 @@ function Vis({ d, id }: { d: Draft; id: string }) {
     return (
       <div className="tv prods">
         {d.products.length ? d.products.slice(0, 3).map((p) => { const x = prodOf(p); return <span key={p} className="ph">{x?.img ? <img className="pimg" src={x.img} alt="" /> : <Icon n={x?.icon || "box"} />}</span>; }) : <span><Icon n="plus" /></span>}
-        {d.products.length > 3 && <em>+{d.products.length - 3}</em>}
+        {d.products.length > 3 && <em>{`+${d.products.length - 3}`}</em>}
       </div>
     );
   }
@@ -125,7 +126,7 @@ function Rail({ d, active, control }: { d: BD; active: string; control?: boolean
         <svg className="ring" width="50" height="50" viewBox="0 0 50 50">
           <circle cx="25" cy="25" r={r} fill="none" stroke="rgb(230 230 225)" strokeWidth="5" />
           <circle cx="25" cy="25" r={r} fill="none" stroke="rgb(17 17 17)" strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(c * ready) / 4} ${c}`} transform="rotate(-90 25 25)" />
-          <text x="50%" y="54%" textAnchor="middle" dominantBaseline="middle" fontSize="12.5" fontWeight="700">{ready}/4</text>
+          <text x="50%" y="54%" textAnchor="middle" dominantBaseline="middle" fontSize="12.5" fontWeight="700">{`${ready}/4`}</text>
         </svg>
         <nav className="n4l">
           {all.map((s) => (
@@ -223,9 +224,11 @@ function LiveBanner({ d }: { d: Draft }) {
 }
 
 /* ---------- 外壳 ---------- */
-// polish：切节时内容轻轻上浮淡入；同一节里的重绘不重播
+// polish：切节时内容轻轻上浮淡入；同一节里的重绘不重播。
+// 原型包在全局 render 外面，任何页面的重绘都会记下当前路由，所以从首页进编辑页也会淡入；这里挂在根上，每次重绘后跑一次。
 let lastKey: string | null = null;
-function usePzIn() {
+function PzIn() {
+  useVersion();
   useEffect(() => {
     const key = location.hash.split("?")[0]!;
     if (key === lastKey) return;
@@ -236,12 +239,13 @@ function usePzIn() {
     el.classList.remove("pz-in"); void (el as HTMLElement).offsetWidth; el.classList.add("pz-in");
     el.addEventListener("animationend", () => el.classList.remove("pz-in"), { once: true });
   });
+  return null;
 }
+registerRoot(5, PzIn);
 
 /** 编辑页 / 中控页共用外壳。control：中控页（清单里「直播中控」高亮，head 替换顶栏右侧的保存状态和按钮）；children 为 main.m4 */
 export function BuilderFrame({ d: d0, active, children, control, head }: { d: Draft; active: string; children: ReactNode; control?: boolean; head?: ReactNode }) {
   const { t } = useTx();
-  usePzIn();
   const d = d0 as BD;
   const live = isLive(d), side = control || live || (d.live === "error" && !!d.prep);
   const rv = active === "review" || active === "launch";

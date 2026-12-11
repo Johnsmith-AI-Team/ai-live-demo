@@ -89,7 +89,7 @@ function Timeline({ m, snap, flat }: { m: Model; snap: Snap; flat?: boolean }) {
       <div className="card-b">
         <div className="rtl-ch">
           <Chart m={m} />
-          <div className={`rtip ${i > m.N * 0.7 ? "l" : ""}`} {...rawStyle(`left:${((i / (m.N - 1)) * 100).toFixed(2)}%`)}><b>{r("minAt", { n: mm })}{i === m.peakI && R.metric === "viewers" ? r("peakSuffix") : ""}</b><span>{r("unit." + R.metric, { n: ser[R.metric]![i]!.toLocaleString(loc) })}</span></div>
+          <div className={`rtip ${i > m.N * 0.7 ? "l" : ""}`} {...rawStyle(`left:${((i / (m.N - 1)) * 100).toFixed(2)}%`)}><b>{`${r("minAt", { n: mm })}${i === m.peakI && R.metric === "viewers" ? r("peakSuffix") : ""}`}</b><span>{r("unit." + R.metric, { n: ser[R.metric]![i]!.toLocaleString(loc) })}</span></div>
           {m.events.map((e, k) => <span key={k} className="rev" {...rawStyle(`left:${((e.m / m.s.mins) * 100).toFixed(2)}%`)} title={evText(t, e)}><Icon n={e.ic} /></span>)}
           <div className="rhit">{ser.viewers!.map((_, j) => <button key={j} aria-label={r("minAt", { n: m.minAt(j) })} className={j === i ? "on" : ""} onClick={() => { R.at = j; render(); }} />)}</div>
         </div>
@@ -100,13 +100,13 @@ function Timeline({ m, snap, flat }: { m: Model; snap: Snap; flat?: boolean }) {
       <div className="rmom">
         <div className="rmom-v"><Room id={snap.scene || m.d.scene} fmt="p" host={snap.host} /></div>
         <div className="rmom-b">
-          <div className="between"><span className="eyebrow">{r("atMin", { n: mm })}{near ? " · " + evText(t, near) : ""}</span><span className="small muted">{r("segOn", { a: seg.a, b: seg.b })}</span></div>
-          <div className="row" style={{ marginTop: 8 }}><ProdImg p={q} /><div><b>{q.name}</b><span className="small muted" style={{ display: "block" }}>{q.variant} · {money(q.price)}</span></div></div>
-          <div className="rline"><span>{r("saying")}</span><p>“{line}”</p><button className="link small" onClick={() => openP(seg.pid)}>{r("fullScript")}</button></div>
+          <div className="between"><span className="eyebrow">{`${r("atMin", { n: mm })}${near ? " · " + evText(t, near) : ""}`}</span><span className="small muted">{r("segOn", { a: seg.a, b: seg.b })}</span></div>
+          <div className="row" style={{ marginTop: 8 }}><ProdImg p={q} /><div><b>{q.name}</b><span className="small muted" style={{ display: "block" }}>{`${q.variant} · ${money(q.price)}`}</span></div></div>
+          <div className="rline"><span>{r("saying")}</span><p>{`“${line}”`}</p><button className="link small" onClick={() => openP(seg.pid)}>{r("fullScript")}</button></div>
         </div>
         <div className="rmom-s">
           <div className="rkv"><span>{r("metric.viewers")}</span><b>{ser.viewers![i]!.toLocaleString(loc)}</b><span>{r("ordersPart")}</span><b>{segOrders}</b><span>{r("commentsPart")}</span><b>{inSeg("comments")}</b></div>
-          <div className="rcm">{(qs.length ? qs.map((x) => x.q) : [SAMPLE_COMMENTS[(segIdx + 3) % 5]!.q, SAMPLE_COMMENTS[(segIdx + 4) % 5]!.q]).map((x, k) => <span key={k}>“{x}”</span>)}</div>
+          <div className="rcm">{(qs.length ? qs.map((x) => x.q) : [SAMPLE_COMMENTS[(segIdx + 3) % 5]!.q, SAMPLE_COMMENTS[(segIdx + 4) % 5]!.q]).map((x, k) => <span key={k}>{`“${x}”`}</span>)}</div>
         </div>
       </div>
     </>
@@ -147,7 +147,7 @@ function QRow({ x }: { x: Q }) {
       {x.added ? <span className="pill"><Icon n="check" />{r("addedQa")}</span> : editing ? null : <button className="btn sm" onClick={() => { RQ.warn = null; RQ.text = ""; R.edit = x.i; render(); setTimeout(() => (document.getElementById("resAns") as HTMLTextAreaElement | null)?.focus()); }}><Icon n="plus" />{r("addAnswer")}</button>}
       {editing ? (
         <div className="rqx-e">
-          {RQ.warn ? <div className="notice warn s7-qw"><Icon n="alert" /><div className="grow"><b>{r("flaggedWord", { w: RQ.warn.w })}</b> {r("editOrSave")}</div><button className="btn sm" onClick={() => saveQa(x.i, true)}>{r("saveAnyway")}</button></div> : null}
+          {RQ.warn ? <div className="notice warn s7-qw"><Icon n="alert" /><div className="grow"><b>{r("flaggedWord", { w: RQ.warn.w })}</b>{` ${r("editOrSave")}`}</div><button className="btn sm" onClick={() => saveQa(x.i, true)}>{r("saveAnyway")}</button></div> : null}
           <textarea className="input" rows={2} id="resAns" placeholder={r("ansPh")} autoFocus defaultValue={RQ.text} onChange={(e) => (RQ.text = e.target.value)} />
           <div className="row">
             <span className="s7-scope"><span className="small muted">{r("whereSave")}</span><span className="seg sm">{([["live", "scopeLive"], ["lib", "scopeLib"]] as const).map(([k, n]) => <button key={k} aria-pressed={RQ.scope === k} onClick={() => { RQ.scope = k; bump((v) => v + 1); }}>{r(n)}</button>)}</span></span><span className="grow" />
@@ -179,7 +179,7 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
   const end = s.start + s.mins * 60e3, prev = d.sessions[idx + 1];
   const qs = resQuestions(m), un = qs.filter((x) => x.how === "none"), unLeft = un.filter((x) => !x.added).length;
   const pf = s.platform || PF(d);
-  const dl = (cur: number, p?: number) => { if (!p) return null; const c = (cur - p) / p; return <i className={c >= 0 ? "up" : "dn"}>{c >= 0 ? "↑" : "↓"}{pct(Math.abs(c))}</i>; };
+  const dl = (cur: number, p?: number) => { if (!p) return null; const c = (cur - p) / p; return <i className={c >= 0 ? "up" : "dn"}>{`${c >= 0 ? "↑" : "↓"}${pct(Math.abs(c))}`}</i>; };
 
   const head = (
     <div className="rh">
@@ -187,12 +187,12 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
       <div className="rh-row">
         <div className="grow" style={{ minWidth: 0 }}>
           <div className="row" style={{ gap: 10 }}><h1 className="h-page ellipsis">{d.name}</h1><ResultPill end={s.end} /></div>
-          <div className="rmeta"><span>{new Date(s.start).toLocaleDateString(loc, { weekday: "short", month: "short", day: "numeric" })}, {tf(s.start)}–{tf(end)}</span><span>{durTx(s.dur, r)}</span><span><Plat name={s.platform} /> · {s.shop}</span></div>
+          <div className="rmeta"><span>{`${new Date(s.start).toLocaleDateString(loc, { weekday: "short", month: "short", day: "numeric" })}, ${tf(s.start)}–${tf(end)}`}</span><span>{durTx(s.dur, r)}</span><span><Plat name={s.platform} />{` · ${(s.shop) ?? ""}`}</span></div>
         </div>
         <div className="row" {...rawStyle("flex:none")}><a className="btn" href={`#/builder/${d.id}/${b2first(d)}`}><Icon n="edit" />{r("openContent")}</a>
           <button className="btn primary" disabled={live} title={live ? r("liveNow") : undefined} onClick={resRun}><Icon n="refresh" />{r("goAgain")}</button></div>
       </div>
-      <div className="rid"><span>{r("sessionId")} <b>{sid(s)}</b></span><span>{r("room")} <b>{(d.roomTitle as string || d.name).slice(0, 40)}</b></span></div>
+      <div className="rid"><span>{`${r("sessionId")} `}<b>{sid(s)}</b></span><span>{`${r("room")} `}<b>{(d.roomTitle as string || d.name).slice(0, 40)}</b></span></div>
     </div>
   );
   const fail = s.end === "Interrupted"
@@ -246,13 +246,13 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
     <Section title={r("repTitle")} meta={r("repMeta", { c: s.comments, a: s.answered, p: prep, ai: s.answered - prep, n: s.comments - s.answered })}>
       <table className="table flat"><thead><tr><th>{r("th.q")}</th><th className="r" style={{ width: 80 }}>{r("th.asked")}</th><th style={{ width: 150 }}>{r("th.reply")}</th></tr></thead><tbody>
         {[...qs].sort((x, y) => Number(x.how === "none") - Number(y.how === "none") || y.n - x.n).reverse().map((x) => (
-          <tr key={x.i} style={{ cursor: "default" }}><td>{x.q}{x.a ? <span className="sub" style={{ display: "block" }}>“{x.a}”</span> : null}</td><td className="num r">{x.n}×</td><td><span className={`sdot ${x.how === "none" ? "warn" : x.how === "prepared" ? "ok" : ""}`}><i />{how[x.how]}</span></td></tr>
+          <tr key={x.i} style={{ cursor: "default" }}><td>{x.q}{x.a ? <span className="sub" style={{ display: "block" }}>{`“${x.a}”`}</span> : null}</td><td className="num r">{`${x.n}×`}</td><td><span className={`sdot ${x.how === "none" ? "warn" : x.how === "prepared" ? "ok" : ""}`}><i />{how[x.how]}</span></td></tr>
         ))}
       </tbody></table>
     </Section>
   );
   const replay = (
-    <Section title={r("replay")} meta={pf === "TikTok" ? <><span className="s7-p2">{r("phase2")}</span> {r("sampleChart")}</> : r("replayMeta")}>
+    <Section title={r("replay")} meta={pf === "TikTok" ? <><span className="s7-p2">{r("phase2")}</span>{` ${r("sampleChart")}`}</> : r("replayMeta")}>
       <Timeline m={m} snap={snap} flat />
     </Section>
   );
@@ -308,11 +308,11 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
     <aside className="rrail"><div className="rrail-c">
       <button className="rrail-v" title={r("openReplay")} onClick={() => { R.exp.add("replay"); render(); }}><Room id={snap.scene} fmt="p" host={snap.host} /><span className="rpl-play"><Icon n="play" /></span></button>
       <div className="fr-h"><b>{r("setupUsed")}</b><span className="small muted">{r("asRan")}</span></div>
-      {rrow("visuals", "room", <>{sceneName} · “{snap.banner}”</>)}
+      {rrow("visuals", "room", <>{`${sceneName} · “${snap.banner}”`}</>)}
       {rrow("avatar", "avatar", `${hh?.name || "—"} · ${vv ? label(vv.name) : "—"}`)}
       {rrow("products", "products", r("rail.prodV", { n: snap.products.length }))}
       {rrow("interact", "interact", label(mode?.name || "—"))}
-      {rrow("platform", "platform", <><Plat name={snap.platform} /> {r("rail.pfV", { region: label((snap.shop || "").split("·").pop()!.trim()) })}</>)}
+      {rrow("platform", "platform", <><Plat name={snap.platform} />{` ${r("rail.pfV", { region: label((snap.shop || "").split("·").pop()!.trim()) })}`}</>)}
     </div></aside>
   );
 
@@ -328,7 +328,7 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
 function Delta({ cur, avg }: { cur: number; avg: number }) {
   if (!avg) return null;
   const ch = (cur - avg) / avg, up = ch >= 0;
-  return <span className={`rd ${up ? "up" : "dn"}`}>{up ? "↑" : "↓"} {pct(Math.abs(ch))}</span>;
+  return <span className={`rd ${up ? "up" : "dn"}`}>{`${up ? "↑" : "↓"} ${pct(Math.abs(ch))}`}</span>;
 }
 function Kpis({ m, cls = "" }: { m: Model; cls?: string }) {
   const { r } = useT();
@@ -351,7 +351,7 @@ function TabsPage({ d, idx, tab }: { d: Draft; idx: number; tab: string }) {
       <div className="rh-row">
         <div className="grow" style={{ minWidth: 0 }}>
           <div className="row" style={{ gap: 10 }}><h1 className="h-page ellipsis">{d.name}</h1><ResultPill end={s.end} /></div>
-          <div className="rmeta"><span>{fmtTime(s.start)}</span><span>{durTx(s.dur, r)}</span><span><Plat name={s.platform} /> · {s.shop}</span></div>
+          <div className="rmeta"><span>{fmtTime(s.start)}</span><span>{durTx(s.dur, r)}</span><span><Plat name={s.platform} />{` · ${(s.shop) ?? ""}`}</span></div>
           <button className="rsw" aria-haspopup="menu" onClick={(e) => resSw(e.currentTarget)}><Icon n="clock" />{r("sessionNofN", { a: m.num, n: m.total, date: new Date(s.start).toLocaleDateString(loc, { month: "short", day: "numeric" }) })}<Icon n="chevd" /></button>
         </div>
         <div className="row" {...rawStyle("flex:none")}><a className="btn" href={`#/builder/${d.id}/${b2first(d)}`}><Icon n="edit" />{r("openContent")}</a>
@@ -361,9 +361,9 @@ function TabsPage({ d, idx, tab }: { d: Draft; idx: number; tab: string }) {
   );
   const summary = () => {
     const tp = m.bySales[0]!, q = prodOf(tp.pid)!, share = s.sales ? tp.sales / s.sales : 0, pm = m.minAt(m.peakI);
-    if (s.end === "Interrupted") return <div className="notice danger rnotice"><Icon n="alert" /><div><b>{r("sum.stopped", { n: Math.round(s.mins * 0.62) })}</b> {r("sum.expired", { pf: String(s.platform) })}</div></div>;
+    if (s.end === "Interrupted") return <div className="notice danger rnotice"><Icon n="alert" /><div><b>{r("sum.stopped", { n: Math.round(s.mins * 0.62) })}</b>{` ${r("sum.expired", { pf: String(s.platform) })}`}</div></div>;
     const lead = m.total < 2 ? r("sum.first") : m.rank === 1 ? r("sum.best", { n: m.total }) : r("sum.rank", { a: m.rank, n: m.total });
-    return <div className="rsum"><Icon n="sparkle" /><div><b>{lead}</b> {r("sum.body", { name: q.name, share: pct(share), pm, seg: prodOf(m.segAt(pm).pid)!.name.toLowerCase() })}{s.end === "Ended early" ? r("sum.early") : ""}</div></div>;
+    return <div className="rsum"><Icon n="sparkle" /><div><b>{lead}</b>{` ${r("sum.body", { name: q.name, share: pct(share), pm, seg: prodOf(m.segAt(pm).pid)!.name.toLowerCase() })}${s.end === "Ended early" ? r("sum.early") : ""}`}</div></div>;
   };
   const tabs = (
     <div className="tabs rtabs" role="tablist">{([["overview", "overview"], ["products", "products"], ["comments", "comments", nq], ["setup", "setup", nch]] as [string, string, number?][]).map(([v, l, c]) => <button key={v} role="tab" aria-selected={v === tab} onClick={() => go(`#/result/${d.id}/${idx}/${v}`)}>{r("tab." + l)}{c ? <span className="count">{c}</span> : null}</button>)}</div>
@@ -382,12 +382,12 @@ function TabsPage({ d, idx, tab }: { d: Draft; idx: number; tab: string }) {
             {m.bySales.map((p) => <div key={p.pid} className="rbar"><span className="sw" style={{ background: m.shade[p.pid] }} /><b className="grow ellipsis">{prodOf(p.pid)!.name}</b><div className="rtrack" style={{ width: 70 }}><i style={{ width: `${((p.sales / max) * 100).toFixed(0)}%` }} /></div><span className="num muted" style={{ width: 72, textAlign: "right" }}>{r("nOrders", { n: p.orders })}</span><b className="num" style={{ width: 64, textAlign: "right" }}>{money0(p.sales)}</b></div>)}
           </div></section>
           <section className="card"><div className="card-h"><h2 className="h-sec">{r("how.none")}</h2><a className="link small" href={`#/result/${d.id}/${idx}/comments`}>{r("seeAll")}</a></div><div className="card-b rq">
-            {qs.map((x) => <div key={x.i}><span>{x.q} <i className="muted">· {x.n}×</i></span>{x.added ? <span className="pill"><Icon n="check" />{r("added")}</span> : <button className="btn sm" onClick={() => resQa(x.i)}><Icon n="plus" />{r("addToQa")}</button>}</div>)}
+            {qs.map((x) => <div key={x.i}><span>{`${x.q} `}<i className="muted">{`· ${x.n}×`}</i></span>{x.added ? <span className="pill"><Icon n="check" />{r("added")}</span> : <button className="btn sm" onClick={() => resQa(x.i)}><Icon n="plus" />{r("addToQa")}</button>}</div>)}
           </div></section>
           <section className="card"><div className="card-h"><h2 className="h-sec">{r("ov.worth")}</h2></div><div className="card-b rlist">
-            <div><Icon n="check" /><span><b>{r("ov.soldBest", { name: prodOf(tp.pid)!.name })}</b> {r("ov.soldBestSub", { o: tp.orders, c: tp.clicks, p: pct(tp.clicks ? tp.orders / tp.clicks : 0) })}</span></div>
-            <div><Icon n="check" /><span><b>{r("ov.kept")}</b> {r("ov.keptSub", { p: pct(s.comments ? s.answered / s.comments : 0) })}</span></div>
-            {m.bySales.length > 1 ? <div className="w"><Icon n="alert" /><span><b>{r("ov.low", { name: prodOf(low.pid)!.name, n: viewShare(low.pid), o: low.orders })}</b> {r("ov.lowSub", { name: prodOf(tp.pid)!.name.toLowerCase() })}</span></div> : null}
+            <div><Icon n="check" /><span><b>{r("ov.soldBest", { name: prodOf(tp.pid)!.name })}</b>{` ${r("ov.soldBestSub", { o: tp.orders, c: tp.clicks, p: pct(tp.clicks ? tp.orders / tp.clicks : 0) })}`}</span></div>
+            <div><Icon n="check" /><span><b>{r("ov.kept")}</b>{` ${r("ov.keptSub", { p: pct(s.comments ? s.answered / s.comments : 0) })}`}</span></div>
+            {m.bySales.length > 1 ? <div className="w"><Icon n="alert" /><span><b>{r("ov.low", { name: prodOf(low.pid)!.name, n: viewShare(low.pid), o: low.orders })}</b>{` ${r("ov.lowSub", { name: prodOf(tp.pid)!.name.toLowerCase() })}`}</span></div> : null}
           </div></section>
         </div>
       </>
@@ -404,7 +404,7 @@ function TabsPage({ d, idx, tab }: { d: Draft; idx: number; tab: string }) {
         <div className="toolbar"><div className="seg">{([["none", "how.none"], ["all", "cm.all"], ["prepared", "how.prepared"], ["ai", "how.ai"]] as const).map(([k, l]) => <button key={k} aria-pressed={R.qf === k} onClick={() => { R.qf = k; render(); }}>{r(l)}</button>)}</div><span className="grow" /><a className="btn sm" href="#/kb/faq"><Icon n="book" />{r("cm.openQa")}</a></div>
         <div className="table-wrap"><table className="table flat"><thead><tr><th>{r("cm.thQ")}</th><th className="r" style={{ width: 90 }}>{r("th.asked")}</th><th style={{ width: 170 }}>{r("cm.thReply")}</th><th style={{ width: 170, textAlign: "right", paddingRight: 20 }} /></tr></thead><tbody>
           {list.length ? list.map((x) => (
-            <tr key={x.i} style={{ cursor: "default" }}><td><b style={{ fontWeight: 550 }}>{x.q}</b>{x.a ? <span className="sub" style={{ display: "block", whiteSpace: "normal" }}>“{x.a}”</span> : null}</td><td className="num r">{x.n}×</td><td>{how[x.how]}</td>
+            <tr key={x.i} style={{ cursor: "default" }}><td><b style={{ fontWeight: 550 }}>{x.q}</b>{x.a ? <span className="sub" style={{ display: "block", whiteSpace: "normal" }}>{`“${x.a}”`}</span> : null}</td><td className="num r">{`${x.n}×`}</td><td>{how[x.how]}</td>
               <td><div className="actions">{x.how === "none" ? (x.added ? <span className="pill"><Icon n="check" />{r("addedQa")}</span> : <button className="btn sm" onClick={() => resQa(x.i)}><Icon n="plus" />{r("addToQa")}</button>) : x.how === "ai" ? <button className="btn sm ghost" onClick={() => resQa(x.i)}>{r(x.added ? "cm.saved" : "cm.saveAsPrep")}</button> : null}</div></td></tr>
           )) : <tr style={{ cursor: "default" }}><td colSpan={4}><div className="empty" style={{ padding: 28 }}><Icon n="check" /><h3 className="h-sec">{r("cm.every")}</h3></div></td></tr>}
         </tbody></table></div>
@@ -479,7 +479,7 @@ function SetupTab({ m, snap, ch }: { m: Model; snap: Snap; ch: Change[] }) {
       <div className="rnote"><Icon n="info" /><span>{r("set.note", { day, rest: ch.length ? r("set.changes", { n: ch.length }) : r("set.matches") })}</span><span className="grow" />
         {ch.length && !live ? <button className="btn sm primary" onClick={resRun}><Icon n="refresh" />{r("runAgain")}</button> : null}</div>
       <div className="rsets">
-        {card("platform", "platform", <div className="rcal"><b>{new Date(s.start).toLocaleDateString(loc, { month: "short" }).toUpperCase()}</b><span>{new Date(s.start).getDate()}</span></div>, [["platform", <><Plat name={snap.platform} /> · {snap.shop}</>], ["started", fmtTime(s.start)], ["ranFor", durTx(s.dur, r)], ["format", r("mobile")]])}
+        {card("platform", "platform", <div className="rcal"><b>{new Date(s.start).toLocaleDateString(loc, { month: "short" }).toUpperCase()}</b><span>{new Date(s.start).getDate()}</span></div>, [["platform", <><Plat name={snap.platform} />{` · ${(snap.shop) ?? ""}`}</>], ["started", fmtTime(s.start)], ["ranFor", durTx(s.dur, r)], ["format", r("mobile")]])}
         {card("products", "products", <div className="rprods">{snap.products.slice(0, 4).map((p) => <ProdImg key={p} p={prodOf(p)} />)}</div>, [["products", `${snap.products.length} · ${snap.products.map((p) => prodOf(p)!.name).join(", ")}`, nowOf("products", "Products")], ["scripts", r("set.nScripts", { n: snap.products.length }), scriptCh.length ? r("set.edited", { n: scriptCh.length, list: scriptCh.map((c) => c.was).join(", ") }) : ""], ["order", snap.products.map((p) => prodOf(p)!.name.split(" ").pop()!.toLowerCase()).join(", ") + r("set.thenRepeat")]])}
         {card("avatar", "avatar", <div className="rav">{hh && hh.img ? <img src={hh.img} alt="" /> : null}</div>, [["avatar", hh ? hh.name : "—", nowOf("avatar", "Avatar")], ["voice", v ? `${label(v.name)} · ${label(v.accent)}` : "—", nowOf("avatar", "Voice")], ["speed", r("det.normal")]])}
         {card("visuals", "visuals", <div className="rroom"><Room id={snap.scene} fmt="p" host={snap.host} /></div>, [["scene", label(sceneOf(snap.scene)?.name || "—"), nowOf("visuals", "Scene")], ["banner", `“${snap.banner}”`, nowOf("visuals", "Banner")], ["overlays", r("det.overlaysV")], ["card", label((snap.layout || "").split("·").pop()!.trim() || "Bottom")]])}
@@ -498,7 +498,7 @@ function resSw(el: Element) {
 }
 function SwLabel({ on, n, s }: { on: boolean; n: number; s: Session }) {
   const { r } = useT();
-  return <>{on ? "✓ " : ""}{r("swItem", { n, date: new Date(s.start).toLocaleDateString(uiLocale(), { month: "short", day: "numeric" }), sales: money0(s.sales) })}</>;
+  return <>{`${on ? "✓ " : ""}${r("swItem", { n, date: new Date(s.start).toLocaleDateString(uiLocale(), { month: "short", day: "numeric" }), sales: money0(s.sales) })}`}</>;
 }
 function RunModal() {
   const { r, t } = useT();
@@ -509,7 +509,7 @@ function RunModal() {
     <>
       <div className="modal-h"><div><h2 style={{ fontSize: 20, letterSpacing: "-.3px" }}>{r("runAgain")}</h2>
         <p className="muted" style={{ marginTop: 6 }}>{r("run.sub", { n: ch.length })}</p></div><button className="btn sm icon ghost" aria-label={t("common.close")} onClick={() => closeOverlay()}><Icon n="close" /></button></div>
-      <div className="modal-b"><div className="rchl">{ch.map((c, k) => <div key={k}><span>{r("chk." + c.k)}{c.pid ? " · " + c.was : ""}</span><span className="muted">{c.pid ? r("edited") : r("nowSp", { v: c.now })}</span><Icon n="back" /><b>{c.pid ? r("run.asUsed") : c.was || "—"}</b></div>)}</div></div>
+      <div className="modal-b"><div className="rchl">{ch.map((c, k) => <div key={k}><span>{`${r("chk." + c.k)}${c.pid ? " · " + c.was : ""}`}</span><span className="muted">{c.pid ? r("edited") : r("nowSp", { v: c.now })}</span><Icon n="back" /><b>{c.pid ? r("run.asUsed") : c.was || "—"}</b></div>)}</div></div>
       {miss.length ? <div className="s7-miss"><b><Icon n="alert" />{r("run.missing")}</b>{miss.map((p) => <div key={p}><ProdImg p={prodOf(p)} /><span className="grow ellipsis" data-no-i18n="1">{prodOf(p)!.name}</span><i>{r("run.skipped")}</i></div>)}</div> : null}
       <div className="modal-f"><button className="btn" onClick={resRunCopy}><Icon n="copy" />{r("run.copy")}</button><button className="btn primary" onClick={resRunRestore}>{r("run.restore")}</button></div>
     </>
@@ -549,13 +549,14 @@ export function ResultPage({ id, n, extra }: { id: string; n?: string; extra?: s
   const s = d?.sessions?.[idx];
   // 第一次打开时冻结开播配置；刚结束的场次过 2.6 秒再显示官方数据
   useEffect(() => { if (d && s && !s.snap) snapOf(d, idx); }, [d, s, idx]);
+  // 原型只在复盘主页（非页签页）第一次画出「正在获取」时起一次计时，离开页面也不取消
   useEffect(() => {
-    if (!s || !s.fresh) return;
+    if (extra || !s || !s.fresh) return;
     const key = `${id}:${idx}`;
-    if (SYNC[key] || now() - (s.fresh as number) >= 60e3) return;
-    const tm = setTimeout(() => { SYNC[key] = 1; if (route()[0] === "result") render(); }, 2600);
-    return () => clearTimeout(tm);
-  }, [s, id, idx]);
+    if (SYNC[key] || SYNC["t" + key] || now() - (s.fresh as number) >= 60e3) return;
+    SYNC["t" + key] = 1;
+    setTimeout(() => { SYNC[key] = 1; if (route()[0] === "result") render(); }, 2600);
+  }, [s, id, idx, extra]);
   if (!d || !s) return <Shell active="live" sub="history"><div className="page"><div className="empty"><Icon n="clock" /><h3 className="h-sec">{r("gone")}</h3><a className="btn" href="#/history">{r("backHistory")}</a></div></div></Shell>;
   const tab = extra ? (["overview", "products", "comments", "setup"].includes(extra) ? extra : "overview") : "";
   return <Shell active="live" sub="history">{tab ? <TabsPage d={d} idx={idx} tab={tab} /> : <FlatPage d={d} idx={idx} />}</Shell>;

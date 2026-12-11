@@ -21,6 +21,8 @@ const sel = opt("sel", "#app, #overlay, body > .menu, body > .toast");
 const OUT = path.resolve("scripts/.compare");
 fs.mkdirSync(OUT, { recursive: true });
 const norm = fs.readFileSync(path.resolve("scripts/dom-normalize.js"), "utf8");
+const deep = args.includes("--deep");
+const deepJs = fs.readFileSync(path.resolve("scripts/deep-collect.js"), "utf8");
 
 const SITES = {
   r2: { url: "http://127.0.0.1:8767/", key: "xiaoxiao-v15r2-v1", langKey: "xiaoxiao-v15r2-lang" },
@@ -59,6 +61,13 @@ for (const [k, site] of Object.entries(SITES)) {
     if (!has) continue;
     txt += `=== ${one}\n` + (await page.evaluate(`window.__NSEL=${JSON.stringify(one)};` + norm)) + "\n";
   }
+  if (deep) {
+    // 深度模式：逐元素计算样式 + 位置尺寸 + 伪元素 + 动画，存成 .deep.txt
+    let dtxt = await page.evaluate(`window.__DSEL=${JSON.stringify(sel.replace(/,?\s*body > \.(menu|toast)/g, ""))};` + deepJs).catch((e) => "ERR " + e.message);
+    const extra = await page.evaluate(`[...document.querySelectorAll("body > .menu, body > .toast")].length`);
+    if (extra) dtxt += "\n" + (await page.evaluate(`window.__DSEL="body > .menu, body > .toast";` + deepJs).catch(() => ""));
+    fs.writeFileSync(path.join(OUT, `${name}.${k}.deep.txt`), dtxt);
+  }
   // 随机草稿 id 换成序号，两边才能对上
   drafts.forEach((d, i) => { txt = txt.split(d.id).join(`<D${i}>`); });
   fs.writeFileSync(path.join(OUT, `${name}.${k}.txt`), txt);
@@ -67,6 +76,14 @@ for (const [k, site] of Object.entries(SITES)) {
   await ctx.close();
 }
 await browser.close();
+if (deep) {
+  // 像素对比 + 样式差异汇总
+  try { console.log("  " + execSync(`python3 -I scripts/pixel-diff.py "${OUT}/${name}.r2.png" "${OUT}/${name}.next.png" "${OUT}/${name}.px.png"`, { encoding: "utf8" }).trim()); } catch (e) { console.log("  pixel diff failed", e.message); }
+  let dd = "";
+  try { dd = execSync(`diff "${OUT}/${name}.r2.deep.txt" "${OUT}/${name}.next.deep.txt"`, { encoding: "utf8" }); } catch (e) { dd = e.stdout; }
+  fs.writeFileSync(path.join(OUT, `${name}.deep.diff`), dd);
+  console.log(`  deep: ${dd.split("\n").filter((l) => /^[<>]/.test(l)).length} differing element lines → scripts/.compare/${name}.deep.diff`);
+}
 let diff = "";
 try { diff = execSync(`diff -u "${OUT}/${name}.r2.txt" "${OUT}/${name}.next.txt"`, { encoding: "utf8" }); } catch (e) { diff = e.stdout; }
 fs.writeFileSync(path.join(OUT, `${name}.diff`), diff);

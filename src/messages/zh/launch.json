@@ -126,7 +126,8 @@
     "title": "标题",
     "back": "返回",
     "cancelSched": "取消定时",
-    "changeTime": "改时间"
+    "changeTime": "改时间",
+    "noLines": "添加一个带话术的商品，就能预览主播。"
   },
   "pv": {
     "title": "预览",

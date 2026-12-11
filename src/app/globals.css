@@ -3,3 +3,22 @@
 @import "tailwindcss/theme.css" layer(theme);
 
 @import "tailwindcss/utilities.css" layer(utilities);
+
+/* 模拟原型整块重建：重绘那一次提交里关掉过渡（原型的新节点没有「上一状态」，类名变化直接到位）。见 src/lib/store.ts runRedrawFx */
+html.r2-redraw #app *,
+html.r2-redraw #app *::before,
+html.r2-redraw #app *::after,
+html.r2-redraw #overlay .modal *,
+html.r2-redraw #overlay .modal *::before,
+html.r2-redraw #overlay .modal *::after,
+html.r2-redraw #overlay .drawer *,
+html.r2-redraw #overlay .drawer *::before,
+html.r2-redraw #overlay .drawer *::after,
+html.r2-ovdraw #overlay .modal *,
+html.r2-ovdraw #overlay .modal *::before,
+html.r2-ovdraw #overlay .modal *::after,
+html.r2-ovdraw #overlay .drawer *,
+html.r2-ovdraw #overlay .drawer *::before,
+html.r2-ovdraw #overlay .drawer *::after {
+  transition: none !important;
+}
