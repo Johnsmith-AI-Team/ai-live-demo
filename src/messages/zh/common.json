@@ -57,5 +57,10 @@
   "close": "关闭",
   "cancel": "取消",
   "saving": "保存中……",
-  "savedAt": "已保存 {time}"
+  "savedAt": "已保存 {time}",
+  "prev": "上一个",
+  "next": "下一个",
+  "time": "时间",
+  "done": "完成",
+  "pickTime": "选择时间"
 }

@@ -9,6 +9,7 @@ import { m, useTx } from "../../lib/i18n";
 import { toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { render, repaint, S, save, useApp } from "../../lib/store";
+import { Select } from "../../components/select";
 
 /** 市场与直播语言（框架文档里的 10 个目标地区） */
 export const MARKETS = [
@@ -102,14 +103,10 @@ export function WelcomePage() {
       <div className="s1-q"><b>{t("onboard.whichMarket")}</b>
         <div className="grid-2 s1-grid">
           <div className="field"><label>{t("onboard.market")}</label>
-            <select className="select" value={mk.id} onChange={(e) => { const x = MARKETS.find((q) => q.id === e.target.value)!; ob().market = x.id; ob().liveLang = x.lang; save(); render(); }}>
-              {MARKETS.map((x) => <option key={x.id} value={x.id}>{label(x.name)}</option>)}
-            </select>
+            <Select value={mk.id} onChange={(v) => { const x = MARKETS.find((q) => q.id === v)!; ob().market = x.id; ob().liveLang = x.lang; save(); render(); }} options={MARKETS.map((x) => ({ v: x.id, l: label(x.name) }))} />
           </div>
           <div className="field"><label>{t("onboard.liveLanguage")}</label>
-            <select className="select" data-no-i18n="1" value={lang} onChange={(e) => { ob().liveLang = e.target.value; save(); repaint(); }}>
-              {LIVE_LANGS.map((l) => <option key={l}>{l}</option>)}
-            </select>
+            <Select noI18n value={lang} onChange={(v) => { ob().liveLang = v; save(); repaint(); }} options={LIVE_LANGS.map((l) => ({ v: l, l }))} />
           </div>
         </div>
       </div>

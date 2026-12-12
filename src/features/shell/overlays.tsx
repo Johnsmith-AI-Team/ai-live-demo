@@ -13,6 +13,7 @@ import { route } from "../../lib/router";
 import { draftOf, render, S, save, useVersion } from "../../lib/store";
 import { SHOP_OPTIONS } from "../../lib/data";
 import type { Platform, ShopOption } from "../../lib/types";
+import { Select } from "../../components/select";
 
 /* ---------- A 桌面客户端引导 ---------- */
 export type HandoffReason = "tiktok_live" | "tiktok_auth" | "obs";
@@ -66,6 +67,7 @@ registerAction("s7HoGo", () => handoffGo());
 type ConnectThen = (platform: Platform, shop: ShopOption) => void;
 let ctx: { platform: Platform; idx: number; then?: ConnectThen | (() => void) } = { platform: "Shopee", idx: 0 };
 const CONNECT_LANGS = ["English", "Bahasa Indonesia", "ไทย", "Tiếng Việt"];
+let connLang = "English";
 
 function Connect() {
   useVersion();
@@ -89,13 +91,11 @@ function Connect() {
           <button key={p} aria-pressed={c.platform === p} onClick={() => { ctx.platform = p; ctx.idx = 0; drawConnect(); }}><Plat name={p} label={p === "TikTok" ? "TikTok Shop" : p} /></button>
         ))}</div>
         <div className="field"><label>{t("overlays.connect.shop")}</label>
-          <select className="select" value={c.idx} onChange={(e) => { ctx.idx = Number(e.target.value); drawConnect(); }}>
-            {opts.map((o, i) => <option key={i} value={i}>{o.shop}</option>)}
-          </select>
+          <Select value={c.idx} onChange={(v) => { ctx.idx = Number(v); drawConnect(); }} options={opts.map((o, i) => ({ v: String(i), l: o.shop }))} noI18n />
         </div>
         <div className="grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <div className="field"><label>{t("overlays.connect.region")}</label><input className="input" value={opts[c.idx]!.region} disabled readOnly /></div>
-          <div className="field"><label>{t("overlays.connect.liveLanguage")}</label><select className="select">{CONNECT_LANGS.map((l) => <option key={l} value={/^[A-Za-z ]+$/.test(l) && label(l) !== l ? l : undefined}>{/^[A-Za-z ]+$/.test(l) ? label(l) : l}</option>)}</select></div>
+          <div className="field"><label>{t("overlays.connect.liveLanguage")}</label><Select value={connLang} onChange={(v) => { connLang = v; drawConnect(); }} options={CONNECT_LANGS.map((l) => ({ v: l, l: /^[A-Za-z ]+$/.test(l) ? label(l) : l }))} /></div>
         </div>
         <div className="notice"><Icon n="shield" /><div>{t("demo.v15.oauth_safe")}</div></div>
       </div>

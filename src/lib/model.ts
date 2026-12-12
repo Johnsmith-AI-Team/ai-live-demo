@@ -22,7 +22,7 @@ export function scriptText(s: Script | undefined) {
 }
 /** 命中的敏感词（白名单里的不算） */
 /** 开播失败原因：界面上用 control.why 翻译 */
-export const WHY_KEY: Record<string, string> = { "The voice service didn’t respond in time": "voice", "Your TikTok sign-in expired": "signin", "Your TikTok sign-in expired 12 minutes before the start.": "signinStart" };
+export const WHY_KEY: Record<string, string> = { "The voice service didn’t respond in time": "voice", "Your TikTok sign-in expired": "signin", "Your TikTok sign-in expired 12 minutes before the start.": "signinStart", "Setup wasn’t finished at the start time": "setupLate" };
 export const whyMsg = (why: string): Msg => (WHY_KEY[why] ? m("control.why." + WHY_KEY[why]) : why);
 /** 平台给的场次 ID（Shopee）/ 直播间号（TikTok）：开播时记下的优先；预置的直播中场次没有开播记录，按 id 算一个固定值 */
 /** 开播失败发生的时间：优先用这次开播流程的开始时间，其次是预置的失败时间 */

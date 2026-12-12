@@ -25,7 +25,7 @@ export function ConnectionsPage() {
   const { t, label } = useTx();
   return (
     <Shell active="connections">
-      <div className="page">
+      <div className="page pg-narrow">
         <div className="page-head"><div><h1 className="h-page">{t("shell.nav.connections")}</h1><p className="muted"><Removed /></p></div></div>
         <div className="grid-2">
           {(["Shopee", "TikTok"] as Platform[]).map((p) => {

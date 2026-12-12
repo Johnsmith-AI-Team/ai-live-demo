@@ -18,6 +18,7 @@ import { ArtEl, assetOf, BREAKS, CARD_POS, clone, customFrom, KIND_IC, ProdImg, 
 import { SecHead } from "./avatar";
 import { type BD, cur, type Layer } from "./data";
 import { openLib } from "./library";
+import { openTimeline } from "../sections/timeline";
 
 export const TPL = ["kitchen", "cozy", "sage", "slate", "rose", "holiday"].filter((x) => SCENES2[x]);
 
@@ -244,6 +245,7 @@ function CtxBar({ d, c }: { d: BD; c: Ctx }) {
     return (
       <div className="s4-ctx">
         <span className="s4-chip"><ProdImg p={p} cls="s4-cpi" /><b className="ellipsis">{p.name}</b></span>
+        <button className="btn xs ghost s4-tlb" onClick={() => openTimeline(c.pid!)} title={t("scripts.tl.title")}><Icon n="layers" />{t("scripts.timeline")}</button>
         {c.custom && c.e && (
           <>
             <div className="s4-rounds" data-ind="rounds" style={{ "--n": c.e.rounds.length, "--i": S4.round } as CSSProperties}>

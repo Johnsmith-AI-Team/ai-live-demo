@@ -16,6 +16,7 @@ import { byId, hostOf, now, render, S, save, useApp } from "../../lib/store";
 import type { Draft, Session } from "../../lib/types";
 import { Shell } from "../shell/shell";
 import { homeNeeds, type NeedRow } from "./needs";
+import { endMins } from "../shell/clock";
 
 registerAction("report", (k) => { const [id, i] = k.split(":"); go(`#/result/${id}/${i}`); });
 registerAction("spotHide", () => { S.spotHidden = true; save(); render(); toast(m("home.spotHidden")); });
@@ -87,9 +88,9 @@ function ReturningHome() {
   const tn = now();
   const fmtD = (ms: number) => (new Date(ms).toDateString() === new Date(tn).toDateString() ? t("home.today") : new Date(ms).toLocaleDateString(uiLocale(), { weekday: "short" }));
   const ag = agenda();
-  const ends = (d: Draft) => fmtT((d.liveStart || tn) + 120 * 60e3);
+  const ends = (d: Draft) => { const mn = endMins(d); return mn == null ? null : fmtT((d.liveStart || tn) + mn * 60e3); };
   const cell = (a: Ag): ReactNode =>
-    a.st === "live" ? <span className="sdot"><i style={{ background: "rgb(231 50 59)" }} />{t("home.liveEnds", { time: ends(a.d) })}</span>
+    a.st === "live" ? <span className="sdot"><i style={{ background: "rgb(231 50 59)" }} />{ends(a.d) ? t("home.liveEnds", { time: ends(a.d)! }) : t("home.liveNow")}</span>
     : a.st === "preparing" ? <span className="sdot v15t-prep"><i />{t("home.starting")}</span>
     : a.st === "error" ? <span className="sdot v15t-err"><i />{t("home.didntStart")}</span>
     : a.st === "attn" ? <span className="sdot warn"><i />{t("home.needsFix")}</span>

@@ -10,6 +10,7 @@ import { render, save, useVersion } from "../../lib/store";
 import { ART, type Asset, assetOf, assets, clone, reduce, sticker, syncGeneral, Thumb, uid, vis } from "./art";
 import { cur, type Layer } from "./data";
 import { ctx, mut, S4, selLayer } from "./visuals";
+import { Select } from "../../components/select";
 
 type Mode = "add" | "replace" | "frame" | "bg" | "close" | "trans" | "browse";
 const LIB = { g: "all", sel: [] as string[], mode: "browse" as Mode, q: "", edit: null as string | null, conflict: null as string | null, errs: [] as { name: string; why: string }[], up: [] as { name: string }[], stagN: 0 };
@@ -60,7 +61,7 @@ function Lib() {
             {n && LIB.mode === "browse" ? (
               <>
                 <span className="s4-selc">{t("studio.lib.nSel", { n })}</span>
-                <select className="select sm s4-mv" value="" onChange={(e) => moveTo(e.target.value)}><option value="">{t("studio.lib.moveTo")}</option>{A.groups.map((g) => <option key={g.id} value={g.id}>{label(g.name)}</option>)}</select>
+                <Select className="sm s4-mv" value="" placeholder={t("studio.lib.moveTo")} onChange={(v) => moveTo(v)} options={A.groups.map((g) => ({ v: g.id, l: label(g.name) }))} />
                 <button className="btn sm ghost danger" onClick={libDel}><Icon n="trash" />{t("studio.delete")}</button>
                 <button className="btn sm ghost" onClick={() => { LIB.sel = []; redrawOverlay(); }}>{t("studio.lib.clear")}</button>
               </>

@@ -1,7 +1,7 @@
 "use client";
 
 /* ③ 商品与话术的弹层（原型 v15-s5 第 3–7 节）：选品弹窗（7 来源 + 篮子 + 原位授权 + SKU 核对）、片段批量匹配、
-   单品 AI 帮写、批量 AI、敏感词抽屉、商品知识抽屉、讲解策略抽屉、话术时间轴示意、停顿 / 发音 / 清空确认 */
+   单品 AI 帮写、批量 AI、敏感词抽屉、商品知识抽屉、讲解策略抽屉、停顿 / 发音 / 清空确认 */
 import { useEffect } from "react";
 import { Icon } from "../../components/icon";
 import { PlatMark } from "../../components/plat";
@@ -15,6 +15,7 @@ import { openConnect } from "../shell/overlays";
 import { clipOfP, clipSay, cur, draftScript, FIX, fixWord, isLocal, know, newLocal, reduceM, score, setText, shopProds, SRC_LABEL, st, UI } from "./core";
 import { commitEd, ED, edEl } from "./products";
 import { Chip, CloseX, PImg, Sw } from "./ui";
+import { Select } from "../../components/select";
 
 type TFn = ReturnType<typeof useTx>["t"];
 const ovCls = () => { const o = currentOverlay(); return o && o.type === "modal" ? o.cls || "" : ""; };
@@ -319,7 +320,7 @@ function Match() {
             <span className={`s5-cb ${r.on ? "on" : ""} ${r.had ? "dis" : ""}`} onClick={() => { if (r.had) return; r.on = !r.on; redrawOverlay(); }}><Icon n="check" /></span>
             <span className="row" style={{ gap: 8, minWidth: 0 }}><PImg p={p} cls="s5-pi sm" /><b className="ellipsis" data-no-i18n="1">{p.name}</b></span>
             {r.had ? <span className="s5-had ellipsis" data-no-i18n="1"><Icon n="video" />{clipOfP(d, r.pid)?.name || ""}</span> : (
-              <select className="select sm" value={r.cid} onChange={(e) => pick(r, e.target.value)}><option value="">{t("scripts.mm.noMatch")}</option>{cl.filter((c) => !c.pid || c.pid === r.pid).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
+              <Select className="sm" value={r.cid} onChange={(v) => pick(r, v)} options={[{ v: "", l: t("scripts.mm.noMatch") }, ...cl.filter((c) => !c.pid || c.pid === r.pid).map((c) => ({ v: c.id, l: c.name }))]} />
             )}
             <span className="s5-sc2"><i style={{ ["--v" as string]: (r.cid ? r.sc : 0) + "%" }} /><b className="num">{r.had ? <Icon n="check" /> : r.cid ? r.sc + "%" : "—"}</b></span>
           </div>
@@ -478,7 +479,7 @@ function StratD() {
   const seg = (k: "order" | "loops", opts: Array<[string, string]>) => <div className="seg sm full">{opts.map(([v, n]) => <button key={v} aria-pressed={String(g[k]) === v} onClick={() => set(k, v)}>{n}</button>)}</div>;
   const brk = (k: "deal" | "brand", n: "dealN" | "brandN", l: string) => (
     <div className="s5-brk"><Sw on={g[k]} label={l} onClick={() => set(k, !g[k])} /><b className="grow">{l}</b>
-      {g[k] ? <select className="select sm" value={g[n]} onChange={(e) => { g[n] = Number(e.target.value); save(d); repaint(); }}>{[2, 3, 4, 5, 6].map((v) => <option key={v} value={v}>{t("scripts.st.every", { n: v })}</option>)}</select> : null}</div>
+      {g[k] ? <Select className="sm" value={g[n]} onChange={(v) => { g[n] = Number(v); save(d); repaint(); }} options={[2, 3, 4, 5, 6].map((v) => ({ v: String(v), l: t("scripts.st.every", { n: v }) }))} /> : null}</div>
   );
   return (
     <>
@@ -498,31 +499,8 @@ function StratD() {
   );
 }
 
-/* ================= 话术时间轴（二期，只放静态示意） ================= */
-export function openTimeline() { openModal(() => <Timeline />, "s5-tlm"); }
-function Timeline() {
-  const { t } = useTx();
-  const d = cur(); if (!d) return null;
-  const en = d.products.filter((p) => d.scripts[p] && d.scripts[p]!.enabled);
-  let tt = 0;
-  const blocks = en.map((pid) => { const len = Math.max(30, Math.round(plain(textOf(d.scripts[pid])).split(" ").length / 2.6)); const b = { pid, t: tt, len }; tt += len + 6; return b; });
-  const total = Math.max(tt, 60), pc = (v: number) => ((v / total) * 100).toFixed(2) + "%";
-  const track = (name: string, ic: string, inner: React.ReactNode) => <div className="s5-trk"><span className="s5-tn"><Icon n={ic} />{name}</span><div className="s5-tlane">{inner}</div></div>;
-  return (
-    <>
-      <div className="s5-tlh"><div><b>{t("scripts.tl.title")}</b><em className="s5-p2">{t("scripts.phase2")}</em><span className="small muted">{t("scripts.tl.sub")}</span></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
-      <div className="s5-tlb">
-        <div className="s5-rul">{Array.from({ length: 7 }, (_, i) => <span key={i} style={{ left: ((i / 6) * 100).toFixed(2) + "%" }}>{`${Math.floor((total * i) / 6 / 60)}:${String(Math.round(((total * i) / 6) % 60)).padStart(2, "0")}`}</span>)}</div>
-        {track(t("scripts.tl.script"), "chat", blocks.map((b, i) => <i key={i} className="s5-blk sc" style={{ left: pc(b.t), width: pc(b.len), ["--k" as string]: i }} data-no-i18n="1">{prodOf(b.pid)!.name}</i>))}
-        {track(t("scripts.tl.pauses"), "pause", blocks.map((b, i) => <span key={i}><i className="s5-dot" style={{ left: pc(b.t + b.len * 0.42) }} /><i className="s5-dot" style={{ left: pc(b.t + b.len * 0.74) }} /></span>))}
-        {track(t("scripts.tl.clips"), "video", blocks.map((b, i) => { const c = clipOfP(d, b.pid); return i % 2 === 0 || c ? <i key={i} className="s5-blk cl" style={{ left: pc(b.t + b.len * 0.3), width: pc(b.len * 0.3), ["--k" as string]: i }} data-no-i18n="1">{c ? c.name.replace(/\.mp4$/, "") : "Close-up"}</i> : null; }))}
-        {track(t("scripts.tl.overlays"), "layers", <i className="s5-blk ov" style={{ left: 0, width: "100%" }}>NEW</i>)}
-        {track(t("scripts.tl.breakIns"), "sparkle", blocks.filter((_, i) => i && i % 3 === 0).map((b, i) => <i key={i} className="s5-blk br" style={{ left: pc(b.t - 6), width: pc(6) }}>Flash deal</i>))}
-        <i className="s5-head" />
-      </div>
-    </>
-  );
-}
+/* 话术时间轴见 ./timeline */
+export { openTimeline } from "./timeline";
 
 /* ================= 编辑器里的标记：停顿 / 发音 / 近景 ================= */
 const tkAt = (i: number) => document.querySelector<HTMLElement>(`[data-s5ed] [data-i="${i}"]`);

@@ -3,10 +3,10 @@
 /* 通知抽屉（原型 Step 0 Overlay C；Step 1 让通知直接跳到对应的直播内容，Step 7 开播结果也写进来） */
 import { Icon } from "../../components/icon";
 import { registerAction } from "../../lib/actions";
-import { m, useLang, useTx } from "../../lib/i18n";
+import { m, uiLocale, useLang, useTx } from "../../lib/i18n";
 import { closeOverlay, openDrawer, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
-import { render, S, save, useApp } from "../../lib/store";
+import { now, render, S, save, useApp } from "../../lib/store";
 // 公共弹层随外壳一起加载，connect、s7HoGo 等动作在任何页面都可用
 import "./overlays";
 
@@ -14,6 +14,7 @@ const ICON_META: Record<string, { cls: string; ico: string }> = {
   launch_ok: { cls: "ok", ico: "check" },
   launch_err: { cls: "danger", ico: "alert" },
   avatar_ready: { cls: "info", ico: "sparkle" },
+  live_ended: { cls: "ok", ico: "check" },
 };
 
 function Notifications() {
@@ -25,6 +26,7 @@ function Notifications() {
   // 系统用语（如 Your avatar）翻成中文；直播名是商家数据，保持英文
   const names = S.drafts.map((d) => d.name).join(" | ");
   const zh = (s: string) => s.split(" · ").map((x) => (/^[A-Za-z ]+$/.test(x) && !names.includes(x) ? label(x) : x)).join(" · ");
+  const ago = (at: number) => { const mn = Math.floor((now() - at) / 60e3); return mn < 1 ? "Just now" : mn < 60 ? `${mn}m ago` : mn < 48 * 60 ? `${Math.floor(mn / 60)}h ago` : new Date(at).toLocaleDateString(uiLocale(), { month: "short", day: "numeric" }); };
   const when = (s: string) => { const mm = /^(\d+)([mh]) ago$/.exec(s); return mm ? t(mm[2] === "m" ? "overlays.time.min" : "overlays.time.hr", { n: mm[1]! }) : s === "Just now" ? t("overlays.time.now") : s; };
   const unread = list.filter((n) => !n.read).length;
   return (
@@ -40,7 +42,7 @@ function Notifications() {
             <div key={n.id} className={`v15-notif-item ${n.read ? "" : "unread"}`} onClick={() => notifGo(n.id)}>
               <div className={`v15-notif-ico ${mm.cls}`}><Icon n={mm.ico} /></div>
               <div className="grow v15-notif-tx">
-                <div className="v15-notif-t"><b>{lang === "zh" ? zh(n.titleZh) : n.titleEn}</b><span>{when(n.time)}</span></div>
+                <div className="v15-notif-t"><b>{lang === "zh" ? zh(n.titleZh) : n.titleEn}</b><span>{when(n.at ? ago(n.at) : n.time)}</span></div>
                 <p className="small muted">{lang === "zh" ? zh(n.descZh) : n.descEn}</p>
               </div>
               <Icon n="chev" />

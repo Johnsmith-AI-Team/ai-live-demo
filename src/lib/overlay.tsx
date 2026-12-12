@@ -2,7 +2,7 @@
 
 /* 弹层：模态框、右侧抽屉、浮动菜单、轻提示。
    与原型一致：同一时间只有一个弹层；换内容时复用同一个外框（不重播进场动画）；轻提示同时只留一条。 */
-import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../components/icon";
 import { type Msg, useTx } from "./i18n";
@@ -94,46 +94,88 @@ export function ToastRoot() {
   return createPortal(<div className="toast" key={t.id}><Icon n="check" />{isMsg ? tx(x as Msg) : (x as ReactNode)}</div>, document.body);
 }
 
-/* ---------- 浮动菜单 ---------- */
-export type MenuItem = "-" | { label: ReactNode; on: () => void; disabled?: boolean; why?: string; danger?: boolean };
-let menu: { anchor: DOMRect; items: MenuItem[]; start?: boolean; cls?: string } | null = null;
+/* ---------- 浮动菜单（也用作自定义下拉框、日期时间面板） ---------- */
+export type MenuItem = "-" | { label: ReactNode; on: () => void; disabled?: boolean; why?: string; danger?: boolean; on2?: boolean };
+type MenuOpts = {
+  /** 菜单左边和锚点左边对齐（侧栏、下拉框用），默认右对齐 */
+  start?: boolean; cls?: string;
+  /** 最小宽度跟锚点一样宽（下拉框） */
+  match?: boolean;
+  /** 打开后把焦点放到第几项（下拉框放到当前选中项） */
+  focus?: number;
+  /** 自定义内容（日期时间面板），给了就不渲染 items */
+  body?: () => ReactNode;
+};
+let menu: ({ anchor: DOMRect; el: HTMLElement | null; items: MenuItem[] } & MenuOpts) | null = null;
 const menuSubs = new Set<() => void>();
-/** start：菜单左边和锚点左边对齐（侧栏里的菜单用），默认右对齐 */
-export function openMenu(anchor: Element, items: MenuItem[], opts: { start?: boolean; cls?: string } = {}) {
-  menu = { anchor: anchor.getBoundingClientRect(), items, ...opts };
+export function openMenu(anchor: Element, items: MenuItem[], opts: MenuOpts = {}) {
+  // 再点一次同一个按钮就收起
+  if (menu && menu.el === anchor) { closeMenu(); return; }
+  menu?.el?.removeAttribute("aria-expanded");
+  menu = { anchor: anchor.getBoundingClientRect(), el: anchor as HTMLElement, items, ...opts };
+  if (opts.match || opts.body) anchor.setAttribute("aria-expanded", "true");
   menuSubs.forEach((f) => f());
 }
-export function closeMenu() {
+export function closeMenu(refocus = false) {
   if (!menu) return;
+  const el = menu.el;
+  el?.removeAttribute("aria-expanded");
   menu = null;
   menuSubs.forEach((f) => f());
+  if (refocus && el && el.isConnected) el.focus();
 }
+export const menuOpen = () => !!menu;
 export function MenuRoot() {
   const mn = useSyncExternalStore((f) => { menuSubs.add(f); return () => menuSubs.delete(f); }, () => menu, () => null);
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const [pos, setPos] = useState<{ left: number; top: number; up: boolean } | null>(null);
   useLayoutEffect(() => {
     if (!mn || !ref.current) { setPos(null); return; }
     const r = mn.anchor, w = ref.current.offsetWidth, h = ref.current.offsetHeight;
-    setPos({ left: mn.start ? Math.max(8, Math.min(window.innerWidth - w - 12, r.left)) : Math.min(window.innerWidth - w - 12, r.right - w), top: r.bottom + h + 8 > window.innerHeight ? r.top - h - 6 : r.bottom + 6 });
+    const up = r.bottom + h + 8 > window.innerHeight && r.top - h - 6 > 8;
+    setPos({ left: mn.start ? Math.max(8, Math.min(window.innerWidth - w - 12, r.left)) : Math.max(8, Math.min(window.innerWidth - w - 12, r.right - w)), top: up ? r.top - h - 6 : Math.max(8, Math.min(r.bottom + 6, window.innerHeight - h - 8)), up });
   }, [mn]);
+  useEffect(() => {
+    if (!mn || !ref.current) return;
+    // 下拉框：焦点放到当前选中项并滚到可见
+    if (mn.focus != null) {
+      const bs = ref.current.querySelectorAll<HTMLButtonElement>(":scope > button");
+      const b = bs[Math.max(0, mn.focus)] || bs[0];
+      if (b) { b.focus({ preventScroll: true }); const box = ref.current; box.scrollTop = Math.max(0, b.offsetTop - box.clientHeight / 2 + b.offsetHeight / 2); }
+    }
+  }, [mn, pos]);
   useEffect(() => {
     if (!mn) return;
     // 点菜单外面关掉（原型在 document 的 click 里处理）
-    const off = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) closeMenu(); };
-    // Esc 只关菜单，不再往下传（避免同时关掉下面的弹窗或退出画室）
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); closeMenu(); } };
+    const off = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node) && !(mn.el && mn.el.contains(e.target as Node))) closeMenu(); };
+    // Esc 只关菜单，不再往下传（避免同时关掉下面的弹窗或退出画室）；上下键在选项间移动
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); closeMenu(true); return; }
+      if (e.key === "Tab") { closeMenu(); return; }
+      if (!ref.current || mn.body) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Home" || e.key === "End") {
+        const bs = [...ref.current.querySelectorAll<HTMLButtonElement>(":scope > button:not(:disabled)")];
+        if (!bs.length) return;
+        e.preventDefault(); e.stopImmediatePropagation();
+        const i = bs.indexOf(document.activeElement as HTMLButtonElement);
+        const n = e.key === "Home" ? 0 : e.key === "End" ? bs.length - 1 : e.key === "ArrowDown" ? (i + 1) % bs.length : (i <= 0 ? bs.length - 1 : i - 1);
+        bs[n]!.focus(); bs[n]!.scrollIntoView({ block: "nearest" });
+      }
+    };
     const t = setTimeout(() => document.addEventListener("click", off), 0);
-    window.addEventListener("keydown", esc, true);
-    return () => { clearTimeout(t); document.removeEventListener("click", off); window.removeEventListener("keydown", esc, true); };
+    window.addEventListener("keydown", key, true);
+    return () => { clearTimeout(t); document.removeEventListener("click", off); window.removeEventListener("keydown", key, true); };
   }, [mn]);
   if (!mn) return null;
+  const style: CSSProperties = pos ? { left: pos.left, top: pos.top } : { visibility: "hidden" };
+  if (mn.match) style.minWidth = Math.round(mn.anchor.width);
   return createPortal(
-    <div className={`menu ${mn.cls || ""}`} ref={ref} style={pos ? { left: pos.left, top: pos.top } : { visibility: "hidden" }}>
-      {mn.items.map((i, k) =>
+    <div className={`menu ${mn.cls || ""} ${pos?.up ? "up" : ""}`} ref={ref} style={style} role={mn.match ? "listbox" : "menu"}>
+      {mn.body ? mn.body() : mn.items.map((i, k) =>
         i === "-" ? <hr key={k} /> : (
-          <button key={k} disabled={i.disabled} title={i.disabled ? i.why || "" : undefined} className={i.danger ? "btn danger" : ""} style={i.danger ? { color: "var(--danger)" } : undefined}
-            onClick={() => { closeMenu(); i.on(); render(); }}>
+          <button key={k} type="button" disabled={i.disabled} title={i.disabled ? i.why || "" : undefined} className={`${i.danger ? "btn danger" : ""}${i.on2 ? " on" : ""}`} style={i.danger ? { color: "var(--danger)" } : undefined}
+            role={mn.match ? "option" : "menuitem"} aria-selected={mn.match ? !!i.on2 : undefined}
+            onClick={() => { closeMenu(!!mn.match); i.on(); render(); }}>
             {i.label}
           </button>
         ),

@@ -15,6 +15,11 @@ import { openDesktopHandoff } from "../shell/overlays";
 import { connectFor } from "./products";
 import { cur, isLive, PF, PLAT_LABEL } from "./core";
 import { CloseX, Head, PImg, Sw } from "./ui";
+import { DateTimeField, Select } from "../../components/select";
+
+/** 直播话题、谁能看：原型里只记住选了什么 */
+let pfTopic = "home";
+let pfAud = "all";
 
 // 「沿用上次」的闪烁类：原型下一次重绘换成新节点就没了
 onBeforeRender(() => document.querySelectorAll(".s7-fl").forEach((e) => e.classList.remove("s7-fl")));
@@ -38,7 +43,7 @@ export function EndsField({ d }: { d: Draft }) {
   const { t } = useTx();
   return (
     <div className="field"><label>{t("launch.pf.ends")}</label>
-      <select className="select" value={endsOf(d)} onChange={(e) => { d.autoEnd = e.target.value; save(d); repaint(); }}>{ENDS.map(([k, n]) => <option key={k} value={k}>{t("launch.pf." + n)}</option>)}</select></div>
+      <Select value={endsOf(d)} onChange={(v) => { d.autoEnd = v; save(d); repaint(); }} options={ENDS.map(([k, n]) => ({ v: k, l: t("launch.pf." + n) }))} /></div>
   );
 }
 export function StreamFields({ d }: { d: Draft }) {
@@ -95,8 +100,8 @@ export function PlatformSection({ d }: { d: Draft; view?: string }) {
           <div className="card pad"><b className="h-card">{t("launch.pf.settingsOf", { pf: PLAT_LABEL(d.platform) })}</b>
             <div className="grid-2" style={{ marginTop: 14 }}>
               <div className="field"><label>{t("launch.pf.titleSee")}</label><input className="input" maxLength={40} value={(d.roomTitle as string) ?? d.name} onChange={(e) => { d.roomTitle = e.target.value; save(d); repaint(); }} /></div>
-              <div className="field"><label>{t("launch.pf.topic")}</label><select className="select"><option>{t("launch.pf.tHome")}</option><option>{t("launch.pf.tBeauty")}</option><option>{t("launch.pf.tElec")}</option></select></div>
-              <div className="field"><label>{t("launch.pf.whoComment")}</label><select className="select"><option>{t("launch.pf.everyone")}</option><option>{t("launch.pf.followers")}</option></select></div>
+              <div className="field"><label>{t("launch.pf.topic")}</label><Select value={pfTopic} onChange={(v) => { pfTopic = v; repaint(); }} options={[{ v: "home", l: t("launch.pf.tHome") }, { v: "beauty", l: t("launch.pf.tBeauty") }, { v: "elec", l: t("launch.pf.tElec") }]} /></div>
+              <div className="field"><label>{t("launch.pf.whoComment")}</label><Select value={pfAud} onChange={(v) => { pfAud = v; repaint(); }} options={[{ v: "all", l: t("launch.pf.everyone") }, { v: "fans", l: t("launch.pf.followers") }]} /></div>
             </div></div>
         </div>
         {S.runtime !== "electron" ? (
@@ -123,7 +128,7 @@ export function PlatformSection({ d }: { d: Draft; view?: string }) {
           {sched ? (
             <>
               <div className="grid-2" style={{ marginTop: 14 }}>
-                <div className="field"><label htmlFor="when">{t("launch.pf.starts")}</label><input id="when" type="datetime-local" className="input" min={localISO(now() + 10 * 60e3)} value={d.time || ""} onChange={(e) => { d.time = e.target.value; save(d); repaint(); }} /></div>
+                <div className="field"><label htmlFor="when">{t("launch.pf.starts")}</label><DateTimeField id="when" min={localISO(now() + 10 * 60e3)} value={d.time || ""} onChange={(v) => { d.time = v; save(d); repaint(); }} /></div>
                 <EndsField d={d} />
               </div>
               <p className="small muted" style={{ marginTop: 10 }}>{t("launch.pf.startsOwn")}</p>

@@ -223,7 +223,7 @@ function NoQuota() {
   );
 }
 function schedule(d: Draft) {
-  const tt = document.querySelector<HTMLInputElement>("#when")?.value || d.time;
+  const tt = d.time;
   if (!tt || new Date(tt) < new Date()) { closeOverlay(); go(`#/builder/${d.id}/platform`); toast(m("launch.go.future")); return; }
   d.time = tt; d.live = "scheduled"; d.schedSnap = { at: now(), title: d.roomTitle || d.name, n: d.products.length };
   save(d); closeOverlay();

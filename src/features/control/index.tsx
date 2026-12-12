@@ -20,6 +20,7 @@ import { b2first, Phone, ProdImg } from "./bits";
 import { curDraft, PF, stepsOf, subOf, streamOf, usePrep, whyMsg } from "./golive";
 import { reply } from "./reply";
 import { CT, CTL, END, type FeedItem } from "./state";
+import { SETUP_LATE } from "../shell/clock";
 
 export { beginLive } from "./golive";
 
@@ -225,7 +226,7 @@ function PrepView({ d }: { d: Draft }) {
 function StateView({ d }: { d: Draft }) {
   const { t, tx } = useTx();
   const box = (ic: string, cls: string, title: ReactNode, s: ReactNode, btns: ReactNode) => <div className={`s7-empty ${cls}`}><span className="s7-ei"><Icon n={ic} /></span><h2>{title}</h2>{s ? <p data-no-i18n="1">{s}</p> : null}<div className="row">{btns}</div></div>;
-  if (d.live === "error") return box("alert", "bad", t("control.didntStartLive"), d.error ? tx(whyMsg(d.error)) : "", <>{d.platform ? <button className="btn" onClick={() => runAct(`connectFor:${d.id}`)}>{t("control.reconnect", { pf: PF(d) })}</button> : null}<button className="btn primary" onClick={() => runAct("s7Recheck")}><Icon n="refresh" />{t("control.recheck")}</button></>);
+  if (d.live === "error") return box("alert", "bad", t("control.didntStartLive"), d.error ? tx(whyMsg(d.error)) : "", <>{d.platform && d.error !== SETUP_LATE ? <button className="btn" onClick={() => runAct(`connectFor:${d.id}`)}>{t("control.reconnect", { pf: PF(d) })}</button> : null}<button className="btn primary" onClick={() => runAct("s7Recheck")}><Icon n="refresh" />{t("control.recheck")}</button></>);
   if (d.live === "ended") return box("clock", "", t("control.ended"), "", <a className="btn primary" href={`#/result/${d.id}/0`}>{t("control.seeReview")}</a>);
   if (d.live === "scheduled") return box("calendar", "", t("control.notYet"), t("control.startsAt", { time: d.time ? inTz(d.time, d) : "" }), <a className="btn" href={`#/builder/${d.id}/review`}>{t("control.viewSchedule")}</a>);
   return box("video", "", t("control.notYet"), "", <a className="btn primary" href={`#/builder/${d.id}/${b2first(d)}`}>{t("control.goSetup")}</a>);

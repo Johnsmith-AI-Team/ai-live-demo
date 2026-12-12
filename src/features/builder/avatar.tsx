@@ -12,6 +12,7 @@ import { closeOverlay, openDrawer, openModal, toast } from "../../lib/overlay";
 import { hostOf, render, repaint, S, save, useVersion } from "../../lib/store";
 import { playVoice, stopAudio, usePlaying } from "../library/audio";
 import { A, type BD, clipsOf, clipStats, cloneHosts, cur, type Host, isLive, LANGS, PAIR, publicHosts } from "./data";
+import { Select } from "../../components/select";
 
 // 原型滑条：拖动时只改旁边的数字，松手（原生 change）才整页重绘
 const onRelease = (el: HTMLInputElement | null) => {
@@ -131,7 +132,7 @@ function VoicePop({ d, h }: { d: BD; h: Host }) {
   return (
     <div className="card b6-pop">
       <div className="b6-ph"><b>{t("builder.av.chooseVoice")}</b><span className="small muted">{t("builder.av.nVoices", { n: list.length })}</span><button className="btn icon sm" onClick={() => { A.vopen = false; render(); }} aria-label={t("common.close")}><Icon n="close" /></button></div>
-      <div className="b6-flt"><select className="select b6-sel" value={lang} onChange={(e) => { A.vlang = e.target.value; render(); }}>{LANGS.map((l) => <option key={l}>{l}</option>)}</select></div>
+      <div className="b6-flt"><Select className="b6-sel" noI18n value={lang} onChange={(v) => { A.vlang = v; render(); }} options={LANGS.map((l) => ({ v: l, l }))} /></div>
       {none && <p className="small muted" style={{ padding: "0 14px" }}>{t("builder.av.noLang", { lang })}</p>}
       <div className="b6-list">
         {list.map((x) => (

@@ -128,7 +128,7 @@ export function SettingsPage() {
   const tabs = [["plan", "library.set.tabPlan", "gauge"], ["words", "library.set.tabWords", "shield"], ["lang", "library.set.tabLang", "globe"]] as const;
   return (
     <Shell active="settings">
-      <div className="page s8-set">
+      <div className="page s8-set pg-narrow">
         <div className="page-head"><div><h1 className="h-page">{t("shell.nav.settings")}</h1></div></div>
         <div className="s8-tabs">{tabs.map(([k, n, ic]) => <button key={k} className={S8.tab === k ? "on" : ""} onClick={() => runAct(`s8Tab:${k}`)}><Icon n={ic} />{t(n)}</button>)}</div>
         <div className="s8-body" key={S8.tab}>{S8.tab === "words" ? <WordsCard /> : S8.tab === "lang" ? <LangCard /> : <PlanCard />}</div>
@@ -144,7 +144,7 @@ export function KbPage({ sub }: { sub?: string }) {
   const d = st.drafts.find((x) => x.products.length && x.live !== "live");
   return (
     <Shell active="kb" sub={sub}>
-      <div className="page">
+      <div className="page pg-narrow">
         <div className="page-head"><div><h1 className="h-page">{t((sub && KB_TITLE[sub]) || "shell.nav.kb")}</h1><p className="muted">{t("library.kb.desc")}</p></div></div>
         <div className="s8-kb">
           <span className="s8-kb-ic"><Icon n="book" /></span>

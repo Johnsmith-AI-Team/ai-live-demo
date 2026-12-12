@@ -102,5 +102,6 @@
   "welcome": "欢迎来到销销",
   "firstOnAir": "来准备你的第一场直播吧。",
   "when": "{d}, {t}",
-  "whenToday": "{d} {t}"
+  "whenToday": "{d} {t}",
+  "liveNow": "直播中"
 }

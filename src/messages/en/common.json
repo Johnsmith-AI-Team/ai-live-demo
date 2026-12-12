@@ -57,5 +57,10 @@
   "close": "Close",
   "cancel": "Cancel",
   "saving": "Saving…",
-  "savedAt": "Saved {time}"
+  "savedAt": "Saved {time}",
+  "prev": "Previous",
+  "next": "Next",
+  "time": "Time",
+  "done": "Done",
+  "pickTime": "Pick a time"
 }

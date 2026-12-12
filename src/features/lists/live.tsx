@@ -10,6 +10,7 @@ import { hostOf, render, S, save, useApp } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { Shell } from "../shell/shell";
 import { fmtMD, LiveCell, moreMenu, nextText, nProd, PLAT_NAME, planned, SetupCell, ShopLine, startedAgo } from "./shared";
+import { Select } from "../../components/select";
 
 let listQuery = "", listPlatform = "all", listConfig = "all";
 const clearFilters = () => { listQuery = ""; listPlatform = "all"; listConfig = "all"; render(); };
@@ -127,12 +128,8 @@ export function LivePage() {
         </div>
         <div className="toolbar">
           <div className="search" style={{ width: 280 }}><Icon n="search" /><input className="input" placeholder={t("lists.searchByName")} value={listQuery} onChange={(e) => { listQuery = e.target.value; render(); }} aria-label={t("lists.searchAria")} /></div>
-          <select className="select" style={{ width: 160 }} value={listPlatform} onChange={(e) => { listPlatform = e.target.value; render(); }} aria-label={t("lists.platform")}>
-            <option value="all">{t("lists.allPlatforms")}</option>{["Shopee", "TikTok"].map((p) => <option key={p} value={p}>{PLAT_NAME(p)}</option>)}
-          </select>
-          <select className="select" style={{ width: 170 }} value={listConfig} onChange={(e) => { listConfig = e.target.value; render(); }} aria-label={t("lists.colSetup")}>
-            <option value="all">{t("lists.anySetup")}</option><option value="ready">{t("lists.st.ready")}</option><option value="setup">{t("lists.tab.setup")}</option>
-          </select>
+          <Select style={{ width: 160 }} value={listPlatform} onChange={(v) => { listPlatform = v; render(); }} ariaLabel={t("lists.platform")} options={[{ v: "all", l: t("lists.allPlatforms") }, ...["Shopee", "TikTok"].map((p) => ({ v: p, l: PLAT_NAME(p) }))]} />
+          <Select style={{ width: 170 }} value={listConfig} onChange={(v) => { listConfig = v; render(); }} ariaLabel={t("lists.colSetup")} options={[{ v: "all", l: t("lists.anySetup") }, { v: "ready", l: t("lists.st.ready") }, { v: "setup", l: t("lists.tab.setup") }]} />
           {filtered ? <button className="btn ghost sm" onClick={clearFilters}>{t("lists.clear")}</button> : null}
           <span className="grow" />
           {tab.id === "scheduled" ? <a className="link small" href="#/calendar"><Icon n="calendar" />{t("lists.viewInCal")}</a> : null}

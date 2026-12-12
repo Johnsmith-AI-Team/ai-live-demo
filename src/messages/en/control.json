@@ -43,7 +43,8 @@
   "why": {
     "voice": "The voice service didn’t respond in time",
     "signin": "Your TikTok sign-in expired",
-    "signinStart": "Your TikTok sign-in expired 12 minutes before the start."
+    "signinStart": "Your TikTok sign-in expired 12 minutes before the start.",
+    "setupLate": "Setup wasn’t finished at the start time."
   },
   "liveOn": "You’re live on {pf}",
   "didntStartName": "{name} didn’t start",

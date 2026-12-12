@@ -111,9 +111,11 @@ export interface ShopOption {
 
 export interface Notification {
   id: string;
-  type: "launch_ok" | "launch_err" | "avatar_ready";
+  type: "launch_ok" | "launch_err" | "avatar_ready" | "live_ended";
   read: boolean;
   time: string;
+  /** 真实发生时间（时间推进产生的通知用这个算「几分钟前」） */
+  at?: number;
   titleEn: string;
   titleZh: string;
   descEn: string;

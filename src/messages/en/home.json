@@ -102,5 +102,6 @@
   "welcome": "Welcome to Xiaoxiao",
   "firstOnAir": "Let’s get your first live on air.",
   "when": "{d}, {t}",
-  "whenToday": "{d}, {t}"
+  "whenToday": "{d}, {t}",
+  "liveNow": "Live now"
 }

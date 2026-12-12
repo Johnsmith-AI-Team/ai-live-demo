@@ -43,7 +43,8 @@
   "why": {
     "voice": "口播服务没有及时响应",
     "signin": "TikTok 登录已失效",
-    "signinStart": "TikTok 登录在开播前 12 分钟失效了。"
+    "signinStart": "TikTok 登录在开播前 12 分钟失效了。",
+    "setupLate": "到开播时间配置还没完成。"
   },
   "liveOn": "已在 {pf} 开播",
   "didntStartName": "{name} 未能开播",

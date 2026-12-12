@@ -12,6 +12,7 @@ import { render, S, save, useVersion } from "../../lib/store";
 import type { Platform } from "../../lib/types";
 import { openConnect } from "../shell/overlays";
 import { type BD, cur, isLive, LANGS, PLAT_NAME, REGIONS } from "./data";
+import { Select } from "../../components/select";
 
 let pfNote: Msg[] | null = null;
 const pfRedraw = (d: BD) => { save(d); render(); };
@@ -53,10 +54,7 @@ function PfDrawer() {
   const shop = !d.platform ? null : conn ? (
     <div className="field">
       <label>{t("builder.pf.shop")}</label>
-      <select className="select" value={d.shop || ""} onChange={(e) => { const o = SHOP_OPTIONS[d.platform!].find((x) => x.shop === e.target.value); d.shop = o ? o.shop : null; if (o) d.region = o.region; pfNote = null; pfRedraw(d); }}>
-        {SHOP_OPTIONS[d.platform].map((o) => <option key={o.shop} value={o.shop}>{o.shop}</option>)}
-        <option value="">{t("builder.pf.later")}</option>
-      </select>
+      <Select value={d.shop || ""} onChange={(v) => { const o = SHOP_OPTIONS[d.platform!].find((x) => x.shop === v); d.shop = o ? o.shop : null; if (o) d.region = o.region; pfNote = null; pfRedraw(d); }} options={[...SHOP_OPTIONS[d.platform].map((o) => ({ v: o.shop, l: o.shop })), { v: "", l: t("builder.pf.later") }]} />
     </div>
   ) : (
     <div className="s3-pfc"><div className="grow"><b>{t("builder.pf.connectShop", { platform: d.platform })}</b></div><button className="btn sm primary" onClick={() => runConnect(d)}>{t("builder.pf.connect")}</button></div>
@@ -64,7 +62,7 @@ function PfDrawer() {
   const region = !d.platform ? null : d.shop ? (
     <div className="field"><label>{t("builder.pf.region")}</label><input className="input" disabled value={d.region || ""} readOnly /><span className="small muted">{t("builder.pf.fromShop")}</span></div>
   ) : (
-    <div className="field"><label>{t("builder.pf.region")}</label><select className="select" value={d.region || ""} onChange={(e) => { d.region = e.target.value; pfRedraw(d); }}>{REGIONS[d.platform]!.map((r) => <option key={r} value={label(r) === r ? undefined : r}>{label(r)}</option>)}</select></div>
+    <div className="field"><label>{t("builder.pf.region")}</label><Select value={d.region || ""} onChange={(v) => { d.region = v; pfRedraw(d); }} options={REGIONS[d.platform]!.map((r) => ({ v: r, l: label(r) }))} /></div>
   );
   return (
     <>
@@ -74,7 +72,7 @@ function PfDrawer() {
         {shop}
         <div className="grid-2">
           {region}
-          <div className="field"><label>{t("builder.pf.lang")}</label><select className="select" value={d.liveLang || "English"} onChange={(e) => pickLang(d, e.target.value)}>{LANGS.map((l) => <option key={l}>{l}</option>)}</select></div>
+          <div className="field"><label>{t("builder.pf.lang")}</label><Select noI18n value={d.liveLang || "English"} onChange={(v) => pickLang(d, v)} options={LANGS.map((l) => ({ v: l, l }))} /></div>
         </div>
         {pfNote && pfNote.length ? <div className="notice warn"><Icon n="alert" /><div><b>{t("builder.pf.affects")}</b><ul className="s3-aff">{pfNote.map((x, i) => <li key={i}>{tx(x)}</li>)}</ul></div></div> : null}
       </div>

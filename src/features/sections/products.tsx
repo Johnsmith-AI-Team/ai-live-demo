@@ -207,7 +207,7 @@ function EdBody({ text, pid }: { text: string; pid: string }) {
     const k = mm[1], v = mm[2]!, tk = mm[0], idx = i;
     if (k === "p") out.push(<span key={"t" + i} className="s5-tk p" contentEditable={false} data-tk={tk} data-i={i} onClick={() => pauseEd(idx)}><Icon n="pause" /><b className="num">{`${v}s`}</b></span>);
     if (k === "s") { const [w, r] = v.split("|"); out.push(<span key={"t" + i} className="s5-tk s" contentEditable={false} data-tk={tk} data-i={i} title={r} onClick={() => sayEd(idx)}>{w}<i>{r}</i></span>); }
-    if (k === "c") out.push(<span key={"t" + i} className="s5-tk c" contentEditable={false} data-tk={tk} data-i={i} onClick={(e) => tokenMenu(idx, e.currentTarget)}><Icon n="video" /><b data-no-i18n="1">{v}</b></span>);
+    if (k === "c") out.push(<span key={"t" + i} className="s5-tk c" contentEditable={false} data-tk={tk} data-i={i} onClick={(e) => tokenMenu(idx, e.currentTarget)}><Icon n="video" /><b data-no-i18n="1">{v.split("|")[0]}</b></span>);
     i++;
   }
   out.push(...mark(text.slice(last), "z"));
@@ -329,9 +329,9 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
             <i className="s5-sep" />
             <button className="s5-tbb" onClick={() => openAi(pid)}><Icon n="sparkle" />{t("scripts.writeAi")}</button>
             <div className="grow" />
-            <button className="s5-tbb" onClick={() => openTimeline()}><Icon n="layers" />{t("scripts.timeline")}<em className="s5-p2">{t("scripts.phase2")}</em></button>
+            <button className="s5-tbb" onClick={() => { if (ED.dirty) { ED.dirty = false; commitEd(); } openTimeline(pid); }}><Icon n="layers" />{t("scripts.timeline")}</button>
           </div>
-          <div key={pid + ":" + ED.gen + ":" + text.length} className="s5-ed" contentEditable suppressContentEditableWarning spellCheck={false} data-s5ed={pid} data-ph={t("scripts.edPh")} data-no-i18n="1"
+          <div key={pid + ":" + ED.gen + ":" + text} className="s5-ed" contentEditable suppressContentEditableWarning spellCheck={false} data-s5ed={pid} data-ph={t("scripts.edPh")} data-no-i18n="1"
             onInput={() => { ED.dirty = true; }} onBlur={() => { if (ED.dirty) { ED.dirty = false; commitEd(); ED.needR = true; } }}>
             <EdBody text={text} pid={pid} />
           </div>

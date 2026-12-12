@@ -3,12 +3,13 @@
 /* 历史（原型 pages.js pageHistory；整体复查去掉了副标题；行菜单用 result.js 版本） */
 import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
-import { isZh, uiLocale, useTx } from "../../lib/i18n";
+import { uiLocale, useTx } from "../../lib/i18n";
 import { toast } from "../../lib/overlay";
 import { hostOf, now, render, useApp } from "../../lib/store";
 import type { Draft, Session } from "../../lib/types";
 import { Shell } from "../shell/shell";
 import { hmoreMenu, money0, Removed } from "./shared";
+import { Select } from "../../components/select";
 
 let histPeriod = 30, histQuery = "", histPlatform = "all", histResult = "all", histSort = "newest";
 type Row = Session & { d: Draft; key: string };
@@ -27,7 +28,7 @@ function ResultCell({ e }: { e: string }) {
 export function HistoryPage() {
   const st = useApp();
   const { t } = useTx();
-  const loc = uiLocale(), zh = isZh();
+  const loc = uiLocale();
   const all = allSessions(st.drafts);
   const inWin = (s: Row, from: number, to: number) => s.start >= from && s.start < to;
   const tn = now(), span = histPeriod * 86400e3;
@@ -99,19 +100,13 @@ export function HistoryPage() {
         <div className="kpi-row">{kpis.map((k) => <div className="metric" key={k.l}><span>{t("lists.h.k." + k.l)}</span><b className="num">{k.v}</b>{delta(k)}</div>)}</div>
         <div className="toolbar" style={{ marginTop: 24 }}>
           <div className="search" style={{ width: 280 }}><Icon n="search" /><input className="input" placeholder={t("lists.h.search")} value={histQuery} onChange={(e) => { histQuery = e.target.value; render(); }} aria-label={t("lists.h.searchAria")} /></div>
-          <select className="select" style={{ width: 160 }} value={histPlatform} onChange={(e) => { histPlatform = e.target.value; render(); }} aria-label={t("lists.platform")}>
-            <option value="all">{t("lists.allPlatforms")}</option>{["Shopee", "TikTok"].map((p) => <option key={p}>{p}</option>)}
-          </select>
+          <Select style={{ width: 160 }} value={histPlatform} onChange={(v) => { histPlatform = v; render(); }} ariaLabel={t("lists.platform")} options={[{ v: "all", l: t("lists.allPlatforms") }, ...["Shopee", "TikTok"].map((p) => ({ v: p, l: p }))]} />
           {/* 选项不带 value（与原型一致），按序号取结果 */}
-          <select className="select" style={{ width: 170 }} value={histResult === "all" ? "all" : zh ? histResult : t(RES_KEY[histResult]!)} onChange={(e) => { const i = e.target.selectedIndex; histResult = i ? RESULTS[i - 1]! : "all"; render(); }} aria-label={t("lists.h.result")}>
-            <option value="all">{t("lists.h.anyResult")}</option>{RESULTS.map((p) => <option key={p} value={zh ? p : undefined}>{t(RES_KEY[p]!)}</option>)}
-          </select>
+          <Select style={{ width: 170 }} value={histResult} onChange={(v) => { histResult = v; render(); }} ariaLabel={t("lists.h.result")} options={[{ v: "all", l: t("lists.h.anyResult") }, ...RESULTS.map((p) => ({ v: p, l: t(RES_KEY[p]!) }))]} />
           {filtered ? <button className="btn ghost sm" onClick={clear}>{t("lists.clear")}</button> : null}
           <span className="grow" />
           <label className="small muted" htmlFor="hsort">{t("lists.h.sortBy")}</label>
-          <select id="hsort" className="select" style={{ width: 170 }} value={histSort} onChange={(e) => { histSort = e.target.value; render(); }}>
-            {[["newest", "newest"], ["sales", "highest"], ["viewers", "most"], ["conv", "bestConv"]].map(([v, l]) => <option key={v} value={v}>{t("lists.h.sort." + l)}</option>)}
-          </select>
+          <Select id="hsort" style={{ width: 170 }} value={histSort} onChange={(v) => { histSort = v; render(); }} options={[["newest", "newest"], ["sales", "highest"], ["viewers", "most"], ["conv", "bestConv"]].map(([v, l]) => ({ v: v!, l: t("lists.h.sort." + l) }))} />
         </div>
         {table}
       </div>

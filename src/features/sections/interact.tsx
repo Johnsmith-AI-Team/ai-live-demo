@@ -13,6 +13,7 @@ import { render, repaint, S, save, useApp, useVersion } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { cur, reduceM } from "./core";
 import { CloseX, Head, PImg, Sw } from "./ui";
+import { Select } from "../../components/select";
 
 /* ---------- 本场问答数据（与中控台的自动回复共用 d.qa / d.rules） ---------- */
 export type Qa = { id: string; q: string; sim: string[]; a: string; prods: string[]; bag: string; src?: string; clip?: string };
@@ -166,8 +167,8 @@ function QaEd({ d, e }: { d: Draft; e: Qa }) {
           {d.products.map((pid) => <button key={pid} className={`s6-pp ${e.prods.includes(pid) ? "on" : ""}`} data-no-i18n="1" onClick={() => { e.prods = e.prods.includes(pid) ? e.prods.filter((x) => x !== pid) : [...e.prods, pid]; sv(); render(); }}>{pname(pid)}</button>)}
         </div></div>
         <div className="field"><label>{t("scripts.ia.showBag")}</label>
-          <select className="select sm" value={e.bag} onChange={(x) => { e.bag = x.target.value; sv(); repaint(); }}><option value="">{t("scripts.ia.none")}</option>{d.products.map((pid) => <option key={pid} value={pid}>{pname(pid)}</option>)}</select>
-          {clips ? <div className="field"><label>{t("scripts.colClip")}</label><select className="select sm" value={e.clip || ""} onChange={(x) => { e.clip = x.target.value; sv(); }}><option value="">{t("scripts.generalClips")}</option>{clips.map((c) => <option key={c.id} value={c.id}>{c.name.replace(/\.mp4$/, "")}</option>)}</select></div> : null}
+          <Select className="sm" value={e.bag} onChange={(v) => { e.bag = v; sv(); repaint(); }} options={[{ v: "", l: t("scripts.ia.none") }, ...d.products.map((pid) => ({ v: pid, l: pname(pid) }))]} />
+          {clips ? <div className="field"><label>{t("scripts.colClip")}</label><Select className="sm" value={e.clip || ""} onChange={(v) => { e.clip = v; sv(); repaint(); }} options={[{ v: "", l: t("scripts.generalClips") }, ...clips.map((c) => ({ v: c.id, l: c.name.replace(/\.mp4$/, "") }))]} /></div> : null}
         </div>
       </div>
       <div className="s6-qv"><span className="s6-qvi"><Icon n="layers" /></span><span className="grow"><b>{t("scripts.ia.qaVisuals")}</b><span className="small muted">{vis ? t("scripts.chipVisuals") : t("scripts.ia.defaultLook")}</span></span><button className="btn sm ghost" onClick={() => runAct("s4Open:qa")}><Icon n="wand" />{t("scripts.ia.editStudio")}</button></div>

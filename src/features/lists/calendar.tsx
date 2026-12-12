@@ -1,8 +1,9 @@
 "use client";
 
 /* 日历（原型 v15-s2：月 / 周视图；点空白日期先选「已有直播内容 / 新建」；Shopee 进预约设置，TikTok 只记计划时间） */
-import { useRef } from "react";
+import { useState } from "react";
 import { Icon } from "../../components/icon";
+import { fmtSlot, Select, SLOTS } from "../../components/select";
 import { runAct } from "../../lib/actions";
 import { m, uiLocale, useTx } from "../../lib/i18n";
 import { failedAt, fmtTime } from "../../lib/model";
@@ -161,18 +162,18 @@ function planSave(time: string) {
 function DayModal() {
   const st = useApp();
   const { t } = useTx();
-  const timeRef = useRef<HTMLInputElement>(null);
+  const [pt, setPt] = useState("20:00");
   const { date, tik } = dayCtx;
   const lbl = new Date(date + "T12:00").toLocaleDateString(uiLocale(), { weekday: "short", month: "short", day: "numeric" });
   if (tik) {
     const d = draftOf(tik)!;
-    const saveTime = () => planSave(timeRef.current?.value || "20:00");
+    const saveTime = () => planSave(pt);
     return (
       <>
         <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("lists.cal.tikManual")}</h2><p className="small muted" style={{ marginTop: 4 }}>{`${d.name} · ${lbl}`}</p></div><button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div>
         <div className="modal-b stack" style={{ gap: 16 }}>
           <div className="notice warn"><Icon n="info" /><div>{t("lists.cal.wontStart")}</div></div>
-          <div className="field" style={{ maxWidth: 200 }}><label htmlFor="s2pt">{t("lists.cal.plannedTime")}</label><input id="s2pt" ref={timeRef} type="time" className="input" defaultValue="20:00" /></div>
+          <div className="field" style={{ maxWidth: 220 }}><label htmlFor="s2pt">{t("lists.cal.plannedTime")}</label><Select id="s2pt" value={pt} onChange={setPt} options={SLOTS.map((s) => ({ v: s, l: fmtSlot(s) }))} /></div>
         </div>
         <div className="modal-f"><button className="btn" onClick={dayBack}>{t("lists.cal.back")}</button><button className="btn primary" onClick={saveTime}>{t("lists.cal.savePlanned")}</button></div>
       </>

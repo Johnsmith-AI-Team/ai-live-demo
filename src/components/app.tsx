@@ -11,6 +11,7 @@ import { CalendarPage, HistoryPage, LivePage } from "../features/lists";
 import { SignupPage, WelcomePage } from "../features/onboard";
 import { ResultPage } from "../features/result";
 import "../features/tours";
+import { startClock } from "../features/shell/clock";
 import { DemoBar } from "../features/shell/demo";
 import { LocaleProvider } from "../lib/i18n";
 import { closeMenu, closeOverlay, currentOverlay, MenuRoot, OverlayRoot, RedrawFx, ToastRoot } from "../lib/overlay";
@@ -24,6 +25,7 @@ function boot() {
   if (booted) return;
   booted = true;
   load();
+  startClock();
   onBeforeRender(closeMenu);
   // r2 每次 render 都重建 .main，换页时加的 nv-enter 在下一次刷新就没了
   onBeforeRender(() => document.querySelector(".shell .main")?.classList.remove("nv-enter"));

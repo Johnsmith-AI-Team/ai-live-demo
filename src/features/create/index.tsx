@@ -11,11 +11,12 @@ import { m, type Msg, uiLocale, useTx } from "../../lib/i18n";
 import { plain, prodOf, secState, SECS, voiceOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
-import { applyPreset, blankDraft, hostOf, now, render, repaint, S, save, sceneOf, useApp } from "../../lib/store";
+import { applyPreset, blankDraft, hostOf, now, render, S, save, sceneOf, useApp } from "../../lib/store";
 import type { Draft, Platform, Script, Session, ShopOption } from "../../lib/types";
 import { playVoice, usePlaying } from "../library/audio";
 import { openConnect } from "../shell/overlays";
 import { HOSTIMG, Room, SCENES2 } from "./room";
+import { Select } from "../../components/select";
 
 export { HOSTIMG, Room, SCENES2 } from "./room";
 
@@ -224,19 +225,14 @@ function Picker() {
         <label className="s2-lab">{t("create.shop")}</label>
         <div className="s2-cell">
           {conn ? (
-            <select className="select" data-no-i18n="1" value={cr.shop} onChange={(e) => { cr.shop = e.target.value; const o = shopsOf(cr.plat).find((x) => x.shop === cr.shop); if (o) cr.lang = o.lang; redrawOverlay(); }}>
-              {shopsOf(cr.plat).map((o) => <option key={o.shop} value={o.shop}>{o.shop}</option>)}
-              <option value="later">{t("create.chooseLater")}</option>
-            </select>
+            <Select value={cr.shop} onChange={(v) => { cr.shop = v; const o = shopsOf(cr.plat).find((x) => x.shop === cr.shop); if (o) cr.lang = o.lang; redrawOverlay(); }} options={[...shopsOf(cr.plat).map((o) => ({ v: o.shop, l: o.shop })), { v: "later", l: t("create.chooseLater") }]} />
           ) : (
             <div className="s2-noshop"><span className="small muted">{t("create.notConnected")}</span><button className="btn xs" onClick={s2Connect}><Icon n="link" />{t("create.connect")}</button></div>
           )}
         </div>
         <label className="s2-lab" title={hint}>{t("create.liveLang")}</label>
         <div className="s2-cell s2-lang">
-          <select className="select" data-no-i18n="1" title={hint} value={cr.lang} onChange={(e) => { cr.lang = e.target.value; repaint(); }}>
-            {LANGS.map((l) => <option key={l}>{l}</option>)}
-          </select>
+          <Select noI18n title={hint} value={cr.lang} onChange={(v) => { cr.lang = v; redrawOverlay(); }} options={LANGS.map((l) => ({ v: l, l }))} />
         </div>
         {cr.plat === "TikTok" ? <span className="s2-tag"><Icon n="video" />{t("create.desktopToLive")}</span> : null}
       </div>
@@ -284,12 +280,8 @@ function CreateModal() {
         <div className="b7-sh">
           <div className="row"><button className="btn xs ghost" onClick={() => pastAll(false)}><Icon n="back" />{t("create.back")}</button><b className="h-card">{t("create.allPast")}</b></div>
           <div className="row s2-filt">
-            <select className="select" value={cr.pf} onChange={(e) => { cr.pf = e.target.value; resetScroll = true; redrawOverlay(); }}>
-              <option value="all">{t("create.allPlatforms")}</option>{["Shopee", "TikTok"].map((p) => <option key={p} value={p}>{PLAT_NAME(p)}</option>)}
-            </select>
-            <select className="select" value={cr.range} onChange={(e) => { cr.range = Number(e.target.value); resetScroll = true; redrawOverlay(); }}>
-              {([[30, "d30"], [90, "d90"], [0, "all"]] as const).map(([v, l]) => <option key={v} value={v}>{t("create.range." + l)}</option>)}
-            </select>
+            <Select value={cr.pf} onChange={(v) => { cr.pf = v; resetScroll = true; redrawOverlay(); }} options={[{ v: "all", l: t("create.allPlatforms") }, ...["Shopee", "TikTok"].map((p) => ({ v: p, l: PLAT_NAME(p) }))]} />
+            <Select value={cr.range} onChange={(v) => { cr.range = Number(v); resetScroll = true; redrawOverlay(); }} options={([[30, "d30"], [90, "d90"], [0, "all"]] as const).map(([v, l]) => ({ v: String(v), l: t("create.range." + l) }))} />
           </div>
         </div>
         <div className="b7-grid p">{list.length ? list.map((it) => <Card key={it.id} it={it} sel={it.id === cr.sel} />) : <p className="small muted" style={{ gridColumn: "1/-1", padding: "20px 0" }}>{t("create.noPastMatch")}</p>}</div>
