@@ -26,6 +26,8 @@ export function ChipFor({ d, pid }: { d: Draft; pid: string }) {
   const pr = probs(d, pid), s = d.scripts[pid];
   if (!s || !s.enabled) return <Chip k="todo">{label("Off")}</Chip>;
   if (pr.length) return <Chip k="warn">{label(pr[0])}</Chip>;
+  // 示例商品：能预览，开播前要换成店铺里的商品，不显示「已就绪」
+  if (d.sample) return <Chip k="pre">{t("scripts.sample.chip")}</Chip>;
   if (s.ready === false) return <Chip k="pre">{label(s.carried ? "From last live · check it" : "Draft · check it")}</Chip>;
   return <Chip k="ok">{t("scripts.readyMark")}</Chip>;
 }

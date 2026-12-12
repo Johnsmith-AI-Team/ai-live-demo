@@ -21,6 +21,7 @@ import { AvatarSection, avatarStats } from "./avatar";
 import { A, b2first, b3goLabel, type BD, CONTENT, cur, goLabel, isLive, rv2Ready, rv3Def, SECS5, UI } from "./data";
 import { openPf } from "./platform";
 import { Studio, VisualsSection } from "./visuals";
+import { LastTips } from "./tips";
 
 /* ---------- 顶栏 ---------- */
 function Saved() {
@@ -111,7 +112,9 @@ function Rail({ d, active, control }: { d: BD; active: string; control?: boolean
   // 开播以后「待确认」没有意义了：按已完成显示
   const all = SECS5.map((s) => { const x = Object.assign({}, s, secState(d, s.id)); if (side && x.st === "pre") x.st = "ok"; return x; });
   const list = all.filter((s) => (CONTENT as readonly string[]).includes(s.id));
+  // 已配好 = 完成 + 待确认（模板、往期带过来的）；条上深色是已确认，浅色是待确认
   const ready = list.filter((s) => s.st === "ok" || s.st === "pre").length;
+  const okN = list.filter((s) => s.st === "ok").length, preN = ready - okN;
   const next = !S.firstLive ? list.find((s) => s.st !== "ok") : undefined;
   const lock = <span className="s7-lki" title={t("builder.rail.locked")}><Icon n="lock" /></span>;
   const goSec = (id: string) => go(`#/builder/${d.id}/${id}`);
@@ -124,7 +127,8 @@ function Rail({ d, active, control }: { d: BD; active: string; control?: boolean
         <div className="rl-ring" title={t("builder.rail.ready", { n: ready })}>
           <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
             <circle cx="20" cy="20" r={r} className="bg" />
-            <circle cx="20" cy="20" r={r} className={`fg ${ready === 4 ? "full" : ""}`} strokeDasharray={`${(c * ready) / 4} ${c}`} transform="rotate(-90 20 20)" />
+            {preN ? <circle cx="20" cy="20" r={r} className="pre" strokeDasharray={`${(c * ready) / 4} ${c}`} transform="rotate(-90 20 20)" /> : null}
+            <circle cx="20" cy="20" r={r} className={`fg ${okN === 4 ? "full" : ""}`} strokeDasharray={`${(c * okN) / 4} ${c}`} transform="rotate(-90 20 20)" />
           </svg>
           <b className="num">{`${ready}/4`}</b>
         </div>
@@ -155,8 +159,8 @@ function Rail({ d, active, control }: { d: BD; active: string; control?: boolean
           <span className="nth s7-cxi"><Icon n="radio" /></span><span className="grow s3-sched"><b>{t("builder.rail.control")}</b><i>{ctlSt}</i></span>
         </button>
       )}
-      <div className="nsum"><span>{t("builder.rail.ready", { n: ready })}</span><span className="muted small">{t("builder.rail.anyOrder")}</span></div>
-      <div className="bar2"><i style={{ width: `${(ready / 4) * 100}%` }} /></div>
+      <div className="nsum"><span>{t("builder.rail.ready", { n: ready })}</span><span className="muted small">{preN ? t("builder.rail.toConfirm", { n: preN }) : t("builder.rail.anyOrder")}</span></div>
+      <div className="bar2"><i className="pre" style={{ width: `${(ready / 4) * 100}%` }} /><i style={{ width: `${(okN / 4) * 100}%` }} /></div>
       <div className="n3l b3list">
         {list.map((s) => (
           <button key={s.id} className={`n1 n3p ${on(s.id) ? "on" : ""} ${next && next.id === s.id ? "s3-next" : ""}`} onClick={() => goSec(s.id)}>
@@ -294,7 +298,7 @@ export function BuilderPage({ id, sec, view }: { id: string; sec: string; view?:
   return (
     <BuilderFrame d={d} active={s}>
       <main className="m4">
-        <div className="in4">{isLive(d) && <LiveBanner d={d} />}{body}</div>
+        <div className="in4">{isLive(d) ? <LiveBanner d={d} /> : <LastTips d={d} />}{body}</div>
         <Footer d={d} id={s} />
       </main>
     </BuilderFrame>

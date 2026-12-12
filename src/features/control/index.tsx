@@ -8,7 +8,7 @@ import { Plat } from "../../components/plat";
 import { registerAction, runAct } from "../../lib/actions";
 import { INTERACTION_MODES } from "../../lib/data";
 import { m, uiLocale, useTx } from "../../lib/i18n";
-import { liveIdOf, money, prodOf } from "../../lib/model";
+import { defEnd, liveIdOf, money, prodOf } from "../../lib/model";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { registerDemoSection } from "../../lib/slots";
@@ -31,7 +31,7 @@ export const queueOf = (d: Draft) => d.products.filter((p) => d.scripts[p] && d.
 export const elapsed = (d: Draft) => { const s = Math.max(0, Math.floor((now() - (d.liveStart || now())) / 1000)); return [Math.floor(s / 3600), Math.floor((s % 3600) / 60), s % 60].map(pad2).join(":"); };
 export const hm = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" });
 export const hms = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit", second: "2-digit" });
-const endsOf = (d: Draft) => (d.autoEnd as string) || "120";
+const endsOf = (d: Draft) => (d.autoEnd as string) || defEnd();
 const endsAt = (d: Draft) => (/^\d+$/.test(endsOf(d)) ? (d.liveStart || now()) + Number(endsOf(d)) * 60e3 : null);
 const TZS: [string, string][] = [["Singapore", "Asia/Singapore"], ["Malaysia", "Asia/Kuala_Lumpur"], ["Philippines", "Asia/Manila"], ["Taiwan", "Asia/Taipei"], ["Thailand", "Asia/Bangkok"], ["Vietnam", "Asia/Ho_Chi_Minh"], ["Indonesia", "Asia/Jakarta"], ["Brazil", "America/Sao_Paulo"], ["United Kingdom", "Europe/London"], ["US", "America/Los_Angeles"], ["United States", "America/Los_Angeles"]];
 const inTz = (t: string, d: Draft) => new Date(t).toLocaleString(uiLocale(), { timeZone: (TZS.find((z) => `${d.region || ""} ${d.shop || ""}`.includes(z[0])) || TZS[0]!)[1], weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -45,11 +45,12 @@ const poolOf = (d: Draft): [string, string][] => {
 };
 function ctSeed(d: Draft) {
   if (CT.did === d.id) return;
-  Object.assign(CT, { did: d.id, feed: [], k: 0, pop: null, t: 0 });
+  Object.assign(CT, { did: d.id, feed: [], k: 0, pop: null, t: 0, to: null });
   poolOf(d).slice(0, 3).forEach(([u, q]) => { const r = reply(d, u, q); CT.feed.unshift(Object.assign({ k: CT.k++, u, q, st: "ok" as const }, r)); });
 }
-const okCount = () => CT.feed.filter((c) => c.st === "ok" && c.kind !== "none").length;
-const SRC: Record<string, string> = { qa: "qa", ai: "ai", talk: "talk", fb: "fb", none: "none" };
+const comments = () => CT.feed.filter((c) => !c.sys);
+const okCount = () => comments().filter((c) => c.st === "ok" && c.kind !== "none").length;
+const SRC: Record<string, string> = { qa: "qa", ai: "ai", talk: "talk", fb: "fb", none: "none", human: "human" };
 
 /* 直播中的每秒刷新：原型直接改 DOM（#elapsed、弹幕列表），不走整页重绘。
    这里用一个独立的小订阅，顶栏时钟和弹幕各自跟着刷新；计时器仍在 LiveView 里，整页重绘时从 0 重新数。 */
@@ -80,12 +81,54 @@ function FeedRow({ c, now: cutNow }: { c: FeedItem; now?: boolean }) {
   const { t } = useTx();
   // 原型 paintFeed 画完就把 fresh 清掉：入场动画只播一次，之后重绘不再重播
   useEffect(() => { c.fresh = false; }, [c]);
+  if (c.sys) return (
+    <div className={`s7-cm say ${c.fresh ? "in" : ""}`}><div className="av"><Icon n="mic" /></div><div className="grow">
+      <div className="s7-cr say"><span className="s7-src say">{t("control.src.say")}</span><span data-no-i18n="1">{c.a}</span></div>
+      <span className={`s7-sayst ${c.st === "wait" ? "q" : c.said ? "" : "on"}`}>{c.st === "wait" ? <><span className="s7-dots"><i /><i /><i /></span>{t("control.say.queued")}</> : c.said ? <><Icon n="check" />{t("control.say.done")}</> : <><span className="s7-ld" />{t("control.say.now")}</>}</span>
+    </div></div>
+  );
+  const pick = () => { CT.to = CT.to === c.k ? null : c.k; liveEmit(); setTimeout(() => (document.getElementById("s7say") as HTMLInputElement | null)?.focus()); };
   return (
-    <div className={`s7-cm ${c.fresh ? "in" : ""}`}><div className="av">{c.u[0]!.toUpperCase()}</div><div className="grow"><div className="s7-cq"><b data-no-i18n="1">{c.u}</b> <span data-no-i18n="1">{c.q}</span></div>
+    <div className={`s7-cm ${c.fresh ? "in" : ""} ${CT.to === c.k ? "to" : ""} ${c.kind === "none" && c.st === "ok" ? "miss" : ""}`}><div className="av">{c.u[0]!.toUpperCase()}</div><div className="grow"><div className="s7-cq"><b data-no-i18n="1">{c.u}</b> <span data-no-i18n="1">{c.q}</span>{c.st === "ok" ? <button className="s7-rpl" onClick={pick}>{t("control.say.reply")}</button> : null}</div>
       {c.st === "wait" ? <div className="s7-cr wait"><span className="s7-dots"><i /><i /><i /></span>{t(cutNow ? "control.replying" : "control.replyNext")}</div>
         : c.kind === "none" ? <div className="s7-cr none"><span className="s7-src none">{t("control.src.none")}</span>{c.why ? t("control.noneWhy." + (c.why.startsWith("Replies") ? "off" : "qa")) : ""}</div>
           : <div className="s7-cr"><span className={`s7-src ${c.kind}`}>{t("control.src." + (SRC[c.kind || "fb"] || "fb"))}</span><span data-no-i18n="1">{c.a}</span></div>}
     </div></div>
+  );
+}
+
+/** 评论区底部：人工回复某条评论，或者让主播临时插播一句。都排在当前这句之后（规则设成「马上打断」时立刻播） */
+function SayBox({ d }: { d: Draft }) {
+  const { t } = useTx();
+  const [v, setV] = useState("");
+  const to = CT.to === null ? null : CT.feed.find((c) => c.k === CT.to) || null;
+  const cutNow = rulesOf(d).cut === "now";
+  const send = () => {
+    const a = v.trim();
+    if (!a) { toast(m("control.say.empty")); return; }
+    const delay = cutNow ? 700 : 2400;
+    if (to) {
+      Object.assign(to, { kind: "human", a, st: "wait", why: undefined });
+      CT.to = null; setV(""); liveEmit();
+      setTimeout(() => { to.st = "ok"; liveEmit(); }, delay);
+      toast(m("control.say.toastReply", { u: { l: to.u } }));
+      return;
+    }
+    const c: FeedItem = { k: CT.k++, u: "", q: "", sys: true, kind: "say", a, st: "wait", fresh: true };
+    CT.feed.unshift(c); setV(""); liveEmit();
+    setTimeout(() => { c.st = "ok"; liveEmit(); }, delay);
+    setTimeout(() => { c.said = true; liveEmit(); }, delay + 3200);
+    if (!cutNow) toast(m("control.say.toastSay"));
+  };
+  return (
+    <div className={`s7-say ${to ? "to" : ""}`}>
+      {to ? <div className="s7-sayto"><span className="grow ellipsis">{t("control.say.to", { u: to.u })}<em data-no-i18n="1">{to.q}</em></span><button className="btn xs icon ghost" aria-label={t("common.cancel")} onClick={() => { CT.to = null; liveEmit(); }}><Icon n="close" /></button></div> : null}
+      <div className="s7-sayr">
+        <Icon n={to ? "chat" : "mic"} />
+        <input id="s7say" className="grow" value={v} maxLength={140} placeholder={t(to ? "control.say.phTo" : "control.say.ph")} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) send(); if (e.key === "Escape" && to) { CT.to = null; liveEmit(); } }} />
+        <button className="btn sm primary" disabled={!v.trim()} onClick={send}>{t(to ? "control.say.send" : "control.say.go")}</button>
+      </div>
+    </div>
   );
 }
 
@@ -127,8 +170,8 @@ function LiveView({ d }: { d: Draft }) {
       <div className="s7-mts">
         {metric("watching", CT.v.toLocaleString(loc), <Plat name={pf} size={11} />, { "data-s7v": "1" })}
         {metric("likes", CT.likes.toLocaleString(loc), <Plat name={pf} size={11} />)}
-        {metric("comments", CT.feed.length, t("control.xiaoxiao"), { "data-s7c": "1" })}
-        {metric("answered", `${CT.feed.length ? Math.round((ok / CT.feed.length) * 100) : 0}%`, t("control.xiaoxiao"), { "data-s7a": "1" })}
+        {metric("comments", comments().length, t("control.xiaoxiao"), { "data-s7c": "1" })}
+        {metric("answered", `${comments().length ? Math.round((ok / comments().length) * 100) : 0}%`, t("control.xiaoxiao"), { "data-s7a": "1" })}
       </div>
       <div className="s7-cg">
         <div className={`card pad s7-vw ${CTL.paused ? "paused" : ""}`}>
@@ -155,8 +198,9 @@ function LiveView({ d }: { d: Draft }) {
             })}</div>
           </div>
           <div className="card s7-cmc">
-            <div className="s7-ch pad2"><b className="h-card">{t("control.comments")}</b><span className="small muted" data-s7cn="1">{t("control.answeredOf", { ok, n: CT.feed.length })}</span></div>
+            <div className="s7-ch pad2"><b className="h-card">{t("control.comments")}</b><span className="small muted" data-s7cn="1">{t("control.answeredOf", { ok, n: comments().length })}</span></div>
             <div className="s7-feed" id="s7feed">{CT.feed.slice(0, 30).map((c) => <FeedRow key={c.k} c={c} now={rulesOf(d).cut === "now"} />)}</div>
+            <SayBox d={d} />
           </div>
         </div>
         <div className="s7-side">

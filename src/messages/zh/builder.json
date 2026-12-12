@@ -27,7 +27,7 @@
     "hideTitle": "收起清单",
     "show": "展开步骤",
     "showTitle": "展开清单",
-    "ready": "已完成 {n}/4",
+    "ready": "已配好 {n}/4",
     "anyOrder": "顺序不限",
     "next": "下一步",
     "noPlatform": "还没选平台",
@@ -38,7 +38,8 @@
     "liveNow": "直播中",
     "starting": "开播中",
     "didntStart": "开播失败",
-    "locked": "直播中不可修改"
+    "locked": "直播中不可修改",
+    "toConfirm": "{n} 项待你确认"
   },
   "foot": {
     "back": "返回",
@@ -74,12 +75,26 @@
     "lang": "直播语言",
     "affects": "这次改动会影响",
     "affProducts": "商品要从 {platform} 店铺里选",
-    "affTikTok": "TikTok Shop 不能预约，已清除开播时间。",
+    "affTikTok": "TikTok Shop 不能预约，开播时间先保留，切回 Shopee 还在。",
     "affVoice": "声音：{name} 说的是 {lang}",
     "affScripts": "{n} 个商品的话术",
     "affQa": "问答回复",
     "manage": "管理平台授权",
-    "done": "完成"
+    "done": "完成",
+    "sw": {
+      "title": "切换到 {platform} 后",
+      "kept": "保留",
+      "keptAll": "主播和声音、画面、商品和话术、问答都保留，切回来也不会丢。",
+      "off": "在 {platform} 上不生效",
+      "offSched": "定时开播：TikTok Shop 只能手动开播，时间先保留",
+      "offShopee": "Shopee 直播设置：封面、标题、简介",
+      "offStream": "推流地址和密钥",
+      "offWelcome": "进房欢迎语：Shopee 暂不支持",
+      "recheck": "要重新确认",
+      "reProducts": "{n} 个商品要在 {platform} 店铺里重新对应",
+      "reDesktop": "开播要在桌面客户端里进行，配合 OBS",
+      "go": "切换到 {platform}"
+    }
   },
   "av": {
     "title": "主播和声音",
@@ -176,5 +191,19 @@
     "rBody": "主播会重新训练，{n} 个片段都要重新审核。",
     "rOk": "替换并重新训练",
     "rToast": "已开始重新训练"
+  },
+  "tips": {
+    "title": "上一场的建议",
+    "from": "来自 {name} · {date}",
+    "unans": "上一场有 {n} 个问题没答上，一共被问了 {k} 次",
+    "unansGo": "补进问答",
+    "top": "{name} 上一场卖得最好（{n} 单），排到第一个讲？",
+    "topGo": "排到第一个",
+    "weak": "{name} 上一场转化率 {c}，几个商品里最低，讲了 {min} 分钟",
+    "weakGo": "往后排",
+    "applied": "已应用",
+    "ignore": "忽略",
+    "hideAll": "收起建议",
+    "added": "已加进 {n} 条问答。{k, plural, =0 {} other {还有 # 条要你自己写回答。}}"
   }
 }

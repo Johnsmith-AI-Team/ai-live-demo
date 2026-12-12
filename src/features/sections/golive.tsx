@@ -7,6 +7,7 @@ import { Fragment, useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
 import { m, useTx } from "../../lib/i18n";
+import { endMins } from "../shell/clock";
 import { flagged, fmtTime, plain, prodOf, SECS, secState, scriptText, textOf, voiceOf } from "../../lib/model";
 import { closeMenu, closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
@@ -20,7 +21,8 @@ import { doAllow, doFix } from "./product-overlays";
 import { pvPause } from "./preview";
 import { CloseX, PImg } from "./ui";
 
-const need = () => 120;
+/** 本场预计要用的时长：跟着自动关播走，不自动关播按 2 小时估 */
+const need = (d: Draft) => endMins(d) ?? 120;
 const isSched = (d: Draft) => d.platform === "Shopee" && d.timing === "schedule";
 const STEP_ICON: Record<string, string> = { platform: "store", products: "box", avatar: "user", visuals: "layers", script: "edit", interact: "chat", review: "eye", launch: "video" };
 const PAIR: Record<string, string> = { mia: "samantha", jordan: "daniel", sofia: "karen", you: "samantha" };
@@ -44,7 +46,9 @@ function runChecks(d: Draft) {
   const B: Row[] = [], W: Row[] = [], P: Pass[] = [];
   const secs = SECS.filter((s) => { const st = secState(d, s.id).st; return st === "warn" || st === "todo"; });
   const fo = flagOnly(d);
-  secs.forEach((s) => { if (s.id === "products" && fo) return; B.push({ ic: STEP_ICON[s.id] || "edit", tl: s.name, sRaw: "@sec:" + s.id, act: () => secGo(s.id), b: "open" }); });
+  // 店铺没连时只列一条「未连接」，不再把开播设置这一节重复算一次
+  const unconn = !!d.platform && !S.conn[d.platform];
+  secs.forEach((s) => { if (s.id === "products" && fo) return; if (s.id === "platform" && unconn) return; B.push({ ic: STEP_ICON[s.id] || "edit", tl: s.name, sRaw: "@sec:" + s.id, act: () => secGo(s.id), b: "open" }); });
   if (!B.length) P.push({ k: "pAllSecs" });
   if (d.platform && !S.conn[d.platform]) B.push({ ic: "store", t: "notConn", tv: { pf: PLAT_LABEL(d.platform) }, s: "connAgain", act: () => openConnect(d.platform!, () => openChecks(true)), b: "connect" });
   else if (d.platform) P.push({ k: "pConnected", v: { shop: d.shop || PLAT_LABEL(d.platform) } });
@@ -58,7 +62,7 @@ function runChecks(d: Draft) {
   if (h && h.status !== "Ready") B.push({ ic: "clock", t: "training", sRaw: h.name, act: () => secGo("avatar"), b: "open" }); else if (h) P.push({ k: "pAvatar" });
   if (h && v && h.gender !== v.gender) B.push({ ic: "alert", t: "mismatch", sRaw: `${h.name} · ${v.name}`, act: () => { d.voice = PAIR[d.host!] || d.voice; d.voiceManual = false; save(d); render(); refresh(); }, b: "usePaired" }); else if (h && v) P.push({ k: "pVoice" });
   const fh = flagHits(d); if (fh.length) W.push({ kind: "flag", hits: fh }); else P.push({ k: "pNoFlag" });
-  const left = S.quotaMins, nd = need();
+  const left = S.quotaMins, nd = need(d);
   if (left <= 0) B.unshift({ kind: "quota" }); else if (left < nd) W.push({ kind: "quota" }); else P.push({ k: "pTime", v: { n: nd, left } });
   if (d.platform === "TikTok") W.push({ ic: "clock", t: "ttLong", s: "ttLongSub" });
   const qa = qaOf(d).length; P.push(d.interaction === "off" ? { k: "pRepliesOff" } : { k: "pAnswers", v: { n: qa } });
@@ -92,7 +96,7 @@ function ckDraw() { CK.draw++; redrawOverlay(); }
 
 function QuotaCard({ warn }: { warn: boolean }) {
   const { t } = useTx();
-  const nd = need(), left = Math.max(0, S.quotaMins), short = nd - left, admin = S.persona === "new_admin", trial = S.persona === "new_self";
+  const d = cur(), nd = d ? need(d) : 120, left = Math.max(0, S.quotaMins), short = nd - left, admin = S.persona === "new_admin", trial = S.persona === "new_self";
   return (
     <div className={`s6-qc ${warn ? "w" : ""}`}>
       <div className="s6-qhd"><span className="s6-qi"><Icon n="clock" /></span><div className="grow"><b>{t(warn ? "launch.ck.notEnough" : trial ? "launch.ck.trialUsed" : "launch.ck.noTime")}</b><span className="small muted">{t(warn ? "launch.ck.stops" : "launch.ck.saved")}</span></div></div>

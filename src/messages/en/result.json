@@ -8,7 +8,7 @@
   "liveNow": "This live content is live now",
   "sessionId": "Session ID",
   "roomId": "Live room ID",
-  "room": "Room",
+  "room": "Scene",
   "stoppedAt": "Stopped at {n} min · Platform live stage",
   "expired": "The {pf} session expired during the live, so the stream ended. Reconnect the shop before going live again.",
   "reconnect": "Reconnect {pf}",
@@ -74,12 +74,12 @@
   "savedLib": "Answer saved to this live and General Q&A · checks need to run again",
   "savedLive": "Answer saved · checks need to run again before the next live",
   "how": {
-    "prepared": "Prepared answer",
+    "prepared": "From Q&A",
     "ai": "AI answer",
     "none": "Not answered"
   },
   "repTitle": "Comments and replies",
-  "repMeta": "{c} comments · {a} answered ({p} prepared, {ai} AI) · {n} not answered",
+  "repMeta": "{c} comments · {a} answered ({p} from Q&A, {ai} AI) · {n} not answered",
   "th": {
     "q": "Question",
     "asked": "Asked",
@@ -141,8 +141,8 @@
   "setupUsed": "Setup used",
   "asRan": "As it ran",
   "rail": {
-    "room": "Room",
-    "avatar": "Avatar & voice",
+    "room": "Scene",
+    "avatar": "Host & voice",
     "products": "Products & scripts",
     "interact": "Interactions",
     "platform": "Platform",
@@ -155,14 +155,14 @@
     "banner": "Banner",
     "overlays": "Overlays",
     "card": "Product card",
-    "avatar": "Avatar",
+    "avatar": "Host",
     "voice": "Voice",
     "speed": "Speed",
     "products": "Products",
     "scripts": "Scripts",
     "order": "Order",
     "replies": "Replies",
-    "prepQa": "Prepared Q&A",
+    "prepQa": "Q&A for this live",
     "used": "Used in this live",
     "platform": "Platform",
     "shop": "Shop",
@@ -230,7 +230,7 @@
     "thQ": "Question viewers asked",
     "thReply": "Host reply",
     "saved": "Saved",
-    "saveAsPrep": "Save as prepared",
+    "saveAsPrep": "Save to Q&A",
     "every": "Every question got an answer"
   },
   "pt": {
@@ -256,8 +256,8 @@
   "set": {
     "platform": "Platform & schedule",
     "products": "Products & scripts",
-    "avatar": "Avatar & voice",
-    "visuals": "Room & visuals",
+    "avatar": "Host & voice",
+    "visuals": "Scene & overlays",
     "interact": "Interactions & Q&A",
     "openIn": "Open in live content",
     "note": "This is the setup as it ran on {day}. It is read-only. {rest}",
@@ -268,7 +268,7 @@
     "thenRepeat": ", then repeat"
   },
   "chk": {
-    "Avatar": "Avatar",
+    "Avatar": "Host",
     "Voice": "Voice",
     "Scene": "Scene",
     "Banner": "Banner",

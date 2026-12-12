@@ -69,7 +69,7 @@
     "demo_hosts": "Data volume",
     "demo_hosts_few": "Default",
     "demo_hosts_many": "Lots",
-    "demo_bulk_on": "Lots of data: 40 more live content items and more avatars",
+    "demo_bulk_on": "Lots of data: 40 more live content items and more hosts",
     "demo_bulk_off": "Back to default data"
   }
 }

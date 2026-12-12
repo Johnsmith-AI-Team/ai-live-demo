@@ -2,7 +2,7 @@
   "phone": {
     "choose": "Choose a product to hear the host introduce it.",
     "training": "Training · {n}%",
-    "noAvatar": "No avatar yet",
+    "noAvatar": "No host yet",
     "live": "LIVE",
     "preview": "PREVIEW",
     "watching": "● 1.2k watching",
@@ -74,11 +74,13 @@
     "ai": "AI · product",
     "talk": "Small talk",
     "fb": "Fallback",
-    "none": "Not answered"
+    "none": "Not answered",
+    "human": "By you",
+    "say": "Host says"
   },
   "noneWhy": {
     "off": "Replies are off for this live",
-    "qa": "No prepared answer matches. With Matched Q&A only, the host stays quiet."
+    "qa": "No Q&A answer matches. With Matched Q&A only, the host stays quiet."
   },
   "m": {
     "watching": "Watching now",
@@ -173,5 +175,19 @@
   "poppedIn": "Popped {name} in the bag",
   "opens": "Opening {pf}…",
   "pausedTag": "Host paused",
-  "replyNext": "Replying after this line…"
+  "replyNext": "Replying after this line…",
+  "say": {
+    "reply": "Reply",
+    "to": "Replying to {u}",
+    "ph": "Something for the host to say now…",
+    "phTo": "Type your reply. The host reads it out.",
+    "go": "Say it",
+    "send": "Send",
+    "queued": "After this sentence",
+    "now": "Saying now",
+    "done": "Said",
+    "toastSay": "The host says it after this sentence",
+    "toastReply": "Reply sent to {u}",
+    "empty": "Type something first"
+  }
 }

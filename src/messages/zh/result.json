@@ -8,7 +8,7 @@
   "liveNow": "这个直播内容正在直播",
   "sessionId": "场次 ID",
   "roomId": "直播间号",
-  "room": "房间",
+  "room": "场景",
   "stoppedAt": "第 {n} 分钟中断 · 平台直播阶段",
   "expired": "直播中 {pf} 授权过期，推流已中断。重新连接店铺后再开播。",
   "reconnect": "重新连接 {pf}",
@@ -74,12 +74,12 @@
   "savedLib": "已保存到本场和通用问答库，下次开播前需要重新检查",
   "savedLive": "回答已保存，下次开播前需要重新检查",
   "how": {
-    "prepared": "预设回复",
+    "prepared": "问答回复",
     "ai": "AI 回复",
     "none": "未回复"
   },
   "repTitle": "评论和回复",
-  "repMeta": "{c} 条评论 · 已回复 {a} 条（预设 {p} 条，AI {ai} 条）· 未回复 {n} 条",
+  "repMeta": "{c} 条评论 · 已回复 {a} 条（问答 {p} 条，AI {ai} 条）· 未回复 {n} 条",
   "th": {
     "q": "问题",
     "asked": "提问次数",
@@ -141,7 +141,7 @@
   "setupUsed": "所用配置",
   "asRan": "开播时的状态",
   "rail": {
-    "room": "房间",
+    "room": "场景",
     "avatar": "主播和声音",
     "products": "商品和话术",
     "interact": "互动",
@@ -162,7 +162,7 @@
     "scripts": "话术",
     "order": "顺序",
     "replies": "回复",
-    "prepQa": "预设问答",
+    "prepQa": "本场问答",
     "used": "本场使用",
     "platform": "平台",
     "shop": "店铺",
@@ -230,7 +230,7 @@
     "thQ": "观众提的问题",
     "thReply": "主播回复",
     "saved": "已保存",
-    "saveAsPrep": "存为预设回复",
+    "saveAsPrep": "存进问答",
     "every": "每个问题都有回复"
   },
   "pt": {
@@ -257,7 +257,7 @@
     "platform": "平台和定时",
     "products": "商品和话术",
     "avatar": "主播和声音",
-    "visuals": "房间和画面",
+    "visuals": "画面和贴片",
     "interact": "互动和问答",
     "openIn": "在直播内容中打开",
     "note": "这是 {day} 开播时的配置，只能查看。{rest}",

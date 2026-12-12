@@ -17,6 +17,7 @@ import { playVoice, usePlaying } from "../library/audio";
 import { openConnect } from "../shell/overlays";
 import { HOSTIMG, Room, SCENES2 } from "./room";
 import { Select } from "../../components/select";
+import { setTips } from "../builder/tips";
 
 export { HOSTIMG, Room, SCENES2 } from "./room";
 
@@ -413,7 +414,7 @@ function crCreate() {
     d.confirmed = {}; if (it.kind === "past") d.copied = true;
     Object.values(d.scripts || {}).forEach((s) => { s.ready = false; });
     // builder3：往期的商品和脚本先存起来，商品清空重选
-    if (it.kind === "past") { d.prevFrom = it.d.name; d.prevProducts = [...d.products]; d.prevScripts = JSON.parse(JSON.stringify(d.scripts || {})); }
+    if (it.kind === "past") { d.prevFrom = it.d.name; d.prevProducts = [...d.products]; d.prevScripts = JSON.parse(JSON.stringify(d.scripts || {})); setTips(d, it.d.id, Math.max(0, it.d.sessions.indexOf(it.s))); }
     d.products = []; d.scripts = {}; d.sample = false;
   }
   // 1.5：平台、店铺、直播语言按弹窗里选的

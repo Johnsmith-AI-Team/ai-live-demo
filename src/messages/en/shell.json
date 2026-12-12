@@ -5,8 +5,8 @@
     "content": "Live content",
     "calendar": "Calendar",
     "history": "History",
-    "avatars": "Avatars",
-    "looks": "Looks",
+    "avatars": "Hosts",
+    "looks": "Avatars",
     "voices": "Voices",
     "products": "Products",
     "kb": "Knowledge base",
@@ -68,12 +68,12 @@
     "moveFar": "Nudge further"
   },
   "cmdk": {
-    "ph": "Search lives, products, avatars or pages",
+    "ph": "Search lives, products, hosts or pages",
     "recent": "Recent",
     "lives": "Live content",
     "pages": "Go to",
     "products": "Products",
-    "avatars": "Avatars",
+    "avatars": "Hosts",
     "none": "Nothing matches “{q}”",
     "move": "to move",
     "open": "to open"

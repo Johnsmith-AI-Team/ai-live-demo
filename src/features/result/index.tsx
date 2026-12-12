@@ -19,8 +19,9 @@ import { hms } from "../control";
 import { b2first, money0, num, pct, ProdImg, rawStyle } from "../control/bits";
 import { qaOf } from "../control/reply";
 import { Room } from "../create/room";
+import { setTips } from "../builder/tips";
 import { Shell } from "../shell/shell";
-import { applySnap, type Change, LIGHT, type Model, type Q, resChanges, resModel, resQuestions, type Snap, snapOf } from "./model";
+import { aiDraft, applySnap, type Change, LIGHT, type Model, type Q, resChanges, resModel, resQuestions, type Snap, snapOf } from "./model";
 
 /* ---------- 页面状态（原型模块变量） ---------- */
 const R = { k: "", at: null as number | null, metric: "viewers", open: null as string | null, cmp: {} as Record<string, boolean>, qf: "none", exp: new Set<string>(), edit: null as number | null, pg: 0, pOpen: null as string | null };
@@ -163,14 +164,6 @@ function QRow({ x }: { x: Q }) {
       ) : null}
     </div>
   );
-}
-/* 未回复的问题一键起草（老版本「互动分析 · 一键改进」）：AI 先给建议，改好、勾选后一起加进问答；拿不准的留给人写 */
-function aiDraft(q: string): string | null {
-  if (/shipping|deliver/i.test(q)) return null;
-  if (/oily skin/i.test(q)) return "Yes. It’s light and non-greasy, so it sits well on oily skin. Patch test first if your skin is sensitive.";
-  if (/colou?rs?\b/i.test(q)) return "Today it comes in the colour you see on screen. Tap the bag to check what else is in stock.";
-  if (/bundle/i.test(q)) return "There’s no set today, but put both in one order and the live deal covers them together.";
-  return "Good question! Let me check and get back to you in the chat.";
 }
 type AaRow = { i: number; q: string; n: number; a: string; on: boolean; ai: boolean };
 function AiAnsView({ qs }: { qs: Q[] }) {
@@ -583,14 +576,14 @@ function RunModal() {
 }
 function resRun() {
   const [, id, idx] = route(); const d = draftOf(id)!, snap = snapOf(d, Number(idx)), ch = resChanges(d, snap);
-  if (!ch.length) { go(`#/builder/${d.id}/review`); toast(msg("result.run.same")); return; }
+  if (!ch.length) { setTips(d, d.id, Number(idx)); save(d); go(`#/builder/${d.id}/review`); toast(msg("result.run.same")); return; }
   openModal(() => <RunModal />, "rmodal");
 }
-function resRunRestore() { const [, id, idx] = route(); const d = draftOf(id)!; applySnap(d, snapOf(d, Number(idx))); save(d); closeOverlay(true); go(`#/builder/${d.id}/review`); toast(msg("result.run.restored")); }
+function resRunRestore() { const [, id, idx] = route(); const d = draftOf(id)!; applySnap(d, snapOf(d, Number(idx))); setTips(d, d.id, Number(idx)); save(d); closeOverlay(true); go(`#/builder/${d.id}/review`); toast(msg("result.run.restored")); }
 function resRunCopy() {
   const [, id, idx] = route(); const d = draftOf(id)!; const snap = snapOf(d, Number(idx)); const c = JSON.parse(JSON.stringify(d)) as Draft;
   Object.assign(c, { id: "d" + Math.random().toString(36).slice(2, 8), name: (d.name + " (rerun)").slice(0, 40), live: "none", sessions: [], created: now(), updated: now(), time: "", timing: "now" });
-  applySnap(c, snap); S.drafts.unshift(c); save(); closeOverlay(true); go(`#/builder/${c.id}/review`); toast(msg("result.run.copied"));
+  applySnap(c, snap); setTips(c, d.id, Number(idx)); S.drafts.unshift(c); save(); closeOverlay(true); go(`#/builder/${c.id}/review`); toast(msg("result.run.copied"));
 }
 registerAction("resRun", resRun);
 registerAction("resRunRestore", resRunRestore);

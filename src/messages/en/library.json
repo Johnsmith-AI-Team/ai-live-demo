@@ -1,8 +1,8 @@
 {
   "looks": {
-    "title": "Avatars",
-    "createCustom": "Create custom avatar",
-    "tabLooks": "Looks",
+    "title": "Hosts",
+    "createCustom": "Create custom host",
+    "tabLooks": "Avatars",
     "tabVoices": "Voices",
     "stillFrame": "Still frame from your upload",
     "progress": "{n}% · about 5 hr left",
@@ -12,26 +12,26 @@
     "preview": "Preview",
     "previewToast": "Opening preview…",
     "useInLive": "Use in a live",
-    "trainCustom": "Train a custom avatar",
+    "trainCustom": "Train a custom host",
     "upload1to10": "Upload 1–10 min of you on camera",
     "takesHours": "Takes a few hours to 2 days",
     "pvVoice": "Paired voice",
     "pvFit": "Works best for"
   },
   "train": {
-    "title": "Train a custom avatar",
+    "title": "Train a custom host",
     "sub": "Upload a past stream or a clip of you on camera. Training takes a few hours to 2 days.",
     "drop": "Drop a video here",
     "browse": "or browse",
     "fmt": "MP4 or MOV · 1–10 min · one person, facing the camera",
     "noWait": "You don’t have to wait",
-    "noWaitBody": "We’ll use a still frame as a placeholder so you can keep setting up your live. We’ll let you know when your avatar is ready to preview.",
+    "noWaitBody": "We’ll use a still frame as a placeholder so you can keep setting up your live. We’ll let you know when your host is ready to preview.",
     "start": "Upload & start training",
     "started": "Upload started"
   },
   "voices": {
     "title": "Voices",
-    "sub": "Listen before you choose. Each voice must match your avatar and live language.",
+    "sub": "Listen before you choose. Each voice must match your host and live language.",
     "createCustom": "Create custom voice",
     "cloneToast": "Opening voice upload…",
     "voice": "Voice",

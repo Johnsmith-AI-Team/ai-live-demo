@@ -4,13 +4,13 @@
    - 定时开播（Shopee）到点：配置完整就按时开播；没完成就记为开播失败，原因写清楚
    - 直播中到了自动关播时间：结束，生成复盘，发通知
    TikTok 只能手动开播，计划时间到了不自动处理 */
-import { liveIdOf, readiness } from "../../lib/model";
+import { defEnd, liveIdOf, readiness } from "../../lib/model";
 import { mkSession, now, render, S, save } from "../../lib/store";
 import type { Draft, Notification } from "../../lib/types";
 
 export const SETUP_LATE = "Setup wasn’t finished at the start time";
 export const endMins = (d: Draft): number | null => {
-  const e = (d.autoEnd as string) || "120";
+  const e = (d.autoEnd as string) || defEnd();
   if (/^\d+$/.test(e)) return Number(e);
   if (e === "all3") return Math.max(45, d.products.length * 15);
   return null;

@@ -91,3 +91,12 @@ export function applySnap(d: Draft, snap: Snap) {
   if (snap.layout) d.layout = snap.layout;
   snap.products.forEach((p) => { d.scripts[p] = Object.assign({ enabled: true, weight: 60, loops: 2 }, d.scripts[p], snap.scripts[p], { ready: true }); });
 }
+
+/* 未回复的问题一键起草（老版本「互动分析 · 一键改进」）：AI 先给建议，改好、勾选后一起加进问答；拿不准的留给人写 */
+export function aiDraft(q: string): string | null {
+  if (/shipping|deliver/i.test(q)) return null;
+  if (/oily skin/i.test(q)) return "Yes. It’s light and non-greasy, so it sits well on oily skin. Patch test first if your skin is sensitive.";
+  if (/colou?rs?\b/i.test(q)) return "Today it comes in the colour you see on screen. Tap the bag to check what else is in stock.";
+  if (/bundle/i.test(q)) return "There’s no set today, but put both in one order and the live deal covers them together.";
+  return "Good question! Let me check and get back to you in the chat.";
+}

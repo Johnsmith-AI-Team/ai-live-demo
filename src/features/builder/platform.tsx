@@ -15,6 +15,8 @@ import { type BD, cur, isLive, LANGS, PLAT_NAME, REGIONS } from "./data";
 import { Select } from "../../components/select";
 
 let pfNote: Msg[] | null = null;
+/** 点了另一个平台、还没确认切换 */
+let pfPend: Platform | null = null;
 const pfRedraw = (d: BD) => { save(d); render(); };
 function markRecheck(d: BD, ids: string[], why: string) { d.recheck = Object.assign({}, d.recheck); ids.forEach((id) => { d.recheck![id] = why; }); }
 
@@ -25,8 +27,39 @@ function pickPlatform(d: BD, p: Platform) {
   d.platform = p; d.shop = c ? c.shop : null; d.region = c ? c.region : REGIONS[p]![0]!;
   const aff: Msg[] = [];
   if (d.products.length) { aff.push(m("builder.pf.affProducts", { platform: PLAT_NAME(p) })); markRecheck(d, ["products"], "Platform changed · check it"); }
-  if (p === "TikTok" && (d.timing === "schedule" || d.time)) { d.timing = "now"; d.time = ""; aff.push(m("builder.pf.affTikTok")); }
-  pfNote = aff; pfRedraw(d);
+  // 切平台不删配置：TikTok 不能预约，时间先留着，切回 Shopee 还在
+  if (p === "TikTok" && d.timing === "schedule") aff.push(m("builder.pf.affTikTok"));
+  pfPend = null; pfNote = aff; pfRedraw(d);
+}
+/** 有内容时先列出切换的影响，确认后再切；空白内容直接切 */
+function askPlatform(d: BD, p: Platform) {
+  if (isLive(d)) return toast(m("builder.live.lockPf"));
+  if (d.platform === p) { pfPend = null; return pfRedraw(d); }
+  if (!d.platform || (!d.products.length && d.timing !== "schedule" && !d.host)) return pickPlatform(d, p);
+  pfPend = p; pfNote = null; pfRedraw(d);
+}
+function SwitchImpact({ d, p }: { d: BD; p: Platform }) {
+  const { t } = useTx();
+  const name = PLAT_NAME(p);
+  const off: string[] = [], re: string[] = [];
+  if (p === "TikTok") {
+    if (d.timing === "schedule") off.push(t("builder.pf.sw.offSched"));
+    if (d.platform === "Shopee") off.push(t("builder.pf.sw.offShopee"));
+    re.push(t("builder.pf.sw.reDesktop"));
+  } else {
+    if (d.interaction && d.interaction !== "off") off.push(t("builder.pf.sw.offWelcome"));
+    if (d.platform === "TikTok") off.push(t("builder.pf.sw.offStream"));
+  }
+  if (d.products.length) re.unshift(t("builder.pf.sw.reProducts", { n: d.products.length, platform: name }));
+  return (
+    <div className="pf-sw" role="region" aria-label={t("builder.pf.sw.title", { platform: name })}>
+      <b className="pf-sw-h">{t("builder.pf.sw.title", { platform: name })}</b>
+      <div className="pf-sw-g ok"><span className="pf-sw-k"><Icon n="check" />{t("builder.pf.sw.kept")}</span><p>{t("builder.pf.sw.keptAll")}</p></div>
+      {off.length ? <div className="pf-sw-g off"><span className="pf-sw-k"><Icon n="eyeoff" />{t("builder.pf.sw.off", { platform: name })}</span><ul>{off.map((x) => <li key={x}>{x}</li>)}</ul></div> : null}
+      {re.length ? <div className="pf-sw-g re"><span className="pf-sw-k"><Icon n="refresh" />{t("builder.pf.sw.recheck")}</span><ul>{re.map((x) => <li key={x}>{x}</li>)}</ul></div> : null}
+      <div className="pf-sw-f"><button className="btn sm" onClick={() => { pfPend = null; pfRedraw(d); }}>{t("common.cancel")}</button><button className="btn sm primary" onClick={() => pickPlatform(d, p)}>{t("builder.pf.sw.go", { platform: name })}</button></div>
+    </div>
+  );
 }
 function pickLang(d: BD, l: string) {
   const old = d.liveLang || "English"; if (l === old) return;
@@ -47,7 +80,7 @@ function PfDrawer() {
   if (!d) return null;
   const conn = d.platform && S.conn[d.platform];
   const card = (p: Platform) => (
-    <button key={p} className="option b3pf" role="radio" aria-checked={d.platform === p} onClick={() => pickPlatform(d, p)}>
+    <button key={p} className={`option b3pf ${pfPend === p ? "pend" : ""}`} role="radio" aria-checked={d.platform === p} onClick={() => askPlatform(d, p)}>
       <span className="radio" /><div className="grow"><b><Plat name={p} label={PLAT_NAME(p)} size={18} /></b><div className="small muted">{t(S.conn[p] ? "builder.pf.connected" : "builder.pf.notConnected")}</div></div>
     </button>
   );
@@ -69,7 +102,7 @@ function PfDrawer() {
       <div className="drawer-h"><div className="between"><div><h2 style={{ fontSize: 20 }}>{t("builder.pf.title")}</h2></div><button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div></div>
       <div className="drawer-b stack" style={{ gap: 16 }}>
         <div className="s3-pfs">{(["Shopee", "TikTok"] as Platform[]).map(card)}</div>
-        {shop}
+        {pfPend ? <SwitchImpact d={d} p={pfPend} /> : shop}
         <div className="grid-2">
           {region}
           <div className="field"><label>{t("builder.pf.lang")}</label><Select noI18n value={d.liveLang || "English"} onChange={(v) => pickLang(d, v)} options={LANGS.map((l) => ({ v: l, l }))} /></div>
@@ -85,7 +118,7 @@ function runConnect(d: BD) {
 }
 export function openPf(d: BD) {
   if (isLive(d)) return toast(m("builder.live.lockPf"));
-  pfNote = null;
+  pfNote = null; pfPend = null;
   openDrawer(() => <PfDrawer />);
 }
 registerAction("s3Pf", () => { const d = cur(); if (d) openPf(d); });

@@ -133,6 +133,9 @@ export function stepState(d: Draft, id: string): StepSt {
   return { done: true };
 }
 
+/** 默认自动关播：按剩余时长给，新客试播 60 分钟时第一场默认 1 小时，不会一开播就提示时长不够 */
+export const defEnd = () => (S.quotaMins >= 120 ? "120" : S.quotaMins >= 60 ? "60" : "30");
+
 /* ---------- 编辑页 5 节（builder2 的 SECS；Step 3 把第一节改名为「定时和开播设置」并挪到最后，内容 4 节在前） ---------- */
 export const SECS = [
   { id: "avatar", name: "Avatar & voice", ic: "user", short: "Avatar" },

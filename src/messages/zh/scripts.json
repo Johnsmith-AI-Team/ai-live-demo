@@ -10,7 +10,8 @@
     "usingT": "当前用的是示例商品",
     "usingD": "现在就能预览。要卖货，先连接店铺并添加你的商品。",
     "choose": "选择商品",
-    "connect": "连接店铺"
+    "connect": "连接店铺",
+    "chip": "示例 · 开播前替换"
   },
   "trySample": "先用示例商品试试",
   "sampleAdded": "已加入示例商品",
@@ -255,8 +256,8 @@
     "desc": "直播时主播怎么回复评论。",
     "recommended": "推荐",
     "descOff": "只讲解，不回复",
-    "descQa": "只回复预设问题",
-    "descQaAi": "先用预设回答，没有再由 AI 回答",
+    "descQa": "只回复问答里有的问题",
+    "descQaAi": "先用问答里的回答，没有再由 AI 回答",
     "descAi": "AI 回复所有相关评论",
     "prompts": "主动互动",
     "promptsSub": "主播会主动开口",
