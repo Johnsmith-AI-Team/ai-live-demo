@@ -236,7 +236,8 @@
     "zoom": "Zoom",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
-    "saved": "Timeline saved"
+    "saved": "Timeline saved",
+    "hostClips": "Host clips"
   },
   "pz": {
     "title": "Pause length",
@@ -300,7 +301,7 @@
     "none": "None",
     "qaVisuals": "Q&A visuals",
     "defaultLook": "Default visual",
-    "editStudio": "Edit in studio",
+    "editStudio": "Edit visuals",
     "delete": "Delete",
     "deleted": "Deleted",
     "genSub": "Suggested from your product details. Check before adding.",

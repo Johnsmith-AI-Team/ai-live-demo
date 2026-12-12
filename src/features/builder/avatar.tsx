@@ -7,7 +7,7 @@ import { Icon } from "../../components/icon";
 import { registerAction } from "../../lib/actions";
 import { HOSTS, VOICES } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
-import { isClone, prodOf, textOf, voiceOf } from "../../lib/model";
+import { isClone, linksOf, prodOf, textOf, voiceOf } from "../../lib/model";
 import { closeOverlay, openDrawer, openModal, toast } from "../../lib/overlay";
 import { hostOf, render, repaint, S, save, useVersion } from "../../lib/store";
 import { playVoice, stopAudio, usePlaying } from "../library/audio";
@@ -241,9 +241,9 @@ function ClipsDrawer() {
   const { t, label } = useTx();
   const d = cur(); const h = d && hostOf(d.host); if (!d || !h) return null;
   const l = clipsOf(h.id);
-  const cnt = (k: string) => (k === "all" ? l.length : k === "unlinked" ? l.filter((c) => !c.pid && !c.general).length : l.filter((c) => c.st === k).length);
+  const cnt = (k: string) => (k === "all" ? l.length : k === "unlinked" ? l.filter((c) => !linksOf(c).length && !c.general).length : l.filter((c) => c.st === k).length);
   const tabs = [["all", "all"], ["notcloned", "notcloned"], ["review", "review"], ["ready", "ready"], ["failed", "failed"], ["unlinked", "unlinked"]] as const;
-  const shown = l.filter((c) => C.f === "all" || (C.f === "unlinked" ? !c.pid && !c.general : c.st === C.f));
+  const shown = l.filter((c) => C.f === "all" || (C.f === "unlinked" ? !linksOf(c).length && !c.general : c.st === C.f));
   const used = l.reduce((a, c) => a + c.mb, 0) / 1024;
   const op = (o: string, id: string) => () => clipOp(o, id);
   return (
@@ -260,13 +260,13 @@ function ClipsDrawer() {
         <div className="seg sm s3-cf">{tabs.map(([k, n]) => <button key={k} aria-pressed={C.f === k} onClick={() => { C.f = k; redrawClips(); }}>{t("builder.clips.f." + n)}<i>{cnt(k)}</i></button>)}</div>
         <div className="s3-cgrid">
           {shown.length ? shown.map((c) => {
-            const p = c.pid ? prodOf(c.pid) : undefined;
+            const lk = linksOf(c), p = c.pid ? prodOf(c.pid) : undefined, first = p ? p.name : lk[0] ? t("builder.clips.k" + lk[0].slice(0, 1)) : "";
             return (
               <div key={c.id} className="s3-clip">
                 <div className="s3-cth"><span className="s3-cplay"><Icon n="play" /></span><span className="s3-cdur num">{c.dur}</span>{c.general && <span className="s3-cgen">{t("builder.clips.general")}</span>}</div>
                 <b className="ellipsis" title={c.name}>{c.name}</b>
                 <span className={`sdot ${ST_CLS[c.st]}`}><i />{t("builder.clips.f." + c.st)}</span>
-                <span className="small muted ellipsis">{p ? t("builder.clips.linked", { name: p.name }) : c.general ? t("builder.clips.general") : t("builder.clips.notLinked")}</span>
+                <span className="small muted ellipsis">{lk.length > 1 ? t("builder.clips.linkedN", { name: first, n: lk.length - 1 }) : lk.length ? t("builder.clips.linked", { name: first }) : c.general ? t("builder.clips.general") : t("builder.clips.notLinked")}</span>
                 {c.why && <span className="small s3-cwhy">{c.why === "Face not clear in 0:12–0:18" ? t("builder.clips.whyFace") : c.why}</span>}
                 <div className="row s3-cact">
                   {c.st === "notcloned" ? <button className="btn xs" onClick={op("clone", c.id)}>{t("builder.clips.clone")}</button>
@@ -299,7 +299,7 @@ function clipOp(o: string, id: string) {
   if (o === "clone") { c.st = "review"; toast(m("builder.clips.sent")); }
   if (o === "withdraw") { c.st = "notcloned"; toast(m("builder.clips.withdrawn")); }
   if (o === "retry") { c.st = "review"; delete c.why; toast(m("builder.clips.retrying")); }
-  if (o === "general") { c.general = !c.general; if (c.general) c.pid = null; }
+  if (o === "general") { c.general = !c.general; if (c.general) { c.pid = null; c.links = []; } }
   if (o === "del") { l.splice(l.indexOf(c), 1); toast(m("builder.clips.deleted")); }
   save(); redrawClips();
 }

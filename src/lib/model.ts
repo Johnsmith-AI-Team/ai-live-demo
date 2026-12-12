@@ -44,7 +44,8 @@ export const scriptReady = (s: Script | undefined) => !!s && !!s.enabled && s.re
 export const freshScript = (pid: string): Script => Object.assign({ enabled: true, weight: 60, loops: 2 }, SCRIPTS[pid as keyof typeof SCRIPTS]);
 
 /* ---------- 复刻主播片段 ---------- */
-export type Clip = { id: string; name: string; dur: string; st: "ready" | "review" | "failed" | "notcloned"; pid: string | null; mb: number; general?: boolean; why?: string };
+/** links：绑定到的直播元素，p:商品 / q:问答 / g:主动互动 / b:插播；一个片段可绑多处，一个元素也可绑多段。pid 是第一个绑定的商品，给旧代码读 */
+export type Clip = { id: string; name: string; dur: string; st: "ready" | "review" | "failed" | "notcloned"; pid: string | null; mb: number; general?: boolean; why?: string; links?: string[] };
 const CUTS = ["Closeup", "Pour", "Detail", "Hands_On", "Unbox", "Angle"];
 export const isClone = (h: { kind?: string } | undefined) => !!h && (h.kind === "Clone" || h.kind === "Custom");
 export const cloneOn = (d: Draft) => { const h = hostOf(d.host); return !!h && isClone(h) && h.status === "Ready"; };
@@ -75,7 +76,41 @@ export function clipsFor(hid: string): Clip[] {
   }
   return l;
 }
-export const clipOfP = (d: Draft, pid: string) => (cloneOn(d) ? clipsFor(d.host!).find((c) => c.pid === pid) : undefined);
+export const linksOf = (c: Clip): string[] => { if (!c.links) c.links = c.pid ? ["p:" + c.pid] : []; return c.links; };
+const syncPid = (c: Clip) => { const p = linksOf(c).find((k) => k.startsWith("p:")); c.pid = p ? p.slice(2) : null; };
+/** 某个直播元素绑定的片段（按片段库顺序播放） */
+export const clipsOfEl = (d: Draft, key: string) => (cloneOn(d) ? clipsFor(d.host!).filter((c) => c.st !== "notcloned" && linksOf(c).includes(key)) : []);
+export const clipOfP = (d: Draft, pid: string) => clipsOfEl(d, "p:" + pid)[0];
+/** 没绑片段时播的通用片段 */
+export const generalClip = (d: Draft) => (cloneOn(d) ? clipsFor(d.host!).find((c) => c.general && c.st === "ready") : undefined);
+export function setClipLinks(d: Draft, key: string, ids: string[]) {
+  clipsFor(d.host!).forEach((c) => {
+    const l = linksOf(c), on = ids.includes(c.id), had = l.includes(key);
+    if (on && !had) l.push(key);
+    if (!on && had) l.splice(l.indexOf(key), 1);
+    syncPid(c);
+  });
+}
+export function addClipLink(c: Clip, key: string) { const l = linksOf(c); if (!l.includes(key)) l.push(key); syncPid(c); }
+export function dropClipLink(c: Clip, key: string) { const l = linksOf(c); const i = l.indexOf(key); if (i >= 0) l.splice(i, 1); syncPid(c); }
+/** 商品换了 ID（合并 SKU）时，片段上的绑定跟着换 */
+export function moveClipLinks(from: string, to: string) {
+  const all = (S as unknown as { clips?: Record<string, Clip[]> }).clips || {};
+  Object.values(all).forEach((l) => l.forEach((c) => { const ls = linksOf(c), i = ls.indexOf("p:" + from); if (i >= 0) { if (ls.includes("p:" + to)) ls.splice(i, 1); else ls[i] = "p:" + to; } syncPid(c); }));
+}
+export const clipSecs = (c: { dur: string }) => { const [a, b] = c.dur.split(":").map(Number); return Math.max(1, (a || 0) * 60 + (b || 0)); };
+/** 多段片段排进一段讲解：按片段时长等比分配，片段比自己那格短就来回播（和 next/apps/web 时间轴一致） */
+export type Slot = { c: Clip; a: number; b: number };
+export function clipSlots(clips: Clip[], total: number): Slot[] {
+  const ok = clips.filter((c) => c.st === "ready"); if (!ok.length || total <= 0) return [];
+  const sum = ok.reduce((x, c) => x + clipSecs(c), 0); let a = 0;
+  return ok.map((c) => { const b = a + (clipSecs(c) / sum) * total; const sl = { c, a, b }; a = b; return sl; });
+}
+export function clipAt(slots: Slot[], t: number): { c: Clip; t: number } | null {
+  const sl = slots.find((x) => t >= x.a && t < x.b) || slots[slots.length - 1]; if (!sl) return null;
+  const d = clipSecs(sl.c), u = Math.max(0, t - sl.a), k = Math.floor(u / d), r = u - k * d;
+  return { c: sl.c, t: k % 2 ? d - r : r };
+}
 
 /** 某个商品话术上的问题（英文原文，界面上用 label() 翻译） */
 export function probs(d: Draft, pid: string): string[] {

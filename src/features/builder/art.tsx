@@ -5,10 +5,11 @@ import type { CSSProperties } from "react";
 import { Icon } from "../../components/icon";
 import { samplesOf } from "../../lib/data";
 import { useTx } from "../../lib/i18n";
-import { money, PROD_BG, prodOf } from "../../lib/model";
+import { type Clip, clipSecs, money, PROD_BG, prodOf } from "../../lib/model";
 import { S } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { Room } from "../create/room";
+import { qaOf } from "../sections/interact";
 import type { BD, Layer, Vis } from "./data";
 
 export const uid = () => "l" + Math.random().toString(36).slice(2, 9);
@@ -64,7 +65,8 @@ export function Thumb({ it }: { it: Asset }) {
 /* ---------- 2. 数据 ---------- */
 export const CARD_POS: Record<string, { x: number; y: number; w: number }> = { "Product card · Bottom": { x: 5, y: 80, w: 90 }, "Product card · Side": { x: 50, y: 60, w: 46 } };
 export const BREAKS = [{ id: "flash", name: "Flash deal" }, { id: "follow", name: "Follow reminder" }, { id: "restock", name: "Back in stock" }];
-export const QAS = (d?: { products: string[] }) => samplesOf(d?.products).slice(0, 4).map((c, i) => ({ id: "q" + i, q: c.q, a: c.a, u: c.u }));
+/** 问答画面跟着「互动和问答」里真实的问答走；没有草稿时用样例 */
+export const QAS = (d?: Draft) => (d ? qaOf(d).map((x, i) => ({ id: x.id, q: x.q, a: x.a, u: samplesOf(d.products)[i]?.u || "viewer" })) : samplesOf().slice(0, 4).map((c, i) => ({ id: "q" + i, q: c.q, a: c.a, u: c.u })));
 export const sticker = (art: string, name: string, x: number, y: number, w: number, extra?: Partial<Layer>): Layer => Object.assign({ id: uid(), kind: "sticker" as const, name, art, x, y, w }, extra);
 function seedGeneral(d: BD): Layer[] {
   const ov = d.ov || { new: true };
@@ -116,7 +118,27 @@ function LayerInner({ d, L, pid, art, flip }: { d: Draft; L: Layer; pid?: string
   return p ? <div className="s4-card"><ProdImg p={p} cls="s4-pimg" /><span className="s4-cn"><b>{p.name}</b><i>{money(p.price)}</i></span><em>{t("studio.buy")}</em></div>
     : <div className="s4-card empty"><span className="s4-cn"><b>{t("studio.productCard")}</b></span></div>;
 }
-export type StageOpt = { edit?: boolean; sel?: string | null; pop?: boolean; pid?: string | null; ghost?: boolean; guides?: boolean; cls?: string; frames?: Record<string, { art: string; n: number }> };
+/* ---------- 4. 复刻主播片段的画面（原型里没有真视频：用直播间 + 主播 + 商品，按播放进度推镜头来模拟） ---------- */
+const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+export const cutOf = (c: { name: string }) => (/closeup|detail|drops|apply/i.test(c.name) ? "close" : /greet|general|angle/i.test(c.name) ? "wide" : "mid");
+export function ClipFrame({ d, c, t, pid }: { d: Draft; c: Clip; t: number; pid?: string | null }) {
+  const dur = clipSecs(c), k = Math.min(1, t / dur), cut = cutOf(c);
+  const p = prodOf(pid || c.pid);
+  const z = cut === "close" ? 1.34 + 0.08 * k : cut === "mid" ? 1.1 + 0.06 * k : 1.01 + 0.04 * k;
+  const x = Math.sin(t * 0.6) * (cut === "close" ? 1.6 : 1), y = cut === "close" ? -15 : cut === "mid" ? -4 : 0;
+  return (
+    <div className={`s4-clip c-${cut}`}>
+      <div className="s4-clipm" style={{ transform: `translate(${x.toFixed(2)}%, ${y}%) scale(${z.toFixed(3)})` }}>
+        <Room id={d.scene || "kitchen"} fmt="p" host={d.host} />
+        {p ? <span className="s4-clipp"><ProdImg p={p} cls="s4-clipi" /></span> : null}
+      </div>
+      <i className="s4-clipv" />
+    </div>
+  );
+}
+export const ClipTag = ({ c, t }: { c: Clip; t: number }) => <span className="s4-clipc" data-no-i18n="1"><i />{c.name.replace(/\.mp4$/, "")}<em className="num">{`${mmss(t)} / ${c.dur}`}</em></span>;
+
+export type StageOpt = { edit?: boolean; sel?: string | null; pop?: boolean; pid?: string | null; ghost?: boolean; guides?: boolean; cls?: string; frames?: Record<string, { art: string; n: number }>; clip?: { c: Clip; t: number } | null };
 export function Stage({ d, layers, o }: { d: BD; layers: Layer[]; o: StageOpt }) {
   const { t } = useTx();
   const els = layers.map((L, i) => {
@@ -134,7 +156,8 @@ export function Stage({ d, layers, o }: { d: BD; layers: Layer[]; o: StageOpt })
   });
   return (
     <div className={`s4-stage ${o.cls || ""}`} data-stage={o.edit ? "1" : undefined}>
-      <div className="s4-bg"><Room id={d.scene || "blank"} fmt="p" host={d.host} /></div>
+      <div className="s4-bg">{o.clip ? <ClipFrame d={d} c={o.clip.c} t={o.clip.t} pid={o.pid} /> : <Room id={d.scene || "blank"} fmt="p" host={d.host} />}</div>
+      {o.clip ? <ClipTag c={o.clip.c} t={o.clip.t} /> : null}
       {o.ghost ? <div className="s4-ghost">{els}</div> : els}
       {o.guides && <div className="s4-guides"><div className="s4-safe" /><div className="s4-zone top"><span>{t("studio.liveInfo")}</span></div><div className="s4-zone side"><span>{t("studio.platformBtns")}</span></div></div>}
       <i className="s4-gv" /><i className="s4-gh" />

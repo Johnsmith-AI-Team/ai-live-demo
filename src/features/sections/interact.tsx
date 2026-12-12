@@ -6,14 +6,13 @@ import { useEffect } from "react";
 import { Icon } from "../../components/icon";
 import { INTERACTION_MODES, qaSeed, samplesOf, SCRIPTS } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
-import { cloneOn, prodOf } from "../../lib/model";
+import { clipsOfEl, cloneOn, prodOf } from "../../lib/model";
 import { runAct } from "../../lib/actions";
 import { closeOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
-import { render, repaint, S, save, useApp, useVersion } from "../../lib/store";
+import { render, repaint, save, useApp, useVersion } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { cur, reduceM } from "./core";
 import { CloseX, Head, PImg, Sw } from "./ui";
-import { Select } from "../../components/select";
 import { ProdPick } from "./prod-pick";
 
 /* ---------- 本场问答数据（与中控台的自动回复共用 d.qa / d.rules） ---------- */
@@ -163,7 +162,7 @@ function QaRow({ d, e }: { d: Draft; e: Qa }) {
 function QaEd({ d, e }: { d: Draft; e: Qa }) {
   const { t } = useTx();
   const vis = (d.vis as { qa?: Record<string, unknown> } | undefined)?.qa?.[e.id];
-  const clips = cloneOn(d) ? (((S as unknown as { clips?: Record<string, Array<{ id: string; name: string; st: string }>> }).clips || {})[d.host!] || []).filter((c) => c.st === "ready") : null;
+  const qc = cloneOn(d) ? clipsOfEl(d, "q:" + e.id) : null;
   const sv = () => save(d);
   return (
     <div className="s6-qe">
@@ -184,10 +183,10 @@ function QaEd({ d, e }: { d: Draft; e: Qa }) {
             <ProdPick multi ids={d.products} value={e.prods} empty={t("scripts.chipAll")} onChange={(v) => { e.prods = v; sv(); }} /></div>
           <div className="field"><label>{t("scripts.ia.showBag")}</label>
             <ProdPick ids={d.products} value={e.bag ? [e.bag] : []} empty={t("scripts.ia.noBag")} onChange={(v) => { e.bag = v[0] || ""; sv(); }} />
-            {clips ? <div className="field"><label>{t("scripts.colClip")}</label><Select className="sm" value={e.clip || ""} onChange={(v) => { e.clip = v; sv(); repaint(); }} options={[{ v: "", l: t("scripts.generalClips") }, ...clips.map((c) => ({ v: c.id, l: c.name.replace(/\.mp4$/, "") }))]} /></div> : null}
+            {qc ? <div className="field"><label>{t("scripts.colClip")}</label><button className="btn sm s6-clipb" onClick={() => runAct("clipBind:q:" + e.id)}><Icon n="video" /><span className="grow ellipsis" data-no-i18n="1">{qc[0] ? qc[0].name.replace(/\.mp4$/, "") + (qc.length > 1 ? ` +${qc.length - 1}` : "") : t("scripts.generalClips")}</span><Icon n="chevd" /></button></div> : null}
           </div>
         </div>
-        <div className="s6-qv"><span className="s6-qvi"><Icon n="layers" /></span><span className="grow"><b>{t("scripts.ia.qaVisuals")}</b><span className="small muted">{vis ? t("scripts.chipVisuals") : t("scripts.ia.defaultLook")}</span></span><button className="btn sm ghost" onClick={() => runAct("s4Open:qa")}><Icon n="wand" />{t("scripts.ia.editStudio")}</button></div>
+        <div className="s6-qv"><span className="s6-qvi"><Icon n="layers" /></span><span className="grow"><b>{t("scripts.ia.qaVisuals")}</b><span className="small muted">{vis ? t("scripts.chipVisuals") : t("scripts.ia.defaultLook")}</span></span><button className="btn sm ghost" onClick={() => runAct("v6Open:qa:" + e.id)}><Icon n="wand" />{t("scripts.ia.editStudio")}</button></div>
       </div>
       <div className="s6-qf"><button className="btn sm ghost danger" onClick={() => { d.qa = qaOf(d).filter((x) => x.id !== e.id); if (S6.ed === e.id) S6.ed = null; sv(); render(); toast(m("scripts.ia.deleted")); }}><Icon n="trash" />{t("scripts.ia.delete")}</button><span className="grow" /><button className="btn sm primary" onClick={() => edit(null)}>{t("scripts.ba.doneBtn")}</button></div>
     </div>

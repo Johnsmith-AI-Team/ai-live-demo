@@ -14,8 +14,11 @@ import { route } from "../../lib/router";
 import { onBeforeRender, render, repaint, S, save, useApp } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { openConnect } from "../shell/overlays";
+import { runAct } from "../../lib/actions";
+import { openClipBind } from "../builder/clip-bind";
+import { clipsOfEl } from "../../lib/model";
 import { clipOfP, cloneOn, cur, draftScript, isLocal, P5, probs, setText, SRC_LABEL, UI } from "./core";
-import { clipMenu, openAi, openBatchAi, openClear, openComp, openFind, openKnow, openMatch, openPick, openStrat, openTimeline, pauseEd, sayEd, sayNew, tokenMenu, flagMenu } from "./product-overlays";
+import { openAi, openBatchAi, openClear, openComp, openFind, openKnow, openMatch, openPick, openStrat, openTimeline, pauseEd, sayEd, sayNew, tokenMenu, flagMenu } from "./product-overlays";
 import { Chip, Head, PImg, Sw, Tabs4, Thumb } from "./ui";
 
 type T = ReturnType<typeof useTx>;
@@ -161,7 +164,7 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
         <div className={`${cols} s5-hd`}><span className={`s5-cb ${allOn ? "on" : ""}`} onClick={selAll}><Icon n="check" /></span><span>#</span><span /><span>{t("scripts.colProduct")}</span><span>{t("scripts.colScript")}</span>{clone ? <span>{t("scripts.colClip")}</span> : null}<span>{t("scripts.colVisuals")}</span><span /></div>
         <div className="s5-rows">
           {list.length ? list.map((pid) => {
-            const p = prodOf(pid)!, i = d.products.indexOf(pid), c = clone ? clipOfP(d, pid) : undefined, on = P5.sel.includes(pid);
+            const p = prodOf(pid)!, i = d.products.indexOf(pid), cs = clone ? clipsOfEl(d, "p:" + pid) : [], c = cs[0], nc = cs.length, on = P5.sel.includes(pid);
             return (
               <div key={pid} className={`${cols} s5-r ${on ? "on" : ""}`} style={{ ["--k" as string]: Math.min(i, 12) }} onClick={(e) => { if ((e.target as Element).closest("button,.s5-cb")) return; openKnow(pid); }}>
                 <span className={`s5-cb ${on ? "on" : ""}`} onClick={() => { P5.sel = on ? P5.sel.filter((x) => x !== pid) : [...P5.sel, pid]; render(); }}><Icon n="check" /></span>
@@ -169,11 +172,11 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
                 <span className="s5-pn"><b className="ellipsis" data-no-i18n="1">{p.name}</b><span className="small muted"><span className="num">{p.price ? money(p.price) : "—"}</span>{p.sku ? <> · <span data-no-i18n="1">{p.sku}</span></> : null}{d.sample ? ` · ${t("scripts.sampleTag")}` : ""}{isLocal(p) ? <em className="s5-src">{label(SRC_LABEL[String(p.local)])}</em> : null}</span></span>
                 <span><button className="linkish" onClick={() => b2script(pid)}><ChipFor d={d} pid={pid} /></button></span>
                 {clone ? (
-                  <span><button className={`s5-clip ${c ? (c.st === "failed" ? "bad" : "on") : ""}`} onClick={(e) => clipMenu(pid, e.currentTarget, t)}>
-                    {c ? <><Icon n="video" /><span className="ellipsis" data-no-i18n="1">{c.name.replace(/\.mp4$/, "")}</span></> : <span className="muted">{t("scripts.generalClips")}</span>}<Icon n="chevd" />
+                  <span><button className={`s5-clip ${c ? (c.st === "failed" ? "bad" : "on") : ""}`} onClick={() => openClipBind("p:" + pid)}>
+                    {c ? <><Icon n="video" /><span className="ellipsis" data-no-i18n="1">{c.name.replace(/\.mp4$/, "")}</span>{nc > 1 ? <i className="s5-cn2 num">{`+${nc - 1}`}</i> : null}</> : <span className="muted">{t("scripts.generalClips")}</span>}<Icon n="chevd" />
                   </button></span>
                 ) : null}
-                <span>{vis[pid] ? <span className="s5-vd">{t("scripts.custom")}</span> : <span className="muted small">—</span>}</span>
+                <span><button className="linkish" onClick={() => runAct("v6Open:product:" + pid)}>{vis[pid] ? <span className="s5-vd">{t("scripts.custom")}</span> : <span className="muted small">—</span>}</button></span>
                 <span className="s5-mv">
                   <button className="btn xs icon ghost" disabled={i === 0} onClick={() => moveProd(d, i, -1)} aria-label={t("scripts.moveUp")}><Icon n="chev" /></button>
                   <button className="btn xs icon ghost" disabled={i === d.products.length - 1} onClick={() => moveProd(d, i, 1)} aria-label={t("scripts.moveDown")}><Icon n="chev" /></button>
@@ -331,7 +334,7 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
             <div className="notice warn s5-nt"><Icon n="alert" /><div className="grow"><b>{t("scripts.flaggedN", { n: fl.length })}</b><span data-no-i18n="1">{`“${fl.join("”, “")}”`}</span></div><button className="btn sm" onClick={() => openComp()}>{t("scripts.review")}</button></div>
           ) : null}
           {c && c.st === "failed" ? (
-            <div className="notice warn s5-nt"><Icon n="video" /><div className="grow"><b>{label("Clip failed")}</b><span data-no-i18n="1">{`${c.name} · ${c.why || ""}`}</span></div><button className="btn sm" onClick={(e) => clipMenu(pid, e.currentTarget, t)}>{t("scripts.replace")}</button></div>
+            <div className="notice warn s5-nt"><Icon n="video" /><div className="grow"><b>{label("Clip failed")}</b><span data-no-i18n="1">{`${c.name} · ${c.why || ""}`}</span></div><button className="btn sm" onClick={() => openClipBind("p:" + pid)}>{t("scripts.replace")}</button></div>
           ) : null}
           <div className="s5-tb" onMouseDown={(e) => { if ((e.target as Element).closest(".s5-tbb")) e.preventDefault(); }}>
             <button className="s5-tbb" onClick={() => insertTk("⟦p:1.0⟧")}><Icon n="pause" />{t("scripts.addPause")}</button>

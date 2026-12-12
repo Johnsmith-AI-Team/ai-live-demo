@@ -2,7 +2,7 @@
 
 /* 编辑页共用的数据和判定（原型 builder2–7、v15-s3、v15-s7 叠完之后的最终口径） */
 import { HOSTS } from "../../lib/data";
-import { type Clip, isClone, SECS, secState } from "../../lib/model";
+import { type Clip, isClone, linksOf, SECS, secState } from "../../lib/model";
 import { route } from "../../lib/router";
 import { draftOf, EXTRA_HOSTS, hostsAll, localISO, now, ownHosts, S } from "../../lib/store";
 import type { Draft } from "../../lib/types";
@@ -19,6 +19,8 @@ export type Vis = {
   product: Record<string, { rounds: { layers: Layer[] }[] }>;
   qa: Record<string, { layers: Layer[] }>;
   brk: Record<string, { dur: number; layers: Layer[] }>;
+  /** 主动互动（有人关注、加购……）的专属画面 */
+  gd?: Record<string, { layers: Layer[] }>;
   trans: { mode: string; line: string; items: { id: string; on: boolean }[] };
 };
 export type BD = Draft & {
@@ -82,7 +84,7 @@ export function clipsOf(hid: string): Clip[] {
 }
 export function clipStats(hid: string) {
   const l = clipsOf(hid);
-  return { ready: l.filter((c) => c.st === "ready").length, review: l.filter((c) => c.st === "review").length, unlinked: l.filter((c) => !c.pid && !c.general).length, linked: l.filter((c) => c.pid).length };
+  return { ready: l.filter((c) => c.st === "ready").length, review: l.filter((c) => c.st === "review").length, unlinked: l.filter((c) => !linksOf(c).length && !c.general).length, linked: l.filter((c) => linksOf(c).length).length };
 }
 
 /** 主播节的界面状态（离开这一节时收起换声音、调音） */

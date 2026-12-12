@@ -15,6 +15,7 @@ import { hostOf, now, QUOTA_DEFAULT, render, S, save, useVersion } from "../../l
 import type { Draft } from "../../lib/types";
 import { openConnect, openDesktopHandoff } from "../shell/overlays";
 import { clipsFor, cloneOn, cur, PLAT_LABEL, pvQueue, reduceM } from "./core";
+import { linksOf } from "../../lib/model";
 import { qaOf } from "./interact";
 import { ENDS, EndsField, inTz, S7, streamOf, StreamFields } from "./platform";
 import { doAllow, doFix } from "./product-overlays";
@@ -37,7 +38,7 @@ function flagHits(d: Draft) { const out: Array<{ pid: string; w: string }> = [];
 function flagOnly(d: Draft) {
   // 没有商品时不算「只剩敏感词」，商品这一节要照常拦下
   if (d.sample || !d.products.length) return false;
-  const fails = cloneOn(d) ? clipsFor(d.host!).filter((c) => c.st === "failed").map((c) => c.pid) : [];
+  const fails = cloneOn(d) ? clipsFor(d.host!).filter((c) => c.st === "failed").flatMap((c) => linksOf(c).filter((k) => k.startsWith("p:")).map((k) => k.slice(2))) : [];
   return d.products.every((pid) => { const s = d.scripts[pid]; if (!s || !s.enabled) return true; const fl = flagged(scriptText(s)).length; return !!plain(textOf(s)) && !(s as { changed?: string }).changed && !fails.includes(pid) && (s.ready !== false || !!fl); });
 }
 

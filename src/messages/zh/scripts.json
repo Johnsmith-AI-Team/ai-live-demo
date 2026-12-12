@@ -236,7 +236,8 @@
     "zoom": "缩放",
     "zoomIn": "放大",
     "zoomOut": "缩小",
-    "saved": "时间轴已保存"
+    "saved": "时间轴已保存",
+    "hostClips": "主播片段"
   },
   "pz": {
     "title": "停顿时长",
@@ -300,7 +301,7 @@
     "none": "无",
     "qaVisuals": "问答画面",
     "defaultLook": "默认画面",
-    "editStudio": "去画室编辑",
+    "editStudio": "编辑画面",
     "delete": "删除",
     "deleted": "已删除",
     "genSub": "根据商品信息生成，加之前请看一下。",

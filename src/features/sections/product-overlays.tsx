@@ -7,18 +7,18 @@ import { Icon } from "../../components/icon";
 import { PlatMark } from "../../components/plat";
 import { SCRIPTS } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
-import { clipsFor, flagged, money, plain, prodOf, type Product, probs, scriptText, textOf, unconfirmed } from "../../lib/model";
+import { addClipLink, clipsFor, flagged, moveClipLinks, money, plain, prodOf, type Product, probs, scriptText, textOf, unconfirmed } from "../../lib/model";
 import { closeOverlay, currentOverlay, openDrawer, openMenu, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { render, repaint, S, save, useVersion } from "../../lib/store";
 import type { Draft, Script } from "../../lib/types";
 import { openConnect } from "../shell/overlays";
+import { openClipBind } from "../builder/clip-bind";
 import { clipOfP, clipSay, cur, draftScript, FIX, fixWord, isLocal, know, newLocal, reduceM, score, setText, shopProds, SRC_LABEL, st, UI } from "./core";
 import { commitEd, ED, edEl } from "./products";
 import { Chip, CloseX, PImg, Sw } from "./ui";
 import { qaOf } from "./interact";
 import { Select } from "../../components/select";
 
-type TFn = ReturnType<typeof useTx>["t"];
 const ovCls = () => { const o = currentOverlay(); return o && o.type === "modal" ? o.cls || "" : ""; };
 const isLive = (d: Draft) => d.live === "live" || d.live === "preparing";
 /** 原型 Step 7：直播中商品列表锁定，点了只提示原因 */
@@ -266,33 +266,14 @@ function skuOk() {
     const vp = (d.vis as { product?: Record<string, unknown> } | undefined)?.product;
     if (vp && vp[h.l]) { if (!vp[h.s]) vp[h.s] = vp[h.l]; delete vp[h.l]; }
     if (x.know && x.know[h.l]) { if (!x.know[h.s]) x.know[h.s] = x.know[h.l]!; delete x.know[h.l]; }
-    const clips = (S as unknown as { clips?: Record<string, Array<{ pid: string | null }>> }).clips;
-    if (clips) Object.values(clips).forEach((l) => l.forEach((c) => { if (c.pid === h.l) c.pid = h.s; }));
+    moveClipLinks(h.l, h.s);
   });
   save(d); render(); const after = SKU!.after; SKU = null; after(); if (n) toast(m("scripts.sku.merged", { n }));
 }
 
 /* ================= 片段：单品菜单 + 批量匹配 ================= */
-export function clipMenu(pid: string, el: Element, t: TFn) {
-  const d = cur()!, all = clipsFor(d.host!).filter((c) => c.st === "ready" && !c.general), curC = clipOfP(d, pid), p = prodOf(pid)!;
-  const ranked = all.map((c) => ({ c, v: score(p, c) })).sort((a, b) => b.v - a.v).slice(0, 7);
-  openMenu(el, [
-    ...ranked.map(({ c, v }) => ({
-      label: <span className="s5-mi"><Icon n={c === curC ? "check" : "video"} /><span data-no-i18n="1">{c.name.replace(/\.mp4$/, "")}</span>{c.pid && c.pid !== pid ? <i>{t("scripts.mm.linkedTo", { name: prodOf(c.pid)?.name || "" })}</i> : v >= 50 ? <i className="s5-good">{`${v}%`}</i> : null}</span>,
-      on: () => bind(pid, c.id),
-    })),
-    "-",
-    { label: t("scripts.generalClips"), on: () => bind(pid, "") },
-    ...(curC ? [{ label: t("scripts.mm.useClipScript"), on: () => { setText(d.scripts[pid]!, clipSay(pid)); d.scripts[pid]!.ready = false; save(d); render(); toast(m("scripts.updated")); } }] : []),
-    { label: t("scripts.mm.openLib"), on: () => { closeOverlay(); } },
-  ]);
-}
-function bind(pid: string, cid: string) {
-  const d = cur()!, l = clipsFor(d.host!);
-  l.forEach((c) => { if (c.pid === pid) c.pid = null; });
-  if (cid) l.find((c) => c.id === cid)!.pid = pid;
-  save(); render(); if (cid) toast(m("scripts.mm.linked"));
-}
+/** 单品片段：统一走绑定窗口 */
+export const clipMenu = (pid: string) => openClipBind("p:" + pid);
 type MmRow = { pid: string; cid: string; sc: number; on: boolean; had: boolean };
 let MM: { rows: MmRow[]; say: boolean; first: boolean } | null = null;
 export function openMatch() {
@@ -321,7 +302,7 @@ function Match() {
   };
   const ok = () => {
     const l = clipsFor(d.host!); let k = 0;
-    MM!.rows.filter((r) => r.on && r.cid && !r.had).forEach((r) => { l.forEach((c) => { if (c.pid === r.pid) c.pid = null; }); l.find((c) => c.id === r.cid)!.pid = r.pid; k++; if (MM!.say) { setText(d.scripts[r.pid]!, clipSay(r.pid)); d.scripts[r.pid]!.ready = false; } });
+    MM!.rows.filter((r) => r.on && r.cid && !r.had).forEach((r) => { addClipLink(l.find((c) => c.id === r.cid)!, "p:" + r.pid); k++; if (MM!.say) { setText(d.scripts[r.pid]!, clipSay(r.pid)); d.scripts[r.pid]!.ready = false; } });
     save(d); closeOverlay(); render(); toast(m("scripts.mm.linkedN", { n: k }));
   };
   return (

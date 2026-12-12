@@ -191,7 +191,12 @@
     "rTitle": "Replace the main video?",
     "rBody": "The host retrains and all {n} clips go back to review.",
     "rOk": "Replace and retrain",
-    "rToast": "Retraining started"
+    "rToast": "Retraining started",
+    "linkedN": "Linked: {name} +{n}",
+    "kp": "Product",
+    "kq": "Q&A",
+    "kg": "Interaction",
+    "kb": "Break-in"
   },
   "tips": {
     "title": "From your last live",

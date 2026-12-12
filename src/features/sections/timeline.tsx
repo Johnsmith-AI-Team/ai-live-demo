@@ -6,7 +6,7 @@ import { type PointerEvent as RPE, type ReactNode, useEffect, useLayoutEffect, u
 import { Icon } from "../../components/icon";
 import { Select } from "../../components/select";
 import { m, useTx } from "../../lib/i18n";
-import { clipOfP, prodOf, textOf } from "../../lib/model";
+import { clipAt, clipOfP, clipSlots, clipsOfEl, cloneOn, generalClip, prodOf, textOf } from "../../lib/model";
 import { closeOverlay, onClose, openMenu, openModal } from "../../lib/overlay";
 import { render, save } from "../../lib/store";
 import type { Script } from "../../lib/types";
@@ -261,6 +261,9 @@ function TimelineEd() {
   const blk = L.blocks.find((b) => now >= b.t0 && now < b.t1) || null;
   const inPause = L.pauses.find((p) => now >= p.t0 && now < p.t0 + p.v);
   const cuNow = L.cus.find((c) => now >= c.t0 && now < c.t0 + c.dur);
+  // 复刻主播：绑定的片段按时长等比排满整段讲解，没绑就播通用片段
+  const clone = cloneOn(d), own = clone ? clipsOfEl(d, "p:" + pid).filter((c) => c.st === "ready") : [], gc = generalClip(d);
+  const hslots = clone ? clipSlots(own.length ? own : gc ? [gc] : [], total) : [], hNow = clipAt(hslots, now);
   const showL = layersOf(d, pid, TL.round).map((x) => (x.hidden || segsOf(x.id).some(([a, b]) => now >= a! && now < b!) ? x : { ...x, hidden: true }));
   const wIdx = blk ? Math.min(blk.b - blk.a, Math.floor((now - blk.t0) / WD)) : -1;
   const p = prodOf(pid);
@@ -362,7 +365,7 @@ function TimelineEd() {
       <div className="tl-main">
         <div className="tl-canvas">
           <div className="tl-stage">
-            {p ? <Stage d={d} layers={showL} o={{ pid, cls: "tl-st" }} /> : null}
+            {p ? <Stage d={d} layers={showL} o={{ pid, cls: "tl-st", clip: hNow }} /> : null}
             {cuNow && p ? (
               <div className="tl-cu" key={cuNow.ui}>
                 <ProdImg p={p} cls="tl-cui" />
@@ -395,6 +398,7 @@ function TimelineEd() {
         <div className="tl-heads">
           <div className="tl-rh ru" />
           <div className="tl-rh"><Icon n="chat" />{t("scripts.tl.script")}</div>
+          {clone ? <div className="tl-rh"><Icon n="user" />{t("scripts.tl.hostClips")}</div> : null}
           <div className="tl-rh"><Icon n="video" />{t("scripts.tl.clips")}</div>
           {[...layers].reverse().map((x) => <div key={x.id} className="tl-rh"><Icon n={KIND_IC[x.kind] || "layers"} /><span className="ellipsis">{label(x.name)}</span></div>)}
         </div>
@@ -414,6 +418,12 @@ function TimelineEd() {
               ))}
               {empty ? <span className="tl-empty">{t("scripts.tl.noScript")}</span> : null}
             </div>
+            {clone ? (
+              <div className="tl-lane" onPointerDown={(ev) => { if (ev.target === ev.currentTarget) { TL.sel = null; seek(secAt(ev.clientX)); } }}>
+                {hslots.map((sl, i) => <i key={"h" + i} className={`tl-b hc${hNow && hNow.c.id === sl.c.id ? " now" : ""}`} style={{ left: X(sl.a), width: Math.max(6, X(sl.b - sl.a) - 2) }} data-no-i18n="1" onPointerDown={(ev) => { ev.stopPropagation(); TL.playing = false; seek(sl.a); }}><Icon n="video" /><span className="ellipsis">{sl.c.name.replace(/\.mp4$/, "")}</span></i>)}
+                {!hslots.length ? <span className="tl-empty">{t("studio.noClipHost")}</span> : null}
+              </div>
+            ) : null}
             <div className="tl-lane" onPointerDown={(ev) => { if (ev.target === ev.currentTarget) { TL.sel = null; seek(secAt(ev.clientX)); } }}>
               {L.cus.map((c) => (
                 <i key={"c" + c.ui} className={`tl-b cu${isSel("c", c.ui) ? " on" : ""}`} style={{ left: X(c.t0), width: Math.max(10, X(c.dur)) }} data-no-i18n="1"
@@ -441,6 +451,17 @@ function TimelineEd() {
   );
 }
 
+/** 画面页的简版时间轴：一段话按句排开（跟着声音语速） */
+export function speechOf(d: BD | null | undefined, text: string) {
+  applyRate(d); const L = layout(parse(text || ""));
+  return { blocks: L.blocks.map((b) => ({ t0: b.t0, t1: b.t1, text: b.text })), total: plain0(text) ? L.total : 0 };
+}
+const plain0 = (s: string) => s.replace(TKR, "").trim();
+/** 某个贴片在商品讲解里出现的时段，没设置就是整段 */
+export function segsAt(d: BD, pid: string, round: number, id: string, total: number): number[][] {
+  const v = vis(d) as ReturnType<typeof vis> & VisTl, key = tlKey(pid, round);
+  return ((v.tl && v.tl[key] && v.tl[key]![id]) || [[0, total]]).map(([a, b]) => [Math.min(a!, total), Math.min(b!, total)]).filter(([a, b]) => b! - a! > 0.05);
+}
 /** 给其他地方用：这个商品讲解大概多长（含停顿） */
 export const scriptSecs = (s: Script | undefined) => layout(parse(textOf(s))).total;
 export const tlToast = () => m("scripts.tl.saved");

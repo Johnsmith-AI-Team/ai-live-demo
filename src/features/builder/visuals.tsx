@@ -7,23 +7,52 @@
 import { flushSync } from "react-dom";
 import { type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { Icon } from "../../components/icon";
-import { registerAction } from "../../lib/actions";
+import { registerAction, runAct } from "../../lib/actions";
 import { m, useTx } from "../../lib/i18n";
-import { prodOf } from "../../lib/model";
+import { clipAt, clipSlots, clipsOfEl, cloneOn, generalClip, prodOf, type Slot, textOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openMenu, openModal, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { render, repaint, save, useVersion } from "../../lib/store";
 import { Room, SCENES2 } from "../create/room";
 import { ArtEl, assetOf, BREAKS, CARD_POS, clone, customFrom, KIND_IC, ProdImg, QAS, reduce, reId, seedBreak, Stage, sticker, syncGeneral, uid, VidEl, vis } from "./art";
-import { SecHead } from "./avatar";
 import { type BD, cur, type Layer } from "./data";
 import { openLib } from "./library";
-import { openTimeline } from "../sections/timeline";
+import { openTimeline, speechOf } from "../sections/timeline";
+import { GUIDES, qaOf } from "../sections/interact";
+import type { Draft } from "../../lib/types";
 
 export const TPL = ["kitchen", "cozy", "sage", "slate", "rose", "holiday"].filter((x) => SCENES2[x]);
 
 /* ---------- 画室状态 ---------- */
-export const S4 = { tab: "look", view: "general", sel: null as string | null, pid: null as string | null, round: 0, qid: "q0", bid: "flash", guides: true, play: false, hist: [] as string[], did: null as string | null };
+export const S4 = { tab: "look", view: "general", sel: null as string | null, pid: null as string | null, round: 0, qid: "q0", bid: "flash", gid: "follow", guides: true, play: false, hist: [] as string[], did: null as string | null };
+
+/* ---------- 直播元素：商品 / 问答 / 主动互动 / 插播，各自的画面和主播片段 ---------- */
+/** 开着的主动互动（Shopee 没有进场问候） */
+export const guideList = (d: Draft) => (d.guidesOn === false ? [] : GUIDES.filter((g) => !(g.ev && d.platform === "Shopee") && d.guides && d.guides[g.k]).map((g) => g.k));
+/** 当前视角对应的元素（默认画面返回空） */
+export function elKey(d: BD) {
+  if (S4.view === "product") { const pid = S4.pid && d.products.includes(S4.pid) ? S4.pid : d.products[0]; return pid ? "p:" + pid : ""; }
+  if (S4.view === "qa") return "q:" + S4.qid;
+  if (S4.view === "guide") return "g:" + S4.gid;
+  if (S4.view === "break") return "b:" + S4.bid;
+  return "";
+}
+/** 这个元素播多久：商品按讲解话术，问答按回复，互动 6 秒，插播按设置，默认画面按通用片段 */
+export function elTotal(d: BD) {
+  const k = elKey(d);
+  if (k.startsWith("p:")) return Math.max(4, speechOf(d, textOf(d.scripts[k.slice(2)])).total);
+  if (k.startsWith("q:")) return Math.max(3, speechOf(d, qaOf(d).find((x) => "q:" + x.id === k)?.a || "").total);
+  if (k.startsWith("g:")) return 6;
+  if (k.startsWith("b:")) return (vis(d).brk[k.slice(2)] || { dur: 15 }).dur;
+  const g = generalClip(d); return g ? Math.max(6, Number(g.dur.split(":")[1]) || 9) : 10;
+}
+/** 这个元素实际播的片段：绑了就按顺序排满，没绑就播通用片段 */
+export function slotsOf(d: BD, total = elTotal(d)): { slots: Slot[]; bound: boolean } {
+  if (!cloneOn(d)) return { slots: [], bound: false };
+  const k = elKey(d), own = k ? clipsOfEl(d, k).filter((c) => c.st === "ready") : [], g = generalClip(d);
+  return { slots: clipSlots(own.length ? own : g ? [g] : [], total), bound: !!own.length };
+}
+export const frameAt = (d: BD, t: number) => clipAt(slotsOf(d).slots, t);
 
 type Ctx = { layers: Layer[]; custom: boolean; pid?: string | null; e?: { rounds: { layers: Layer[] }[] }; none?: boolean; b?: { dur: number; layers: Layer[] }; general?: boolean };
 export function ctx(d: BD): Ctx {
@@ -34,7 +63,8 @@ export function ctx(d: BD): Ctx {
     if (e) { S4.round = Math.min(S4.round, e.rounds.length - 1); return { layers: e.rounds[S4.round]!.layers, custom: true, pid, e }; }
     return { layers: v.general.layers, custom: false, pid, none: !pid };
   }
-  if (S4.view === "qa") { const e = v.qa[S4.qid]; return { layers: e ? e.layers : v.general.layers, custom: !!e, pid: d.products[0] }; }
+  if (S4.view === "qa") { const qs = qaOf(d); if (!qs.some((x) => x.id === S4.qid)) S4.qid = qs[0]?.id || "q0"; const e = v.qa[S4.qid]; return { layers: e ? e.layers : v.general.layers, custom: !!e, pid: d.products[0], none: !qs.length }; }
+  if (S4.view === "guide") { const gs = guideList(d); if (!gs.includes(S4.gid)) S4.gid = gs[0] || "follow"; const e = (v.gd || {})[S4.gid]; return { layers: e ? e.layers : v.general.layers, custom: !!e, pid: d.products[0], none: !gs.length }; }
   if (S4.view === "break") {
     if (!v.brk[S4.bid]) v.brk[S4.bid] = { dur: S4.bid === "follow" ? 8 : 15, layers: seedBreak(S4.bid) };
     return { layers: v.brk[S4.bid]!.layers, custom: true, pid: d.products[0], b: v.brk[S4.bid] };
@@ -47,7 +77,7 @@ export const selLayer = (d: BD) => { const c = ctx(d); return c.custom ? c.layer
 
 /* ---------- 滑块指示条：重绘后从旧位置滑到新位置（原型 s4 render 包装） ---------- */
 let indPrev: Record<string, string> = {};
-function useIndSlide() {
+export function useIndSlide() {
   useLayoutEffect(() => {
     const now: Record<string, string> = {};
     document.querySelectorAll<HTMLElement>("[data-ind]").forEach((el) => {
@@ -62,7 +92,6 @@ function useIndSlide() {
   useEffect(() => () => { indPrev = {}; }, []);
 }
 /** 和上一次提交时比，值变了没有（开发模式下渲染会跑两遍，不能在渲染里改模块变量） */
-const lastScene: Record<string, string | null | undefined> = {};
 function useChanged(v: string | null) {
   const r = useRef<string | null | undefined>(undefined);
   const changed = r.current !== undefined && r.current !== v;
@@ -70,7 +99,7 @@ function useChanged(v: string | null) {
   return { changed, first: r.current === undefined };
 }
 
-function Seg({ k, opts, val, on }: { k: string; opts: [string, ReactNode][]; val: string; on: (v: string) => void }) {
+export function Seg({ k, opts, val, on }: { k: string; opts: [string, ReactNode][]; val: string; on: (v: string) => void }) {
   const i = Math.max(0, opts.findIndex((o) => o[0] === val));
   return (
     <div className="seg sm full s4-seg" data-ind={k} style={{ "--n": opts.length, "--i": i } as CSSProperties}>
@@ -79,89 +108,19 @@ function Seg({ k, opts, val, on }: { k: string; opts: [string, ReactNode][]; val
     </div>
   );
 }
-const cardPos = (layers: Layer[]) => { const card = layers.find((L) => L.kind === "card"); return !card || card.hidden ? "Hidden" : card.x > 30 ? "Side" : "Bottom"; };
+export const cardPos = (layers: Layer[]) => { const card = layers.find((L) => L.kind === "card"); return !card || card.hidden ? "Hidden" : card.x > 30 ? "Side" : "Bottom"; };
 
-/* ================= 一层：工作区里的「画面与贴片」 ================= */
-export function VisualsSection({ d }: { d: BD }) {
-  const { t, label } = useTx();
-  useIndSlide();
-  const v = vis(d), G = v.general.layers;
-  const tab = S4.tab === "overlays" ? "overlays" : "look";
-  const ovs = G.filter((L) => L.kind === "sticker" || L.kind === "video");
-  // 原型 S4.lastScene 按草稿记、跨页面保留：在画室素材里换了背景，退出来也会淡入
-  const prevScene = lastScene[d.id];
-  const sceneChanged = prevScene !== undefined && prevScene !== d.scene;
-  useEffect(() => { lastScene[d.id] = d.scene; });
-  const pos = cardPos(G);
-  const nP = Object.keys(v.product).filter((p) => d.products.includes(p)).length, nQ = Object.keys(v.qa).length, nT = v.trans.items.filter((x) => x.on && assetOf(x.id)).length;
-  const row = (view: string, ic: string, name: string, val: ReactNode) => (
-    <button key={name} className="s4-mr" onClick={() => openStudio(view)}><span className="s4-mi"><Icon n={ic} /></span><span className="grow">{t(name)}</span><b>{val}</b><Icon n="chev" /></button>
-  );
-  return (
-    <>
-      <SecHead title={label("Room & visuals")} desc="" />
-      <div className="b6-bar s4-bar">
-        <div className="seg sm s4-seg" data-ind="vtab" style={{ "--n": 2, "--i": tab === "look" ? 0 : 1 } as CSSProperties}>
-          <i className="s4-ind" />
-          <button aria-pressed={tab === "look"} onClick={() => { S4.tab = "look"; render(); }}><Icon n="image" />{t("studio.look")}</button>
-          <button aria-pressed={tab === "overlays"} onClick={() => { S4.tab = "overlays"; render(); }}><Icon n="sticker" />{t("studio.overlays")}<span className="s4-cnt">{ovs.filter((L) => !L.hidden).length}</span></button>
-        </div>
-        <span className="s4-scope"><Icon n="layers" />{t("studio.generalWhole")}</span><div className="grow" />
-      </div>
-      <div className="ws s4-ws">
-        <div className="rcv s4-rcv">
-          <Stage key={d.scene} d={d} layers={G} o={{ pid: d.products[0], cls: sceneChanged ? "s4-fade" : "" }} />
-          <button className="s4-edit" onClick={() => openStudio("general")}><Icon n="wand" /><span>{t("studio.editCanvas")}</span></button>
-        </div>
-        <aside className="card insp s4-insp">
-          <div className="s4-pane" data-pane={tab}>
-            {tab === "look" ? (
-              <>
-                <div className="field">
-                  <label>{t("studio.template")}</label>
-                  <div className="s4-tpl">{TPL.map((r) => <button key={r} className={d.scene === r ? "on" : ""} onClick={() => setScene(r)} title={label(SCENES2[r]!.name)}><span className="s4-tpi"><RoomTpl id={r} /></span></button>)}</div>
-                  <button className="s4-lnk" onClick={() => openLib("bg")}><Icon n="image" />{t("studio.moreBg")}<Icon n="chev" /></button>
-                </div>
-                <div className="field"><label>{t("studio.productCard")}</label><Seg k="vcard" opts={[["Bottom", t("studio.bottom")], ["Side", t("studio.side")], ["Hidden", t("studio.hidden")]]} val={pos} on={setCard} /></div>
-                <div className="field"><label htmlFor="banner">{t("studio.banner")}</label><input id="banner" className="input" maxLength={44} value={d.banner} onChange={(e) => { d.banner = e.target.value; const L = G.find((x) => x.kind === "banner"); if (L) L.hidden = !e.target.value; save(d); repaint(); }} /></div>
-              </>
-            ) : (
-              <>
-                <div className="s4-ovl">
-                  {ovs.slice().reverse().map((L) => (
-                    <div key={L.id} className={`s4-ovr ${L.hidden ? "off" : ""}`}>
-                      <span className="s4-ovt">{L.kind === "video" ? <VidEl tint={L.tint} dur={L.dur} /> : <ArtEl k={L.art} />}</span>
-                      <b className="grow ellipsis">{label(L.name)}</b>
-                      <button className="switch" role="switch" aria-checked={!L.hidden} onClick={() => { L.hidden = !L.hidden; syncGeneral(d); save(d); render(); }} aria-label={label(L.name)} />
-                    </div>
-                  ))}
-                </div>
-                <button className="btn s4-wide" onClick={() => openLib("add")}><Icon n="plus" />{t("studio.addOverlay")}</button>
-              </>
-            )}
-          </div>
-          <div className="s4-more">
-            {row("product", "box", "studio.perProduct", nP ? t("studio.nCustom", { n: nP }) : "—")}
-            {row("qa", "chat", "studio.qaVisuals", nQ ? t("studio.nCustom", { n: nQ }) : "—")}
-            {row("break", "sparkle", "studio.breakIns", BREAKS.length)}
-            {row("product", "film", "studio.transitions", t("studio.nVideos", { n: nT }))}
-          </div>
-        </aside>
-      </div>
-    </>
-  );
-}
-const RoomTpl = ({ id }: { id: string }) => <Room id={id} fmt="p" />;
+export const RoomTpl = ({ id }: { id: string }) => <Room id={id} fmt="p" />;
 
-function setScene(id: string) { const d = cur(); if (!d) return; d.scene = id; save(d); render(); }
-function setCard(pos: string) {
+export function setScene(id: string) { const d = cur(); if (!d) return; d.scene = id; save(d); render(); }
+export function setCard(pos: string) {
   const d = cur(); if (!d) return;
   const G = vis(d).general.layers, card = G.find((L) => L.kind === "card"); if (!card) return; mut(d);
   if (pos === "Hidden") { card.hidden = true; d.layout = "Hidden"; }
   else { Object.assign(card, CARD_POS["Product card · " + pos], { hidden: false }); d.layout = "Product card · " + pos; }
   save(d); render();
 }
-function openStudio(view: string) { const d = cur(); S4.view = view || "general"; S4.sel = null; if (d) go(`#/builder/${d.id}/visuals/studio`); }
+export function openStudio(view: string) { const d = cur(); S4.view = view || "general"; S4.sel = null; if (d) go(`#/builder/${d.id}/visuals/studio`); }
 registerAction("setScene", setScene);
 registerAction("s4Open", openStudio);
 
@@ -202,7 +161,7 @@ export function Studio({ d }: { d: BD }) {
   const pop = holdPop ? popRef.current : pp.changed;
   popRef.current = pop;
   useEffect(() => { holdPop = false; });
-  const views = [["general", "general", "layers"], ["product", "products", "box"], ["qa", "qa", "chat"], ["break", "breakIns", "sparkle"]] as const;
+  const views = [["general", "defaultView", "layers"], ["product", "products", "box"], ["qa", "qa", "chat"], ["guide", "guides", "radio"], ["break", "breakIns", "sparkle"]] as const;
   const vi = views.findIndex((x) => x[0] === S4.view);
   const rootRef = useRef<HTMLDivElement>(null);
   return (
@@ -210,9 +169,9 @@ export function Studio({ d }: { d: BD }) {
       <header className="s4-top">
         <button className="btn icon ghost" onClick={exitStudio} aria-label={t("studio.close")} title="Esc"><Icon n="close" /></button>
         <div className="s4-tt"><b>{t("studio.title")}</b><span>{d.name}</span></div>
-        <div className="s4-views" data-ind="views" style={{ "--n": 4, "--i": vi } as CSSProperties}>
+        <div className="s4-views" data-ind="views" style={{ "--n": 5, "--i": vi } as CSSProperties}>
           <i className="s4-ind" />
-          {views.map(([k, n, ic]) => <button key={k} aria-pressed={k === S4.view} onClick={() => { S4.view = k; S4.sel = null; S4.round = 0; render(); }}><Icon n={ic} /><span>{t("studio." + n)}</span></button>)}
+          {views.map(([k, n, ic]) => <button key={k} aria-pressed={k === S4.view} onClick={() => { S4.view = k; S4.sel = null; S4.round = 0; runAct("v6Reset"); render(); }}><Icon n={ic} /><span>{t("studio." + n)}</span></button>)}
         </div>
         <div className="s4-tr">
           <button className="btn sm icon ghost" onClick={undo} disabled={!S4.hist.length} title={t("studio.undoTip")} aria-label={t("studio.undo")}><Icon n="undo" /></button>
@@ -227,8 +186,8 @@ export function Studio({ d }: { d: BD }) {
         <main className="s4-center">
           <CtxBar d={d} c={c} />
           <div className="s4-sw">
-            {c.none ? <div className="s4-empty"><Icon n="box" /><b>{t("studio.addFirst")}</b><a className="btn sm" href={`#/builder/${d.id}/products`}>{label("Products")}</a></div>
-              : <Stage key={key} d={d} layers={c.layers} o={{ edit: c.custom, sel: S4.sel, pop, pid: c.pid, ghost: !c.custom, guides: S4.guides, cls: (sw.changed ? "s4-swap " : "") + (S4.play ? "playing" : ""), frames: S4.play ? frames : undefined }} />}
+            {c.none ? <div className="s4-empty"><Icon n={S4.view === "product" ? "box" : "chat"} /><b>{t(S4.view === "product" ? "studio.addFirst" : S4.view === "qa" ? "studio.noQa" : "studio.noGuides")}</b><a className="btn sm" href={`#/builder/${d.id}/${S4.view === "product" ? "products" : "interact"}`}>{S4.view === "product" ? label("Products") : t("studio.goInteract")}</a></div>
+              : <Stage key={key} d={d} layers={c.layers} o={{ edit: c.custom, sel: S4.sel, pop, pid: c.pid, ghost: !c.custom, guides: S4.guides, cls: (sw.changed ? "s4-swap " : "") + (S4.play ? "playing" : ""), frames: S4.play ? frames : undefined, clip: frameAt(d, 0) }} />}
             {!c.custom && !c.none && <div className="s4-cta"><span><Icon n="layers" />{t("studio.usesGeneral")}</span><button className="btn sm primary" onClick={customize}>{t("studio.customize")}</button></div>}
           </div>
         </main>
@@ -260,6 +219,7 @@ function CtxBar({ d, c }: { d: BD; c: Ctx }) {
     );
   }
   if (S4.view === "qa") { const q = QAS(d).find((x) => x.id === S4.qid)!; return <div className="s4-ctx"><span className="s4-chip"><Icon n="chat" /><b className="ellipsis">{q.q}</b></span></div>; }
+  if (S4.view === "guide") return <div className="s4-ctx"><span className="s4-chip"><Icon n="radio" /><b>{t("scripts.ia.g_" + S4.gid)}</b></span></div>;
   if (S4.view === "break") { const b = BREAKS.find((x) => x.id === S4.bid)!; return <div className="s4-ctx"><span className="s4-chip"><Icon n="sparkle" /><b>{label(b.name)}</b><i className="num">{`${c.b!.dur} s`}</i></span></div>; }
   void d;
   return <div className="s4-ctx"><span className="s4-chip"><Icon n="layers" /><b>{t("studio.generalWhole")}</b></span></div>;
@@ -289,6 +249,16 @@ function Left({ d, c }: { d: BD; c: Ctx }) {
         {QAS(d).map((q) => (
           <button key={q.id} className={`s4-it ${q.id === S4.qid ? "on" : ""}`} onClick={() => { S4.qid = q.id; S4.sel = null; render(); }}>
             <span className="s4-ii"><Icon n="chat" /></span><span className="grow"><b className="ellipsis">{q.q}</b><i>{v.qa[q.id] ? t("studio.customVisuals") : t("studio.usesGeneral")}</i></span>{v.qa[q.id] && <span className="s4-dot" />}
+          </button>
+        ))}
+      </div>
+    );
+  } else if (S4.view === "guide") {
+    list = (
+      <div className="s4-sec"><div className="s4-sh"><b>{t("studio.guides")}</b></div>
+        {guideList(d).map((k) => (
+          <button key={k} className={`s4-it ${k === S4.gid ? "on" : ""}`} onClick={() => { S4.gid = k; S4.sel = null; render(); }}>
+            <span className="s4-ii"><Icon n="radio" /></span><span className="grow"><b>{t("scripts.ia.g_" + k)}</b><i>{(v.gd || {})[k] ? t("studio.customVisuals") : t("studio.usesGeneral")}</i></span>{(v.gd || {})[k] && <span className="s4-dot" />}
           </button>
         ))}
       </div>
@@ -344,7 +314,7 @@ function Sld({ d, k, label, min, max, step, val, set }: { d: BD; k: string; labe
     </label>
   );
 }
-function Right({ d, c }: { d: BD; c: Ctx }) {
+export function Right({ d, c }: { d: BD; c: Ctx }) {
   const { t, label } = useTx();
   const L = selLayer(d);
   const snap = () => { inSnap = JSON.stringify(d.vis); };
@@ -435,7 +405,7 @@ function Right({ d, c }: { d: BD; c: Ctx }) {
         </div>
       </>
     );
-  } else if (S4.view === "qa") {
+  } else if (S4.view === "qa" || S4.view === "guide") {
     body = c.custom ? <div className="s4-sec"><button className="btn s4-wide" onClick={restore}><Icon n="refresh" />{t("studio.useGeneral")}</button></div> : null;
   } else if (S4.view === "break") {
     body = <div className="s4-sec"><div className="s4-sh"><b>{t("studio.duration")}</b></div><Seg k="bdur" opts={[["8", "8 s"], ["15", "15 s"], ["30", "30 s"]]} val={String(c.b!.dur)} on={(n) => { c.b!.dur = Number(n); save(d); render(); }} /></div>;
@@ -463,7 +433,7 @@ function del() {
 const dup = withL((d, c, L) => { mut(d); const n = Object.assign(clone(L), { id: uid(), x: Math.min(L.x + 3, 90), y: Math.min(L.y + 3, 92), locked: false }); c.layers.splice(c.layers.indexOf(L) + 1, 0, n); S4.sel = n.id; save(d); render(); });
 const zMove = (dir: number) => withL((d, c, L) => { const i = c.layers.indexOf(L), j = i + dir; if (j < 0 || j >= c.layers.length) return; mut(d); c.layers.splice(i, 1); c.layers.splice(j, 0, L); save(d); render(); })();
 const frameDel = (i: number) => withL((d, _c, L) => { if (!L.frames || L.frames.length < 2) return; mut(d); L.frames.splice(i, 1); L.art = L.frames[0]; save(d); render(); })();
-function customize() {
+export function customize() {
   const d = cur(); if (!d) return; const v = vis(d); mut(d);
   if (S4.view === "product" && S4.pid) { v.product[S4.pid] = { rounds: [{ layers: customFrom(d) }] }; d.custom = Object.assign({}, d.custom, { [S4.pid]: true }); S4.round = 0; }
   if (S4.view === "qa") {
@@ -471,12 +441,14 @@ function customize() {
     const base = reId(v.general.layers).map((L) => (L.kind === "card" ? Object.assign(L, { hidden: true }) : L));
     v.qa[S4.qid] = { layers: [...base, { id: uid(), kind: "qa", name: "Q&A card", q: q.q, a: q.a, u: q.u, x: 6, y: 62, w: 88 }] };
   }
+  if (S4.view === "guide") { v.gd = v.gd || {}; v.gd[S4.gid] = { layers: reId(v.general.layers).map((L) => (L.kind === "card" ? Object.assign(L, { hidden: true }) : L)) }; }
   save(d); render();
 }
-function restore() {
+export function restore() {
   const d = cur(); if (!d) return; const v = vis(d); mut(d);
   if (S4.view === "product" && S4.pid) { delete v.product[S4.pid]; if (d.custom) delete d.custom[S4.pid]; }
   if (S4.view === "qa") delete v.qa[S4.qid];
+  if (S4.view === "guide" && v.gd) delete v.gd[S4.gid];
   S4.sel = null; save(d); render();
 }
 function OverAll() {
@@ -614,14 +586,17 @@ function dragRow(e: RPointerEvent, row: HTMLElement) {
 // 键盘：方向键微移（Shift 大步）、⌫ 删除、⌘D 复制、⌘Z 撤销、Esc 取消选中 / 退出画室
 let nudgeT: ReturnType<typeof setTimeout> | undefined, nudgeSnap: string | null = null, holdPop = false;
 function onKey(e: KeyboardEvent) {
-  if (route()[3] !== "studio" || !document.querySelector(".s4-studio")) return;
+  const studio = route()[3] === "studio" && !!document.querySelector(".s4-studio");
+  const inline = !studio && route()[2] === "visuals" && !!document.querySelector(".v6-ed");
+  if (!studio && !inline) return;
   if (currentOverlay() || document.querySelector("body > .menu")) return;
   const tg = e.target as HTMLElement | null;
   if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.tagName === "SELECT" || tg.isContentEditable)) return;
   const d = cur(); if (!d) return;
   const L = selLayer(d), mod = e.metaKey || e.ctrlKey;
   if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); return undo(); }
-  if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); if (S4.sel) { S4.sel = null; render(); } else exitStudio(); return; }
+  if (e.key === "Escape") { if (!studio && !S4.sel) return; e.preventDefault(); e.stopImmediatePropagation(); if (S4.sel) { S4.sel = null; render(); } else exitStudio(); return; }
+  if (inline && e.key === " " && !mod) { e.preventDefault(); return runAct("v6Play"); }
   if (!L) return;
   if (mod && e.key.toLowerCase() === "d") { e.preventDefault(); return dup(); }
   if ((e.key === "Backspace" || e.key === "Delete") && !L.locked && L.kind !== "card") { e.preventDefault(); return del(); }
@@ -630,7 +605,7 @@ function onKey(e: KeyboardEvent) {
     e.preventDefault();
     if (!nudgeSnap) nudgeSnap = JSON.stringify(d.vis);
     L.x = Math.round((L.x + mv[0]!) * 10) / 10; L.y = Math.round((L.y + mv[1]!) * 10) / 10;
-    const node = document.querySelector<HTMLElement>(`.s4-stage [data-l="${L.id}"]`); if (node) { node.style.left = L.x + "%"; node.style.top = L.y + "%"; }
+    const node = document.querySelector<HTMLElement>(`[data-stage] [data-l="${L.id}"]`); if (node) { node.style.left = L.x + "%"; node.style.top = L.y + "%"; }
     liveFields(L);
     clearTimeout(nudgeT); nudgeT = setTimeout(() => { if (nudgeSnap) S4.hist.push(nudgeSnap); nudgeSnap = null; save(d); holdPop = true; render(); }, 400);
   }
