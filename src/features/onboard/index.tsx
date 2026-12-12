@@ -2,10 +2,10 @@
 
 /* 自助注册新客的进场（原型 Step 1）：登录或注册（Google / 邮箱验证码 / 邮箱密码）→ 欢迎页 3 问（品牌名、平台、市场与直播语言，可跳过）→ 首页。
    整屏页面，不带侧栏。新邮箱验证通过即建号，密码可以之后在设置里补。 */
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef } from "react";
 import { Icon } from "../../components/icon";
 import { PlatMark } from "../../components/plat";
-import { m, useTx } from "../../lib/i18n";
+import { m, setLang, useLang, useTx } from "../../lib/i18n";
 import { toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { render, repaint, S, save, useApp } from "../../lib/store";
@@ -41,7 +41,7 @@ const GoogleG = () => (
 );
 
 /* ---------- 登录或注册 ---------- */
-const AU = { mode: "code" as "code" | "pwd", step: "email" as "email" | "code", email: "alex@juniperhome.co", pwd: "", show: false, code: Array(6).fill("") as string[], err: "", busy: "", left: 0, done: false, out: false };
+const AU = { mode: "code" as "code" | "pwd", step: "email" as "email" | "code", email: "alex@juniperhome.co", pwd: "", show: false, code: Array(6).fill("") as string[], err: "", busy: "", left: 0, done: false, out: false, via: "" };
 const okEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 let tick = 0;
 function countdown() {
@@ -51,13 +51,14 @@ function countdown() {
 
 /** 登录成功：按钮先打勾，卡片淡出，再进欢迎页 */
 async function signedIn(via: string) {
-  AU.busy = ""; AU.done = true; repaint();
+  AU.busy = ""; AU.done = true; AU.via = via; repaint();
   await wait(520);
   AU.out = true; repaint();
   await wait(380);
   clearInterval(tick);
-  S.onboard = { stage: "welcome", platforms: [], market: "SG", signIn: via };
   Object.assign(AU, { step: "email", code: Array(6).fill(""), pwd: "", err: "", done: false, out: false, left: 0 });
+  if (S.signedOut) { S.signedOut = false; save(); go("#/home"); return; }
+  S.onboard = { stage: "welcome", platforms: [], market: "SG", signIn: via };
   save(); go("#/welcome");
 }
 async function google() {
@@ -124,44 +125,20 @@ function Otp() {
 function Go({ busy, label, busyLabel, on }: { busy: boolean; label: string; busyLabel: string; on: () => void }) {
   const { t } = useTx();
   return (
-    <button className={`btn primary lg s1-wide s1-go ${busy ? "busy" : ""} ${AU.done ? "ok" : ""}`} onClick={on} disabled={busy || AU.done}>
-      {AU.done ? <><Icon n="check" />{t("onboard.signedIn")}</> : busy ? <><i className="s1-spin" />{busyLabel}</> : label}
+    <button className={`btn primary lg s1-wide s1-go ${busy ? "busy" : ""} ${AU.done && AU.via !== "google" ? "ok" : ""}`} onClick={on} disabled={busy || AU.done}>
+      {AU.done && AU.via !== "google" ? <><Icon n="check" />{t("onboard.signedIn")}</> : busy ? <><i className="s1-spin" />{busyLabel}</> : label}
     </button>
   );
 }
 
-/** 左侧展示：数字人直播间，评论和回复循环冒出来 */
-const CHAT: [string, string][] = [["Maya", "Is the mug dishwasher safe?"], ["Mia", "Yes! Dishwasher and microwave safe."], ["Leo", "Does the kettle work on induction?"], ["Mia", "It does, on every stovetop."], ["Ana", "Just ordered two 🎉"]];
-function Art() {
-  const { t } = useTx();
-  const [n, setN] = useState(2);
-  useEffect(() => { const id = window.setInterval(() => setN((x) => x + 1), 1900); return () => clearInterval(id); }, []);
-  const msgs = Array.from({ length: 3 }, (_, k) => { const i = n - 2 + k; return { i, c: CHAT[((i % CHAT.length) + CHAT.length) % CHAT.length]! }; });
-  return (
-    <div className="s1-art" aria-hidden="true">
-      <div className="s1-glow" />
-      <div className="s1-stage">
-        <div className="s1-phone">
-          <img src="assets/host-0.jpg" alt="" />
-          <div className="s1-top"><span className="s1-live"><i />LIVE</span><span className="s1-view"><Icon n="eye" />1,284</span></div>
-          <div className="s1-chat" data-no-i18n="1">
-            {msgs.map(({ i, c }) => <div key={i} className={`s1-msg ${c[0] === "Mia" ? "me" : ""}`}><b>{c[0]}</b><span>{c[1]}</span></div>)}
-          </div>
-          <div className="s1-prod" data-no-i18n="1"><img src="assets/prod-p1.jpg" alt="" /><span className="grow"><b>Stoneware mug</b><i>$24</i></span><span className="s1-buy">Buy</span></div>
-        </div>
-        <div className="s1-float s1-f1"><Icon n="check" /><span>{t("onboard.artF1")}</span></div>
-        <div className="s1-float s1-f2"><b className="num">+38</b><span>{t("onboard.artF2")}</span></div>
-      </div>
-      <div className="s1-art-t"><b>{t("onboard.artTitle")}</b><span>Shopee · TikTok Shop</span></div>
-    </div>
-  );
-}
-
 export function SignupPage() {
-  useApp();
+  const st = useApp();
   const { t } = useTx();
+  const lang = useLang();
   useEffect(() => () => clearInterval(tick), []);
   const code = AU.mode === "code";
+  const gDone = AU.done && AU.via === "google";
+  const setMode = (x: "code" | "pwd") => { AU.mode = x; AU.step = "email"; AU.err = ""; clearInterval(tick); repaint(); if (x === "pwd") setTimeout(() => document.getElementById("s1-pwd")?.focus(), 60); };
   const field = (id: string, lbl: string, el: ReactNode, err?: string) => (
     <div className="field"><label htmlFor={id}>{lbl}</label>{el}{err ? <span className="small s1-err">{err}</span> : null}</div>
   );
@@ -180,46 +157,41 @@ export function SignupPage() {
         <span className="grow" />
         {AU.left ? <span className="muted num">{t("onboard.resendIn", { n: AU.left })}</span> : <button className="link" onClick={() => { countdown(); repaint(); toast(m("onboard.resent")); }}>{t("onboard.resend")}</button>}
       </div>
-      <button className="link small s1-alt" onClick={() => { AU.mode = "pwd"; AU.step = "email"; AU.err = ""; clearInterval(tick); repaint(); }}>{t("onboard.usePwd")}</button>
+      <div className="s1-links"><button className="link" onClick={() => setMode("pwd")}>{t("onboard.usePwd")}</button></div>
     </div>
   ) : (
     <div className="s1-pane" key="email">
-      <h1 className="s1-h">{t("onboard.authTitle")}</h1>
-      <p className="s1-sub"><span className="s1-pill"><Icon n="sparkle" />{t("onboard.trial")}</span></p>
+      <h1 className="s1-h">{st.signedOut ? t("onboard.back") : t("onboard.authTitle")}</h1>
+      {st.signedOut ? null : <p className="s1-sub">{t("onboard.trial")}</p>}
       <button className={`btn lg s1-wide s1-google ${AU.busy === "google" ? "busy" : ""}`} onClick={google} disabled={!!AU.busy || AU.done}>
-        {AU.busy === "google" ? <i className="s1-spin dark" /> : AU.done ? <Icon n="check" /> : <GoogleG />}<span>{AU.busy === "google" ? t("onboard.googleBusy") : AU.done ? t("onboard.signedIn") : t("onboard.google")}</span>
+        {AU.busy === "google" ? <i className="s1-spin dark" /> : gDone ? <Icon n="check" /> : <GoogleG />}<span>{AU.busy === "google" ? t("onboard.googleBusy") : gDone ? t("onboard.signedIn") : t("onboard.google")}</span>
       </button>
       <div className="s1-or"><span>{t("onboard.or")}</span></div>
-      <div className="seg s1-tabs" role="tablist" style={{ ["--i" as string]: code ? 0 : 1 }}>
-        <i className="s1-tab-ind" />
-        <button role="tab" aria-selected={code} onClick={() => { AU.mode = "code"; AU.err = ""; repaint(); }}>{t("onboard.tabCode")}</button>
-        <button role="tab" aria-selected={!code} onClick={() => { AU.mode = "pwd"; AU.err = ""; repaint(); }}>{t("onboard.tabPwd")}</button>
-      </div>
       <div className="stack s1-fields">
         {email}
-        {!code && field("s1-pwd", t("onboard.password"),
+        {!code && <div className="s1-reveal">{field("s1-pwd", t("onboard.password"),
           <div className="s1-pw">
             <input id="s1-pwd" className={`input ${AU.err === "pwd" ? "s1-bad" : ""}`} type={AU.show ? "text" : "password"} autoComplete="current-password" placeholder={t("onboard.pwdPh")} value={AU.pwd}
               onChange={(e) => { AU.pwd = e.target.value; if (AU.err === "pwd") AU.err = ""; repaint(); }} onKeyDown={(e) => { if (e.key === "Enter") pwdLogin(); }} />
             <button type="button" className="s1-eye" aria-label={t(AU.show ? "onboard.hidePwd" : "onboard.showPwd")} onClick={() => { AU.show = !AU.show; repaint(); }}><Icon n={AU.show ? "eyeoff" : "eye"} /></button>
-          </div>, AU.err === "pwd" ? t("onboard.pwdErr") : "")}
+          </div>, AU.err === "pwd" ? t("onboard.pwdErr") : "")}</div>}
       </div>
       {code
         ? <Go busy={AU.busy === "send"} label={t("onboard.sendCode")} busyLabel={t("onboard.sending")} on={sendCode} />
         : <Go busy={AU.busy === "pwd"} label={t("onboard.signInBtn")} busyLabel={t("onboard.signingIn")} on={pwdLogin} />}
-      {!code && <button className="link small s1-alt" onClick={() => { if (!okEmail(AU.email)) { AU.err = "email"; repaint(); return; } toast(m("onboard.forgotToast", { email: AU.email.trim() })); }}>{t("onboard.forgot")}</button>}
+      <div className="s1-links">
+        <button className="link" onClick={() => setMode(code ? "pwd" : "code")}>{t(code ? "onboard.usePwd" : "onboard.useCode")}</button>
+        {!code && <button className="link" onClick={() => { if (!okEmail(AU.email)) { AU.err = "email"; repaint(); return; } toast(m("onboard.forgotToast", { email: AU.email.trim() })); }}>{t("onboard.forgot")}</button>}
+      </div>
     </div>
   );
   return (
-    <div className="s1-split">
-      <Art />
-      <div className="s1-side">
-        <div className={`s1-form ${AU.out ? "out" : ""}`}>
-          <Logo />
-          {body}
-          <p className="s1-terms">{t("onboard.terms0")}<a className="link" onClick={() => toast(m("onboard.termsToast"))}>{t("onboard.terms")}</a>{t("onboard.and")}<a className="link" onClick={() => toast(m("onboard.termsToast"))}>{t("onboard.privacy")}</a></p>
-        </div>
-      </div>
+    <div className="s1-auth2">
+      <header className="s1-bar"><Logo /><button className="s1-lang" onClick={() => setLang(lang === "zh" ? "en" : "zh")}><Icon n="globe" /><span data-no-i18n="1">{lang === "zh" ? "English" : "中文"}</span></button></header>
+      <main className="s1-main">
+        <div className={`s1-form ${AU.out ? "out" : ""}`}>{body}</div>
+      </main>
+      <footer className="s1-terms">{t("onboard.terms0")}<a className="link" onClick={() => toast(m("onboard.termsToast"))}>{t("onboard.terms")}</a>{t("onboard.and")}<a className="link" onClick={() => toast(m("onboard.termsToast"))}>{t("onboard.privacy")}</a></footer>
     </div>
   );
 }

@@ -131,6 +131,8 @@ export interface AppState {
   conn: Record<Platform, ShopOption | null>;
   drafts: Draft[];
   dismissedGuide: boolean;
+  /** 退出登录后为 true：任何页面都先回到登录页，重新登录回首页，数据不清 */
+  signedOut?: boolean;
   goal: string;
   assetsTab: string;
   listTab: string;

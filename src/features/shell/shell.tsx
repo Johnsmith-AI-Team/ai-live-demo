@@ -163,11 +163,19 @@ function wsMenu(el: Element, brand: string, mark: string) {
     { label: <><Icon n="link" />{<T k="shell.ws.connections" />}</>, on: () => go("#/connections") },
   ], { start: true, cls: "mn-side" });
 }
-/** 账号菜单（左下头像）：设置、界面语言、帮助；收起侧栏时这里是设置和帮助的唯一入口 */
+/** 退出登录：只清登录状态，工作区数据保留，重新登录回到首页 */
+function signOut() {
+  closeOverlay();
+  S.signedOut = true; save(); go("#/signup");
+  toast(m("shell.signedOutToast"));
+}
+/** 账号菜单（左下头像）：当前账号、设置、界面语言、帮助、退出登录；收起侧栏时这里是设置和帮助的唯一入口 */
 function acctMenu(el: Element, lang: string) {
   const t = (k: string) => m("shell." + k);
   const ck = (on: boolean) => (on ? <Icon n="check" cls="mn-ck" /> : null);
   openMenu(el, [
+    { label: <span className="mn-me"><span className="av">AL</span><span className="grow"><b data-no-i18n="1">Alex Lin</b><i data-no-i18n="1">alex@juniperhome.co</i></span></span>, on: () => go("#/settings") },
+    "-",
     { label: <><Icon n="settings" />{<T k="shell.nav.settings" />}</>, on: () => go("#/settings") },
     { label: <><Icon n="bell" />{<T k="shell.nav.notifications" />}</>, on: () => openNotifications() },
     "-",
@@ -177,6 +185,8 @@ function acctMenu(el: Element, lang: string) {
     { label: <><Icon n="book" />{<T k="shell.help.center" />}</>, on: () => toast(t("toast.help")) },
     { label: <><Icon n="keyboard" />{<T k="shell.help.shortcuts" />}</>, on: () => openModal(() => <Shortcuts />, "sm mn-keys") },
     { label: <><Icon n="chat" />{<T k="shell.help.contact" />}</>, on: () => toast(t("help.contactToast")) },
+    "-",
+    { label: <><Icon n="power" />{<T k="shell.signOut" />}</>, on: signOut },
   ], { start: true, cls: "mn-side mn-acct" });
 }
 function Shortcuts() {

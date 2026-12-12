@@ -1,7 +1,7 @@
 {
   "brandPh": "例如 Juniper Home",
   "brandErr": "请填写品牌或店铺名称",
-  "trial": "含 60 分钟免费试播",
+  "trial": "新用户含 60 分钟免费试播",
   "skip": "暂时跳过",
   "whereSell": "你打算在哪个平台直播带货？",
   "pickOne": "可多选",
@@ -15,8 +15,6 @@
   "google": "使用 Google 继续",
   "googleBusy": "正在连接 Google…",
   "or": "或",
-  "tabCode": "邮箱验证码",
-  "tabPwd": "邮箱密码",
   "email": "邮箱",
   "emailPh": "name@company.com",
   "emailErr": "请输入正确的邮箱",
@@ -47,14 +45,13 @@
   "and": "和",
   "privacy": "隐私政策",
   "termsToast": "正在打开条款页…",
-  "artTitle": "数字人主播，替你在每个时段开播带货",
-  "artF1": "已自动回复 128 条评论",
-  "artF2": "本场新增订单",
   "hi": "欢迎，{name}",
   "hiSub": "三个问题，帮你把模板和声音先配好。",
   "q1": "品牌或店铺叫什么？",
   "prep": "正在准备你的工作台",
   "prep1": "创建工作区 · {brand}",
   "prep2": "按{market}预选模板和声音",
-  "prep3": "开通 60 分钟免费试播"
+  "prep3": "开通 60 分钟免费试播",
+  "useCode": "改用验证码登录",
+  "back": "欢迎回来"
 }

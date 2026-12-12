@@ -1,7 +1,7 @@
 {
   "brandPh": "e.g. Juniper Home",
   "brandErr": "Please enter your brand or store name",
-  "trial": "Includes 60 min free live trial",
+  "trial": "New accounts get 60 free live minutes",
   "skip": "Skip for now",
   "whereSell": "Where will you sell live?",
   "pickOne": "Pick one or both",
@@ -15,8 +15,6 @@
   "google": "Continue with Google",
   "googleBusy": "Connecting to Google…",
   "or": "or",
-  "tabCode": "Email code",
-  "tabPwd": "Email & password",
   "email": "Email",
   "emailPh": "name@company.com",
   "emailErr": "Enter a valid email",
@@ -47,14 +45,13 @@
   "and": " and ",
   "privacy": "Privacy Policy",
   "termsToast": "Opening the terms…",
-  "artTitle": "AI hosts that sell live for you, around the clock",
-  "artF1": "128 comments answered",
-  "artF2": "New orders this live",
   "hi": "Welcome, {name}",
   "hiSub": "Three quick questions so we can pick templates and voices for you.",
   "q1": "What's your brand or shop called?",
   "prep": "Setting up your workspace",
   "prep1": "Creating workspace · {brand}",
   "prep2": "Picking templates and voices for {market}",
-  "prep3": "Adding 60 free trial minutes"
+  "prep3": "Adding 60 free trial minutes",
+  "useCode": "Sign in with a code instead",
+  "back": "Welcome back"
 }

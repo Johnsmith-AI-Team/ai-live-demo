@@ -40,10 +40,13 @@ function Page() {
   const [a, b, c, d] = useRoute();
   // 自助注册新客还没走完进场：首页跳到当前进场步骤（原型 Step 1）
   const onboarding = S.persona === "new_self" && (S.onboard as { stage: string })?.stage !== "done";
+  const out = !!S.signedOut;
   useEffect(() => {
+    if (out) { if (a !== "signup") location.hash = "#/signup"; return; }
     if ((a === "home" || !a) && onboarding) location.hash = "#/" + (S.onboard as { stage: string }).stage;
-  }, [a, onboarding, S.onboard]);
-  if (a === "signup") return <SignupPage />;
+  }, [a, out, onboarding, S.onboard]);
+  // 退出登录后：打开任何地址都只显示登录页
+  if (a === "signup" || out) return <SignupPage />;
   if (a === "welcome") return <WelcomePage />;
   if ((a === "home" || !a) && onboarding) return null;
   if (a === "builder") return <BuilderPage id={b!} sec={c || "platform"} view={d} />;
