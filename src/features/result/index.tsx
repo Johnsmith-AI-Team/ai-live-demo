@@ -123,7 +123,7 @@ function Timeline({ m, snap, flat }: { m: Model; snap: Snap; flat?: boolean }) {
 function Band({ m, labels = true }: { m: Model; labels?: boolean }) {
   const { r } = useT();
   return (
-    <div className="rband">{m.seg.map((x, k) => { const q = prodOf(x.pid)!; const light = LIGHT.has(m.shade[x.pid]); return <i key={k} {...rawStyle(`flex:${Math.max(1, x.b - x.a)};background:${m.shade[x.pid]};color:${light ? "rgb(17 17 17)" : "rgb(255 255 255)"}`)} title={r("bandTitle", { name: q.name, a: x.a, b: x.b })}>{labels ? q.name : ""}</i>; })}</div>
+    <div className="rband">{m.seg.map((x, k) => { const q = prodOf(x.pid)!; const light = LIGHT.has(m.shade[x.pid]); return <i key={k} {...rawStyle(`flex:${Math.max(1, x.b - x.a)};background:${m.shade[x.pid]};color:${light ? "rgb(17 17 17)" : "rgb(255 255 255)"}`)} title={r("bandTitle", { name: q.name, a: x.a, b: x.b })}>{labels && (x.b - x.a) / m.s.mins >= 0.15 ? q.name : ""}</i>; })}</div>
   );
 }
 
@@ -294,7 +294,7 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
   // 未答问题：有没补的就置顶
   const pinned = unLeft > 0;
   const unSec = (
-    <Section id={pinned ? "s7un" : undefined} cls={pinned ? "s7-pin" : ""} title={pinned ? <><Icon n="pin" />{r("unTitle")}</> : r("unTitle")} side={pinned ? <span className="s7-pinl">{r("answerFirst")}</span> : null} meta={unLeft ? r("left", { n: unLeft }) : ""}
+    <Section id={pinned ? "s7un" : undefined} cls={pinned ? "s7-pin" : ""} title={pinned ? <><Icon n="pin" />{r("unTitle")}</> : r("unTitle")} side={null} meta={unLeft ? r("left", { n: unLeft }) : ""}
       act={unLeft ? <button className="btn sm s7-aib" onClick={() => openAiAns(un.filter((x) => !x.added))}><Icon n="sparkle" />{r("ai.btn")}</button> : null}>
       {un.length ? un.map((x) => <QRow key={x.i} x={x} />) : <p className="muted">{r("allAnswered")}</p>}
     </Section>
@@ -312,7 +312,7 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
     </Section>
   );
   const replay = (
-    <Section title={r("replay")} meta={pf === "TikTok" ? <><span className="s7-p2">{r("phase2")}</span>{` ${r("sampleChart")}`}</> : r("replayMeta")}>
+    <Section title={r("replay")} meta={pf === "TikTok" ? <><span className="s7-p2">{r("phase2")}</span>{` ${r("sampleChart")}`}</> : undefined}>
       <Timeline m={m} snap={snap} flat />
     </Section>
   );
@@ -335,7 +335,7 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
   // 置顶区固定放在平台数据块下面：数据拉回来前后位置不变，不会跳
   const pinAt = s.end === "Interrupted" ? "fail" : "ofw";
   const prodSec = (
-    <section className="rx"><div className="rx-h"><h2 className="h-sec">{r("prodTitle")}</h2><span className="rx-m">{off ? r("needPf") : r("prodMeta")}</span></div>
+    <section className="rx"><div className="rx-h"><h2 className="h-sec">{r("prodTitle")}</h2>{off ? <span className="rx-m">{r("needPf")}</span> : null}</div>
       <div className="fpt"><div className="fp-hd"><span>{r("fp.product")}</span><span>{r("fp.onScreen")}</span><span>{r("fp.clicks")}</span><span>{r("fp.orders")}</span><span>{r("fp.conv")}</span><span>{r("fp.sales")}</span><span /></div>{rows}
         <div className="fp-f"><span>{r("showing", { n: list.length, a: pg * PG + 1, b: Math.min(list.length, pg * PG + PG) })}</span><div className="pager">
           <button aria-label={r("prevPage")} disabled={pg === 0} onClick={() => { R.pg = Math.max(0, pg - 1); render(); }}><Icon n="back" /></button>

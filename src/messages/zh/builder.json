@@ -40,7 +40,7 @@
     "didntStart": "开播失败",
     "locked": "直播中不可修改",
     "toConfirm": "{n} 项待你确认",
-    "toFix": "{n} 项要修改"
+    "toFix": "{n} 项待修改"
   },
   "foot": {
     "back": "返回",
@@ -111,7 +111,7 @@
     "clone": "复刻",
     "training": "训练中 {n}%",
     "fromVideo": "用视频创建",
-    "newAvatar": "新建主播",
+    "newAvatar": "创建复刻主播",
     "noMatch": "没有匹配的主播",
     "hi": "Hi everyone, welcome to the live!",
     "previewAv": "预览主播和声音",

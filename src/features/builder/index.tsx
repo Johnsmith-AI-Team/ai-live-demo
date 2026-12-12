@@ -100,7 +100,7 @@ function PlatCard({ d, live }: { d: BD; live: boolean }) {
   const region = d.region || (conn ? conn.region : "");
   return (
     <button className="s3-pc" onClick={open} data-s7l={live ? "1" : undefined}>
-      <span className="s3-pc1"><PlatMark name={d.platform} size={16} /><b className="ellipsis">{d.shop ? <span>{d.shop}</span> : <span className="s3-warn">{t(conn ? "builder.rail.shopNotPicked" : "builder.rail.shopNotConnected")}</span>}</b><Icon n="chev" /></span>
+      <span className="s3-pc1"><PlatMark name={d.platform} size={16} /><b className="ellipsis">{d.shop ? <span>{d.shop}</span> : <span className="s3-warn">{t(conn ? "builder.rail.shopNotPicked" : "builder.rail.shopNotConnected")}</span>}</b>{live ? <span className="s7-lki" title={t("builder.rail.locked")}><Icon n="lock" /></span> : <Icon n="chev" />}</span>
       <span className="s3-pc2">{region ? <><span>{label(region)}</span><i /></> : null}<span>{label(d.liveLang || "English")}</span></span>
     </button>
   );
@@ -198,8 +198,9 @@ function Footer({ d, id }: { d: BD; id: string }) {
         ? <button className="btn primary navb" onClick={to(first.id)}>{t("builder.foot.nextCheck", { name: label(first.name) })}<Icon n="chev" /></button>
         : <button className="btn primary navb" onClick={() => openGoLive(d)}><Icon n={gl === "scheduleLive" ? "calendar" : "video"} />{t("builder.top." + gl)}</button>;
     } else if (!rv2Ready(d)) {
-      const first = SECS5.find((s) => secState(d, s.id).st !== "ok")!;
-      primary = <button className="btn primary navb" onClick={to(first.id)}>{t("builder.foot.next", { name: label(first.name) })}<Icon n="chev" /></button>;
+      // 已定时但还有没弄好的：先去要修改的那节，其次是待确认的
+      const first = SECS5.find((s) => secState(d, s.id).st === "warn") || SECS5.find((s) => secState(d, s.id).st !== "ok")!;
+      primary = <button className="btn primary navb" onClick={to(first.id)}>{t("builder.foot.nextCheck", { name: label(first.name) })}<Icon n="chev" /></button>;
     }
   }
   return (

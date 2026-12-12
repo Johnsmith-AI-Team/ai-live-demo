@@ -311,11 +311,14 @@ function Canvas({ d, c, prod, cls, pop }: { d: BD; c: Ctx; prod: boolean; cls: s
   if (prod) { const f = tlFrame(d); layers = f.layers; clip = cloneOn(d) ? f.clip : null; }
   else if (cloneOn(d)) clip = clipAt(slotsOf(d).slots, CL.t);
   const fx = prod && (S4.dock || TL.playing || TL.t > 0);
+  // 沿用通用画面：画布只是预览，正中放一个大的「自定义」；点画布别处让它抖一下提醒；播放时收起，不挡预览
+  const ghost = !c.custom && !c.none, playing = S4.play || (prod && TL.playing);
   return (
     <div className="s4-cv">
-      <div className="s4-stw">
+      <div className={`s4-stw ${ghost ? "ghosted" : ""}`} onClick={ghost ? nudgeCta : undefined}>
         <Stage d={d} layers={layers} o={{ edit: c.custom, sel: S4.sel, pop, pid: c.pid, ghost: !c.custom, guides: S4.guides, cls: cls + (S4.play ? "playing" : ""), frames: S4.play ? frames : undefined, clip }} />
         {fx ? <TlFx d={d} /> : null}
+        {ghost && !playing ? <CustomizeCta /> : null}
       </div>
       {prod ? <TlCap d={d} /> : null}
     </div>
@@ -330,9 +333,8 @@ function MiniDock({ d }: { d: BD }) {
 
 function CtxBar({ d, c }: { d: BD; c: Ctx }) {
   const { t } = useTx();
-  // 沿用通用画面时，旁边直接给「自定义」
-  const cta = !c.custom && !c.none ? <span className="s4-ctxc"><Icon n="layers" /><span>{t("studio.usesGeneral")}</span><button className="btn xs primary" onClick={customize}>{t("studio.customize")}</button></span> : null;
-  return <div className="s4-ctx"><CtxChip d={d} c={c} />{cta}</div>;
+  void t;
+  return <div className="s4-ctx"><CtxChip d={d} c={c} /></div>;
 }
 function CtxChip({ d, c }: { d: BD; c: Ctx }) {
   const { t, label } = useTx();
@@ -666,6 +668,22 @@ function cardTo(id: string, pos: string) {
 }
 const zMove = (dir: number) => withL((d, c, L) => { const i = c.layers.indexOf(L), j = i + dir; if (j < 0 || j >= c.layers.length) return; mut(d); c.layers.splice(i, 1); c.layers.splice(j, 0, L); save(d); render(); })();
 const frameDel = (i: number) => withL((d, _c, L) => { if (!L.frames || L.frames.length < 2) return; mut(d); L.frames.splice(i, 1); L.art = L.frames[0]; save(d); render(); })();
+function CustomizeCta() {
+  const { t } = useTx();
+  return (
+    <div className="s4-ctaw">
+      <button className="s4-cta" onClick={(e) => { e.stopPropagation(); customize(); }}>
+        <span className="s4-ctai"><Icon n="layers" /></span>
+        <span className="s4-ctat">{t("studio.usesGeneral")}</span>
+        <span className="s4-ctab"><Icon n="edit" />{t("studio.customizeCta")}</span>
+      </button>
+    </div>
+  );
+}
+function nudgeCta() {
+  const b = document.querySelector<HTMLElement>(".s4-cta"); if (!b || reduce()) return;
+  b.classList.remove("nudge"); void b.offsetWidth; b.classList.add("nudge");
+}
 export function customize() {
   const d = cur(); if (!d) return; const v = vis(d); mut(d);
   if (S4.view === "product" && S4.pid) { v.product[S4.pid] = { rounds: [{ layers: customFrom(d) }] }; d.custom = Object.assign({}, d.custom, { [S4.pid]: true }); S4.round = 0; }

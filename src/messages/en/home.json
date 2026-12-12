@@ -1,13 +1,13 @@
 {
   "needs": {
     "didntStart": "Didn't start · {name}",
-    "sessionExpired": "{platform} session expired",
+    "sessionExpired": "{platform} sign-in expired",
     "reconnect": "Reconnect & retry",
     "flagged": "Flagged word · {name}",
     "fixBefore": "Fix before it starts",
     "fixScript": "Fix script",
     "shopeeNeedsIt": "Scheduled Shopee lives need it",
-    "renew": "Renew",
+    "renew": "Refresh access",
     "notif": "{en}",
     "open": "Open"
   },

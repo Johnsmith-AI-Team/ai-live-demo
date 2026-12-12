@@ -86,7 +86,7 @@
     "watching": "Watching now",
     "likes": "Likes",
     "comments": "Comments",
-    "answered": "Answered"
+    "answered": "Reply rate"
   },
   "xiaoxiao": "Johnsmith.ai",
   "nowPresenting": "Now presenting",
@@ -130,9 +130,9 @@
   "viewersNow": "Viewers now",
   "synced": "Synced",
   "autoEnd": "Auto end",
-  "change": "Change",
+  "change": "Change time",
   "noAutoEnd": "No auto end",
-  "endsAt": "Ends at {time}",
+  "endsAt": "{time}",
   "ends": {
     "all3": "When all products are presented 3 times"
   },
@@ -181,7 +181,7 @@
     "to": "Replying to {u}",
     "ph": "Something for the host to say now…",
     "phTo": "Type your reply. The host reads it out.",
-    "go": "Say it",
+    "go": "Say",
     "send": "Send",
     "queued": "After this sentence",
     "now": "Saying now",

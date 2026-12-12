@@ -1,13 +1,13 @@
 {
   "needs": {
     "didntStart": "开播失败 · {name}",
-    "sessionExpired": "{platform} 登录态已失效",
+    "sessionExpired": "{platform} 登录已过期",
     "reconnect": "重新连接并重试",
     "flagged": "有敏感词 · {name}",
     "fixBefore": "开播前要改掉",
     "fixScript": "修改话术",
     "shopeeNeedsIt": "Shopee 定时直播要靠它自动开播",
-    "renew": "续期",
+    "renew": "刷新授权",
     "notif": "{zh}",
     "open": "打开"
   },
@@ -16,7 +16,7 @@
   "liveEnds": "直播中 · {time} 结束",
   "starting": "正在开播……",
   "didntStart": "开播失败",
-  "needsFix": "需修改",
+  "needsFix": "待修改",
   "planned": "已计划",
   "thisWeek": "本周",
   "noPlatform": "未选平台",

@@ -2189,24 +2189,6 @@ html:not(.demo-on) .v15-demo-only {
   margin-left: 2px;
 }
 
-/* 直播内容表格：窄屏时名称列先缩（英文操作按钮更长，1280 宽时会顶出页面） */
-.s2-table .name b.ellipsis {
-  max-width: clamp(130px, calc(100vw - 1150px), 260px) !important;
-}
-
-@media (width < 1360px) {
-  .s2-table th:nth-child(5) {
-    width: 124px !important;
-  }
-
-  .s2-table th:nth-child(2) {
-    width: 118px !important;
-  }
-
-  .s2-table td:nth-child(2) .ellipsis {
-    max-width: 118px !important;
-  }
-}
 
 /* 第七轮：语速联动时间轴提示 */
 .s3-rateN {

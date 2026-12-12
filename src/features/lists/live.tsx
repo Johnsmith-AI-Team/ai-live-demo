@@ -2,14 +2,14 @@
 
 /* 直播内容列表（原型 v15-s2 pageLive + Step 7 开播准备中） */
 import { Icon } from "../../components/icon";
-import { Plat } from "../../components/plat";
+import { PlatMark } from "../../components/plat";
 import { runAct } from "../../lib/actions";
 import { uiLocale, useTx } from "../../lib/i18n";
 import { failedAt, primaryAction, readiness, voiceOf } from "../../lib/model";
 import { hostOf, render, S, save, useApp } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { Shell } from "../shell/shell";
-import { fmtMD, LiveCell, moreMenu, nextText, nProd, PLAT_NAME, planned, SetupCell, ShopLine, startedAgo } from "./shared";
+import { fmtMD, LiveCell, moreMenu, nextText, nProd, PLAT_NAME, planned, SetupCell, ShopLine, startedAgo, StatusCell, urgency } from "./shared";
 import { Select } from "../../components/select";
 import { Pager, paged } from "../../components/pager";
 
@@ -34,7 +34,7 @@ export function LivePage() {
     .filter((d) => !listQuery || d.name.toLowerCase().includes(listQuery.toLowerCase()))
     .filter((d) => listPlatform === "all" || d.platform === listPlatform)
     .filter((d) => listConfig === "all" || (listConfig === "ready") === readiness(d).ready)
-    .sort((a, b) => b.updated - a.updated);
+    .sort((a, b) => urgency(a) - urgency(b) || (urgency(a) === 4 && a.time && b.time ? +new Date(a.time) - +new Date(b.time) : b.updated - a.updated));
   const filtered = !!listQuery || listPlatform !== "all" || listConfig !== "all";
   const pg = paged("live", rows, [tab.id, listQuery, listPlatform, listConfig, st.listLayout].join("|"));
   const foot = (solo?: boolean) => <Pager pg={pg} solo={solo} info={filtered ? ` · ${t("lists.pgOfAll", { total: st.drafts.length })}` : undefined} />;
@@ -46,9 +46,10 @@ export function LivePage() {
     const last = d.sessions && d.sessions[0];
     return last ? t("lists.lastOn", { date: fmtMD(last.start) }) : "—";
   };
-  const Act = ({ d }: { d: Draft }) => {
-    const a = primaryAction(d);
-    return <button className={`btn sm ${a.strong ? "primary" : ""}`} onClick={stop(() => runAct(a.act))}>{tx(a.label)}</button>;
+  // 只有真要做的动作才是实心按钮；「查看定时」这类只是去看看，用轻按钮
+  const Act = ({ d, lite }: { d: Draft; lite?: boolean }) => {
+    const a = primaryAction(d), look = lite && !a.strong && d.live === "scheduled" && readiness(d).ready;
+    return <button className={`btn sm ${a.strong ? "primary" : look ? "ghost" : ""}`} onClick={stop(() => runAct(a.act))}>{tx(a.label)}</button>;
   };
 
   let table;
@@ -96,23 +97,21 @@ export function LivePage() {
       <div className="table-wrap" data-pg="live">
         <table className="table flat s2-table">
           <thead><tr>
-            <th>{t("lists.colContent")}</th><th style={{ width: 190 }}>{t("lists.colShopHost")}</th><th style={{ width: 96 }}>{t("lists.colSetup")}</th>
-            <th style={{ width: 116 }}>{t("lists.colLive")}</th><th style={{ width: 150 }}>{t("lists.colTime")}</th><th style={{ textAlign: "right", paddingRight: 20 }}>{t("lists.colActions")}</th>
+            <th>{t("lists.colContent")}</th><th className="c-st">{t("lists.colStatus")}</th><th className="c-tm">{t("lists.colTime")}</th>
+            <th className="c-sh">{t("lists.colShopHost")}</th><th className="c-ac">{t("lists.colActions")}</th>
           </tr></thead>
           <tbody className="pg-b" key={pg.page}>
             {pg.rows.map((d) => {
-              const hh = hostOf(d.host), tc = timeCell(d);
+              const hh = hostOf(d.host), tc = timeCell(d), u = urgency(d);
               return (
-                <tr key={d.id} onClick={() => runAct(`qv:${d.id}`)}>
+                <tr key={d.id} className={u === 0 ? "u-live" : u === 1 ? "u-err" : u === 2 ? "u-fix" : ""} onClick={() => runAct(`qv:${d.id}`)}>
                   <td><div className="name"><div className="thumb-xs">{hh && hh.img ? <img src={hh.img} alt="" /> : null}</div>
-                    <div style={{ minWidth: 0 }}><b className="ellipsis" style={{ display: "block", maxWidth: 260 }} title={d.name}>{d.name}</b>
-                      <span className="small">{d.platform ? <Plat name={d.platform} size={12} label={PLAT_NAME(d.platform)} /> : <span className="muted">{t("lists.noPlatformYet")}</span>}</span></div></div></td>
-                  <td><span className="small ellipsis" style={{ display: "block", maxWidth: 136 }}>{d.shop ? <span data-no-i18n="1">{d.shop}</span> : <span className="muted">{t("lists.noShopYet")}</span>}</span>
-                    <span className="small muted">{`${hh ? hh.name : "—"} · ${tx(nProd(d.products.length))}`}</span></td>
-                  <td><SetupCell d={d} /></td>
-                  <td><LiveCell d={d} /></td>
+                    <b className="ellipsis" title={d.name}>{d.name}</b>
+                    {d.platform ? <span className="s2-pf" title={PLAT_NAME(d.platform)}><PlatMark name={d.platform} size={14} /></span> : null}</div></td>
+                  <td><StatusCell d={d} /></td>
                   <td><span className={`small num ${tc === "—" ? "muted" : ""}`}>{tc}</span></td>
-                  <td><div className="actions"><Act d={d} /><button className="btn sm icon ghost" aria-label={t("lists.moreActions")} onClick={(e) => { e.stopPropagation(); moreMenu(e.currentTarget, d.id, tx); }}><Icon n="more" /></button></div></td>
+                  <td><span className="small muted ellipsis s2-sh">{d.shop ? <span data-no-i18n="1">{d.shop}</span> : t("lists.noShopYet")}{` · ${hh ? hh.name : t("lists.noAvatar")}`}</span></td>
+                  <td><div className="actions"><Act d={d} lite /><button className="btn sm icon ghost" aria-label={t("lists.moreActions")} onClick={(e) => { e.stopPropagation(); moreMenu(e.currentTarget, d.id, tx); }}><Icon n="more" /></button></div></td>
                 </tr>
               );
             })}

@@ -74,7 +74,7 @@ export function ProductsSection({ d, view }: { d: Draft; view?: string }) {
         {tab === "products" ? (
           <button className="btn primary" onClick={() => openPick()}><Icon n="plus" />{t("scripts.addProducts")}</button>
         ) : (
-          <><button className="btn" onClick={() => openStrat()}><Icon n="settings" />{t("scripts.strategy")}</button><button className="btn" onClick={() => openBatchAi()}><Icon n="sparkle" />{t("scripts.writeAi")}</button></>
+          <><button className="btn" onClick={() => openStrat()}><Icon n="settings" />{t("scripts.strategy")}</button><button className="btn" onClick={() => openBatchAi()}><Icon n="sparkle" />{t("scripts.writeAiAll")}</button></>
         )}
       </Head>
       <Tabs4 tabs={[["products", t("scripts.tabProducts"), d.products.length], ["scripts", t("scripts.tabScripts"), `${rd}/${en.length}`]]} on={tab} onPick={(k) => { UI.tab = k as typeof UI.tab; render(); }} />

@@ -15,7 +15,7 @@
   "endedEarly": "Ended {n} min before the planned time",
   "endedFrom": "Ended from Live control. Viewers dropped in the first 20 minutes.",
   "base": {
-    "head": "From Johnsmith.ai · always available",
+    "head": "From Johnsmith.ai",
     "started": "Started",
     "endedAt": "Ended at",
     "status": "Status",
@@ -30,7 +30,7 @@
     "getting": "Getting data from {pf}…",
     "usually": "Usually ready a few minutes after the live ends."
   },
-  "officialFrom": "From {pf} · official data",
+  "officialFrom": "Official data",
   "phase2": "Phase 2",
   "sampleChart": "Sample chart",
   "ofx": {
@@ -74,7 +74,7 @@
   "savedLib": "Answer saved to this live and General Q&A · checks need to run again",
   "savedLive": "Answer saved · checks need to run again before the next live",
   "how": {
-    "prepared": "From Q&A",
+    "prepared": "Matched Q&A",
     "ai": "AI answer",
     "none": "Not answered"
   },
@@ -289,7 +289,7 @@
     "restored": "Setup restored. Pick a time to go live.",
     "copied": "Copy created with this setup"
   },
-  "stripEm": "{lead} · from {pf}",
+  "stripEm": "{lead}",
   "bandTitle": "{name} · {a}–{b} min",
   "ai": {
     "btn": "Draft answers with AI",

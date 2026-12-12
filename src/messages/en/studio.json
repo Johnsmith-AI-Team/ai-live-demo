@@ -11,7 +11,7 @@
   "hidden": "Hidden",
   "banner": "Banner",
   "addOverlay": "Add overlay",
-  "perProduct": "Per product",
+  "perProduct": "Product visuals",
   "qaVisuals": "Q&A visuals",
   "breakIns": "Break-ins",
   "transitions": "Transitions",
@@ -159,5 +159,6 @@
     "t": "Align top",
     "m": "Center vertically",
     "b": "Align bottom"
-  }
+  },
+  "customizeCta": "Customize"
 }

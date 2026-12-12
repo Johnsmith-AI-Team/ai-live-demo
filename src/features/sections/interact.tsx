@@ -101,7 +101,7 @@ export function InteractSection({ d }: { d: Draft; view?: string }) {
           <div className="between"><div><b className="h-card">{t("scripts.ia.prompts")}</b><div className="small muted">{t("scripts.ia.promptsSub")}</div></div><Sw on={gOn} label={t("scripts.ia.prompts")} onClick={() => { d.guidesOn = d.guidesOn === false; save(d); render(); }} /></div>
           <div className={`s6-gl ${gOn ? "" : "off"}`} style={{ ["--n" as string]: gl.length }}>
             {gl.map((g) => (
-              <div key={g.k} className="s6-gr"><div><b>{t(`scripts.ia.g_${g.k}`)}</b><div className="small muted">{t(`scripts.ia.g_${g.k}Sub`)}</div></div>
+              <div key={g.k} className="s6-gr"><div><b>{t(`scripts.ia.g_${g.k}`)}</b></div>
                 <Sw on={!!d.guides[g.k]} label={t(`scripts.ia.g_${g.k}`)} disabled={!gOn} onClick={() => { d.guides[g.k] = !d.guides[g.k]; save(d); render(); }} /></div>
             ))}
           </div>

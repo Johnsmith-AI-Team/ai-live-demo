@@ -86,7 +86,7 @@
     "watching": "当前观看",
     "likes": "点赞",
     "comments": "评论",
-    "answered": "已回复"
+    "answered": "回复率"
   },
   "xiaoxiao": "Johnsmith.ai",
   "nowPresenting": "正在讲解",
@@ -130,9 +130,9 @@
   "viewersNow": "当前观看",
   "synced": "同步",
   "autoEnd": "自动关播",
-  "change": "更换",
+  "change": "改时间",
   "noAutoEnd": "不自动关播",
-  "endsAt": "{time} 关播",
+  "endsAt": "{time}",
   "ends": {
     "all3": "所有商品都讲完 3 遍后"
   },
@@ -181,7 +181,7 @@
     "to": "回复 {u}",
     "ph": "让主播临时说一句…",
     "phTo": "写下回复，主播会念出来",
-    "go": "插播",
+    "go": "说",
     "send": "发送",
     "queued": "当前这句说完就播",
     "now": "正在播",

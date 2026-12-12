@@ -47,7 +47,7 @@
   "toConfirmN": "{n} 条话术待确认",
   "confirmAll": "全部沿用确认（{n}）",
   "confirmedN": "已确认 {n} 条话术",
-  "needsFix": "需要修改",
+  "needsFix": "待修改",
   "aboutSec": "约 {n} 秒",
   "listen": "试听",
   "keepScript": "保留话术",
@@ -255,7 +255,7 @@
     "recommended": "推荐",
     "descOff": "只讲解，不回复",
     "descQa": "只回复问答里有的问题",
-    "descQaAi": "先用问答里的回答，没有再由 AI 回答",
+    "descQaAi": "先用问答，没有再由 AI",
     "descAi": "AI 回复所有相关评论",
     "prompts": "主动互动",
     "promptsSub": "观众有这些动作时，主播自动回应",
@@ -353,5 +353,6 @@
     "later": "稍后"
   },
   "visGeneral": "通用",
-  "clipMeta": "{n} 个片段 · {d}"
+  "clipMeta": "{n} 个片段 · {d}",
+  "writeAiAll": "批量 AI 帮写"
 }

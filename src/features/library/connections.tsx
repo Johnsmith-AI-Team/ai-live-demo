@@ -23,7 +23,7 @@ registerAction("disconnect", (p) => disconnectShop(p as Platform));
 
 export function ConnectionsPage() {
   const st = useApp();
-  const { t, label } = useTx();
+  const { t } = useTx();
   return (
     <Shell active="connections">
       <div className="page pg-narrow">
@@ -45,7 +45,7 @@ export function ConnectionsPage() {
                 </div>
                 <p className="muted small" style={{ margin: "6px 0 16px" }}><Removed /></p>
                 {c ? <>
-                  <dl className="kv"><dt>{t("library.conn.shop")}</dt><dd><span className="conn-shops">{shopsOf(p).map((o) => <span key={o.shop} data-no-i18n="1">{o.shop}</span>)}</span></dd><dt>{t("library.conn.region")}</dt><dd>{label(c.region)}</dd><dt>{t("library.conn.session")}</dt><dd className={exp ? "conn-exp" : ""}>{t(exp ? "library.conn.expIn3" : "library.conn.valid")}</dd></dl>
+                  <dl className="kv"><dt>{t("library.conn.shop")}</dt><dd><span className="conn-shops">{shopsOf(p).map((o) => <span key={o.shop} data-no-i18n="1">{o.shop}</span>)}</span></dd><dt>{t("library.conn.session")}</dt><dd className={exp ? "conn-exp" : ""}>{t(exp ? "library.conn.expIn3" : "library.conn.valid")}</dd></dl>
                   <div className="row" style={{ marginTop: 16 }}>
                     <button className={`btn sm ${exp ? "primary" : ""}`} onClick={() => { if (exp) { S.shopeeRefreshed = true; save(); render(); } toast(m("library.conn.refreshed")); }}>{t("library.conn.refresh")}</button>
                     {newShopsOf(p).length ? <button className="btn sm" onClick={() => openConnect(p, () => render(), true)}><Icon n="plus" />{t("builder.pf.linkNew")}</button> : null}

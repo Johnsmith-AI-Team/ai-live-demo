@@ -169,7 +169,8 @@
     "completed": "已完成",
     "endedEarly": "提前结束",
     "interrupted": "已中断",
-    "setup": "待配置"
+    "setup": "待配置",
+    "schedFix": "已定时 · 待修改"
   },
   "cl": {
     "menu": "复制到其他店铺",
@@ -188,5 +189,6 @@
     "ok": "复制",
     "done": "已复制到 {shop}"
   },
-  "pgOfAll": "从 {total} 个里筛出"
+  "pgOfAll": "从 {total} 个里筛出",
+  "colStatus": "状态"
 }

@@ -159,7 +159,7 @@ export function VoicesPage() {
     <Shell active="avatars" sub="voices">
       <div className="page">
         <div className="page-head">
-          <div><h1 className="h-page">{t("library.voices.title")}</h1><p className="muted"><Removed /></p></div>
+          <div><h1 className="h-page">{t("library.looks.title")}</h1><p className="muted"><Removed /></p></div>
           <button className="btn primary lg" onClick={() => runAct("cloneVoice")}><Icon n="mic" />{t("library.voices.createCustom")}</button>
         </div>
         <Tabs on="voices" />

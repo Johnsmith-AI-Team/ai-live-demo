@@ -353,5 +353,6 @@
     "later": "Later"
   },
   "visGeneral": "General",
-  "clipMeta": "{n} clips · {d}"
+  "clipMeta": "{n} clips · {d}",
+  "writeAiAll": "AI write for all"
 }

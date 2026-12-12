@@ -15,7 +15,7 @@
   "endedEarly": "比计划提前 {n} 分钟结束",
   "endedFrom": "在中控里手动结束。前 20 分钟观众在流失。",
   "base": {
-    "head": "来自 Johnsmith.ai · 始终可看",
+    "head": "来自 Johnsmith.ai",
     "started": "开播时间",
     "endedAt": "关播时间",
     "status": "状态",
@@ -30,7 +30,7 @@
     "getting": "正在从 {pf} 拉取数据…",
     "usually": "一般关播后几分钟内就能拿到。"
   },
-  "officialFrom": "来自 {pf} 官方数据",
+  "officialFrom": "官方数据",
   "phase2": "二期",
   "sampleChart": "示意图",
   "ofx": {
@@ -74,7 +74,7 @@
   "savedLib": "已保存到本场和通用问答库，下次开播前需要重新检查",
   "savedLive": "回答已保存，下次开播前需要重新检查",
   "how": {
-    "prepared": "问答回复",
+    "prepared": "匹配问答",
     "ai": "AI 回复",
     "none": "未回复"
   },
@@ -289,7 +289,7 @@
     "restored": "配置已恢复，选个时间开播吧。",
     "copied": "已用这套配置创建副本"
   },
-  "stripEm": "{lead} · 数据来自 {pf}",
+  "stripEm": "{lead}",
   "bandTitle": "{name} · 第 {a}–{b} 分钟",
   "ai": {
     "btn": "AI 起草回答",

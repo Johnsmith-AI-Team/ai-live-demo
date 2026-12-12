@@ -11,7 +11,7 @@
   "hidden": "不显示",
   "banner": "横幅",
   "addOverlay": "添加贴片",
-  "perProduct": "单独画面",
+  "perProduct": "商品画面",
   "qaVisuals": "问答画面",
   "breakIns": "插播",
   "transitions": "转场",
@@ -159,5 +159,6 @@
     "t": "顶部对齐",
     "m": "垂直居中",
     "b": "底部对齐"
-  }
+  },
+  "customizeCta": "自定义画面"
 }

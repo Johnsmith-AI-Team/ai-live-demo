@@ -39,6 +39,26 @@ export function SetupCell({ d }: { d: Draft }) {
   if (r.ready) return <span className="sdot ok"><i />{t("lists.st.ready")}</span>;
   return <span className={`sdot ${p.warn || r.first.st.attn ? "warn" : "todo"}`}><i />{t("lists.setupN", { done: p.done, total: p.total })}</span>;
 }
+/** 列表单行用：配置和开播合成一个状态，只说最要紧的那一件 */
+export function StatusCell({ d }: { d: Draft }) {
+  const { t } = useTx();
+  const r = readiness(d), p = setupProg(d);
+  if (d.live === "live" || d.live === "preparing" || d.live === "error") return <LiveCell d={d} />;
+  if (d.live === "scheduled") return r.ready ? <LiveCell d={d} /> : <span className="sdot warn"><i />{t("lists.st.schedFix")}</span>;
+  if (!r.ready) return <span className={`sdot ${p.warn || r.first.st.attn ? "warn" : "todo"}`}><i />{t("lists.setupN", { done: p.done, total: p.total })}</span>;
+  if (planned(d) || d.live === "ended") return <LiveCell d={d} />;
+  return <span className="sdot ok"><i />{t("lists.readyToGo")}</span>;
+}
+/** 列表排序：直播中、开播失败、要修改的定时场次排前面，然后按开播时间 */
+export function urgency(d: Draft): number {
+  if (d.live === "live" || d.live === "preparing") return 0;
+  if (d.live === "error") return 1;
+  const ok = readiness(d).ready;
+  if (d.live === "scheduled") return ok ? 4 : 2;
+  if (!ok) return 3;
+  if (planned(d)) return 5;
+  return d.live === "ended" ? 7 : 6;
+}
 export function LiveCell({ d }: { d: Draft }) {
   const { t } = useTx();
   if (d.live === "live") return <span className="pill dark"><span className="d" />{t("lists.st.live")}</span>;

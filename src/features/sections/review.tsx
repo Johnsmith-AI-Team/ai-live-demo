@@ -101,7 +101,7 @@ export function ReviewSection({ d }: { d: Draft; view?: string }) {
   if (bad.length) {
     chk = (
       <div className="card pad rv2chk pz-warn"><span className="rvok"><Icon n="alert" /></span>
-        <div className="grow"><b>{bad.length === 1 ? t("launch.rv.need1") : t("launch.rv.needN", { n: bad.length })}</b><span className="small muted">{t("launch.rv.checkAgain")}</span></div>
+        <div className="grow"><b>{bad.length === 1 ? t("launch.rv.need1") : t("launch.rv.needN", { n: bad.length })}</b></div>
         <div className="pz-rvls">{bad.map((s) => <a key={s.id} className="pz-rvl" href={`#/builder/${d.id}/${s.id}`}><span className="pz-rvlt"><b>{label(s.name)}</b><span>{tx(secState(d, s.id).val || "")}</span></span><span className="pz-rvlg">{t("launch.rv.goFix")}<Icon n="chev" /></span></a>)}</div></div>
     );
   } else if (ok) {
