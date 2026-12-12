@@ -99,6 +99,12 @@ export function useVersion() {
 
 /* ---------- 查找 ---------- */
 export const byId = <T extends { id: string }>(arr: readonly T[], id: string | null | undefined) => arr.find((x) => x.id === id);
+/** 自己的形象：老用户有一个复刻好的分身和一个训练中的；新用户开始训练后才有训练中的那个 */
+export const ownHosts = () => {
+  const clones = HOSTS.filter((h) => h.kind === "Clone");
+  if (S.kind === "returning") return [...clones, CUSTOM_HOST] as unknown as typeof HOSTS;
+  return (S.trainStarted ? [CUSTOM_HOST] : []) as unknown as typeof HOSTS;
+};
 export const hostOf = (id: string | null | undefined) => (id === "you" ? CUSTOM_HOST : byId(HOSTS, id));
 export const sceneOf = (id: string | null | undefined) => byId(SCENES, id);
 
@@ -168,7 +174,7 @@ function defaultNotifications(persona: Persona): Notification[] {
   return [
     { id: "n_err", type: "launch_err", read: false, time: "12m ago", titleEn: "Didn't start · Flash sale · Desk audio", titleZh: "未能开播 · Flash sale · Desk audio", descEn: "Your TikTok sign-in expired 12 minutes before the start. Sign in again in the desktop app, then retry.", descZh: "开播前 12 分钟 TikTok 登录过期了，在桌面端重新登录后重试即可。", target: "#/live" },
     { id: "n_av", type: "avatar_ready", read: false, time: "45m ago", titleEn: "Clip approved · Ceramic_Bowl_Stack_05.mp4", titleZh: "片段审核通过 · Ceramic_Bowl_Stack_05.mp4", descEn: "You can now link it to products in Slow morning kitchen · Weekend.", descZh: "可以在 Slow morning kitchen · Weekend 里把它关联到商品了。", target: "#/live" },
-    { id: "n_ok", type: "launch_ok", read: true, time: "2h ago", titleEn: "Live started · Morning kitchen", titleZh: "已开播 · Morning kitchen", descEn: "Started on Shopee as scheduled. Results will show up after it ends.", descZh: "已按预约在 Shopee 开播，结束后可以看复盘。", target: "#/history" },
+    { id: "n_ok", type: "launch_ok", read: true, time: "42m ago", titleEn: "Live started · Tech week · Headphones launch", titleZh: "已开播 · Tech week · Headphones launch", descEn: "Started on TikTok. Open live control to keep an eye on it.", descZh: "已在 TikTok 开播，可以打开中控随时查看。", target: "#/live" },
   ];
 }
 
@@ -190,7 +196,7 @@ function seedCore(kind: "new" | "returning"): AppState {
     mk("Glow week · Face cream", "beauty", { ...conn("Shopee"), updated: t - 1 * h, sessions: S_([[at(10, 20), 38, 640, 0.19, "Ended early"]]) }),
     mk("Holiday gifting · Bowls", "holiday", { updated: t - 26 * h }),
     mk("Spring skincare refresh", "spa", { ...conn("Shopee"), live: "ended", reviewed: true, updated: t - 3 * day, sessions: S_([]) }),
-    mk("Flash sale · Desk audio", "flash", { ...conn("TikTok"), live: "error", reviewed: true, error: "Your TikTok sign-in expired 12 minutes before the start.", updated: t - 30 * 60e3, sessions: S_([[at(5, 21), 46, 1020, 0.24, "Interrupted"]]) }),
+    mk("Flash sale · Desk audio", "flash", { ...conn("TikTok"), live: "error", reviewed: true, error: "Your TikTok sign-in expired 12 minutes before the start.", errAt: t - 12 * 60e3, updated: t - 30 * 60e3, sessions: S_([[at(5, 21), 46, 1020, 0.24, "Interrupted"]]) }),
   ];
   // 第 2、5 场的往期场次较多，单独放在 SESSION_SPECS 里，内容与原型逐条一致
   st.drafts[1]!.sessions = S_(SESSION_SPECS.kitchen(at));
@@ -208,7 +214,7 @@ function pointNotifications(st: AppState) {
   (st.notifications || []).forEach((n) => {
     if (n.id === "n_err" && by("Flash sale")) n.target = `#/builder/${by("Flash sale")!.id}/launch`;
     if (n.id === "n_av" && by("Slow morning kitchen")) n.target = `#/builder/${by("Slow morning kitchen")!.id}/products`;
-    if (n.id === "n_ok" && by("Slow morning kitchen")) n.target = `#/result/${by("Slow morning kitchen")!.id}/0`;
+    if (n.id === "n_ok" && by("Tech week")) n.target = `#/control/${by("Tech week")!.id}`;
   });
   return st;
 }

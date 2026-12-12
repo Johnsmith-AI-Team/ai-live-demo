@@ -265,7 +265,7 @@
     "matches": "直播内容和当时一致。",
     "nScripts": "{n} 条话术",
     "edited": "改过 {n} 条（{list}）",
-    "thenRepeat": ", then repeat"
+    "thenRepeat": "，之后循环"
   },
   "chk": {
     "Avatar": "主播",

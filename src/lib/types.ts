@@ -97,6 +97,8 @@ export interface Draft {
   prep?: Prep;
   created: number;
   updated: number;
+  /** 开播失败的时间（没有准备流程记录时用） */
+  errAt?: number;
   sessions: Session[];
   [extra: string]: unknown;
 }
@@ -144,5 +146,7 @@ export interface AppState {
   /** 老用户的 Shopee 授权快过期：在平台连接页刷新后不再提醒 */
   shopeeRefreshed?: boolean;
   favVoices?: string[];
+  /** 新用户上传过视频开始训练自己的形象 */
+  trainStarted?: boolean;
   [extra: string]: unknown;
 }

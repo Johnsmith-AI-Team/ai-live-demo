@@ -8,12 +8,12 @@ import { registerAction, runAct } from "../../lib/actions";
 import { PRODUCTS } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
 import { money, prodOf, type Product } from "../../lib/model";
-import { toast } from "../../lib/overlay";
+import { closeOverlay, openModal, toast } from "../../lib/overlay";
 import { render, useApp } from "../../lib/store";
 import { openCreate } from "../create";
 import { openConnect } from "../shell/overlays";
 import { Shell } from "../shell/shell";
-import { ProdImg } from "./common";
+import { DropPick, ProdImg } from "./common";
 
 const P8 = { sel: new Set<string>() };
 const all = () => PRODUCTS as Product[];
@@ -52,11 +52,19 @@ export function ProductsPage() {
         <div className="page-head">
           <div><h1 className="h-page">{t("library.products.title")}</h1><p className="muted">{shopConn ? t("library.products.synced", { shop: shopConn.shop }) : t("library.products.connectToImport")}</p></div>
           <div className="row">
-            <button className="btn lg" onClick={() => toast(m("library.products.importToast"))}>{t("library.products.importFile")}</button>
+            <button className="btn lg" onClick={() => runAct("importProducts")}>{t("library.products.importFile")}</button>
             <button className="btn primary lg" onClick={() => (shopConn ? toast(m("library.products.syncedToast")) : openConnect("Shopee", () => render()))}><Icon n="refresh" />{t(shopConn ? "library.products.sync" : "library.products.connectShop")}</button>
           </div>
         </div>
-        <div className="table-wrap"><table className="table">
+        {!shopConn ? (
+          <div className="table-wrap"><div className="empty">
+            <Icon n="box" /><h3 className="h-sec">{t("library.products.emptyT")}</h3><p className="muted">{t("library.products.emptyB")}</p>
+            <div className="row" style={{ justifyContent: "center" }}>
+              <button className="btn primary" onClick={() => openConnect("Shopee", () => render())}>{t("library.products.connectX", { p: "Shopee" })}</button>
+              <button className="btn" onClick={() => openConnect("TikTok", () => render())}>{t("library.products.connectX", { p: "TikTok Shop" })}</button>
+            </div>
+          </div></div>
+        ) : <div className="table-wrap"><table className="table">
           <thead><tr>
             <th className="s8-ck"><button className={`s8-cb ${n === list.length ? "on" : n ? "part" : ""}`} onClick={() => runAct("s8All")} aria-label={t("library.products.selectAll")} /></th>
             <th>{t("library.products.product")}</th><th>{t("library.products.sku")}</th><th>{t("library.products.category")}</th><th>{t("library.products.price")}</th><th>{t("library.products.stock")}</th><th>{t("library.products.script")}</th>
@@ -74,9 +82,31 @@ export function ProductsPage() {
               </tr>
             ); })}
           </tbody>
-        </table></div>
+        </table></div>}
       </div>
-      <SelBar />
+      {shopConn && <SelBar />}
     </Shell>
   );
 }
+
+/* 从表格导入商品：选文件 → 显示识别到多少行 → 导入 */
+let pickedSheet = false;
+function ImportModal() {
+  useApp();
+  const { t } = useTx();
+  return (
+    <>
+      <div className="modal-h">
+        <div><h2 style={{ fontSize: 20 }}>{t("library.imp.title")}</h2><p className="muted small" style={{ marginTop: 4 }}>{t("library.imp.sub")}</p></div>
+        <button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button>
+      </div>
+      <div className="modal-b stack" style={{ gap: 14 }}>
+        <DropPick file={pickedSheet ? "spring_catalog.xlsx" : null} meta={t("library.imp.found", { n: 24, k: 3 })} icon="layers" drop={t("library.imp.drop")} fmt={t("library.imp.fmt")} onPick={() => { pickedSheet = true; render(); }} onClear={() => { pickedSheet = false; render(); }} />
+        <p className="small muted">{t("library.imp.cols")}<button className="link small" style={{ marginLeft: 6 }} onClick={() => toast(m("library.imp.tplToast"))}>{t("library.imp.tpl")}</button></p>
+      </div>
+      <div className="modal-f"><span /><button className="btn primary" disabled={!pickedSheet} onClick={() => { closeOverlay(); pickedSheet = false; toast(m("library.imp.done", { n: 24 })); }}>{pickedSheet ? t("library.imp.goN", { n: 24 }) : t("library.imp.go")}</button></div>
+    </>
+  );
+}
+registerAction("importProducts", () => { pickedSheet = false; openModal(() => <ImportModal />, "sm"); });
+

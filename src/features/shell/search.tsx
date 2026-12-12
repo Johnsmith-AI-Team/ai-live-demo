@@ -44,7 +44,7 @@ function useHits(): Hit[] {
     key: "r" + p.id, group: "products", title: p.name, img: p.img, sub: `${p.variant} · ${p.sku}`, right: <span className="small muted num">{money(p.price)}</span>,
     run: leave(() => go("#/products")),
   }));
-  const hosts: Hit[] = HOSTS.filter((h) => has(h.name, h.style)).map((h) => ({
+  const hosts: Hit[] = HOSTS.filter((h) => (h.kind !== "Clone" || S.kind === "returning") && has(h.name, h.style)).map((h) => ({
     key: "h" + h.id, group: "avatars", title: h.name, img: h.img, sub: h.style, run: leave(() => go("#/avatars/looks")),
   }));
   return [...lives, ...prods, ...hosts, ...pages];

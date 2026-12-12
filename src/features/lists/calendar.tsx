@@ -5,7 +5,7 @@ import { useRef } from "react";
 import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
 import { m, uiLocale, useTx } from "../../lib/i18n";
-import { fmtTime } from "../../lib/model";
+import { failedAt, fmtTime } from "../../lib/model";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { draftOf, hostOf, now, render, S, save, useApp, ymd } from "../../lib/store";
@@ -15,18 +15,19 @@ import { createFromDay } from "../create";
 import { LiveCell, planned, PLAT_NAME, SetupCell, ShopLine, startedAgo } from "./shared";
 
 let calOffset = 0, weekOffset = 0;
-type Ev = { t: number; d: Draft; kind: "scheduled" | "live" | "ended" | "planned"; s?: Session };
+type Ev = { t: number; d: Draft; kind: "scheduled" | "live" | "ended" | "planned" | "error"; s?: Session };
 function events(): Ev[] {
   const ev: Ev[] = [];
   S.drafts.forEach((d) => {
     if (d.live === "scheduled" && d.time) ev.push({ t: new Date(d.time).getTime(), d, kind: "scheduled" });
     if (d.live === "live") ev.push({ t: d.liveStart!, d, kind: "live" });
+    if (d.live === "error") ev.push({ t: failedAt(d), d, kind: "error" });
     (d.sessions || []).forEach((x) => ev.push({ t: x.start, d, kind: "ended", s: x }));
   });
   S.drafts.filter(planned).forEach((d) => ev.push({ t: new Date(d.planTime!).getTime(), d, kind: "planned" }));
   return ev.sort((a, b) => a.t - b.t);
 }
-const evAct = (e: Ev) => (e.kind === "live" ? `go:#/control/${e.d.id}` : e.kind === "ended" ? `go:#/result/${e.d.id}/${Math.max(0, (e.d.sessions || []).indexOf(e.s!))}` : `qv:${e.d.id}`);
+const evAct = (e: Ev) => (e.kind === "live" || e.kind === "error" ? `go:#/control/${e.d.id}` : e.kind === "ended" ? `go:#/result/${e.d.id}/${Math.max(0, (e.d.sessions || []).indexOf(e.s!))}` : `qv:${e.d.id}`);
 const dayStart = (dt: Date | number) => { const x = new Date(dt); x.setHours(0, 0, 0, 0); return x; };
 const clock = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" });
 
@@ -87,7 +88,7 @@ export function CalendarPage() {
     title = `${days[0]!.toLocaleDateString(uiLocale(), { month: "short", day: "numeric" })} – ${e.toLocaleDateString(uiLocale(), { month: "short", day: "numeric", year: "numeric" })}`;
     prev = () => { weekOffset -= 1; render(); }; next = () => { weekOffset += 1; render(); };
   }
-  const upcoming = ev.filter((e) => e.kind !== "ended" && e.t >= now() - 6 * 3600e3);
+  const upcoming = ev.filter((e) => e.kind !== "ended" && e.kind !== "error" && e.t >= now() - 6 * 3600e3);
   const upLabel = (e: Ev) => (e.kind === "live" ? <span className="pill dark"><span className="d" />{t("lists.st.live")}</span>
     : e.kind === "planned" ? <span className="sdot s2-plan"><i />{t("lists.plannedManual")}</span>
     : <span className="sdot s2-sched"><i />{t("lists.st.scheduled")}</span>);
@@ -117,6 +118,7 @@ export function CalendarPage() {
                 <span className="row" style={{ gap: 6 }}><i className="lg-dot lg-sched" />{t("lists.st.scheduled")}</span>
                 <span className="row" style={{ gap: 6 }}><i className="lg-dot s2-lg-plan" />{t("lists.cal.plannedTikTok")}</span>
                 <span className="row" style={{ gap: 6 }}><i className="lg-dot" style={{ background: "var(--subtle-2)" }} />{t("lists.st.ended")}</span>
+                <span className="row" style={{ gap: 6 }}><i className="lg-dot lg-err" />{t("home.didntStart")}</span>
               </div>
               <span className="tag s2-phase" title={t("lists.cal.phaseTip")}>{t("lists.cal.phase2")}</span>
             </div>

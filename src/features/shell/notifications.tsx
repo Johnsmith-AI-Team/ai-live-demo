@@ -22,7 +22,9 @@ function Notifications() {
   const { t, label } = useTx();
   const list = st.notifications || [];
   // 中文界面：标题里夹的英文片段（场景名等）按数据标签翻译，与原型的分段翻译一致
-  const zh = (s: string) => s.split(" · ").map((x) => (/^[A-Za-z ]+$/.test(x) ? label(x) : x)).join(" · ");
+  // 系统用语（如 Your avatar）翻成中文；直播名是商家数据，保持英文
+  const names = S.drafts.map((d) => d.name).join(" | ");
+  const zh = (s: string) => s.split(" · ").map((x) => (/^[A-Za-z ]+$/.test(x) && !names.includes(x) ? label(x) : x)).join(" · ");
   const when = (s: string) => { const mm = /^(\d+)([mh]) ago$/.exec(s); return mm ? t(mm[2] === "m" ? "overlays.time.min" : "overlays.time.hr", { n: mm[1]! }) : s === "Just now" ? t("overlays.time.now") : s; };
   const unread = list.filter((n) => !n.read).length;
   return (

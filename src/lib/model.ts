@@ -25,6 +25,8 @@ export function scriptText(s: Script | undefined) {
 export const WHY_KEY: Record<string, string> = { "The voice service didn’t respond in time": "voice", "Your TikTok sign-in expired": "signin", "Your TikTok sign-in expired 12 minutes before the start.": "signinStart" };
 export const whyMsg = (why: string): Msg => (WHY_KEY[why] ? m("control.why." + WHY_KEY[why]) : why);
 /** 平台给的场次 ID（Shopee）/ 直播间号（TikTok）：开播时记下的优先；预置的直播中场次没有开播记录，按 id 算一个固定值 */
+/** 开播失败发生的时间：优先用这次开播流程的开始时间，其次是预置的失败时间 */
+export const failedAt = (d: Draft): number => Number((d.prep as { t0?: number } | undefined)?.t0 || d.errAt || d.updated);
 export function liveIdOf(d: Draft): string {
   const tt = d.platform === "TikTok", P = d.prep as { sid?: string; room?: string } | undefined;
   if (!tt && d.sessionId) return d.sessionId as string;

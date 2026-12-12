@@ -69,13 +69,16 @@ export function resQuestions(m: Model): Q[] {
   const { s, d } = m; const top = prodOf(m.bySales[0]!.pid)!, sec = prodOf((m.bySales[1] || m.bySales[0])!.pid)!;
   const region = d.region || (s.shop || "").split("·").pop()!.trim() || "my area";
   const SC = samplesOf(d.products);
+  const th = (top as { theme?: string }).theme, ts = (sec as { theme?: string }).theme;
   const qs = [
-    { q: `Does the ${top.name.toLowerCase()} come in other colours?`, n: 9, how: "none" },
+    { q: th === "Beauty" ? `Is the ${top.name.toLowerCase()} okay for oily skin?` : `Does the ${top.name.toLowerCase()} come in other colours?`, n: 9, how: "none" },
     { q: `How long does shipping take to ${region}?`, n: 7, how: "none" },
     { q: `Is there a bundle with the ${sec.name.toLowerCase()} today?`, n: 5, how: "none" },
     { q: `Is the ${top.name.toLowerCase()} in stock?`, n: 11, how: "prepared", a: "Yes, it ships from our local warehouse within 24 hours." },
     { q: SC[3]!.q, n: 8, how: "ai", a: SC[3]!.a },
-    { q: `What size is the ${sec.name.toLowerCase()}?`, n: 6, how: "ai", a: `It is ${sec.variant.toLowerCase()}.` },
+    ts === "Home & living"
+      ? { q: `What size is the ${sec.name.toLowerCase()}?`, n: 6, how: "ai", a: `It is ${sec.variant.toLowerCase()}.` }
+      : { q: `Is the ${sec.name.toLowerCase()} good for gifts?`, n: 6, how: "ai", a: "Yes, it comes in a gift-ready box, and we can add a card for free." },
     { q: SC[4]!.q, n: 4, how: "prepared", a: SC[4]!.a },
   ] as Q[];
   const added = (s.qaAdded as number[]) || [];

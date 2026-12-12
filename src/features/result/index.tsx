@@ -30,7 +30,12 @@ const tf = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: "nu
 /** 场次时长：「46 min」这种按分钟的写法跟着界面语言走，「1h 52m」原样 */
 const durTx = (dur: string, r: (k: string, v?: Record<string, string | number>) => string) => (/^\d+ min$/.test(dur) ? r("mins", { n: parseInt(dur, 10) }) : dur);
 // 刚播完的场次沿用开播时平台给的场次 ID / 直播间号，和中控里看到的一致
-const sid = (s: Session) => (s.sid as string) || "LS-" + String(s.start).slice(-8, -2);
+// 过去场次没有存 ID 时按开播时间算一个稳定的号：TikTok 是直播间号，Shopee 是场次 ID
+const sid = (s: Session, pf?: string) => {
+  if (s.sid) return s.sid as string;
+  const n = String(((Math.floor(Number(s.start) / 6e4) * 2654435761) >>> 0) % 1e10).padStart(10, "0");
+  return pf === "TikTok" ? `7314 ${n.slice(0, 4)} ${n.slice(4, 8)}` : `LS-${n.slice(-6)}`;
+};
 
 function useT() {
   const { t, tx, label } = useTx();
@@ -193,7 +198,7 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
         <div className="row" {...rawStyle("flex:none")}><a className="btn" href={`#/builder/${d.id}/${b2first(d)}`}><Icon n="edit" />{r("openContent")}</a>
           <button className="btn primary" disabled={live} title={live ? r("liveNow") : undefined} onClick={resRun}><Icon n="refresh" />{r("goAgain")}</button></div>
       </div>
-      <div className="rid"><span>{`${r(pf === "TikTok" ? "roomId" : "sessionId")} `}<b>{sid(s)}</b></span><span>{`${r("room")} `}<b>{(d.roomTitle as string || d.name).slice(0, 40)}</b></span></div>
+      <div className="rid"><span>{`${r(pf === "TikTok" ? "roomId" : "sessionId")} `}<b>{sid(s, pf)}</b></span><span>{`${r("room")} `}<b>{(d.roomTitle as string || d.name).slice(0, 40)}</b></span></div>
     </div>
   );
   const fail = s.end === "Interrupted"

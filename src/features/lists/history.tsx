@@ -60,11 +60,11 @@ export function HistoryPage() {
     <div className="table-wrap"><div className="empty"><Icon n="search" /><h3 className="h-sec">{t("lists.h.noMatch")}</h3><p className="muted">{t("lists.h.tryAnother")}</p>{filtered ? <button className="btn" onClick={clear}>{t("lists.clearFilters")}</button> : null}</div></div>
   ) : (
     <div className="table-wrap">
-      <table className="table flat">
+      <table className="table flat hist-t">
         <thead><tr>
-          <th>{t("lists.colContent")}</th><th style={{ width: 100 }}>{t("lists.platform")}</th><th style={{ width: 140 }}>{t("lists.h.date")}</th>
-          <th className="r" style={{ width: 80 }}>{t("lists.h.duration")}</th><th className="r" style={{ width: 110 }}>{t("lists.h.peak")}</th><th className="r" style={{ width: 90 }}>{t("lists.h.orders")}</th>
-          <th className="r" style={{ width: 110 }}>{t("lists.h.sales")}</th><th style={{ width: 130 }}>{t("lists.h.result")}</th><th style={{ width: 52, textAlign: "right" }} />
+          <th>{t("lists.colContent")}</th><th style={{ width: 92 }}>{t("lists.platform")}</th><th style={{ width: 136 }}>{t("lists.h.date")}</th>
+          <th className="r" style={{ width: 80 }}>{t("lists.h.duration")}</th><th className="r" style={{ width: 96 }}>{t("lists.h.peak")}</th><th className="r" style={{ width: 76 }}>{t("lists.h.orders")}</th>
+          <th className="r" style={{ width: 100 }}>{t("lists.h.sales")}</th><th style={{ width: 112 }}>{t("lists.h.result")}</th><th style={{ width: 52, textAlign: "right" }} />
         </tr></thead>
         <tbody>
           {rows.map((s) => { const hh = hostOf(s.host); return (
@@ -93,7 +93,7 @@ export function HistoryPage() {
           <div><h1 className="h-page">{t("shell.nav.history")}</h1><p className="muted"><Removed /></p></div>
           <div className="row">
             <div className="seg">{([[7, "d7"], [30, "d30"], [0, "all"]] as const).map(([v, l]) => <button key={v} aria-pressed={histPeriod === v} onClick={() => { histPeriod = v; render(); }}>{t("lists.h." + l)}</button>)}</div>
-            <button className="btn" onClick={() => toast(t("lists.h.exported"))}>{t("lists.h.export")}</button>
+            <button className="btn" disabled={!rows.length} onClick={() => toast(t("lists.h.exported"))}>{t("lists.h.export")}</button>
           </div>
         </div>
         <div className="kpi-row">{kpis.map((k) => <div className="metric" key={k.l}><span>{t("lists.h.k." + k.l)}</span><b className="num">{k.v}</b>{delta(k)}</div>)}</div>

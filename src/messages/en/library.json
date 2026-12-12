@@ -14,7 +14,9 @@
     "useInLive": "Use in a live",
     "trainCustom": "Train a custom avatar",
     "upload1to10": "Upload 1–10 min of you on camera",
-    "takesHours": "Takes a few hours to 2 days"
+    "takesHours": "Takes a few hours to 2 days",
+    "pvVoice": "Paired voice",
+    "pvFit": "Works best for"
   },
   "train": {
     "title": "Train a custom avatar",
@@ -63,7 +65,10 @@
     "templateReady": "Template ready",
     "selected": "{n} selected",
     "clear": "Clear",
-    "useInNew": "Use in a new live"
+    "useInNew": "Use in a new live",
+    "emptyT": "No products yet",
+    "emptyB": "Your catalog comes in once a shop is connected.",
+    "connectX": "Connect {p}"
   },
   "conn": {
     "connected": "Connected",
@@ -125,5 +130,30 @@
     "removed": "Removed from allowed words",
     "uiLang": "Interface language",
     "liveLang": "Live language is set in each live"
+  },
+  "up": {
+    "remove": "Remove file"
+  },
+  "vclone": {
+    "title": "Create a custom voice",
+    "sub": "Upload a clear recording of you talking. It’s ready in about 30 minutes.",
+    "drop": "Drop an audio file here",
+    "fmt": "MP3, WAV or M4A · 1–3 min · one speaker, no music",
+    "ack": "This is my voice, or I have permission to use it",
+    "start": "Upload & create voice",
+    "started": "Upload started · we’ll let you know when your voice is ready"
+  },
+  "imp": {
+    "title": "Import products from a file",
+    "sub": "For products that aren’t in your connected shop.",
+    "drop": "Drop a spreadsheet here",
+    "fmt": "CSV or Excel · one product per row",
+    "found": "{n} products found · {k} will update existing ones",
+    "cols": "Columns: name, SKU, price, stock, image link.",
+    "tpl": "Download template",
+    "tplToast": "Template downloaded",
+    "go": "Import",
+    "goN": "Import {n} products",
+    "done": "Importing {n} products · they’ll show up here in a minute"
   }
 }

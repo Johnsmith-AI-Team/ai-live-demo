@@ -5,7 +5,7 @@ import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
 import { runAct } from "../../lib/actions";
 import { uiLocale, useTx } from "../../lib/i18n";
-import { primaryAction, readiness, voiceOf } from "../../lib/model";
+import { failedAt, primaryAction, readiness, voiceOf } from "../../lib/model";
 import { hostOf, render, S, save, useApp } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { Shell } from "../shell/shell";
@@ -20,7 +20,7 @@ const TABS: Array<{ id: string; f: (d: Draft) => boolean }> = [
   { id: "scheduled", f: (d) => d.live === "scheduled" || planned(d) },
   { id: "live", f: (d) => d.live === "live" || d.live === "preparing" },
 ];
-const shortT = (t: string) => new Date(t).toLocaleString(uiLocale(), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+const shortT = (t: string | number) => new Date(t).toLocaleString(uiLocale(), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 const stop = (f: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); f(); };
 
@@ -36,6 +36,7 @@ export function LivePage() {
   const filtered = !!listQuery || listPlatform !== "all" || listConfig !== "all";
   const timeCell = (d: Draft): string => {
     if (d.live === "live") return tx(startedAgo(d.liveStart!));
+    if (d.live === "error") return shortT(failedAt(d));
     if (d.live === "scheduled" && d.time) return shortT(d.time);
     if (planned(d)) return shortT(d.planTime!);
     const last = d.sessions && d.sessions[0];

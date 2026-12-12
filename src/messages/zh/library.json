@@ -14,7 +14,9 @@
     "useInLive": "用于直播",
     "trainCustom": "训练复刻主播",
     "upload1to10": "上传 1–10 分钟你本人出镜的视频",
-    "takesHours": "需要几小时到 2 天"
+    "takesHours": "需要几小时到 2 天",
+    "pvVoice": "搭配声音",
+    "pvFit": "适合品类"
   },
   "train": {
     "title": "训练复刻主播",
@@ -46,7 +48,7 @@
   },
   "products": {
     "title": "商品",
-    "synced": "Synced from {shop}",
+    "synced": "已从 {shop} 同步",
     "connectToImport": "连接店铺后就能导入商品目录。",
     "importFile": "导入文件",
     "importToast": "从表格导入",
@@ -63,7 +65,10 @@
     "templateReady": "模板已就绪",
     "selected": "已选 {n} 个",
     "clear": "清除",
-    "useInNew": "用这些商品新建直播"
+    "useInNew": "用这些商品新建直播",
+    "emptyT": "还没有商品",
+    "emptyB": "连接店铺后，商品会自动同步进来。",
+    "connectX": "连接 {p}"
   },
   "conn": {
     "connected": "已连接",
@@ -125,5 +130,30 @@
     "removed": "已移出白名单",
     "uiLang": "界面语言",
     "liveLang": "直播语言在每场里单独设置"
+  },
+  "up": {
+    "remove": "移除文件"
+  },
+  "vclone": {
+    "title": "创建复刻声音",
+    "sub": "上传一段你说话的清晰录音，大约 30 分钟后可用。",
+    "drop": "把音频拖到这里",
+    "fmt": "MP3、WAV 或 M4A · 1–3 分钟 · 只有一个人说话，不要背景音乐",
+    "ack": "这是我本人的声音，或我已获得使用授权",
+    "start": "上传并创建声音",
+    "started": "已开始上传 · 声音可用时会通知你"
+  },
+  "imp": {
+    "title": "从文件导入商品",
+    "sub": "用于导入不在已连接店铺里的商品。",
+    "drop": "把表格拖到这里",
+    "fmt": "CSV 或 Excel · 每行一个商品",
+    "found": "识别到 {n} 个商品 · 其中 {k} 个已存在，会更新",
+    "cols": "需要的列：名称、SKU、价格、库存、图片链接。",
+    "tpl": "下载模板",
+    "tplToast": "模板已下载",
+    "go": "导入",
+    "goN": "导入 {n} 个商品",
+    "done": "正在导入 {n} 个商品 · 稍后会出现在这里"
   }
 }

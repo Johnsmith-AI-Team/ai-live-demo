@@ -9,7 +9,7 @@ import { Plat } from "../../components/plat";
 import { PRESETS } from "../../lib/data";
 import { registerAction, runAct } from "../../lib/actions";
 import { m, uiLocale, useTx } from "../../lib/i18n";
-import { firstStep, readiness, voiceOf } from "../../lib/model";
+import { failedAt, firstStep, readiness, voiceOf } from "../../lib/model";
 import { toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { byId, hostOf, now, render, S, save, useApp } from "../../lib/store";
@@ -67,7 +67,7 @@ function agenda(): Ag[] {
     const t0 = (d.prep && d.prep.t0) || t;
     if (d.live === "live") ag.push({ d, when: d.liveStart || t, st: "live", act: `go:#/control/${d.id}` });
     else if (d.live === "preparing") ag.push({ d, when: t0, st: "preparing", act: `go:#/control/${d.id}` });
-    else if (d.live === "error") ag.push({ d, when: t0, st: "error", act: `go:#/control/${d.id}` });
+    else if (d.live === "error") ag.push({ d, when: failedAt(d), st: "error", act: `go:#/control/${d.id}` });
     else if (d.live === "scheduled" && d.time) { const w = new Date(d.time).getTime(); if (w <= wk) ag.push({ d, when: w, st: readiness(d).ready ? "ready" : "attn", act: `qv:${d.id}` }); }
     else if (d.planTime && d.platform === "TikTok") { const w = new Date(d.planTime).getTime(); if (w >= t - 3600e3 && w <= wk) ag.push({ d, when: w, st: "planned", act: `qv:${d.id}` }); }
   });

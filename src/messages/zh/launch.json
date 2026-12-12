@@ -207,7 +207,7 @@
     "replace": "替换",
     "allow": "加白名单",
     "pAllSecs": "各节都已完成",
-    "pConnected": "Connected to {shop}",
+    "pConnected": "已连接 {shop}",
     "pNoOther": "同店铺没有在播场次",
     "pReady": "{n} 个商品可讲解",
     "pAvatar": "主播已就绪",

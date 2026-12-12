@@ -1142,3 +1142,157 @@ html:not(.demo-on) .v15-demo-only {
   background: var(--ok-bg);
   border-color: var(--ok-bd);
 }
+
+/* 日历：开播失败的一场 */
+.cal-ev.error {
+  border: 1px solid var(--danger-bd);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.lg-dot.lg-err {
+  border: 1px solid var(--danger);
+  background: var(--danger-bg);
+}
+
+/* 直播记录表：列宽固定，窄屏时名称省略，不再把操作列挤出去 */
+.table.hist-t {
+  table-layout: fixed;
+}
+
+.table.hist-t td:first-child .name {
+  min-width: 0;
+}
+
+.table.hist-t td:first-child b.ellipsis {
+  max-width: 100% !important;
+  min-width: 0;
+}
+
+/* ---------- 上传：拖放区和选好的文件 ---------- */
+.stub.up-drop {
+  display: block;
+  width: 100%;
+  padding: 32px 24px;
+  cursor: pointer;
+  transition: border-color .2s ease, background .2s ease;
+}
+
+.stub.up-drop:hover {
+  border-color: var(--fg-2);
+  background: var(--subtle);
+}
+
+.stub.up-drop > .ico {
+  width: 22px;
+  height: 22px;
+  color: var(--fg-2);
+}
+
+.up-file {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  animation: up-in .28s cubic-bezier(.2, .8, .2, 1);
+}
+
+.up-file .grow {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.up-file b {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.up-file i {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.up-ic {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 9px;
+  background: var(--subtle);
+  color: var(--fg-2);
+}
+
+.up-ok {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.up-ok .ico {
+  width: 12px;
+  height: 12px;
+}
+
+@keyframes up-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.up-ack {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.up-ack input {
+  margin-top: 3px;
+}
+
+/* 形象预览弹窗 */
+.lp-b {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.b6-stage.lp-stage {
+  max-height: 460px;
+}
+
+.lp-stage .avplay {
+  transition: transform .2s ease, background .2s ease;
+}
+
+.lp-stage .avplay:hover {
+  transform: translate(-50%, -50%) scale(1.06);
+}
+
+.lp-stage .avplay.on {
+  background: var(--fg);
+  color: var(--surface);
+}
+
+.kv.lp-kv {
+  margin: 0;
+}

@@ -1,19 +1,23 @@
 "use client";
 
 /* Avatars：Looks / Voices（原型 pages.js pageLooks / pageVoices / trainAvatarModal，Step 8「Use in a live」带主播进创建） */
+import { useEffect } from "react";
 import { Icon } from "../../components/icon";
 import { registerAction, runAct } from "../../lib/actions";
-import { CUSTOM_HOST, HOSTS, VOICES } from "../../lib/data";
+import { HOSTS, SCRIPTS, VOICES } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
-import { render, S, save, useApp } from "../../lib/store";
+import { ownHosts, render, S, save, useApp } from "../../lib/store";
 import { openCreate } from "../create";
+import { PAIR } from "../builder/data";
 import { Shell } from "../shell/shell";
-import { playVoice, usePlaying } from "./audio";
+import { playVoice, stopAudio, usePlaying } from "./audio";
 import "./voices-data";
-import { Removed } from "./common";
+import { DropPick, Removed } from "./common";
 
+const UP: { av: boolean; vo: boolean; ok: boolean } = { av: false, vo: false, ok: false };
 function TrainAvatarModal() {
+  useApp();
   const { t } = useTx();
   return (
     <>
@@ -22,18 +26,67 @@ function TrainAvatarModal() {
         <button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button>
       </div>
       <div className="modal-b stack" style={{ gap: 16 }}>
-        <div className="stub" style={{ padding: 36 }}>
-          <Icon n="upload" />
-          <p style={{ marginTop: 8, color: "var(--fg)" }}><b>{t("library.train.drop")}</b>{` ${t("library.train.browse")}`}</p>
-          <p className="small">{t("library.train.fmt")}</p>
-        </div>
+        <DropPick file={UP.av ? "past_stream_1206.mp4" : null} meta="6:42 · 412 MB" icon="film" drop={t("library.train.drop")} fmt={t("library.train.fmt")} onPick={() => { UP.av = true; render(); }} onClear={() => { UP.av = false; render(); }} />
         <div className="notice"><Icon n="info" /><div><b>{t("library.train.noWait")}</b>{t("library.train.noWaitBody")}</div></div>
       </div>
-      <div className="modal-f"><span /><button className="btn primary" onClick={() => toast(m("library.train.started"))}>{t("library.train.start")}</button></div>
+      <div className="modal-f"><span /><button className="btn primary" disabled={!UP.av} onClick={() => { closeOverlay(); UP.av = false; S.trainStarted = true; save(); render(); toast(m("library.train.started")); }}>{t("library.train.start")}</button></div>
     </>
   );
 }
-export const trainAvatarModal = () => openModal(() => <TrainAvatarModal />, "sm");
+export const trainAvatarModal = () => { UP.av = false; openModal(() => <TrainAvatarModal />, "sm"); };
+
+/* 形象预览：大图 + 搭配的声音试听一句开场话术 */
+const FIT_PROD: Record<string, string> = { "Home & living": "p1", Electronics: "p5", Beauty: "p8" };
+function HostPreview({ id }: { id: string }) {
+  const { t, label } = useTx();
+  const playing = usePlaying();
+  useEffect(() => () => stopAudio(), []);
+  const h = (HOSTS.find((x) => x.id === id) || HOSTS[0]!);
+  const v = VOICES.find((x) => x.id === PAIR[h.id]) || VOICES[0]!;
+  const sc = SCRIPTS[(FIT_PROD[h.fit] || "p1") as keyof typeof SCRIPTS];
+  const on = playing === v.id;
+  return (
+    <>
+      <div className="modal-h">
+        <div><h2 style={{ fontSize: 20 }}>{label(h.name)}</h2><p className="muted small" style={{ marginTop: 4 }}>{label(h.style)}</p></div>
+        <button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button>
+      </div>
+      <div className="modal-b lp-b">
+        <div className="b6-stage lp-stage">
+          <img src={h.img!} alt="" />
+          <button className={`avplay ${on ? "on" : ""}`} onClick={() => playVoice(v.id)} aria-label={t("builder.av.previewAv")}><Icon n={on ? "pause" : "play"} /></button>
+          {sc && <div className="avcap">{`“${sc.open}”`}</div>}
+        </div>
+        <dl className="kv lp-kv">
+          <dt>{t("library.looks.pvVoice")}</dt><dd>{`${label(v.name)} · ${label(v.accent)}`}</dd>
+          <dt>{t("library.looks.pvFit")}</dt><dd>{label(h.fit)}</dd>
+        </dl>
+      </div>
+      <div className="modal-f"><span /><button className="btn primary" onClick={() => { closeOverlay(); runAct(`useHost:${h.id}`); }}>{t("library.looks.useInLive")}</button></div>
+    </>
+  );
+}
+registerAction("hostPreview", (id) => openModal(() => <HostPreview id={id} />, "sm lp-m"));
+
+/* 上传自己的声音：选文件 + 授权确认 */
+function CloneVoiceModal() {
+  useApp();
+  const { t } = useTx();
+  return (
+    <>
+      <div className="modal-h">
+        <div><h2 style={{ fontSize: 20 }}>{t("library.vclone.title")}</h2><p className="muted small" style={{ marginTop: 4 }}>{t("library.vclone.sub")}</p></div>
+        <button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button>
+      </div>
+      <div className="modal-b stack" style={{ gap: 14 }}>
+        <DropPick file={UP.vo ? "my_voice_sample.m4a" : null} meta="2:14 · 3.1 MB" icon="mic" drop={t("library.vclone.drop")} fmt={t("library.vclone.fmt")} onPick={() => { UP.vo = true; render(); }} onClear={() => { UP.vo = false; render(); }} />
+        <label className="up-ack"><input type="checkbox" checked={UP.ok} onChange={(e) => { UP.ok = e.target.checked; render(); }} /><span>{t("library.vclone.ack")}</span></label>
+      </div>
+      <div className="modal-f"><span /><button className="btn primary" disabled={!UP.vo || !UP.ok} onClick={() => { closeOverlay(); UP.vo = false; UP.ok = false; toast(m("library.vclone.started")); }}>{t("library.vclone.start")}</button></div>
+    </>
+  );
+}
+registerAction("cloneVoice", () => { UP.vo = false; UP.ok = false; openModal(() => <CloneVoiceModal />, "sm"); });
 registerAction("trainAvatar", () => trainAvatarModal());
 // Step 8：带着主播进创建（创建弹窗默认空白房间，见 create 模块）
 registerAction("useHost", (id) => openCreate({ host: id }));
@@ -51,7 +104,9 @@ function Tabs({ on }: { on: "looks" | "voices" }) {
 export function LooksPage() {
   useApp();
   const { t, label } = useTx();
-  const all = [CUSTOM_HOST, ...HOSTS] as Array<(typeof HOSTS)[number] & { progress?: number }>;
+  // 训练中的放最前，然后公共主播，最后是复刻好的分身（和原来的顺序一致）
+  const own = ownHosts();
+  const all = [...own.filter((h) => h.id === "you"), ...HOSTS.filter((h) => h.kind !== "Clone"), ...own.filter((h) => h.id !== "you")] as Array<(typeof HOSTS)[number] & { progress?: number }>;
   return (
     <Shell active="avatars" sub="looks">
       <div className="page">
@@ -78,7 +133,7 @@ export function LooksPage() {
                 <b style={{ fontSize: 15 }}>{label(h.name)}</b>
                 <div className="small muted">{label(h.style)}</div>
                 <div className="row" style={{ marginTop: 12 }}>
-                  <button className="btn sm" disabled={!h.img} onClick={() => toast(m("library.looks.previewToast"))}>{t("library.looks.preview")}</button>
+                  <button className="btn sm" disabled={!h.img} onClick={() => runAct(`hostPreview:${h.id}`)}>{t("library.looks.preview")}</button>
                   <button className="btn sm" onClick={() => runAct(`useHost:${h.id}`)}>{t("library.looks.useInLive")}</button>
                 </div>
               </div>
@@ -103,7 +158,7 @@ export function VoicesPage() {
       <div className="page">
         <div className="page-head">
           <div><h1 className="h-page">{t("library.voices.title")}</h1><p className="muted"><Removed /></p></div>
-          <button className="btn primary lg" onClick={() => toast(m("library.voices.cloneToast"))}><Icon n="mic" />{t("library.voices.createCustom")}</button>
+          <button className="btn primary lg" onClick={() => runAct("cloneVoice")}><Icon n="mic" />{t("library.voices.createCustom")}</button>
         </div>
         <Tabs on="voices" />
         <div className="table-wrap"><table className="table">

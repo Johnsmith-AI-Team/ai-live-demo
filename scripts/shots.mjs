@@ -1,5 +1,5 @@
 // 精修评审用：给一组页面截全分辨率图（只截新版）。
-//   node scripts/shots.mjs [--lang zh] [--persona new_self] [--out dir] [--full] [名称=路由 ...]
+//   node scripts/shots.mjs [--lang zh] [--persona new_self] [--out dir] [--full] [--size 1280x800] [名称=路由 ...]
 // 不给路由就截默认一组主要页面。路由里可以用 {draft:名称前缀}。
 import fs from "node:fs";
 import path from "node:path";
@@ -13,6 +13,7 @@ const opt = (k, d) => { const i = args.indexOf("--" + k); return i >= 0 ? args[i
 const lang = opt("lang", "en"), persona = opt("persona", "returning");
 const OUT = path.resolve(opt("out", "scripts/.compare/shots"));
 const full = args.includes("--full");
+const [vw, vh] = opt("size", "1440x900").split("x").map(Number);
 fs.mkdirSync(OUT, { recursive: true });
 
 const DEFAULT = {
@@ -29,7 +30,7 @@ const pairs = args.filter((a) => a.includes("=#"));
 const routes = pairs.length ? Object.fromEntries(pairs.map((p) => p.split("="))) : DEFAULT;
 
 const browser = await chromium.launch();
-const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+const ctx = await browser.newContext({ viewport: { width: vw, height: vh }, deviceScaleFactor: 1 });
 const page = await ctx.newPage();
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));

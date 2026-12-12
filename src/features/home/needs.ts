@@ -5,7 +5,8 @@ import { flagged, scriptText } from "../../lib/model";
 import { S } from "../../lib/store";
 
 // 中文通知标题里夹着的纯英文片段（如主播名「Your avatar」）按数据标签翻译，与 r2 一致
-const zhMsg = (s: string): Msg => s.split(" · ").flatMap((x, i) => [...(i ? [" · "] : []), /^[A-Za-z ]+$/.test(x) ? lb(x) : x]);
+// 直播名是商家数据，保持英文；其余英文片段（系统用语）走翻译
+const zhMsg = (s: string): Msg => { const names = S.drafts.map((d) => d.name).join(" | "); return s.split(" · ").flatMap((x, i) => [...(i ? [" · "] : []), /^[A-Za-z ]+$/.test(x) && !names.includes(x) ? lb(x) : x]); };
 
 export type NeedRow = { ic: string; tone: "danger" | "warn" | "ok"; t: Msg; s: Msg; b: Msg; act: string; p?: boolean; raw?: boolean };
 
