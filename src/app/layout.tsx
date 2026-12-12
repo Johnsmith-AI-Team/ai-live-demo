@@ -26,7 +26,6 @@ export const metadata: Metadata = { title: "Xiaoxiao Studio · v1.5" };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <head><link rel="icon" type="image/svg+xml" href="assets/logo.svg" /></head>
       <body>{children}</body>
     </html>
   );

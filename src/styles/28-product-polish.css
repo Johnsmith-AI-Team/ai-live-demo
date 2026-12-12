@@ -2602,11 +2602,3 @@ html:not(.demo-on) .v15-demo-only {
     animation: none;
   }
 }
-
-/* 临时 logo（设计稿 monogram） */
-.s1-mark {
-  display: block;
-  width: 34px;
-  height: 34px;
-  flex: none;
-}
