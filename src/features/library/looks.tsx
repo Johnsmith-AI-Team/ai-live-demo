@@ -72,7 +72,7 @@ export function LooksPage() {
                     <p className="small" style={{ marginTop: 6 }}>{t("library.looks.progress", { n: h.progress ?? 0 })}</p>
                   </div></div>
                 )}
-                <span className={`badge pill ${h.kind === "Custom" ? "warn" : ""}`} style={h.kind === "Custom" ? undefined : { background: "rgb(255 255 255)" }}>{t(h.kind === "Custom" ? "library.looks.training" : "library.looks.public")}</span>
+                <span className={`badge pill ${h.kind === "Custom" ? "warn" : ""}`} style={h.kind === "Custom" ? undefined : { background: "rgb(255 255 255)" }}>{t(h.kind === "Custom" ? "library.looks.training" : h.kind === "Clone" ? "library.looks.cloneTag" : "library.looks.public")}</span>
               </div>
               <div className="meta">
                 <b style={{ fontSize: 15 }}>{label(h.name)}</b>

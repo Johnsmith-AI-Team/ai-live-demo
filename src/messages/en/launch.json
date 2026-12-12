@@ -203,7 +203,7 @@
     "b_connect": "Connect",
     "b_openCtl": "Open live control",
     "b_usePaired": "Use paired voice",
-    "flaggedN": "{n} flagged words in scripts",
+    "flaggedN": "{n, plural, one {# flagged word} other {# flagged words}} in scripts",
     "replace": "Replace",
     "allow": "Allow",
     "pAllSecs": "All setup sections are done",

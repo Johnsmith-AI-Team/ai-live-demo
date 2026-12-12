@@ -146,7 +146,9 @@ export function KbPage({ sub }: { sub?: string }) {
       <div className="page">
         <div className="page-head"><div><h1 className="h-page">{t((sub && KB_TITLE[sub]) || "shell.nav.kb")}</h1><p className="muted">{t("library.kb.desc")}</p></div></div>
         <div className="s8-kb">
+          <span className="s8-kb-ic"><Icon n="book" /></span>
           <span className="s8-tag">{t("library.kb.notRound")}</span>
+          <b className="s8-kb-t">{t("library.kb.soonT")}</b>
           <p>{t("library.kb.eachLive")}</p>
           {d ? <a className="btn" href={`#/builder/${d.id}/interact`}><Icon n="chat" />{t("library.kb.openQA")}</a> : null}
         </div>

@@ -19,6 +19,7 @@ import "../styles/24-v15-s7.css";
 import "../styles/25-v15-s8.css";
 import "../styles/26-v15-tidy.css";
 import "../styles/27-v15-polish.css";
+import "../styles/28-product-polish.css";
 
 export const metadata: Metadata = { title: "Xiaoxiao Studio · v1.5" };
 

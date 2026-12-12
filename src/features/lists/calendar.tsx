@@ -113,8 +113,8 @@ export function CalendarPage() {
             </div>
             <div className="between s2-calbar">
               <div className="row small muted" style={{ gap: 14 }}>
-                <span className="row" style={{ gap: 6 }}><i className="lg-dot" style={{ background: "var(--black)" }} />{t("lists.st.live")}</span>
-                <span className="row" style={{ gap: 6 }}><i className="lg-dot" style={{ border: "1.5px solid var(--fg)" }} />{t("lists.st.scheduled")}</span>
+                <span className="row" style={{ gap: 6 }}><i className="lg-dot lg-live" />{t("lists.st.live")}</span>
+                <span className="row" style={{ gap: 6 }}><i className="lg-dot lg-sched" />{t("lists.st.scheduled")}</span>
                 <span className="row" style={{ gap: 6 }}><i className="lg-dot s2-lg-plan" />{t("lists.cal.plannedTikTok")}</span>
                 <span className="row" style={{ gap: 6 }}><i className="lg-dot" style={{ background: "var(--subtle-2)" }} />{t("lists.st.ended")}</span>
               </div>

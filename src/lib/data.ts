@@ -1,23 +1,23 @@
 // 演示数据（迁自 r2 原型 js/data.js，内容均为虚构）
 export const HOSTS = [
-  {id:'mia', name:'Mia', img:'/assets/host-0.jpg', gender:'F', style:'Warm and conversational', fit:'Home & living', kind:'Public', status:'Ready'},
-  {id:'jordan', name:'Jordan', img:'/assets/host-1.jpg', gender:'M', style:'Clear and energetic', fit:'Electronics', kind:'Public', status:'Ready'},
-  {id:'sofia', name:'Sofia', img:'/assets/host-2.jpg', gender:'F', style:'Calm and expressive', fit:'Beauty', kind:'Public', status:'Ready'},
+  {id:'mia', name:'Mia', img:'assets/host-0.jpg', gender:'F', style:'Warm and conversational', fit:'Home & living', kind:'Public', status:'Ready'},
+  {id:'jordan', name:'Jordan', img:'assets/host-1.jpg', gender:'M', style:'Clear and energetic', fit:'Electronics', kind:'Public', status:'Ready'},
+  {id:'sofia', name:'Sofia', img:'assets/host-2.jpg', gender:'F', style:'Calm and expressive', fit:'Beauty', kind:'Public', status:'Ready'},
 ];
 export const CUSTOM_HOST = {id:'you', name:'Your avatar', img:null, gender:'F', style:'Trained from your past stream', fit:'Custom', kind:'Custom', status:'Training', progress:62};
 
 export const VOICES = [
-  {id:'samantha', name:'Warm Storyteller', gender:'F', accent:'English (US)', tone:'Warm', file:'/assets/voice-0.mp3', synth:'Samantha'},
-  {id:'daniel', name:'Crisp Presenter', gender:'M', accent:'English (UK)', tone:'Crisp', file:'/assets/voice-1.mp3', synth:'Daniel'},
-  {id:'karen', name:'Bright Seller', gender:'F', accent:'English (AU)', tone:'Bright', file:'/assets/voice-2.mp3', synth:'Karen'},
-  {id:'calm', name:'Calm Guide', gender:'F', accent:'English (US)', tone:'Calm', file:'/assets/voice-0.mp3', synth:'Samantha'},
-  {id:'upbeat', name:'Upbeat Host', gender:'M', accent:'English (US)', tone:'Upbeat', file:'/assets/voice-1.mp3', synth:'Daniel'},
-  {id:'soft', name:'Soft Advisor', gender:'F', accent:'English (UK)', tone:'Soft', file:'/assets/voice-2.mp3', synth:'Karen'},
-  {id:'deep', name:'Deep Narrator', gender:'M', accent:'English (US)', tone:'Deep', file:'/assets/voice-1.mp3', synth:'Daniel'},
-  {id:'lively', name:'Lively Promoter', gender:'F', accent:'English (US)', tone:'Lively', file:'/assets/voice-0.mp3', synth:'Samantha'},
-  {id:'friendly', name:'Friendly Expert', gender:'M', accent:'English (AU)', tone:'Friendly', file:'/assets/voice-1.mp3', synth:'Daniel'},
-  {id:'smooth', name:'Smooth Closer', gender:'M', accent:'English (UK)', tone:'Smooth', file:'/assets/voice-1.mp3', synth:'Daniel'},
-  {id:'gentle', name:'Gentle Coach', gender:'F', accent:'English (AU)', tone:'Gentle', file:'/assets/voice-2.mp3', synth:'Karen'},
+  {id:'samantha', name:'Warm Storyteller', gender:'F', accent:'English (US)', tone:'Warm', file:'assets/voice-0.mp3', synth:'Samantha'},
+  {id:'daniel', name:'Crisp Presenter', gender:'M', accent:'English (UK)', tone:'Crisp', file:'assets/voice-1.mp3', synth:'Daniel'},
+  {id:'karen', name:'Bright Seller', gender:'F', accent:'English (AU)', tone:'Bright', file:'assets/voice-2.mp3', synth:'Karen'},
+  {id:'calm', name:'Calm Guide', gender:'F', accent:'English (US)', tone:'Calm', file:'assets/voice-0.mp3', synth:'Samantha'},
+  {id:'upbeat', name:'Upbeat Host', gender:'M', accent:'English (US)', tone:'Upbeat', file:'assets/voice-1.mp3', synth:'Daniel'},
+  {id:'soft', name:'Soft Advisor', gender:'F', accent:'English (UK)', tone:'Soft', file:'assets/voice-2.mp3', synth:'Karen'},
+  {id:'deep', name:'Deep Narrator', gender:'M', accent:'English (US)', tone:'Deep', file:'assets/voice-1.mp3', synth:'Daniel'},
+  {id:'lively', name:'Lively Promoter', gender:'F', accent:'English (US)', tone:'Lively', file:'assets/voice-0.mp3', synth:'Samantha'},
+  {id:'friendly', name:'Friendly Expert', gender:'M', accent:'English (AU)', tone:'Friendly', file:'assets/voice-1.mp3', synth:'Daniel'},
+  {id:'smooth', name:'Smooth Closer', gender:'M', accent:'English (UK)', tone:'Smooth', file:'assets/voice-1.mp3', synth:'Daniel'},
+  {id:'gentle', name:'Gentle Coach', gender:'F', accent:'English (AU)', tone:'Gentle', file:'assets/voice-2.mp3', synth:'Karen'},
 ];
 
 export const SCENES = [
@@ -30,24 +30,24 @@ export const SCENES = [
 ];
 
 export const PRODUCTS = [
-  {id:'p1', img:'/assets/prod-p1.jpg', name:'Stoneware mug', variant:'Oat glaze · 350 ml', price:24, stock:312, icon:'mug', theme:'Home & living', sku:'JH-1042'},
-  {id:'p2', img:'/assets/prod-p2.jpg', name:'Pour-over kettle', variant:'Matte black · 0.9 L', price:58, stock:86, icon:'kettle', theme:'Home & living', sku:'JH-1107'},
-  {id:'p3', img:'/assets/prod-p3.jpg', name:'Linen tea towels', variant:'Set of 3 · Natural', price:19, stock:540, icon:'towel', theme:'Home & living', sku:'JH-1220'},
-  {id:'p4', img:'/assets/prod-p4.jpg', name:'Ceramic bowl set', variant:'4 pieces · Sand', price:42, stock:128, icon:'bowl', theme:'Home & living', sku:'JH-1301'},
-  {id:'p5', img:'/assets/prod-p5.jpg', name:'Studio headphones', variant:'Noise cancelling · Black', price:89, stock:204, icon:'headphones', theme:'Electronics', sku:'JE-2010'},
-  {id:'p6', img:'/assets/prod-p6.jpg', name:'Wireless earbuds', variant:'Charging case · White', price:49, stock:410, icon:'earbuds', theme:'Electronics', sku:'JE-2044'},
-  {id:'p7', img:'/assets/prod-p7.jpg', name:'Desk speaker', variant:'Bluetooth 5.3 · Slate', price:65, stock:97, icon:'speaker', theme:'Electronics', sku:'JE-2102'},
-  {id:'p8', img:'/assets/prod-p8.jpg', name:'Daily face cream', variant:'50 ml · All skin types', price:32, stock:268, icon:'jar', theme:'Beauty', sku:'JB-3005'},
-  {id:'p9', img:'/assets/prod-p9.jpg', name:'Hydrating serum', variant:'30 ml · Hyaluronic', price:38, stock:190, icon:'bottle', theme:'Beauty', sku:'JB-3019'},
-  {id:'p10', img:'/assets/prod-p10.jpg', name:'Gentle cleanser', variant:'150 ml · Fragrance free', price:21, stock:355, icon:'tube', theme:'Beauty', sku:'JB-3033'},
-  {id:'p11', img:'/assets/prod-p11.jpg', name:'Glass storage jars', variant:'Set of 3 · Bamboo lids', price:29, stock:220, icon:'jar', theme:'Home & living', sku:'JH-1340'},
-  {id:'p12', img:'/assets/prod-p12.jpg', name:'Ceramic pour-over dripper', variant:'Size 02 · White', price:22, stock:175, icon:'mug', theme:'Home & living', sku:'JH-1112'},
-  {id:'p13', img:'/assets/prod-p13.jpg', name:'Oak serving board', variant:'40 cm · Natural oil', price:36, stock:96, icon:'towel', theme:'Home & living', sku:'JH-1405'},
-  {id:'p14', img:'/assets/prod-p14.jpg', name:'Stoneware dinner plates', variant:'Set of 4 · Oat', price:48, stock:140, icon:'bowl', theme:'Home & living', sku:'JH-1302'},
-  {id:'p15', img:'/assets/prod-p15.jpg', name:'Linen apron', variant:'One size · Sage', price:34, stock:210, icon:'towel', theme:'Home & living', sku:'JH-1225'},
-  {id:'p16', img:'/assets/prod-p16.jpg', name:'Olive oil bottle', variant:'500 ml · Amber glass', price:18, stock:330, icon:'bottle', theme:'Home & living', sku:'JH-1418'},
-  {id:'p17', img:'/assets/prod-p17.jpg', name:'Hand-thrown teapot', variant:'800 ml · Speckled', price:54, stock:64, icon:'kettle', theme:'Home & living', sku:'JH-1120'},
-  {id:'p18', img:'/assets/prod-p18.jpg', name:'Coffee canister', variant:'1 L · Matte black', price:26, stock:188, icon:'jar', theme:'Home & living', sku:'JH-1345'},
+  {id:'p1', img:'assets/prod-p1.jpg', name:'Stoneware mug', variant:'Oat glaze · 350 ml', price:24, stock:312, icon:'mug', theme:'Home & living', sku:'JH-1042'},
+  {id:'p2', img:'assets/prod-p2.jpg', name:'Pour-over kettle', variant:'Matte black · 0.9 L', price:58, stock:86, icon:'kettle', theme:'Home & living', sku:'JH-1107'},
+  {id:'p3', img:'assets/prod-p3.jpg', name:'Linen tea towels', variant:'Set of 3 · Natural', price:19, stock:540, icon:'towel', theme:'Home & living', sku:'JH-1220'},
+  {id:'p4', img:'assets/prod-p4.jpg', name:'Ceramic bowl set', variant:'4 pieces · Sand', price:42, stock:128, icon:'bowl', theme:'Home & living', sku:'JH-1301'},
+  {id:'p5', img:'assets/prod-p5.jpg', name:'Studio headphones', variant:'Noise cancelling · Black', price:89, stock:204, icon:'headphones', theme:'Electronics', sku:'JE-2010'},
+  {id:'p6', img:'assets/prod-p6.jpg', name:'Wireless earbuds', variant:'Charging case · White', price:49, stock:410, icon:'earbuds', theme:'Electronics', sku:'JE-2044'},
+  {id:'p7', img:'assets/prod-p7.jpg', name:'Desk speaker', variant:'Bluetooth 5.3 · Slate', price:65, stock:97, icon:'speaker', theme:'Electronics', sku:'JE-2102'},
+  {id:'p8', img:'assets/prod-p8.jpg', name:'Daily face cream', variant:'50 ml · All skin types', price:32, stock:268, icon:'jar', theme:'Beauty', sku:'JB-3005'},
+  {id:'p9', img:'assets/prod-p9.jpg', name:'Hydrating serum', variant:'30 ml · Hyaluronic', price:38, stock:190, icon:'bottle', theme:'Beauty', sku:'JB-3019'},
+  {id:'p10', img:'assets/prod-p10.jpg', name:'Gentle cleanser', variant:'150 ml · Fragrance free', price:21, stock:355, icon:'tube', theme:'Beauty', sku:'JB-3033'},
+  {id:'p11', img:'assets/prod-p11.jpg', name:'Glass storage jars', variant:'Set of 3 · Bamboo lids', price:29, stock:220, icon:'jar', theme:'Home & living', sku:'JH-1340'},
+  {id:'p12', img:'assets/prod-p12.jpg', name:'Ceramic pour-over dripper', variant:'Size 02 · White', price:22, stock:175, icon:'mug', theme:'Home & living', sku:'JH-1112'},
+  {id:'p13', img:'assets/prod-p13.jpg', name:'Oak serving board', variant:'40 cm · Natural oil', price:36, stock:96, icon:'towel', theme:'Home & living', sku:'JH-1405'},
+  {id:'p14', img:'assets/prod-p14.jpg', name:'Stoneware dinner plates', variant:'Set of 4 · Oat', price:48, stock:140, icon:'bowl', theme:'Home & living', sku:'JH-1302'},
+  {id:'p15', img:'assets/prod-p15.jpg', name:'Linen apron', variant:'One size · Sage', price:34, stock:210, icon:'towel', theme:'Home & living', sku:'JH-1225'},
+  {id:'p16', img:'assets/prod-p16.jpg', name:'Olive oil bottle', variant:'500 ml · Amber glass', price:18, stock:330, icon:'bottle', theme:'Home & living', sku:'JH-1418'},
+  {id:'p17', img:'assets/prod-p17.jpg', name:'Hand-thrown teapot', variant:'800 ml · Speckled', price:54, stock:64, icon:'kettle', theme:'Home & living', sku:'JH-1120'},
+  {id:'p18', img:'assets/prod-p18.jpg', name:'Coffee canister', variant:'1 L · Matte black', price:26, stock:188, icon:'jar', theme:'Home & living', sku:'JH-1345'},
 ];
 
 export const SCRIPTS = {

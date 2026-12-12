@@ -12,6 +12,6 @@ type V = (typeof VOICES)[number] & { lang?: string };
   { id: "es_m", name: "Locutor Claro", gender: "M", accent: "Mexican Spanish", tone: "Clear", lang: "Español" },
   { id: "pt_f", name: "Voz Animada", gender: "F", accent: "Brazilian Portuguese", tone: "Lively", lang: "Português" },
 ].forEach((v) => {
-  if (!VOICES.find((x) => x.id === v.id)) VOICES.push(Object.assign({ file: v.gender === "M" ? "/assets/voice-1.mp3" : "/assets/voice-0.mp3", synth: v.gender === "M" ? "Daniel" : "Samantha" }, v) as V);
+  if (!VOICES.find((x) => x.id === v.id)) VOICES.push(Object.assign({ file: v.gender === "M" ? "assets/voice-1.mp3" : "assets/voice-0.mp3", synth: v.gender === "M" ? "Daniel" : "Samantha" }, v) as V);
 });
 export {};

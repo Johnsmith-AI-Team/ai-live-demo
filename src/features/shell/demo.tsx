@@ -88,5 +88,30 @@ export function DemoBar() {
   );
 }
 
+/* ---------- 演示控件默认收起 ----------
+   客户看到的界面里不出现演示用的东西（右下角演示面板、侧栏运行环境切换、「二期」标签）。
+   评审时按 Shift+D，或网址带 ?demo，呼出；再按一次收起。状态记在本机。 */
+const DEMO_KEY = "xx.demoUI";
+function applyDemo(on: boolean) {
+  document.documentElement.classList.toggle("demo-on", on);
+  try { localStorage.setItem(DEMO_KEY, on ? "1" : "0"); } catch { /* 无痕模式 */ }
+}
+if (typeof window !== "undefined") {
+  const q = new URLSearchParams(location.search);
+  let on = false;
+  try { on = localStorage.getItem(DEMO_KEY) === "1"; } catch { /* 无痕模式 */ }
+  if (q.has("demo")) on = q.get("demo") !== "0";
+  applyDemo(on);
+  window.addEventListener("keydown", (e) => {
+    if (!e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || e.code !== "KeyD") return;
+    const a = document.activeElement as HTMLElement | null;
+    if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
+    e.preventDefault();
+    const next = !document.documentElement.classList.contains("demo-on");
+    applyDemo(next);
+    toast(m(next ? "demo.v15.demo_shown" : "demo.v15.demo_hidden"));
+  });
+}
+
 // 对照脚本（scripts/compare.mjs）用：切换演示角色
 if (typeof window !== "undefined") (window as unknown as { __setPersona: typeof setPersona }).__setPersona = setPersona;

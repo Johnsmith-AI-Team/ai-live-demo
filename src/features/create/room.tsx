@@ -7,7 +7,7 @@ type A = SVGProps<SVGRectElement> & SVGProps<SVGCircleElement>;
 const alexImg = () => (HOSTS as Array<{ id: string; img: string | null }>).find((h) => h.id === "alex")?.img ?? undefined;
 /** 主播立绘（透明底），复刻主播用占位图 */
 export const HOSTIMG: Record<string, string | undefined> = {
-  mia: "/assets/h0.png", jordan: "/assets/h1.png", sofia: "/assets/h2.png",
+  mia: "assets/h0.png", jordan: "assets/h1.png", sofia: "assets/h2.png",
   get alex() { return alexImg(); },
   get you() { return alexImg(); },
 };
@@ -125,12 +125,25 @@ export function Room({ id, fmt = "p", host = null }: { id: string; fmt?: "p" | "
   }
   return (
     <svg className="room" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-      <defs><linearGradient id={uid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={s.wall[0]} /><stop offset="1" stopColor={s.wall[1]} /></linearGradient></defs>
+      <defs>
+        <linearGradient id={uid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={s.wall[0]} /><stop offset="1" stopColor={s.wall[1]} /></linearGradient>
+        {/* 光影：背景层柔一点、台面有近暗远亮的过渡、左上主光、四角压暗 —— 让扁平插画更像实拍的直播间 */}
+        <linearGradient id={`${uid}b`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="rgb(255 255 255)" stopOpacity=".10" /><stop offset=".85" stopColor="rgb(0 0 0)" stopOpacity="0" /><stop offset="1" stopColor="rgb(0 0 0)" stopOpacity=".10" /></linearGradient>
+        <linearGradient id={`${uid}f`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="rgb(255 255 255)" stopOpacity=".16" /><stop offset=".25" stopColor="rgb(0 0 0)" stopOpacity="0" /><stop offset="1" stopColor="rgb(0 0 0)" stopOpacity=".22" /></linearGradient>
+        <radialGradient id={`${uid}k`} cx=".22" cy=".14" r=".9"><stop offset="0" stopColor="rgb(255 248 235)" stopOpacity=".38" /><stop offset=".55" stopColor="rgb(255 248 235)" stopOpacity="0" /></radialGradient>
+        <radialGradient id={`${uid}v`} cx=".5" cy=".45" r=".78"><stop offset=".62" stopColor="rgb(0 0 0)" stopOpacity="0" /><stop offset="1" stopColor="rgb(0 0 0)" stopOpacity=".24" /></radialGradient>
+      </defs>
       <rect width={W} height={H} fill={`url(#${uid})`} />
       {L(grid)}{L(tiles)}{mirror}
       {P_ ? <>{g(s.back.L, 130)}{g(s.back.R, 700)}</> : <>{g(s.back.FL, 120)}{g(s.back.L, 360)}{g(s.back.R, 1180)}{g(s.back.FR, 1460)}</>}
+      {!s.blank && <rect width={W} height={cy} fill={`url(#${uid}b)`} />}
       {hostSvg}
       {R(0, cy, W, H - cy, s.counter)}{R(0, cy, W, P_ ? 14 : 10, s.edge)}
+      {!s.blank && <>
+        <rect y={cy} width={W} height={H - cy} fill={`url(#${uid}f)`} />
+        <rect width={W} height={H} fill={`url(#${uid}k)`} />
+        <rect width={W} height={H} fill={`url(#${uid}v)`} />
+      </>}
     </svg>
   );
 }

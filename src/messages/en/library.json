@@ -8,6 +8,7 @@
     "progress": "{n}% · about 5 hr left",
     "training": "Training",
     "public": "Public",
+    "cloneTag": "Your clone",
     "preview": "Preview",
     "previewToast": "Preview opens here",
     "useInLive": "Use in a live",
@@ -83,6 +84,7 @@
   "kb": {
     "desc": "Reference material the host uses to answer questions.",
     "notRound": "Not in this round",
+    "soonT": "Shared knowledge is coming soon",
     "eachLive": "Each live’s Q&A is set in its Interactions & Q&A",
     "openQA": "Open a live’s Q&A"
   },

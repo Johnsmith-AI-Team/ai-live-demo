@@ -67,6 +67,8 @@
     "confirm_discTitle": "Disconnect {platform}?",
     "confirm_discDesc": "Your drafts stay intact, but catalog sync and Go Live for {shop} will pause until reconnected.",
     "confirm_discBtn": "Disconnect shop",
-    "btn_cancel": "Cancel"
+    "btn_cancel": "Cancel",
+    "demo_shown": "Demo controls on · Shift+D to hide",
+    "demo_hidden": "Demo controls hidden · Shift+D to show"
   }
 }

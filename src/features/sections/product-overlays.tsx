@@ -13,7 +13,7 @@ import { render, repaint, S, save, useVersion } from "../../lib/store";
 import type { Draft, Script } from "../../lib/types";
 import { openConnect } from "../shell/overlays";
 import { clipOfP, clipSay, cur, draftScript, FIX, fixWord, isLocal, know, newLocal, reduceM, score, setText, shopProds, SRC_LABEL, st, UI } from "./core";
-import { commitEd, ED, edEl, insertTk } from "./products";
+import { commitEd, ED, edEl } from "./products";
 import { Chip, CloseX, PImg, Sw } from "./ui";
 
 type TFn = ReturnType<typeof useTx>["t"];

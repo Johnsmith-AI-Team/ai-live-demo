@@ -12,7 +12,7 @@ import { byId, hostOf, onBeforeRender, sceneOf, useApp } from "../../lib/store";
 import { onStopAudio, stopAudio } from "../library/audio";
 import type { Draft } from "../../lib/types";
 import { Phone } from "../control/bits";
-import { PLAT_LABEL, pvLines, pvQueue } from "./core";
+import { PLAT_LABEL } from "./core";
 import { cancelSchedule, ckSig, openChecks } from "./golive";
 import { go } from "../../lib/router";
 import { qaOf } from "./interact";

@@ -22,8 +22,11 @@ function libKinds(): Asset["kind"][] | null {
   return MODES[LIB.mode];
 }
 
+/** r2：只在打开 / 切分组后的第一次绘制带 stag，之后重画不再错位淡入 */
+let stagSeen = -1;
 function Lib() {
   useVersion();
+  useEffect(() => { stagSeen = LIB.stagN; });
   const { t, label } = useTx();
   const A = assets(), kinds = libKinds();
   const pool = A.items.filter((it) => !kinds || kinds.includes(it.kind));
@@ -69,7 +72,7 @@ function Lib() {
           </div>
           {LIB.conflict && <div className="s4-msg warn"><Icon n="alert" /><span className="grow">{t("studio.lib.exists", { name: LIB.conflict })}</span><button className="btn xs" onClick={() => conf("keep")}>{t("studio.lib.keepBoth")}</button><button className="btn xs primary" onClick={() => conf("replace")}>{t("studio.replace")}</button></div>}
           {LIB.errs.map((e, i) => <div key={i} className="s4-msg err"><Icon n="alert" /><span className="grow"><b>{e.name}</b>{` · ${WHY[e.why] ? t(WHY[e.why]!) : e.why}`}</span><button className="s4-ib" onClick={() => { LIB.errs.splice(i, 1); redrawOverlay(); }} aria-label={t("studio.lib.dismiss")}><Icon n="close" /></button></div>)}
-          <div key={LIB.stagN} className={`s4-ag ${!reduce() ? "stag" : ""}`}>
+          <div key={LIB.stagN} className={`s4-ag ${LIB.stagN !== stagSeen && !reduce() ? "stag" : ""}`}>
             {LIB.up.map((u) => <div key={u.name} className="s4-at up"><div className="s4-th st"><i className="s4-upb" /></div><b className="ellipsis">{u.name}</b><i>{t("studio.lib.uploading")}</i></div>)}
             {items.map((it, k) => (
               <button key={it.id} className={`s4-at ${LIB.sel.includes(it.id) ? "on" : ""}`} onClick={() => pickItem(it.id)} style={{ "--k": k } as CSSProperties}>

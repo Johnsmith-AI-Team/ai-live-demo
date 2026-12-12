@@ -10,7 +10,7 @@ export const STORE_KEY = "xiaoxiao-v15next-v1";
 export const now = () => Date.now();
 
 // 复刻主播（原型 Step 3 加入 HOSTS）
-const CLONE_IMG = "/assets/host-clone.svg";
+const CLONE_IMG = "assets/host-clone.svg";
 if (!HOSTS.find((h) => h.id === "alex")) {
   HOSTS.push({ id: "alex", name: "Alex (clone)", img: CLONE_IMG, gender: "F", style: "Trained from your 12.02 live", fit: "Custom", kind: "Clone", status: "Ready" } as (typeof HOSTS)[number]);
 }

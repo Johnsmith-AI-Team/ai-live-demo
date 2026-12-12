@@ -35,7 +35,7 @@ export function ConnectionsPage() {
               <div className="card pad" key={p}>
                 <div className="between">
                   <div className="row"><PlatMark name={p} size={22} /><b className="h-card">{pn}</b></div>
-                  {c ? <span className="pill"><Icon n="check" />{t("library.conn.connected")}</span> : <span className="pill outline">{t("library.conn.notConnected")}</span>}
+                  {c ? <span className="pill ok"><Icon n="check" />{t("library.conn.connected")}</span> : <span className="pill outline">{t("library.conn.notConnected")}</span>}
                 </div>
                 <div className="row" style={{ margin: "12px 0 4px", flexWrap: "wrap" }}>
                   {[t("library.conn.import"), t("library.conn.streaming"), t(p === "Shopee" ? "library.conn.scheduled" : "library.conn.nowOnly")].map((x) => <span className="tag" key={x}>{x}</span>)}

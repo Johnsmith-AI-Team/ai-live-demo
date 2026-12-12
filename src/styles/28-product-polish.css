@@ -1,0 +1,400 @@
+/* 产品化精修层（1.5 评审版）
+   在 r2 样式之上统一收口，不改结构：
+   1) 演示控件默认收起（Shift+D 或 ?demo 呼出，见 features/shell/demo.tsx）；
+   2) 状态有语义色：就绪=绿、待处理=琥珀、出错=红、直播=红点、已排期=蓝灰；黑色只留给主按钮与当前选中；
+   3) 去掉线框稿式的虚线徽标；
+   4) 主按钮、卡片加一点质感。 */
+
+:root {
+  --ok-bg: rgb(233 244 237);
+  --ok-bd: rgb(205 228 213);
+  --warn-bd: rgb(240 222 189);
+  --danger-bd: rgb(242 212 213);
+  --live: rgb(222 44 56);
+  --live-bg: rgb(253 237 238);
+  --info: rgb(55 74 140);
+  --info-bg: rgb(239 242 250);
+  --info-bd: rgb(219 225 243);
+  --lift: 0 1px 2px rgb(20 20 19 / 4%), 0 1px 1px rgb(20 20 19 / 2%);
+}
+
+/* ---------- 1. 演示控件 ---------- */
+html:not(.demo-on) .v15-demo-wrap,
+html:not(.demo-on) .v15-env-chip,
+html:not(.demo-on) .s5-p2,
+html:not(.demo-on) .s7-p2,
+html:not(.demo-on) .s2-phase,
+html:not(.demo-on) .s8-tag {
+  display: none !important;
+}
+
+html:not(.demo-on) .v15-side-meta .v15-meta-row:last-child {
+  justify-content: flex-end;
+}
+
+/* ---------- 2. 状态徽标 ---------- */
+
+/* 编辑页顶栏：已排期 / 直播中 */
+.b-title .name .pill {
+  height: 24px;
+  padding: 0 10px;
+  gap: 6px;
+  border: 1px solid var(--info-bd);
+  background: var(--info-bg);
+  color: var(--info);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.b-title .name .pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentcolor;
+  opacity: .7;
+}
+
+.b-title .name .pill.dark,
+.pill.dark {
+  border: 1px solid var(--danger-bd);
+  background: var(--live-bg);
+  color: var(--live);
+}
+
+.b-title .name .pill.dark::before {
+  display: none;
+}
+
+.pill.dark .d {
+  background: var(--live);
+  box-shadow: 0 0 0 0 rgb(222 44 56 / 45%);
+  animation: live-ring 1.8s ease-out infinite;
+}
+
+@keyframes live-ring {
+  0% { box-shadow: 0 0 0 0 rgb(222 44 56 / 45%); }
+  70% { box-shadow: 0 0 0 6px rgb(222 44 56 / 0%); }
+  100% { box-shadow: 0 0 0 0 rgb(222 44 56 / 0%); }
+}
+
+/* 名称输入框跟着字宽走，状态徽标紧挨名称 */
+.b-title .name input {
+  field-sizing: content;
+  width: auto;
+  min-width: 120px;
+  max-width: 440px;
+}
+
+/* 左侧清单的小徽标：待确认 / 待修 / 完成 */
+.kw {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  font-weight: 650;
+  letter-spacing: .01em;
+}
+
+.n3p .kw {
+  height: 19px;
+  padding: 0 7px;
+}
+
+.kw.pre {
+  border: 1px solid var(--info-bd);
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.kw.warn {
+  border-color: var(--warn-bd);
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.kw.ok {
+  border-color: var(--ok-bd);
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.kw.todo {
+  border-color: var(--border);
+  background: var(--subtle);
+  color: var(--muted);
+}
+
+/* 商品话术状态 */
+.pchip {
+  height: 22px;
+  border: 1px solid transparent;
+}
+
+.pchip.ok {
+  border-color: var(--ok-bd);
+  background: var(--ok-bg);
+  color: var(--ok);
+}
+
+.pchip.warn {
+  border: 1px solid var(--warn-bd);
+  background: var(--warn-bg);
+  color: var(--warn);
+}
+
+.pchip.pre,
+.pchip.todo {
+  border: 1px solid var(--border);
+  background: var(--subtle);
+  color: var(--muted);
+}
+
+/* 列表里的状态点 */
+.sdot i {
+  box-shadow: 0 0 0 3px rgb(20 20 19 / 6%);
+}
+
+.sdot.ok i {
+  box-shadow: 0 0 0 3px rgb(31 107 69 / 14%);
+}
+
+.sdot.warn i {
+  box-shadow: 0 0 0 3px rgb(201 138 27 / 16%);
+}
+
+/* 筛选胶囊：选中不再整块涂黑 */
+.s5-fc.on {
+  border-color: rgb(20 20 19 / 55%);
+  background: rgb(20 20 19 / 6%);
+  color: var(--fg);
+}
+
+.s5-fc.on i,
+.s5-fc.on em {
+  background: var(--fg);
+  color: rgb(255 255 255);
+}
+
+/* ---------- 3. 质感 ---------- */
+.btn.primary {
+  background: linear-gradient(180deg, rgb(44 44 42) 0%, rgb(17 17 16) 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 1px 2px rgb(17 17 16 / 24%), 0 2px 6px rgb(17 17 16 / 10%);
+}
+
+.btn.primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, rgb(58 58 55) 0%, rgb(30 30 28) 100%);
+}
+
+.btn.primary:active:not(:disabled) {
+  transform: translateY(.5px);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 8%), 0 1px 1px rgb(17 17 16 / 20%);
+}
+
+.btn:not(.primary, .ghost, .icon) {
+  box-shadow: var(--lift);
+}
+
+.card {
+  box-shadow: var(--lift);
+}
+
+/* ---------- 4. 局部收口 ---------- */
+
+/* 头像卡上的「公开」角标：原来白底白字看不见 */
+.badge.pill {
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid rgb(255 255 255 / 70%);
+  background: rgb(255 255 255 / 86%) !important;
+  color: var(--fg-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  backdrop-filter: blur(6px);
+}
+
+/* 已连接 */
+.pill.ok {
+  height: 26px;
+  border: 1px solid var(--ok-bd);
+  background: var(--ok-bg);
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.pill.ok .ico {
+  width: 13px;
+  height: 13px;
+}
+
+/* 首页推荐卡：不再用粗黑框，换成柔和的暖色底；卡里的按钮降为次按钮，整页只留一个黑色主按钮 */
+.he-spot {
+  border: 1px solid var(--border);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgb(250 240 226) 0%, rgb(255 255 255 / 0%) 55%),
+    var(--surface);
+  box-shadow: var(--lift);
+}
+
+.he-spot .btn.primary {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  box-shadow: var(--lift);
+  color: var(--fg);
+}
+
+.he-spot .btn.primary:hover:not(:disabled) {
+  background: var(--subtle);
+}
+
+/* 中控讲解顺序：当前一行不再整块涂黑 */
+.s7-or.now {
+  background: var(--subtle);
+  box-shadow: inset 3px 0 0 var(--live);
+  color: var(--fg);
+}
+
+.s7-or.now span {
+  color: var(--muted);
+}
+
+.s7-or.now .btn {
+  border-color: var(--border-strong);
+  background: var(--surface);
+  color: var(--fg);
+}
+
+/* 中控左栏两个按钮别溢出卡片 */
+.s7-vw .grid-2 {
+  gap: 10px;
+}
+
+.s7-vw .grid-2 .btn {
+  min-width: 0;
+  padding: 0 10px;
+}
+
+/* 知识库：空状态 */
+.s8-kb {
+  align-items: center;
+  max-width: none;
+  padding: 56px 24px 52px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: var(--lift);
+  text-align: center;
+}
+
+.s8-kb-ic {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 4px;
+  border-radius: 16px;
+  background: var(--subtle);
+  color: var(--fg-2);
+}
+
+.s8-kb-ic .ico {
+  width: 24px;
+  height: 24px;
+}
+
+.s8-kb-t {
+  font-size: 16px;
+}
+
+.s8-kb p {
+  max-width: 420px;
+  color: var(--muted);
+}
+
+/* 头像库卡片：悬停微抬，新建卡不用虚线 */
+.lib-card {
+  box-shadow: var(--lift);
+  transition: transform .2s cubic-bezier(.2, .8, .2, 1), box-shadow .2s;
+}
+
+.lib-card:hover {
+  box-shadow: 0 2px 4px rgb(20 20 19 / 5%), 0 12px 28px rgb(20 20 19 / 8%);
+  transform: translateY(-2px);
+}
+
+.lib-card.create {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  border-style: solid;
+}
+
+.lib-card.create .img {
+  border-bottom: 1px solid var(--border);
+  background:
+    radial-gradient(90% 70% at 50% 35%, rgb(255 255 255) 0%, rgb(255 255 255 / 0%) 70%),
+    var(--subtle);
+}
+
+.lib-card.create .ph {
+  align-content: center;
+  gap: 12px;
+}
+
+.lib-card.create .ph > svg.ico {
+  display: block;
+  box-sizing: content-box;
+  width: 20px;
+  height: 20px;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--lift);
+  color: var(--fg);
+}
+
+.lib-card .img .ph {
+  background:
+    radial-gradient(90% 70% at 50% 35%, rgb(255 255 255 / 70%) 0%, rgb(255 255 255 / 0%) 70%),
+    var(--subtle);
+}
+
+/* 只有一页时不显示分页 */
+.table-foot .pager:has(> button:only-child) {
+  display: none;
+}
+
+
+/* 日历：直播中=红，已排期=蓝灰，和全站状态一致 */
+.cal-ev.live {
+  background: var(--live-bg);
+  box-shadow: inset 3px 0 0 var(--live);
+  color: var(--live);
+  font-weight: 600;
+}
+
+.cal-ev.scheduled {
+  border: 1px solid var(--info-bd);
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+.lg-dot.lg-live {
+  background: var(--live);
+}
+
+.lg-dot.lg-sched {
+  border: 1px solid var(--info-bd);
+  background: var(--info-bg);
+}
+
+/* 编辑页左栏：顶栏实际高 56，原来按 72 吸顶，滚动后顶上会露出一条灰缝 */
+.w4 {
+  min-height: calc(100vh - 56px);
+}
+
+.r4.b2r {
+  top: 56px;
+  height: calc(100vh - 56px);
+}

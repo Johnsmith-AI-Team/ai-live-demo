@@ -17,7 +17,7 @@ import type { Draft } from "../../lib/types";
 import { BuilderFrame } from "../builder";
 import { Shell } from "../shell/shell";
 import { b2first, Phone, ProdImg } from "./bits";
-import { curDraft, isLive, PF, stepsOf, subOf, streamOf, usePrep } from "./golive";
+import { curDraft, PF, stepsOf, subOf, streamOf, usePrep } from "./golive";
 import { reply } from "./reply";
 import { CT, CTL, END, type FeedItem } from "./state";
 
@@ -159,7 +159,7 @@ function LiveView({ d }: { d: Draft }) {
         </div>
         <div className="s7-side">
           <div className="card pad s7-sys">
-            <div className="s7-ch"><b className="h-card">{t("control.sys")}</b><span className="s7-tag sys">{t("control.system")}</span></div>
+            <div className="s7-ch"><b className="h-card">{t("control.sys")}</b></div>
             {kv(t("control.runSheet"), <>{`${t("control.round", { n: 1 })} · `}<span className="num">{`${pad2(CTL.idx + 1)} / ${pad2(q.length)}`}</span></>)}
             {pf === "TikTok"
               ? kv(<>{t("control.heartbeat")}<i>{t("control.every5")}</i></>, <><span className="s7-hb" /><span data-s7hb="1">{ago(tk % 5)}</span></>, "ok")

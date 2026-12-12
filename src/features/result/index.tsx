@@ -38,7 +38,7 @@ function useT() {
 
 export function ResultPill({ end }: { end: string }) {
   const { label } = useTx();
-  return end === "Completed" ? <span className="pill"><Icon n="check" />{label("Completed")}</span> : end === "Interrupted" ? <span className="pill danger">{label("Interrupted")}</span> : <span className="pill warn">{label("Ended early")}</span>;
+  return end === "Completed" ? <span className="pill ok"><Icon n="check" />{label("Completed")}</span> : end === "Interrupted" ? <span className="pill danger">{label("Interrupted")}</span> : <span className="pill warn">{label("Ended early")}</span>;
 }
 
 /* ---------- 回放时间轴 ---------- */
@@ -144,7 +144,7 @@ function QRow({ x }: { x: Q }) {
   const [, bump] = useState(0);
   return (
     <div className={`rqx ${editing ? "ed" : ""}`}><div className="rqx-q"><b>{x.q}</b><span>{r("asked", { n: x.n })}</span></div>
-      {x.added ? <span className="pill"><Icon n="check" />{r("addedQa")}</span> : editing ? null : <button className="btn sm" onClick={() => { RQ.warn = null; RQ.text = ""; R.edit = x.i; render(); setTimeout(() => (document.getElementById("resAns") as HTMLTextAreaElement | null)?.focus()); }}><Icon n="plus" />{r("addAnswer")}</button>}
+      {x.added ? <span className="pill ok"><Icon n="check" />{r("addedQa")}</span> : editing ? null : <button className="btn sm" onClick={() => { RQ.warn = null; RQ.text = ""; R.edit = x.i; render(); setTimeout(() => (document.getElementById("resAns") as HTMLTextAreaElement | null)?.focus()); }}><Icon n="plus" />{r("addAnswer")}</button>}
       {editing ? (
         <div className="rqx-e">
           {RQ.warn ? <div className="notice warn s7-qw"><Icon n="alert" /><div className="grow"><b>{r("flaggedWord", { w: RQ.warn.w })}</b>{` ${r("editOrSave")}`}</div><button className="btn sm" onClick={() => saveQa(x.i, true)}>{r("saveAnyway")}</button></div> : null}
@@ -173,7 +173,7 @@ function saveQa(i: number, any: boolean) {
 }
 
 function FlatPage({ d, idx }: { d: Draft; idx: number }) {
-  const { t, label, r } = useT();
+  const { label, r } = useT();
   const loc = uiLocale();
   const m = resModel(d, idx), snap = snapOf(d, idx, false), s = m.s, live = d.live === "live";
   const end = s.start + s.mins * 60e3, prev = d.sessions[idx + 1];
@@ -382,7 +382,7 @@ function TabsPage({ d, idx, tab }: { d: Draft; idx: number; tab: string }) {
             {m.bySales.map((p) => <div key={p.pid} className="rbar"><span className="sw" style={{ background: m.shade[p.pid] }} /><b className="grow ellipsis">{prodOf(p.pid)!.name}</b><div className="rtrack" style={{ width: 70 }}><i style={{ width: `${((p.sales / max) * 100).toFixed(0)}%` }} /></div><span className="num muted" style={{ width: 72, textAlign: "right" }}>{r("nOrders", { n: p.orders })}</span><b className="num" style={{ width: 64, textAlign: "right" }}>{money0(p.sales)}</b></div>)}
           </div></section>
           <section className="card"><div className="card-h"><h2 className="h-sec">{r("how.none")}</h2><a className="link small" href={`#/result/${d.id}/${idx}/comments`}>{r("seeAll")}</a></div><div className="card-b rq">
-            {qs.map((x) => <div key={x.i}><span>{`${x.q} `}<i className="muted">{`· ${x.n}×`}</i></span>{x.added ? <span className="pill"><Icon n="check" />{r("added")}</span> : <button className="btn sm" onClick={() => resQa(x.i)}><Icon n="plus" />{r("addToQa")}</button>}</div>)}
+            {qs.map((x) => <div key={x.i}><span>{`${x.q} `}<i className="muted">{`· ${x.n}×`}</i></span>{x.added ? <span className="pill ok"><Icon n="check" />{r("added")}</span> : <button className="btn sm" onClick={() => resQa(x.i)}><Icon n="plus" />{r("addToQa")}</button>}</div>)}
           </div></section>
           <section className="card"><div className="card-h"><h2 className="h-sec">{r("ov.worth")}</h2></div><div className="card-b rlist">
             <div><Icon n="check" /><span><b>{r("ov.soldBest", { name: prodOf(tp.pid)!.name })}</b>{` ${r("ov.soldBestSub", { o: tp.orders, c: tp.clicks, p: pct(tp.clicks ? tp.orders / tp.clicks : 0) })}`}</span></div>
@@ -405,7 +405,7 @@ function TabsPage({ d, idx, tab }: { d: Draft; idx: number; tab: string }) {
         <div className="table-wrap"><table className="table flat"><thead><tr><th>{r("cm.thQ")}</th><th className="r" style={{ width: 90 }}>{r("th.asked")}</th><th style={{ width: 170 }}>{r("cm.thReply")}</th><th style={{ width: 170, textAlign: "right", paddingRight: 20 }} /></tr></thead><tbody>
           {list.length ? list.map((x) => (
             <tr key={x.i} style={{ cursor: "default" }}><td><b style={{ fontWeight: 550 }}>{x.q}</b>{x.a ? <span className="sub" style={{ display: "block", whiteSpace: "normal" }}>{`“${x.a}”`}</span> : null}</td><td className="num r">{`${x.n}×`}</td><td>{how[x.how]}</td>
-              <td><div className="actions">{x.how === "none" ? (x.added ? <span className="pill"><Icon n="check" />{r("addedQa")}</span> : <button className="btn sm" onClick={() => resQa(x.i)}><Icon n="plus" />{r("addToQa")}</button>) : x.how === "ai" ? <button className="btn sm ghost" onClick={() => resQa(x.i)}>{r(x.added ? "cm.saved" : "cm.saveAsPrep")}</button> : null}</div></td></tr>
+              <td><div className="actions">{x.how === "none" ? (x.added ? <span className="pill ok"><Icon n="check" />{r("addedQa")}</span> : <button className="btn sm" onClick={() => resQa(x.i)}><Icon n="plus" />{r("addToQa")}</button>) : x.how === "ai" ? <button className="btn sm ghost" onClick={() => resQa(x.i)}>{r(x.added ? "cm.saved" : "cm.saveAsPrep")}</button> : null}</div></td></tr>
           )) : <tr style={{ cursor: "default" }}><td colSpan={4}><div className="empty" style={{ padding: 28 }}><Icon n="check" /><h3 className="h-sec">{r("cm.every")}</h3></div></td></tr>}
         </tbody></table></div>
       </>

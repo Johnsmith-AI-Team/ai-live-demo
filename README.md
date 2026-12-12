@@ -37,12 +37,61 @@ pnpm typecheck && pnpm lint
 node scripts/compare.mjs "#/builder/{draft:Tech week}/avatar" --lang zh
 ```
 
-## 与 r2 的已知差异
+  加 `--deep` 再比逐元素计算样式、位置尺寸、伪元素、正在跑的动画、文本节点数和焦点，并做像素比对（差异图 `.px.png`）；`deep-explain.mjs <名称>` 列出具体哪个元素哪条属性不同。
+- `crawl.mjs`：交互爬虫。在 r2 上找出页面里每个能点、能改的控件，两边各开一个全新环境做同一个操作，再比 DOM、样式、像素；打开了弹层或菜单的再往里点一层。两边固定同一时刻、同一随机种子。`triage.mjs` 把结果按差异原因归类。
+
+```bash
+node scripts/crawl.mjs "#/builder/{draft:Glow week}/interact" --depth 2
+node scripts/triage.mjs cr_builder
+```
+
+- `flows.mjs` + `flows.json`：爬虫覆盖不到的操作（快捷键、回车提交、画室方向键 / 复制 / 撤销 / 删除、拖拽、悬停），按脚本逐步对照。
+- `merge-text-nodes.mjs`：把 JSX 里相邻的文字和字符串表达式合成一个文本节点（r2 一段文字是一个节点，拆开后字形有亚像素差）。
+
+## 刷新方式：模拟 r2 的整块重建
+
+r2 每次 `render()` 都用 innerHTML 重建整个页面，并原地重画弹层内容；弹层里的操作多数只重画弹层，少数操作直接改 DOM。React 复用节点，表现会在几处不同，这里按 r2 的结果模拟：
+
+| 刷新 | 用在 | 效果 |
+|---|---|---|
+| `render()`（store.ts） | r2 调 `render()` 的地方 | 跑重绘前钩子（关菜单、停试听、摘掉临时动画类）；按钮类控件丢焦点；提交后把页面和弹层内容里挂着的入场动画重播一遍，这次提交里关掉 CSS 过渡 |
+| `redrawOverlay()`（overlay.tsx） | r2 只调 `openModal` / `xxDraw` 的地方 | 同上，但只作用于弹层内容，页面不动 |
+| `repaint()`（store.ts） | r2 直接改 DOM、不重绘的地方 | 只刷新界面，焦点、动画、过渡都不动 |
+
+正在输入文字时（焦点在文本框里）不做动画重播和关过渡，对应 r2 打字时不重绘。实现见 `store.ts` 的 `runRedrawFx` 和 `globals.css` 末尾。
+
+## 产品化精修（1.5 评审版，相对 r2 有意改动）
+
+评审版不再追求和 r2 逐像素一致，在 r2 样式之上加了一层精修，集中在 `src/styles/28-product-polish.css`：
+
+- 演示控件默认收起：右下角演示面板、侧栏运行环境切换、「二期」「本轮不做」标签只在演示模式出现。按 **Shift+D** 或网址带 `?demo` 呼出，状态记在本机（`features/shell/demo.tsx`）。
+- 状态有语义色：就绪 / 完成 / 已连接 = 绿，待修 = 琥珀，直播中 = 红点，已排期 / 待确认 = 蓝灰；黑色只留给主按钮和当前选中。去掉线框稿式的虚线徽标。
+- 中控「系统在做什么」改成客户能懂的「主播运行状态」，去掉工程用语。
+- 复刻主播换成逆光人像占位（`public/assets/host-clone.svg`），直播间场景加了光影层（`features/create/room.tsx`），知识库占位页改成「即将上线」空状态。
+- 零碎：头像卡「公开」角标原来白底白字、编辑页左栏吸顶位置差 16px、中控按钮溢出卡片、只有一页时的分页、复数文案。
+
+`scripts/shots.mjs` 给主要页面截全分辨率图，精修时逐页看：
+
+```bash
+node scripts/shots.mjs --lang zh
+node scripts/shots.mjs 'm_create=#/live@@__runAct("create")'
+```
+
+## 交付包
+
+```bash
+bash scripts/package.sh   # → dist/xiaoxiao-1.5-prototype.zip
+```
+
+静态导出，素材和 `/_next` 都是相对路径，解压后双击 `index.html` 就能打开（和 r2 交付包一样）。包里的说明是 `delivery/README.md`。
+
+## 与 r2 的已知差异（精修之前的逐像素还原阶段）
 
 - 复刻主播头像：r2 内联 data URI，这里用 `public/assets/host-clone.svg`，画面相同。
 - TikTok 草稿未开播时的「定时和开播设置」：r2 里多插了一个闭合标签，底栏被挤出主区域横跨全宽；这里保持底栏在主区域内，不照搬这个问题。
 - 时间相关的显示（开播时长、当前时间）两边截取时刻不同会有分钟 / 秒级差异。
+- 个别文字原地改内容时（如演示条切运行环境），浏览器抗锯齿与 r2 新建节点略有不同，差几十个像素，DOM 与样式一致，肉眼不可见。
 
 ## 调试入口
 
-对照脚本会用到几个挂在 `window` 上的入口：`__setPersona`（切角色）、`__s7Begin`（直接开播）、`__runAct`、`__e2` 等，只用于演示与对照。
+对照脚本会用到几个挂在 `window` 上的入口：`__setPersona`（切角色）、`__s7Begin`（直接开播）、`__runAct`、`__e2` 等，只用于演示与对照。`window.__traceRender = true` 后每次整页重绘会打印调用栈，用来查多余的重绘。

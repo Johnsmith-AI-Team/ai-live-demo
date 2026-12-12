@@ -8,6 +8,7 @@
     "progress": "{n}% · 约剩 5 小时",
     "training": "训练中",
     "public": "公共",
+    "cloneTag": "我的分身",
     "preview": "预览",
     "previewToast": "这里会打开预览",
     "useInLive": "用于直播",
@@ -83,6 +84,7 @@
   "kb": {
     "desc": "主播回答问题时参考的资料。",
     "notRound": "本轮不做",
+    "soonT": "共享知识库即将上线",
     "eachLive": "每场的问答在该场「互动和问答」里配置",
     "openQA": "去配一场的问答"
   },

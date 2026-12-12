@@ -67,6 +67,8 @@
     "confirm_discTitle": "确认断开 {platform} 店铺授权？",
     "confirm_discDesc": "已有草稿内容不会丢失，但 {shop} 的商详同步和开播能力会暂停，重新授权即可恢复。",
     "confirm_discBtn": "确认断开授权",
-    "btn_cancel": "取消"
+    "btn_cancel": "取消",
+    "demo_shown": "已显示演示控件 · Shift+D 收起",
+    "demo_hidden": "已收起演示控件 · Shift+D 呼出"
   }
 }

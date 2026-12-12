@@ -3,7 +3,7 @@
 /* ③ 商品与话术（原型 builder2 B2.products → builder3 空状态 → v15-s3 示例商品 → v15-s5 改写后的最终版本）
    商品页签：搜索、4 种筛选、多选删除、清空重选、点行开商品知识抽屉；复刻主播多出「关联片段」列和「批量匹配」
    话术页签：整段富文本（停顿胶囊、发音标注、近景标记）、敏感词、一键全部沿用确认 */
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../../components/icon";
 import { SCRIPTS } from "../../lib/data";
 import { useTx } from "../../lib/i18n";
