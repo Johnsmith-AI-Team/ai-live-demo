@@ -20,7 +20,7 @@ const RES_KEY: Record<string, string> = { Completed: "lists.st.completed", "Ende
 function ResultCell({ e }: { e: string }) {
   const { t } = useTx();
   if (e === "Completed") return <span className="sdot ok"><i />{t("lists.st.completed")}</span>;
-  if (e === "Interrupted") return <span className="pill danger">{t("lists.st.interrupted")}</span>;
+  if (e === "Interrupted") return <span className="sdot danger"><i />{t("lists.st.interrupted")}</span>;
   return <span className="sdot warn"><i />{t("lists.st.endedEarly")}</span>;
 }
 

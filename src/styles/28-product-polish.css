@@ -171,11 +171,6 @@ html:not(.demo-on) .v15-side-meta .v15-meta-row:last-child {
   color: var(--fg);
 }
 
-.s5-fc.on i,
-.s5-fc.on em {
-  background: var(--fg);
-  color: rgb(255 255 255);
-}
 
 /* ---------- 3. 质感 ---------- */
 .btn.primary {
@@ -397,4 +392,184 @@ html:not(.demo-on) .v15-side-meta .v15-meta-row:last-child {
 .r4.b2r {
   top: 56px;
   height: calc(100vh - 56px);
+}
+
+/* ---------- 第二轮精修 ---------- */
+
+/* 异常状态也用点 + 文字，和「已完成」「已排期」一套写法 */
+.sdot.danger {
+  color: var(--danger);
+}
+
+.sdot.danger i {
+  background: var(--danger);
+  box-shadow: 0 0 0 3px rgb(180 35 42 / 14%);
+}
+
+/* 编辑页主区：顶栏 56，原来按 72 算，内容短时底栏下面露出 16px 灰条 */
+.m4 {
+  min-height: calc(100vh - 56px);
+}
+
+/* 首页「从模板开始」：三张卡顶对齐，文字一行截断 */
+.hc-preset {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  min-width: 0;
+}
+
+.hc-preset .img {
+  aspect-ratio: 4 / 5;
+  background: var(--subtle);
+}
+
+.hc-preset .img img {
+  transition: transform .45s cubic-bezier(.2, .7, .2, 1);
+}
+
+.hc-preset:hover .img img {
+  transform: scale(1.04);
+}
+
+.hc-preset b,
+.hc-preset > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 复盘页「未回答的问题」：原来只描了边没留内边距，文字贴着框 */
+.rx.s7-pin {
+  margin: 8px 0 12px;
+  padding: 4px 20px 0;
+  border: 1px solid var(--warn-bd) !important;
+  border-radius: var(--r-lg);
+  background: rgb(255 255 255);
+  box-shadow: var(--lift);
+}
+
+.rx.s7-pin .rx-b {
+  padding-bottom: 14px;
+}
+
+/* 占位、新建类卡片不用虚线框，改浅底实线（上传拖放区、安全区、计划中这类有含义的虚线保留） */
+.avk.add,
+.b6-k.add,
+.avk .aph.tr,
+.b6-k .aph.tr,
+.avph,
+.option.b3add,
+.b3sum.empty,
+.s3-pc.empty,
+.s3-pfc,
+.s4-card.empty,
+.s4-g.add,
+.s7-cr.wait,
+.s7-off,
+.stub,
+.hc-gap,
+.cmn-qt,
+.cmk-chip.more,
+.s6-sg,
+.s5-clip,
+.im.add,
+.chipx {
+  border-style: solid;
+  border-color: var(--border);
+}
+
+.avk .aph.tr,
+.b6-k .aph.tr,
+.avph,
+.s4-card.empty,
+.stub,
+.hc-gap {
+  background: var(--subtle);
+}
+
+.avk.add:hover,
+.b6-k.add:hover,
+.option.b3add:hover,
+.s4-g.add:hover,
+.im.add:hover {
+  border-color: var(--border-strong);
+  background: rgb(250 250 248);
+}
+
+.lib-card.create .img {
+  border-bottom-style: solid;
+  border-bottom-color: var(--border);
+}
+
+/* 分段切换 / 标签页的滑块（src/lib/glide.ts 临时插入，动画结束即撤掉） */
+.gl-run {
+  position: relative;
+  isolation: isolate;
+}
+
+.gl-run > :not(.gl-bar) {
+  position: relative;
+  z-index: 1;
+}
+
+.gl-run > .gl-to {
+  border-bottom-color: transparent !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.gl-bar {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.seg button,
+.tabs button,
+.tabs4 button,
+.s8-tabs button {
+  transition: color .2s ease;
+}
+
+/* 编辑页头像卡的「复刻」角标：和头像库的角标一个样子 */
+.s3-cl {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid rgb(255 255 255 / 70%);
+  background: rgb(255 255 255 / 86%);
+  color: var(--fg-2);
+  backdrop-filter: blur(6px);
+}
+
+/* 筛选胶囊选中时的计数：浅底深字 */
+.s5-fc.on i,
+.s5-fc.on em {
+  background: rgb(20 20 19 / 12%);
+  color: var(--fg);
+}
+
+/* 侧栏二级菜单：加一条浅色引导线，选中项的深色短条落在线上，不再像孤零零的光标 */
+.nav-sub {
+  position: relative;
+}
+
+.nav-sub::before {
+  position: absolute;
+  top: 6px;
+  bottom: 10px;
+  left: 22.5px;
+  width: 1px;
+  background: var(--border);
+  content: "";
+}
+
+.nav-sub a.active::before {
+  top: 9px;
+  bottom: 9px;
+  left: 22px;
+  width: 2px;
 }

@@ -15,6 +15,7 @@ import { DemoBar } from "../features/shell/demo";
 import { LocaleProvider } from "../lib/i18n";
 import { closeMenu, closeOverlay, currentOverlay, MenuRoot, OverlayRoot, RedrawFx, ToastRoot } from "../lib/overlay";
 import { setRouteRenderer, useRoute } from "../lib/router";
+import { initGlide } from "../lib/glide";
 import { rootSlots } from "../lib/slots";
 import { load, onBeforeRender, render, useApp } from "../lib/store";
 
@@ -28,6 +29,7 @@ function boot() {
   onBeforeRender(() => document.querySelector(".shell .main")?.classList.remove("nv-enter"));
   setRouteRenderer(render);
   render();
+  initGlide();
 }
 
 function Page() {

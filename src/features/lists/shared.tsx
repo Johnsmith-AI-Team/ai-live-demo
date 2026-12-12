@@ -40,7 +40,7 @@ export function SetupCell({ d }: { d: Draft }) {
 export function LiveCell({ d }: { d: Draft }) {
   const { t } = useTx();
   if (d.live === "live") return <span className="pill dark"><span className="d" />{t("lists.st.live")}</span>;
-  if (d.live === "error") return <span className="pill danger">{t("lists.st.attn")}</span>;
+  if (d.live === "error") return <span className="sdot danger"><i />{t("lists.st.attn")}</span>;
   if (d.live === "scheduled") return <span className="sdot s2-sched"><i />{t("lists.st.scheduled")}</span>;
   if (planned(d)) return <span className="sdot s2-plan"><i />{t("lists.plannedManual")}</span>;
   if (d.live === "ended") return <span className="sdot muted-d"><i />{t("lists.st.ended")}</span>;

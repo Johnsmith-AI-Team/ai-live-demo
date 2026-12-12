@@ -77,7 +77,7 @@ function agenda(): Ag[] {
 function ResultCell({ end }: { end: string }) {
   const { label } = useTx();
   if (end === "Completed") return <span className="sdot ok"><i />{label("Completed")}</span>;
-  if (end === "Interrupted") return <span className="pill danger">{label("Interrupted")}</span>;
+  if (end === "Interrupted") return <span className="sdot danger"><i />{label("Interrupted")}</span>;
   return <span className="sdot warn"><i />{label("Ended early")}</span>;
 }
 
