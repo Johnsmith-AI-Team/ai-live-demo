@@ -84,7 +84,8 @@
     "useInLive": "Use them in a live",
     "start": "Start",
     "done": "Done",
-    "reqOpens": "Opening the video requirements…"
+    "reqOpens": "Opening the video requirements…",
+    "moreTpl": "More templates"
   },
   "yourContent": "Your live content",
   "allContent": "All live content",
@@ -103,5 +104,8 @@
   "firstOnAir": "Let’s get your first live on air.",
   "when": "{d}, {t}",
   "whenToday": "{d}, {t}",
-  "liveNow": "Live now"
+  "liveNow": "Live now",
+  "video3": "Watch: your first live in 3 minutes",
+  "videoToast": "Opening the video…",
+  "trialLeft": "{n} free trial minutes left"
 }

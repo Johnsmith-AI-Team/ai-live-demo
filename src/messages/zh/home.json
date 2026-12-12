@@ -84,7 +84,8 @@
     "useInLive": "在直播中使用",
     "start": "开始",
     "done": "完成",
-    "reqOpens": "正在打开素材要求…"
+    "reqOpens": "正在打开素材要求…",
+    "moreTpl": "更多模板"
   },
   "yourContent": "你的直播内容",
   "allContent": "全部直播内容",
@@ -103,5 +104,8 @@
   "firstOnAir": "来准备你的第一场直播吧。",
   "when": "{d}, {t}",
   "whenToday": "{d} {t}",
-  "liveNow": "直播中"
+  "liveNow": "直播中",
+  "video3": "3 分钟看懂怎么开第一场",
+  "videoToast": "正在打开上手视频…",
+  "trialLeft": "免费试播剩 {n} 分钟"
 }

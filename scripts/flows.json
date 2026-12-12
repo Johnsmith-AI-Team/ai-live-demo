@@ -23,6 +23,6 @@
   { "id": "hover-card", "route": "#/home", "chain": [{ "kind": "hover", "sel": ".hc-res >> nth=0" }] },
   { "id": "hover-tile", "route": "#/live", "chain": [{ "kind": "hover", "sel": ".page .card >> nth=1" }] },
   { "id": "hover-step", "route": "#/builder/{draft:Glow week}/avatar", "chain": [{ "kind": "hover", "sel": ".b3s >> nth=2" }] },
-  { "id": "signup-enter", "route": "#/home", "persona": "new_self", "chain": [{ "kind": "eval", "js": "location.hash='#/signup'" }, { "kind": "type", "sel": "#s1-brand", "text": "Acme" }, { "kind": "key", "key": "Enter" }] },
+  { "id": "signup-enter", "route": "#/home", "persona": "new_self", "chain": [{ "kind": "eval", "js": "location.hash='#/signup'" }, { "kind": "type", "sel": "#s1-email", "text": "" }, { "kind": "key", "key": "Enter", "wait": 1200 }, { "kind": "type", "sel": ".s1-otp input", "text": "123456", "wait": 2000 }] },
   { "id": "tour-open", "route": "#/home", "chain": [{ "sel": ".v15-demo-pill" }] }
 ]

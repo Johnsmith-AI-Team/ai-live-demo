@@ -3,7 +3,7 @@
 /* 编辑页外壳（原型 builder2–7 + v15-s3 外壳 + v15-s7 直播中 + polish 切节动效）：
    顶栏（名称、保存状态、预览 / 开播）、左侧清单（平台卡、4 节内容、排期行；可收起成进度环）、底栏（上一节 / 确认 / 下一节）。
    BuilderFrame 同时给中控页用（原型 Step 7：中控和配置页同一套外壳）。 */
-import { type ReactNode, useEffect, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
 import { PlatMark } from "../../components/plat";
 import { registerAction } from "../../lib/actions";
@@ -89,11 +89,6 @@ function Vis({ d, id }: { d: Draft; id: string }) {
   const c = samplesOf(d.products)[0]!;
   return <div className="tv qa"><span>{c.q}</span><span className="a">{d.interaction && d.interaction !== "off" ? c.a : t("builder.rail.repliesOff")}</span></div>;
 }
-function Mark({ st }: { st: string }) {
-  if (st === "ok") return <span className="nm ok"><Icon n="check" /></span>;
-  if (st === "warn") return <span className="nm warn">!</span>;
-  return <span className={`nm ${st}`} />;
-}
 const SEC_IC: Record<string, string> = { platform: "calendar", products: "box", avatar: "user", visuals: "layers", interact: "chat" };
 
 function PlatCard({ d, live }: { d: BD; live: boolean }) {
@@ -121,21 +116,28 @@ function Rail({ d, active, control }: { d: BD; active: string; control?: boolean
   const lock = <span className="s7-lki" title={t("builder.rail.locked")}><Icon n="lock" /></span>;
   const goSec = (id: string) => go(`#/builder/${d.id}/${id}`);
   if (UI.col) {
-    const r = 20, c = 2 * Math.PI * r;
+    // 收起：一列图标，左边一条进度线串起来；状态用图标右下角的小点表示，悬停弹出名称和进度
+    const r = 16, c = 2 * Math.PI * r;
     return (
-      <aside className="r4 col b2r" aria-label={t("builder.rail.title")}>
-        <button className="tgl" onClick={() => { UI.col = false; render(); }} title={t("builder.rail.showTitle")}><Icon n="chev" /><span>{t("builder.rail.show")}</span></button>
-        <svg className="ring" width="50" height="50" viewBox="0 0 50 50">
-          <circle cx="25" cy="25" r={r} fill="none" stroke="rgb(230 230 225)" strokeWidth="5" />
-          <circle cx="25" cy="25" r={r} fill="none" stroke="rgb(17 17 17)" strokeWidth="5" strokeLinecap="round" strokeDasharray={`${(c * ready) / 4} ${c}`} transform="rotate(-90 25 25)" />
-          <text x="50%" y="54%" textAnchor="middle" dominantBaseline="middle" fontSize="12.5" fontWeight="700">{`${ready}/4`}</text>
-        </svg>
-        <nav className="n4l">
+      <aside className="r4 col b2r rl" aria-label={t("builder.rail.title")}>
+        <button className="rl-tgl" onClick={() => { UI.col = false; render(); }} aria-label={t("builder.rail.showTitle")} title={t("builder.rail.showTitle")}><Icon n="panel" /></button>
+        <div className="rl-ring" title={t("builder.rail.ready", { n: ready })}>
+          <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
+            <circle cx="20" cy="20" r={r} className="bg" />
+            <circle cx="20" cy="20" r={r} className={`fg ${ready === 4 ? "full" : ""}`} strokeDasharray={`${(c * ready) / 4} ${c}`} transform="rotate(-90 20 20)" />
+          </svg>
+          <b className="num">{`${ready}/4`}</b>
+        </div>
+        <nav className="rl-nav">
           {all.map((s) => (
-            <button key={s.id} className={`n4i ${s.id === active ? "on" : ""}`} onClick={() => goSec(s.id)}>
-              <span className="ic"><Icon n={SEC_IC[s.id]!} /><Mark st={s.st} /></span><span className="lb">{label(s.short)}</span>
-              <span className="b2fly"><span className="between"><b>{label(s.name)}</b>{live && s.id === "avatar" ? lock : <span className={`kw ${s.st}`}>{label(B2LABEL[s.st])}</span>}</span><span className="small muted">{tx(s.val)}</span></span>
-            </button>
+            <Fragment key={s.id}>
+              {s.id === "platform" ? <i className="rl-sep" /> : null}
+              <button className={`rl-i ${s.id === active && !control ? "on" : ""}`} onClick={() => goSec(s.id)} aria-label={label(s.name)}>
+                <span className="rl-ic"><Icon n={SEC_IC[s.id]!} />{live && s.id === "avatar" ? <span className="rl-st lk"><Icon n="lock" /></span> : <span className={`rl-st ${s.st}`}>{s.st === "ok" ? <Icon n="check" /> : s.st === "warn" ? "!" : null}</span>}</span>
+                <span className="rl-lb">{label(s.short)}</span>
+                <span className="b2fly rl-fly"><span className="between"><b>{label(s.name)}</b>{live && s.id === "avatar" ? lock : <span className={`kw ${s.st}`}>{label(B2LABEL[s.st])}</span>}</span><span className="small muted">{tx(s.val)}</span></span>
+              </button>
+            </Fragment>
           ))}
         </nav>
       </aside>

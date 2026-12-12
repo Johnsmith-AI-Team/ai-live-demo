@@ -370,6 +370,9 @@ export function openCreate(opts: CreateOpts = {}) {
   if (src) { const c = S.conn[src]!; CR!.plat = src; CR!.shop = c.shop; CR!.lang = shopsOf(src).find((o) => o.shop === c.shop)?.lang || CR!.lang; }
   crDraw(true);
 }
+/** 首页新手引导点某个模板：直接打开新建并选中它 */
+export function openCreateTpl(id: string) { openFresh(); CR!.sel = "p:" + id; crDraw(true); }
+registerAction("tpl", (id) => openCreateTpl(id));
 /** 日历点空白日期 → 新建：Shopee 带上预约时间，TikTok 记计划时间 */
 export function createFromDay(date: string) { s2Date = date; fromDay = true; openFresh(); }
 

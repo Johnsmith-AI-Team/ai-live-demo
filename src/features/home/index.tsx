@@ -17,6 +17,7 @@ import type { Draft, Session } from "../../lib/types";
 import { Shell } from "../shell/shell";
 import { homeNeeds, type NeedRow } from "./needs";
 import { endMins } from "../shell/clock";
+import { Room } from "../create/room";
 
 registerAction("report", (k) => { const [id, i] = k.split(":"); go(`#/result/${id}/${i}`); });
 registerAction("spotHide", () => { S.spotHidden = true; save(); render(); toast(m("home.spotHidden")); });
@@ -213,6 +214,24 @@ function GradCard() {
 /* ---------- 新客首页（首播前） ---------- */
 const firstDraft = () => S.drafts.filter((d) => d.live !== "live" && d.live !== "ended").sort((a, b) => b.updated - a.updated)[0];
 
+const GOAL_IC: Record<string, string> = { quick: "video", clone: "copy", assets: "user" };
+/** 新手第一步：直接挑一个热门模板 */
+function Tpls() {
+  const { t, label } = useTx();
+  const l = ["kitchen", "tech", "beauty"].map((id) => byId(PRESETS, id)!);
+  return (
+    <div className="hg-tpls">
+      {l.map((p, i) => (
+        <button key={p.id} className="hg-tpl" style={{ ["--k" as string]: i }} onClick={act(`tpl:${p.id}`)}>
+          <span className="hg-tpl-i"><Room id={p.scene} fmt="p" host={p.host} /></span>
+          <span className="hg-tpl-t"><b>{label(p.name)}</b><span>{label(p.theme)}</span></span>
+        </button>
+      ))}
+      <button className="hg-tpl more" style={{ ["--k" as string]: 3 }} onClick={act("create")}><span className="hg-tpl-i"><Icon n="layers" /><b>{t("home.g.moreTpl")}</b></span></button>
+    </div>
+  );
+}
+
 function GuideCard() {
   const st = useApp();
   const { t, tx } = useTx();
@@ -249,21 +268,32 @@ function GuideCard() {
   const tasks = tasksBy[goal]!;
   const cur = tasks.findIndex((x) => !x.done);
   const run = (a: string) => (a === "toast:req" ? toast(t("home.g.reqOpens")) : runAct(a));
+  const doneN = tasks.filter((x) => x.done).length;
   return (
-    <section className="card s1-guide">
-      <div className="card-h"><div><h2 className="h-sec">{t("home.getStarted")}</h2></div><button className="btn sm ghost" onClick={act("s1HideGuide")}>{t("home.hide")}</button></div>
+    <section className="card s1-guide hg">
+      <div className="card-h hg-h">
+        <h2 className="h-sec">{t("home.getStarted")}</h2>
+        <span className="hg-p"><span className="hg-bar"><i style={{ width: `${(doneN / tasks.length) * 100}%` }} /></span><span className="num">{`${doneN}/${tasks.length}`}</span></span>
+        <span className="grow" />
+        <button className="btn sm ghost" onClick={act("s1HideGuide")}>{t("home.hide")}</button>
+      </div>
       <div className="card-b">
-        <div className="goal-tabs">
+        <div className="goal-tabs hg-goals">
           {goals.map((g, i) => (
-            <button key={g.id} className={`goal ${i === 0 && d ? "s1-cont" : ""}`} aria-pressed={goal === g.id} onClick={act(`goal:${g.id}`)}><b>{g.t}</b>{i === 0 && d ? <span>{g.s}</span> : null}</button>
+            <button key={g.id} className={`goal hg-goal ${i === 0 && d ? "s1-cont" : ""}`} aria-pressed={goal === g.id} onClick={act(`goal:${g.id}`)}>
+              <span className="hg-gi"><Icon n={GOAL_IC[g.id]!} /></span><span className="hg-gt"><b>{g.t}</b>{i === 0 && d ? <span>{g.s}</span> : null}</span>
+            </button>
           ))}
         </div>
-        <div className="tasks">
+        <div className="tasks hg-tasks" key={goal}>
           {tasks.map((x, i) => (
-            <div key={i} className={`task ${x.done ? "done" : ""} ${i === cur ? "current" : ""}`}>
+            <div key={i} className={`task hg-task ${x.done ? "done" : ""} ${i === cur ? "current" : ""}`}>
               <span className="task-n">{x.done ? <Icon n="check" /> : i + 1}</span>
-              <div><b className="t" style={{ fontWeight: 600 }}>{x.t}</b>{x.dyn ? <div className="small muted">{x.s}</div> : null}</div>
-              {i === cur ? <button className={`btn ${goal === "quick" ? "primary" : ""}`} onClick={() => run(x.act)}>{x.btn}</button> : x.done ? <span className="small muted">{t("home.g.done")}</span> : null}
+              <div className="hg-body">
+                <b className="t">{x.t}</b>{x.dyn ? <div className="small muted">{x.s}</div> : null}
+                {i === cur && goal === "quick" && i === 0 ? <Tpls /> : null}
+              </div>
+              {i === cur ? <button className={`btn ${goal === "quick" ? "primary" : ""}`} onClick={() => run(x.act)}>{x.btn}</button> : x.done ? <span className="small muted hg-ok">{t("home.g.done")}</span> : null}
             </div>
           ))}
         </div>
@@ -286,7 +316,9 @@ function ContentList() {
             <div style={{ minWidth: 0 }}><b className="ellipsis" style={{ display: "block" }}>{d.name}</b><div className="small muted"><Plat name={d.platform} empty={t("home.noPlatformYet")} size={14} />{` · ${t("home.ofReady", { done: r.done, total: r.total })}`}</div></div>
             <a className="btn sm" href={`#/builder/${d.id}/${firstStep(d)}`}>{t("common.pa.continueSetup")}</a>
           </div>
-        ); }) : <p className="small muted" style={{ padding: "8px 0" }}>{t("home.noContent")}</p>}
+        ); }) : (
+          <div className="hg-empty"><span className="hg-ei"><Icon n="video" /></span><b>{t("home.noContent")}</b><button className="btn sm" onClick={act("create")}><Icon n="plus" />{t("home.create")}</button></div>
+        )}
       </div>
     </section>
   );
@@ -298,10 +330,11 @@ function HelpCard() {
   return (
     <section className="card">
       <div className="card-h"><h2 className="h-sec">{t("home.help")}</h2></div>
-      <div className="card-b help-list">
-        {st.dismissedGuide && !st.firstLive ? <a href="#" onClick={act("s1ShowGuide")}>{`${t("home.showGuide")} `}<Icon n="chev" /></a> : null}
-        <a href="#/connections">{`${t("home.prepareShopLong")} `}<Icon n="chev" /></a>
-        <a href="#" onClick={(e) => { e.preventDefault(); toast(t("home.reqGuideToast")); }}>{`${t("home.reqLong")} `}<Icon n="chev" /></a>
+      <div className="card-b help-list hg-help">
+        {st.dismissedGuide && !st.firstLive ? <a href="#" onClick={act("s1ShowGuide")}><span className="hg-hi"><Icon n="sparkle" /></span><span className="grow">{t("home.showGuide")}</span><Icon n="chev" /></a> : null}
+        <a href="#/connections"><span className="hg-hi"><Icon n="store" /></span><span className="grow">{t("home.prepareShopLong")}</span><Icon n="chev" /></a>
+        <a href="#" onClick={(e) => { e.preventDefault(); toast(t("home.reqGuideToast")); }}><span className="hg-hi"><Icon n="user" /></span><span className="grow">{t("home.reqLong")}</span><Icon n="chev" /></a>
+        <a href="#" onClick={(e) => { e.preventDefault(); toast(t("home.videoToast")); }}><span className="hg-hi"><Icon n="play" /></span><span className="grow">{t("home.video3")}</span><Icon n="chev" /></a>
       </div>
     </section>
   );
@@ -327,7 +360,7 @@ function NewHome() {
   return (
     <Shell active="home">
       <div className="page">
-        <div className="page-head"><div><h1 className="h-page">{st.brandName ? t("home.welcomeBrand", { brand: st.brandName }) : t("home.welcome")}</h1><p className="muted">{t("home.firstOnAir")}</p></div><button className="btn primary lg" onClick={act("create")}><Icon n="plus" />{t("home.create")}</button></div>
+        <div className="page-head hg-head"><div><h1 className="h-page">{st.brandName ? t("home.welcomeBrand", { brand: st.brandName }) : t("home.welcome")}</h1><p className="muted">{t("home.firstOnAir")}{st.quotaMins > 0 ? <span className="s1-pill hg-pill"><Icon n="sparkle" />{t("home.trialLeft", { n: st.quotaMins })}</span> : null}</p></div><button className="btn primary lg" onClick={act("create")}><Icon n="plus" />{t("home.create")}</button></div>
         <AdminBanner />
         {st.dismissedGuide ? null : <GuideCard />}
         <div className="home-grid s1-grid2"><div className="stack"><NeedsCard rows={homeNeeds()} /><ContentList /></div><div className="stack"><HelpCard /></div></div>

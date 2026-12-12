@@ -40,7 +40,8 @@ function setAnalytics(on: boolean) {
 function bulk(on: boolean) {
   S.manyHosts = on;
   S.drafts = S.drafts.filter((d) => !d.bulk);
-  if (on) S.drafts.push(...bulkDrafts());
+  // 直播内容只给老用户加，新客首页保持「还没有内容」
+  if (on && S.kind === "returning") S.drafts.push(...bulkDrafts());
 }
 function setMany(on: boolean) {
   bulk(on); save(); render();
