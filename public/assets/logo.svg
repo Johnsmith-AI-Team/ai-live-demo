@@ -1,0 +1,17 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="38" height="38" viewBox="0 0 38 38" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Brand / JS Monogram (dark)" clip-path="url(#clip0_0_8)">
+<path id="Vector" d="M27.55 0.475H10.45C4.94096 0.475 0.475 4.94096 0.475 10.45V27.55C0.475 33.059 4.94096 37.525 10.45 37.525H27.55C33.059 37.525 37.525 33.059 37.525 27.55V10.45C37.525 4.94096 33.059 0.475 27.55 0.475Z" fill="url(#paint0_linear_0_8)" stroke-width="0.95" stroke="white" stroke-opacity="0.14"/>
+<path id="Vector_2" d="M14.44 11.59V22.23C14.44 25.175 12.73 26.79 10.355 26.79C9.025 26.79 7.98 26.125 7.505 25.175" stroke-width="3.04" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path id="Vector_3" d="M25.935 13.585C25.175 12.16 23.655 11.4 21.755 11.4C19.475 11.4 18.05 12.635 18.05 14.535C18.05 16.53 19.57 17.48 22.135 18.145C24.89 18.81 26.41 20.045 26.41 22.515C26.41 25.08 24.51 26.79 21.66 26.79C19.475 26.79 17.86 25.745 17.195 24.13" stroke-width="3.04" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path id="Vector_4" d="M30.4 27.4075C31.528 27.4075 32.4425 26.493 32.4425 25.365C32.4425 24.237 31.528 23.3225 30.4 23.3225C29.272 23.3225 28.3575 24.237 28.3575 25.365C28.3575 26.493 29.272 27.4075 30.4 27.4075Z" fill="#A3A8B2"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_8" x1="19" y1="2.46777e-07" x2="19" y2="38" gradientUnits="userSpaceOnUse">
+<stop stop-color="#262930"/>
+<stop offset="1" stop-color="#0E1014"/>
+</linearGradient>
+<clipPath id="clip0_0_8">
+<rect width="38" height="38" fill="white"/>
+</clipPath>
+</defs>
+</svg>

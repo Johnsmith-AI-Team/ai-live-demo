@@ -37,7 +37,8 @@ function signup() {
   save(); go("#/welcome");
 }
 
-const Logo = () => <div className="s1-logo"><span className="brand-mark">XX</span><b>Xiaoxiao</b></div>;
+/** 临时 logo：设计稿 monogram（public/assets/logo.svg），正式品牌定了再换 */
+const Logo = () => <div className="s1-logo"><img className="s1-mark" src="assets/logo.svg" alt="" width={34} height={34} /><b>Xiaoxiao</b></div>;
 
 export function SignupPage() {
   const st = useApp();
