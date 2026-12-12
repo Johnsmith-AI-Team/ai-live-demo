@@ -72,7 +72,7 @@ export function Shell({ active, sub, children }: { active: string; sub?: string 
       <aside className="side">
         <div className="nv-top">
           <div className="nv-ws" role="button" title={brand} onClick={(e) => wsMenu(e.currentTarget, brand, mark)}>
-            <img className="nv-logo" src="assets/logo.svg" alt="" width={32} height={32} />
+            <div className="brand-mark">{mark}</div>
             <div className="nv-txt"><b data-no-i18n="1">{brand}</b><span>{t("shell.nav.brandWorkspace")}</span></div>
             <span className="nv-hide"><Icon n="chevd" /></span>
           </div>
