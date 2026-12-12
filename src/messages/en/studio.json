@@ -136,5 +136,6 @@
   "playsGeneral": "No clip linked · plays general clip {name}",
   "noClipHost": "No clip to play",
   "inOrderFill": "Clips play in order across the script",
-  "clipsBound": "{n}/{m} linked"
+  "clipsBound": "{n}/{m} linked",
+  "findEl": "Search"
 }

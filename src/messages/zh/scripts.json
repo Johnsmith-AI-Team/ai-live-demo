@@ -31,11 +31,11 @@
   "clearRepick": "清空重选",
   "colProduct": "商品",
   "colScript": "话术",
-  "colClip": "片段",
+  "colClip": "主播片段",
   "colVisuals": "画面",
   "sampleTag": "示例",
-  "generalClips": "使用通用片段",
-  "custom": "复刻",
+  "generalClips": "通用片段",
+  "custom": "专属",
   "moveUp": "上移",
   "moveDown": "下移",
   "noMatch": "没有符合条件的商品。",
@@ -211,7 +211,6 @@
   "tl": {
     "title": "话术时间轴",
     "script": "话术",
-    "pauses": "停顿",
     "clips": "特写",
     "in": "出现",
     "out": "消失",
@@ -223,11 +222,7 @@
     "shot": "镜头",
     "line": "第 {n} 句",
     "pauseAfter": "这句后面停一下",
-    "total": "总时长",
-    "lines": "句数",
-    "tipDrag": "拖动色块调位置，拖边缘调时长。",
-    "tipAdd": "贴片那一行双击空白处，可以让它在那里再出现。",
-    "tipPlay": "播放",
+    "tipAdd": "双击空白处加一段",
     "noScript": "还没有话术",
     "undo": "撤销",
     "redo": "重做",
@@ -237,7 +232,8 @@
     "zoomIn": "放大",
     "zoomOut": "缩小",
     "saved": "时间轴已保存",
-    "hostClips": "主播片段"
+    "hostClips": "主播片段",
+    "collapse": "收起时间轴"
   },
   "pz": {
     "title": "停顿时长",
@@ -355,5 +351,7 @@
     "d": "开播前看一眼，有需要再改。",
     "go": "检查话术",
     "later": "稍后"
-  }
+  },
+  "visGeneral": "通用",
+  "clipMeta": "{n} 个片段 · {d}"
 }

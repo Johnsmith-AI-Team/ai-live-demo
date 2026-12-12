@@ -125,7 +125,7 @@
   "noQa": "还没有问答",
   "noGuides": "主动互动都关着",
   "goInteract": "去互动和问答",
-  "nClips": "{n} 段片段",
+  "nClips": "{n} 个片段",
   "unbind": "解绑",
   "genClip": "通用片段",
   "clipLib": "片段库",
@@ -136,5 +136,6 @@
   "playsGeneral": "没绑片段，播通用片段 {name}",
   "noClipHost": "没有可播的片段",
   "inOrderFill": "多段按顺序排满整段讲解",
-  "clipsBound": "已绑 {n}/{m}"
+  "clipsBound": "已绑 {n}/{m}",
+  "findEl": "搜索"
 }

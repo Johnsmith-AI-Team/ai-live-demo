@@ -31,10 +31,10 @@
   "clearRepick": "Clear and repick",
   "colProduct": "Product",
   "colScript": "Script",
-  "colClip": "Clip",
+  "colClip": "Host clip",
   "colVisuals": "Visuals",
   "sampleTag": "Sample",
-  "generalClips": "Uses general clips",
+  "generalClips": "General clip",
   "custom": "Custom",
   "moveUp": "Move up",
   "moveDown": "Move down",
@@ -211,7 +211,6 @@
   "tl": {
     "title": "Script timeline",
     "script": "Script",
-    "pauses": "Pauses",
     "clips": "Close-ups",
     "in": "Shows at",
     "out": "Hides at",
@@ -223,11 +222,7 @@
     "shot": "Shot",
     "line": "Line {n}",
     "pauseAfter": "Pause after this line",
-    "total": "Length",
-    "lines": "Lines",
-    "tipDrag": "Drag a block to move it, drag its edge to change how long it lasts.",
-    "tipAdd": "Double-click an empty spot on an overlay row to show it there again.",
-    "tipPlay": "Play",
+    "tipAdd": "Double-click empty space to add a span",
     "noScript": "No script yet",
     "undo": "Undo",
     "redo": "Redo",
@@ -237,7 +232,8 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",
     "saved": "Timeline saved",
-    "hostClips": "Host clips"
+    "hostClips": "Host clips",
+    "collapse": "Collapse timeline"
   },
   "pz": {
     "title": "Pause length",
@@ -355,5 +351,7 @@
     "d": "Give them a look before you go live.",
     "go": "Check scripts",
     "later": "Later"
-  }
+  },
+  "visGeneral": "General",
+  "clipMeta": "{n} clips · {d}"
 }

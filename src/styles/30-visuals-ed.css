@@ -198,22 +198,22 @@
 
 .cb-th {
   position: relative;
-  width: 40px;
-  height: 52px;
+  width: 36px;
+  height: 56px;
   flex: none;
-  display: grid;
-  place-items: center;
+  cursor: zoom-in;
+}
+
+.cb-th .clip-th {
+  width: 100%;
+  height: 100%;
   border-radius: 8px;
-  background: linear-gradient(160deg, rgb(70 70 66), rgb(24 24 22));
+}
+
+.cb-th > i {
+  z-index: 2;
   color: rgb(255 255 255);
-}
-
-.cb-th .ico {
-  width: 14px;
-  height: 14px;
-}
-
-.cb-th i {
+  text-shadow: 0 1px 2px rgb(0 0 0 / 50%);
   position: absolute;
   right: 3px;
   bottom: 3px;
@@ -365,29 +365,472 @@
   box-shadow: 0 0 0 2px var(--s4-acc);
 }
 
-/* 商品页、问答里的片段按钮 */
-.s5-cn2 {
-  flex: none;
-  padding: 0 5px;
-  border-radius: 99px;
-  background: var(--subtle-2);
-  font-style: normal;
-  font-size: 11px;
-}
-
-.s6-clipb {
+/* 问答编辑里的片段 */
+.s5-ck.s6-ck {
   width: 100%;
-  justify-content: flex-start;
+  margin-left: 0;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
 }
 
-.s6-clipb > .grow {
-  min-width: 0;
-  text-align: left;
+.s5-ck.s6-ck:hover {
+  border-color: var(--border-strong);
+  background: var(--surface);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .s4-clipp,
   .s4-clipc i {
     animation: none;
+  }
+}
+
+/* ---------- 画室左栏：元素清单和图层各自滚动，图层固定在下面 ---------- */
+.s4-studio .s4-left {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.s4-els {
+  flex: 1 1 auto;
+  min-height: 140px;
+  padding: 14px 14px 16px;
+  overflow: auto;
+}
+
+.s4-left .s4-lyr {
+  flex: 0 1 auto;
+  max-height: 46%;
+  padding: 12px 14px 18px;
+  overflow: auto;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 -10px 18px -14px rgb(0 0 0 / 18%);
+}
+
+.s4-els .s4-sh .s4-cnt {
+  margin-right: auto;
+  margin-left: 6px;
+}
+
+.s4-q {
+  position: sticky;
+  top: -14px;
+  z-index: 2;
+  margin: -4px 0 6px;
+  padding: 4px 0 6px;
+  background: var(--surface);
+}
+
+.s4-q .input.sm {
+  height: 32px;
+  padding-left: 32px !important;
+}
+
+.s4-q .ico {
+  top: 12px;
+  left: 10px;
+  width: 15px;
+  height: 15px;
+}
+
+.s4-right .s4-tli {
+  position: relative;
+}
+
+.s4-tlx.btn {
+  position: absolute;
+  top: -4px;
+  right: 0;
+}
+
+/* ---------- 画室中间：画布按有没有底部时间轴自适应高度 ---------- */
+.s4-stw {
+  position: relative;
+}
+
+.s4-center:has(.s4-dock) .s4-stage {
+  height: min(calc(100vh - 226px), 760px);
+}
+
+.s4-center:has(.s4-dock.open) {
+  --tlh: clamp(140px, calc(100vh - 520px), 230px);
+}
+
+.s4-center:has(.s4-dock.open) .s4-stage {
+  height: max(220px, calc(100vh - 214px - var(--tlh)));
+}
+
+.s4-stw .tl-cu {
+  border-radius: 16px;
+}
+
+.s4-tlb.btn.on {
+  background: var(--subtle);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+/* ---------- 画室底部：播放条 / 时间轴 ---------- */
+.s4-dock {
+  flex: none;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 6%);
+  animation: s4dock .32s var(--s4-ease) both;
+}
+
+.s4-dock {
+  container-type: inline-size;
+}
+
+.s4-dock .tl-tr {
+  padding: 8px 12px;
+  overflow: hidden;
+  border-top: 0;
+}
+
+.s4-dock .tl-tr .btn {
+  flex: none;
+}
+
+.s4-dock .tl-time {
+  min-width: 96px;
+}
+
+.s4-dock.open .tl-tracks {
+  height: var(--tlh);
+  min-height: 0;
+  max-height: none;
+}
+
+@container (width < 720px) {
+  .s4-dock .tl-zoom,
+  .s4-dock .tl-zoom + .tl-sep {
+    display: none;
+  }
+}
+
+.s4-pbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+}
+
+.s4-pbar .tl-time {
+  min-width: 96px;
+  margin: 0;
+}
+
+.s4-pst {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: var(--subtle);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.s4-psb {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: 1px;
+  padding: 0 8px;
+  overflow: hidden;
+  border-radius: 6px;
+  font-style: normal;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.s4-psb span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.s4-psb .ico {
+  width: 12px;
+  height: 12px;
+  flex: none;
+}
+
+.s4-psb.clip {
+  background: rgb(30 30 28);
+  color: rgb(255 255 255);
+}
+
+.s4-psb.sp {
+  border: 1px solid var(--border);
+  background: rgb(255 255 255);
+  color: var(--fg-2);
+  font-weight: 500;
+}
+
+.s4-pph {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--live);
+  pointer-events: none;
+}
+
+.s4-pph::before {
+  content: "";
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--live);
+  transform: translateX(-50%);
+}
+
+.s4-dkb .ico:last-child {
+  width: 13px;
+  height: 13px;
+  color: var(--muted);
+}
+
+/* 右栏：时间轴里选中的块 */
+.s4-right .tl-insp {
+  padding: 0;
+  border-left: 0;
+  overflow: visible;
+}
+
+@keyframes s4dock {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s4-dock {
+    animation: none;
+  }
+}
+
+/* ---------- 片段缩略图（商品表、绑定弹窗共用） ---------- */
+.clip-th {
+  position: relative;
+  isolation: isolate;
+  width: 30px;
+  height: 48px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  color: rgb(255 255 255);
+}
+
+.clip-thf {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background: rgb(214 212 206);
+  box-shadow: 0 0 0 1px rgb(0 0 0 / 8%), 0 2px 6px rgb(0 0 0 / 10%);
+}
+
+.clip-thf .s4-clip {
+  transform: scale(1.28);
+  transform-origin: 50% 58%;
+  transition: transform .45s var(--s4-ease);
+}
+
+.clip-thf .s4-clipp {
+  animation: none;
+}
+
+.clip-th.stk::before {
+  content: "";
+  position: absolute;
+  inset: 4px -4px 4px 4px;
+  z-index: -1;
+  border-radius: inherit;
+  background: rgb(180 178 172);
+  box-shadow: 0 0 0 1px var(--surface);
+}
+
+.clip-th > .ico {
+  position: relative;
+  width: 12px;
+  height: 12px;
+  opacity: 0;
+  transform: scale(.6);
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 45%));
+  transition: opacity .2s, transform .25s var(--s4-ease);
+}
+
+.clip-th.wait .clip-thf {
+  opacity: .5;
+}
+
+.clip-th.bad .clip-thf {
+  filter: grayscale(1) brightness(.8);
+}
+
+.clip-th.bad > .ico {
+  width: 18px;
+  height: 18px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--danger);
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+.clip-th.add {
+  border: 1.5px dashed var(--border-strong);
+  color: var(--faint);
+  transition: border-color .18s, color .18s, background .18s;
+}
+
+.clip-th.add > .ico {
+  width: 14px;
+  height: 14px;
+  opacity: 1;
+  transform: none;
+  filter: none;
+}
+
+/* 悬停：慢慢推镜头，像在播放 */
+.s5-ck:hover .clip-thf .s4-clip,
+.cb-row:hover .clip-thf .s4-clip {
+  transform: scale(1.5) translateY(-2%);
+  transition-duration: 2.4s;
+}
+
+.s5-ck:hover .clip-th:not(.bad) > .ico,
+.cb-row:hover .clip-th:not(.bad) > .ico {
+  opacity: 1;
+  transform: none;
+}
+
+.s5-ck:hover .clip-th.add {
+  border-color: var(--fg-2);
+  background: var(--surface);
+  color: var(--fg);
+}
+
+/* ---------- 商品表：主播片段、画面两列 ---------- */
+.s5-g.clone {
+  grid-template-columns: 22px 22px 40px minmax(0, 1fr) 150px 200px 84px 64px;
+}
+
+.s5-ck {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  margin-left: -6px;
+  padding: 4px 10px 4px 6px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background .18s;
+}
+
+.s5-ck:hover {
+  background: rgb(0 0 0 / 4.5%);
+}
+
+.s5-ckt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+
+.s5-ckt b {
+  font-weight: 600;
+}
+
+.s5-ckt i {
+  color: var(--muted);
+  font-style: normal;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.s5-ck.bad .s5-ckt i {
+  color: var(--danger);
+}
+
+.s5-vb {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 28px;
+  margin-left: -8px;
+  padding: 0 6px 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  transition: background .18s, color .18s;
+}
+
+.s5-vb .ico {
+  width: 12px;
+  height: 12px;
+  opacity: 0;
+  transform: translateX(-3px);
+  transition: opacity .18s, transform .18s;
+}
+
+.s5-vb:hover {
+  background: rgb(0 0 0 / 4.5%);
+  color: var(--fg);
+}
+
+.s5-vb:hover .ico {
+  opacity: 1;
+  transform: none;
+}
+
+.s5-vb.on {
+  color: var(--fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clip-thf .s4-clip,
+  .clip-th > .ico {
+    transition: none;
   }
 }

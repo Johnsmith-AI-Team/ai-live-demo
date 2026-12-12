@@ -13,6 +13,7 @@ import { render, repaint, save, useApp, useVersion } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { cur, reduceM } from "./core";
 import { CloseX, Head, PImg, Sw } from "./ui";
+import { ClipCell } from "../builder/art";
 import { ProdPick } from "./prod-pick";
 
 /* ---------- 本场问答数据（与中控台的自动回复共用 d.qa / d.rules） ---------- */
@@ -183,7 +184,7 @@ function QaEd({ d, e }: { d: Draft; e: Qa }) {
             <ProdPick multi ids={d.products} value={e.prods} empty={t("scripts.chipAll")} onChange={(v) => { e.prods = v; sv(); }} /></div>
           <div className="field"><label>{t("scripts.ia.showBag")}</label>
             <ProdPick ids={d.products} value={e.bag ? [e.bag] : []} empty={t("scripts.ia.noBag")} onChange={(v) => { e.bag = v[0] || ""; sv(); }} />
-            {qc ? <div className="field"><label>{t("scripts.colClip")}</label><button className="btn sm s6-clipb" onClick={() => runAct("clipBind:q:" + e.id)}><Icon n="video" /><span className="grow ellipsis" data-no-i18n="1">{qc[0] ? qc[0].name.replace(/\.mp4$/, "") + (qc.length > 1 ? ` +${qc.length - 1}` : "") : t("scripts.generalClips")}</span><Icon n="chevd" /></button></div> : null}
+            {qc ? <div className="field"><label>{t("scripts.colClip")}</label><ClipCell d={d} cs={qc} cls="s6-ck" on={() => runAct("clipBind:q:" + e.id)} /></div> : null}
           </div>
         </div>
         <div className="s6-qv"><span className="s6-qvi"><Icon n="layers" /></span><span className="grow"><b>{t("scripts.ia.qaVisuals")}</b><span className="small muted">{vis ? t("scripts.chipVisuals") : t("scripts.ia.defaultLook")}</span></span><button className="btn sm ghost" onClick={() => runAct("s4Open:qa:" + e.id)}><Icon n="wand" />{t("scripts.ia.editStudio")}</button></div>

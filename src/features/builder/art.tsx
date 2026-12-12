@@ -136,6 +136,29 @@ export function ClipFrame({ d, c, t, pid }: { d: Draft; c: Clip; t: number; pid?
     </div>
   );
 }
+/** 片段缩略图：竖屏小画面；绑了多段时叠成一摞，悬停时推镜头像在播放 */
+export function ClipThumb({ d, c, pid, n = 1 }: { d: Draft; c: Clip; pid?: string | null; n?: number }) {
+  return (
+    <span className={`clip-th ${n > 1 ? "stk" : ""} ${c.st === "failed" ? "bad" : c.st !== "ready" ? "wait" : ""}`}>
+      <span className="clip-thf"><ClipFrame d={d} c={c} t={Math.min(2, clipSecs(c) / 3)} pid={pid} /></span>
+      {c.st === "failed" ? <Icon n="alert" /> : <Icon n="play" />}
+    </span>
+  );
+}
+/** 元素绑定的主播片段：缩略图 + 名字 + 段数时长；没绑就是虚线加号（商品表、问答编辑共用） */
+export function ClipCell({ d, cs, pid, cls = "", on }: { d: Draft; cs: Clip[]; pid?: string | null; cls?: string; on: () => void }) {
+  const { t } = useTx();
+  const bad = cs.find((x) => x.st === "failed"), c = bad || cs[0], secs = cs.reduce((a, x) => a + clipSecs(x), 0);
+  return (
+    <button className={`s5-ck ${cls} ${c ? (bad ? "bad" : "on") : ""}`} onClick={on} aria-label={t("studio.changeClips")}>
+      {c ? <ClipThumb d={d} c={c} pid={pid} n={cs.length} /> : <span className="clip-th add"><Icon n="plus" /></span>}
+      {c ? (
+        <span className="s5-ckt"><b className="ellipsis" data-no-i18n="1">{c.name.replace(/\.mp4$/, "")}</b>
+          <i>{bad ? t("builder.clips.f.failed") : cs.length > 1 ? t("scripts.clipMeta", { n: cs.length, d: mmss(secs) }) : c.dur}</i></span>
+      ) : <span className="s5-ckt"><span className="muted">{t("scripts.generalClips")}</span></span>}
+    </button>
+  );
+}
 export const ClipTag = ({ c, t }: { c: Clip; t: number }) => <span className="s4-clipc" data-no-i18n="1"><i />{c.name.replace(/\.mp4$/, "")}<em className="num">{`${mmss(t)} / ${c.dur}`}</em></span>;
 
 export type StageOpt = { edit?: boolean; sel?: string | null; pop?: boolean; pid?: string | null; ghost?: boolean; guides?: boolean; cls?: string; frames?: Record<string, { art: string; n: number }>; clip?: { c: Clip; t: number } | null };

@@ -12,7 +12,7 @@ import { render, save, useVersion } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { qaOf } from "../sections/interact";
 import { score } from "../sections/core";
-import { BREAKS, ClipFrame, ClipTag } from "./art";
+import { BREAKS, ClipFrame, ClipTag, ClipThumb } from "./art";
 import { cur } from "./data";
 
 /** 元素的显示名：p:商品 / q:问答 / g:主动互动 / b:插播 */
@@ -81,7 +81,7 @@ function ClipBind() {
               return (
                 <div key={c.id} className={`cb-row ${on ? "on" : ""} ${dis ? "dis" : ""} ${CB.pv === c.id ? "pv" : ""}`} role="checkbox" aria-checked={on} onClick={() => (dis ? (CB.pv = c.id, redrawOverlay()) : tog(c))}>
                   <span className={`s5-cb ${on ? "on" : ""}`}><Icon n="check" /></span>
-                  <span className="cb-th" onClick={(e) => { e.stopPropagation(); CB.pv = c.id; redrawOverlay(); }}><Icon n="play" /><i className="num">{c.dur}</i></span>
+                  <span className="cb-th" onClick={(e) => { e.stopPropagation(); CB.pv = c.id; redrawOverlay(); }}><ClipThumb d={d} c={c} pid={CB.key.startsWith("p:") ? CB.key.slice(2) : c.pid} /><i className="num">{c.dur}</i></span>
                   <span className="grow cb-m"><b className="ellipsis" data-no-i18n="1">{c.name.replace(/\.mp4$/, "")}</b>
                     <i>{dis ? t("builder.clips.f." + c.st) : n ? t("studio.cb.usedN", { n }) : t("studio.cb.unused")}</i></span>
                   {CB.sug.includes(c.id) ? <span className="cb-sug">{t("studio.cb.suggested")}</span> : null}
