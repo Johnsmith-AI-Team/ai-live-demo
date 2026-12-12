@@ -4,9 +4,11 @@
 #   bash scripts/deploy-pages.sh <提交>      # 发布指定提交，比如 bf4b4b1
 #   bash scripts/deploy-pages.sh --site-only # 只更新页面，不推源码到 main
 #
+# 源码推到所有远程仓库的 main（origin 是 GitHub，gitlab 是公司 git.johnsmith.cn），页面只推 origin 的 gh-pages。
+#
 # 只发布已经提交的内容：在临时目录里按提交重新打包，不动本目录的 out/、dist/，没提交的改动不会上线。
 # 依赖大仓库里的 packages/ts/*（package.json 里的 link:），所以要在大仓库的 tools/ 下运行。
-# 流程：打包 → 源码推到 origin 的 main → 页面强推到 gh-pages → 等线上 version.txt 变成这次的提交。
+# 流程：打包 → 源码推到各远程的 main → 页面强推到 origin 的 gh-pages → 等线上 version.txt 变成这次的提交。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
@@ -16,7 +18,7 @@ SITE_ONLY=0; REF=HEAD
 for a in "$@"; do
   case "$a" in
     --site-only) SITE_ONLY=1 ;;
-    -h|--help) sed -n 2,8p "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n 2,10p "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) REF="$a" ;;
   esac
 done
@@ -50,8 +52,10 @@ touch "$OUT/.nojekyll"           # 不让 GitHub Pages 用 Jekyll 处理，否�
 echo "$SHA" >"$OUT/version.txt"   # 线上版本号，下面用它确认已经生效
 
 if [ "$SITE_ONLY" = 0 ]; then
-  echo "▸ 源码推到 main"
-  git push origin "$SHA:refs/heads/main" || echo "  main 推送没成功（远程有别人的新提交？），先继续更新页面"
+  for R in $(git remote); do
+    echo "▸ 源码推到 $R 的 main"
+    git push "$R" "$SHA:refs/heads/main" || echo "  $R 的 main 推送没成功（远程有别人的新提交？），先继续"
+  done
 fi
 
 echo "▸ 页面推到 gh-pages"

@@ -103,10 +103,10 @@ bash scripts/package.sh   # → dist/johnsmith-1.5-prototype.zip
 
 ## 线上 demo
 
-线上地址：https://johnsmith-ai-team.github.io/ai-live-demo/（加 `?lang=zh` 打开中文）。源码在 `origin` 的 `main`，页面在 `gh-pages`。
+线上地址：https://johnsmith-ai-team.github.io/ai-live-demo/（加 `?lang=zh` 打开中文）。源码同时在两个仓库的 `main`：`origin`（GitHub Johnsmith-AI-Team/ai-live-demo）和 `gitlab`（公司 git.johnsmith.cn/johnsmith/ai-live-demo）；页面在 GitHub 的 `gh-pages`。本仓库的 `core.sshCommand` 先用公司 GitLab 的密钥、再用默认密钥，两边都能直接 `git push`。
 
 ```bash
-bash scripts/deploy-pages.sh              # 把最新一次提交更新到线上
+bash scripts/deploy-pages.sh              # 把最新一次提交更新到线上，源码同步推到两个仓库
 bash scripts/deploy-pages.sh --site-only  # 只更新页面，不推源码
 ```
 
