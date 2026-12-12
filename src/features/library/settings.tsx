@@ -31,7 +31,7 @@ function PlanCard() {
   const { t } = useTx();
   const total = st.quotaTotal || 60, left = Math.max(0, st.quotaMins), used = Math.max(0, total - left);
   const p = st.persona;
-  const name = p === "new_self" ? "library.set.freeTrial" : p === "new_admin" ? "library.set.business" : "library.set.payg";
+  const name = p === "new_self" && !st.paid ? "library.set.freeTrial" : p === "new_self" ? "library.set.payg" : p === "new_admin" ? "library.set.business" : "library.set.payg";
   const pct = Math.round((left / total) * 100);
   const df = (ms: number) => new Date(ms).toLocaleDateString(uiLocale(), { month: "short", day: "numeric" });
   // 本周期从 5 天前起算：已用 283 分钟正好是这期间三场直播的时长（2h05m + 1h52m + 46 min），和历史页对得上

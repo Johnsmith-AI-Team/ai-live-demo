@@ -12,12 +12,13 @@ import { m as msg, uiLocale, useTx } from "../../lib/i18n";
 import { flagged, fmtTime, money, prodOf, voiceOf } from "../../lib/model";
 import { closeOverlay, openMenu, openModal, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
-import { byId, draftOf, hostOf, now, render, S, save, sceneOf, useApp, useVersion } from "../../lib/store";
+import { anyDraft, byId, hostOf, isGone, now, render, S, save, sceneOf, useApp, useVersion } from "../../lib/store";
 import type { Draft, Session } from "../../lib/types";
 import { PF } from "../control/golive";
 import { hms } from "../control";
 import { b2first, money0, num, pct, ProdImg, rawStyle } from "../control/bits";
 import { qaOf } from "../control/reply";
+import { pullReview } from "../library/kb-data";
 import { Room } from "../create/room";
 import { setTips } from "../builder/tips";
 import { Shell } from "../shell/shell";
@@ -179,9 +180,10 @@ function AiAnsView({ qs }: { qs: Q[] }) {
   const add = (force: boolean) => {
     if (!pick.length) return;
     if (bad && !force) { setWarn(true); return; }
-    const [, id, idx] = route(), d = draftOf(id)!, s = d.sessions[Number(idx)]!;
+    const [, id, idx] = route(), d = anyDraft(id)!, s = d.sessions[Number(idx)]!;
     pick.forEach((x, k) => qaOf(d).push({ id: "qr" + Date.now().toString(36) + k, q: x.q, sim: [], a: x.a.trim(), prods: [], bag: "" }));
     s.qaAdded = [...new Set([...((s.qaAdded as number[]) || []), ...pick.map((x) => x.i)])];
+    if (scope === "lib") { s.qaLib = [...new Set([...((s.qaLib as number[]) || []), ...pick.map((x) => x.i)])]; save(d); pullReview(); }
     RQ.scope = scope; d.ck = null; R.edit = null;
     save(d); closeOverlay(); render();
     toast(msg(scope === "lib" ? "result.ai.addedLib" : "result.ai.added", { n: pick.length }));
@@ -218,7 +220,7 @@ function AiAnsView({ qs }: { qs: Q[] }) {
 }
 function openAiAns(qs: Q[]) { if (qs.length) openModal(() => <AiAnsView qs={qs} />, "aa-modal"); }
 function saveQa(i: number, any: boolean) {
-  const [, id, idx] = route(), d = draftOf(id)!, s = d.sessions[Number(idx)]!;
+  const [, id, idx] = route(), d = anyDraft(id)!, s = d.sessions[Number(idx)]!;
   const ta = document.getElementById("resAns") as HTMLTextAreaElement | null, a = ((ta && ta.value) || RQ.text || "").trim();
   if (!a) { toast(msg("result.typeFirst")); return; }
   const hit = flagged(a);
@@ -226,6 +228,7 @@ function saveQa(i: number, any: boolean) {
   const qtext = (document.querySelector(".rqx.ed .rqx-q b")?.textContent || "").trim();
   if (qtext) qaOf(d).push({ id: "qr" + Date.now().toString(36), q: qtext, sim: [], a, prods: [], bag: "" });
   s.qaAdded = [...new Set([...((s.qaAdded as number[]) || []), i])];
+  if (RQ.scope === "lib") { s.qaLib = [...new Set([...((s.qaLib as number[]) || []), i])]; save(d); pullReview(); }
   d.ck = null; RQ.warn = null; RQ.text = ""; R.edit = null;
   save(d); render();
   toast(msg(RQ.scope === "lib" ? "result.savedLib" : "result.savedLive"));
@@ -234,7 +237,7 @@ function saveQa(i: number, any: boolean) {
 function FlatPage({ d, idx }: { d: Draft; idx: number }) {
   const { label, r } = useT();
   const loc = uiLocale();
-  const m = resModel(d, idx), snap = snapOf(d, idx, false), s = m.s, live = d.live === "live";
+  const m = resModel(d, idx), snap = snapOf(d, idx, false), s = m.s, live = d.live === "live", gone = isGone(d.id);
   const end = s.start + s.mins * 60e3, prev = d.sessions[idx + 1];
   const qs = resQuestions(m), un = qs.filter((x) => x.how === "none"), unLeft = un.filter((x) => !x.added).length;
   const pf = s.platform || PF(d);
@@ -246,10 +249,12 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
       <div className="rh-row">
         <div className="grow" style={{ minWidth: 0 }}>
           <div className="row" style={{ gap: 10 }}><h1 className="h-page ellipsis">{d.name}</h1><ResultPill end={s.end} /></div>
-          <div className="rmeta"><span>{`${new Date(s.start).toLocaleDateString(loc, { weekday: "short", month: "short", day: "numeric" })} ${tf(s.start)}–${tf(end)}`}</span><span>{durTx(s.dur, r)}</span><span><Plat name={s.platform} />{` · ${(s.shop) ?? ""}`}</span></div>
+          <div className="rmeta"><span>{`${new Date(s.start).toLocaleDateString(loc, { weekday: "short", month: "short", day: "numeric" })} ${tf(s.start)}–${tf(end)}`}</span><span>{durTx(s.dur, r)}</span><span><Plat name={s.platform} />{` · ${(s.shop) ?? ""}`}</span>
+            {d.sessions.length > 1 ? <button className="rsw" aria-haspopup="menu" onClick={(e) => resSw(e.currentTarget)}><Icon n="clock" />{r("sessionAofN", { a: d.sessions.length - idx, n: d.sessions.length })}<Icon n="chevd" /></button> : null}</div>
         </div>
+        {gone ? <div className="row" {...rawStyle("flex:none")}><span className="pill outline"><Icon n="trash" />{r("contentGone")}</span></div> : (
         <div className="row" {...rawStyle("flex:none")}><a className="btn" href={`#/builder/${d.id}/${b2first(d)}`}><Icon n="edit" />{r("openContent")}</a>
-          <button className="btn primary" disabled={live} title={live ? r("liveNow") : undefined} onClick={resRun}><Icon n="refresh" />{r("goAgain")}</button></div>
+          <button className="btn primary" disabled={live} title={live ? r("liveNow") : undefined} onClick={resRun}><Icon n="refresh" />{r("goAgain")}</button></div>)}
       </div>
       <div className="rid"><span>{`${r(pf === "TikTok" ? "roomId" : "sessionId")} `}<b>{sid(s, pf)}</b></span><span>{`${r("room")} `}<b>{(d.roomTitle as string || d.name).slice(0, 40)}</b></span></div>
     </div>
@@ -549,11 +554,11 @@ function SetupTab({ m, snap, ch }: { m: Model; snap: Snap; ch: Change[] }) {
 }
 
 /* ---------- 动作 ---------- */
-function resQa(i: number) { const [, id, idx] = route(); const s = draftOf(id)!.sessions[Number(idx)]!; s.qaAdded = [...new Set([...((s.qaAdded as number[]) || []), Number(i)])]; save(); render(); toast(msg("result.addedGeneral")); }
-function resUseScript(p: string) { const [, id, idx] = route(); const d = draftOf(id)!; const snap = snapOf(d, Number(idx)); d.scripts[p] = Object.assign({}, d.scripts[p], snap.scripts[p], { ready: true }); save(d); render(); toast(msg("result.restoredScript", { name: prodOf(p)!.name })); }
+function resQa(i: number) { const [, id, idx] = route(); const s = anyDraft(id)!.sessions[Number(idx)]!; s.qaAdded = [...new Set([...((s.qaAdded as number[]) || []), Number(i)])]; s.qaLib = [...new Set([...((s.qaLib as number[]) || []), Number(i)])]; save(); pullReview(); render(); toast(msg("result.addedGeneral")); }
+function resUseScript(p: string) { const [, id, idx] = route(); const d = anyDraft(id)!; const snap = snapOf(d, Number(idx)); d.scripts[p] = Object.assign({}, d.scripts[p], snap.scripts[p], { ready: true }); save(d); render(); toast(msg("result.restoredScript", { name: prodOf(p)!.name })); }
 function resSw(el: Element) {
-  const [, id, idx] = route(); const d = draftOf(id)!; const tab = route()[3] || "overview";
-  openMenu(el, d.sessions.map((s, i) => ({ label: <SwLabel on={i === Number(idx)} n={d.sessions.length - i} s={s} />, on: () => go(`#/result/${id}/${i}/${tab}`) })));
+  const [, id, idx] = route(); const d = anyDraft(id)!; const tab = route()[3] || "overview";
+  openMenu(el, d.sessions.map((s, i) => ({ label: <SwLabel on={i === Number(idx)} n={d.sessions.length - i} s={s} />, on: () => go(route()[3] ? `#/result/${id}/${i}/${tab}` : `#/result/${id}/${i}`) })));
 }
 function SwLabel({ on, n, s }: { on: boolean; n: number; s: Session }) {
   const { r } = useT();
@@ -561,7 +566,7 @@ function SwLabel({ on, n, s }: { on: boolean; n: number; s: Session }) {
 }
 function RunModal() {
   const { r, t } = useT();
-  const [, id, idx] = route(); const d = draftOf(id)!, snap = snapOf(d, Number(idx)), ch = resChanges(d, snap);
+  const [, id, idx] = route(); const d = anyDraft(id)!, snap = snapOf(d, Number(idx)), ch = resChanges(d, snap);
   const [, , , tb] = route();
   const miss = tb ? [] : (snap.products || []).filter((p) => !d.products.includes(p));
   return (
@@ -575,13 +580,13 @@ function RunModal() {
   );
 }
 function resRun() {
-  const [, id, idx] = route(); const d = draftOf(id)!, snap = snapOf(d, Number(idx)), ch = resChanges(d, snap);
+  const [, id, idx] = route(); const d = anyDraft(id)!, snap = snapOf(d, Number(idx)), ch = resChanges(d, snap);
   if (!ch.length) { setTips(d, d.id, Number(idx)); save(d); go(`#/builder/${d.id}/review`); toast(msg("result.run.same")); return; }
   openModal(() => <RunModal />, "rmodal");
 }
-function resRunRestore() { const [, id, idx] = route(); const d = draftOf(id)!; applySnap(d, snapOf(d, Number(idx))); setTips(d, d.id, Number(idx)); save(d); closeOverlay(true); go(`#/builder/${d.id}/review`); toast(msg("result.run.restored")); }
+function resRunRestore() { const [, id, idx] = route(); const d = anyDraft(id)!; applySnap(d, snapOf(d, Number(idx))); setTips(d, d.id, Number(idx)); save(d); closeOverlay(true); go(`#/builder/${d.id}/review`); toast(msg("result.run.restored")); }
 function resRunCopy() {
-  const [, id, idx] = route(); const d = draftOf(id)!; const snap = snapOf(d, Number(idx)); const c = JSON.parse(JSON.stringify(d)) as Draft;
+  const [, id, idx] = route(); const d = anyDraft(id)!; const snap = snapOf(d, Number(idx)); const c = JSON.parse(JSON.stringify(d)) as Draft;
   Object.assign(c, { id: "d" + Math.random().toString(36).slice(2, 8), name: (d.name + " (rerun)").slice(0, 40), live: "none", sessions: [], created: now(), updated: now(), time: "", timing: "now" });
   applySnap(c, snap); setTips(c, d.id, Number(idx)); S.drafts.unshift(c); save(); closeOverlay(true); go(`#/builder/${c.id}/review`); toast(msg("result.run.copied"));
 }
@@ -602,7 +607,7 @@ registerAction("s7Un", () => document.getElementById("s7un")?.scrollIntoView({ b
 export function ResultPage({ id, n, extra }: { id: string; n?: string; extra?: string }) {
   useApp(); useVersion();
   const { r } = useT();
-  const d = draftOf(id), idx = Number(n) || 0;
+  const d = anyDraft(id), idx = Number(n) || 0;
   const k = id + ":" + idx;
   if (R.k !== k) { Object.assign(R, { k, at: null, open: extra ? null : "__none", cmp: {}, exp: new Set(), edit: null, pg: 0, pOpen: null }); RQ.warn = null; RQ.text = ""; }
   const s = d?.sessions?.[idx];

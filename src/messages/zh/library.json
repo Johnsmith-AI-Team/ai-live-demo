@@ -44,7 +44,8 @@
     "male": "男声",
     "save": "收藏",
     "saved": "已收藏",
-    "savedToast": "已加入收藏的声音"
+    "savedToast": "已加入收藏的声音",
+    "processing": "处理中 {n}%"
   },
   "products": {
     "title": "商品",
@@ -87,7 +88,10 @@
     "refreshed": "授权已刷新",
     "disconnect": "断开连接",
     "connect": "连接 {p}",
-    "disconnected": "{p} 已断开"
+    "disconnected": "{p} 已断开",
+    "signedOut": "登录已过期",
+    "signedOutSub": "已过期 · 重新登录后才能开播",
+    "relogin": "重新登录"
   },
   "kb": {
     "desc": "主播回答问题时参考的资料。",
@@ -144,7 +148,7 @@
     "fmt": "MP3、WAV 或 M4A · 1–3 分钟 · 只有一个人说话，不要背景音乐",
     "ack": "这是我本人的声音，或我已获得使用授权",
     "start": "上传并创建声音",
-    "started": "已开始上传 · 声音可用时会通知你"
+    "started": "已提交，处理好了会通知你，大约 30 秒"
   },
   "imp": {
     "title": "从文件导入商品",

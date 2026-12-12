@@ -328,7 +328,13 @@
     "publicTag": "Optional · text in comments",
     "publicPh": "Also post a text reply in the comments",
     "pubChip": "Comment",
-    "noBag": "Don’t show"
+    "noBag": "Don’t show",
+    "kUses": "AI also answers from",
+    "kFaq": "{n} general Q&As",
+    "kPk": "Product info {n}/{total}",
+    "kGk": "{n} shop policies",
+    "kBrand": "Brand profile",
+    "kBrandNo": "No brand profile yet"
   },
   "readyMark": "✓ Ready",
   "fr": {

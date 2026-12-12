@@ -42,6 +42,12 @@ export function SecHead({ title, desc }: { title: string; desc: string }) {
 }
 
 const LIM = 8;
+/** 复刻主播还在训练：先换成同性别的公共主播和默认声音，训练好了再换回来 */
+export function swapToPublic(d: BD) {
+  const g = hostOf(d.host)?.gender === "M" ? "jordan" : "mia";
+  d.host = g; d.voice = PAIR[g] || d.voice; d.voiceManual = false; save(d); render();
+  toast(m("builder.av.switchedPublic", { name: hostOf(g)?.name || g }));
+}
 const lockAv = (d: BD) => { if (isLive(d)) { toast(m("builder.live.lockAv")); return true; } return false; };
 
 /** 片段统计要在清单之前算（原型先出这一节再出清单；清单会触发 Step 5 补商品片段） */
@@ -54,7 +60,7 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
   const tile = (x: Host) => (
     <button key={x.id} className={`b6-k ${d.host === x.id ? "on" : ""}`} title={label(x.name)} onClick={() => setHost(x.id)}>
       <div className={`aph ${x.img ? "" : "tr"}`}>
-        {x.img ? <img src={x.img} alt="" loading="lazy" /> : <><Icon n="clock" /><span>{t("builder.av.training", { n: x.progress ?? 0 })}</span><i className="b6-pg"><i style={{ width: `${x.progress ?? 0}%` }} /></i></>}
+        {x.img ? <img src={x.img} alt="" loading="lazy" /> : <><Icon n="clock" /><span data-train="">{t("builder.av.training", { n: x.progress ?? 0 })}</span><i className="b6-pg"><i style={{ width: `${x.progress ?? 0}%` }} /></i></>}
         {d.host === x.id && <span className="cm-tick"><Icon n="check" /></span>}
         {isClone(x) && <span className="s3-cl">{t("builder.av.clone")}</span>}
       </div>
@@ -101,13 +107,13 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
         </div>
         <aside className="card insp b6-insp">
           <div className="b6-stage">
-            {h.img ? <img src={h.img} alt="" /> : <div className="avph"><Icon n="clock" /><span>{t("builder.av.training", { n: h.progress ?? 0 })}</span></div>}
+            {h.img ? <img src={h.img} alt="" /> : <div className="avph" data-train=""><Icon n="clock" /><span>{t("builder.av.training", { n: h.progress ?? 0 })}</span></div>}
             <VPlay id={v.id} k="stage" cls="avplay" label={t("builder.av.previewAv")} />
             <div className="avcap">{`“${line}”`}</div>
           </div>
           <div className="b6-who"><b>{label(h.name)}</b><span className="muted small">{label(h.style)}</span></div>
           {mism && <div className="notice danger b6-n"><Icon n="alert" /><div className="grow"><b>{t("builder.av.mismatch")}</b></div><button className="btn sm" onClick={pair}>{t("builder.av.usePaired")}</button></div>}
-          {h.status !== "Ready" && <div className="notice warn b6-n"><Icon n="clock" /><div><b>{t("builder.av.stillTraining", { n: h.progress ?? 0 })}</b>{` ${t("builder.av.needed")}`}</div></div>}
+          {h.status !== "Ready" && <div className="notice warn b6-n" data-train=""><Icon n="clock" /><div className="grow"><b>{t("builder.av.stillTraining", { n: h.progress ?? 0 })}</b>{` ${t("builder.av.needed")}`}</div><button className="btn sm" onClick={() => swapToPublic(d)}>{t("builder.av.usePublic")}</button></div>}
           <div className="b6-vw">
             <div className="b6-vh small muted between"><span>{t("builder.av.voice")}</span><span>{label(d.liveLang || "English")}</span></div>
             <div className={`b6-v ${A.vopen ? "open" : ""}`}>

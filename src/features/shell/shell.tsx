@@ -119,8 +119,8 @@ export function Shell({ active, sub, children }: { active: string; sub?: string 
         <div className="nv-foot">
           <a className={`v15-side-meta ${low ? "low" : ""}`} href="#/settings" onClick={() => runAct("s8Tab:plan")} title={t("shell.nav.planTip")}>
             <div className="v15-meta-row">
-              <span className="v15-q-l">{t(st.persona === "new_self" ? "demo.v15.quota_trial" : "demo.v15.quota_plan")}</span>
-              <span className="v15-q-n num">{low ? t("demo.v15.quota_empty") : t("demo.v15.quota_left", { n: st.quotaMins })}</span>
+              <span className="v15-q-l">{t(st.persona === "new_self" && !st.paid ? "demo.v15.quota_trial" : "demo.v15.quota_plan")}</span>
+              <span className="v15-q-n num">{st.overMins ? t("demo.v15.quota_over", { n: st.overMins }) : low ? t("demo.v15.quota_empty") : t("demo.v15.quota_left", { n: st.quotaMins })}</span>
             </div>
             <div className="v15-qbar"><i style={{ width: `${pct}%` }} /></div>
           </a>

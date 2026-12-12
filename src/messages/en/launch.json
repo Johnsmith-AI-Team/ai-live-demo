@@ -233,7 +233,7 @@
     "notEnough": "Not enough live time for the full live",
     "trialUsed": "Your free trial is used up",
     "noTime": "No live time left",
-    "stops": "The live stops when your time runs out.",
+    "stops": "You can keep going. Extra minutes are charged on your next top-up.",
     "saved": "Your setup is saved.",
     "needs": "This live needs",
     "have": "You have",
@@ -241,7 +241,12 @@
     "renew": "Contact your advisor to renew",
     "addTime": "Add live time",
     "askTrial": "Ask an advisor for extra trial time",
-    "contact": "Contact an advisor"
+    "contact": "Contact an advisor",
+    "b_usePublic": "Use a stock host",
+    "authExp": "Shopee access expires before the start",
+    "authExpSub": "Expires {time}. Refresh it so the scheduled live can start.",
+    "b_refresh": "Refresh access",
+    "pAuth": "Shop access is valid"
   },
   "buy": {
     "added": "{n} min added",

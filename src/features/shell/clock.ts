@@ -5,7 +5,7 @@
    - 直播中到了自动关播时间：结束，生成复盘，发通知
    TikTok 只能手动开播，计划时间到了不自动处理 */
 import { defEnd, liveIdOf, readiness } from "../../lib/model";
-import { mkSession, now, render, S, save } from "../../lib/store";
+import { chargeMins, mkSession, now, render, S, save } from "../../lib/store";
 import type { Draft, Notification } from "../../lib/types";
 
 export const SETUP_LATE = "Setup wasn’t finished at the start time";
@@ -48,7 +48,7 @@ export function advance(): boolean {
         const s = mkSession(d, d.liveStart, mins, 900 + (h % 1400), 0.27, "Completed");
         s.fresh = end; s.exact = { a: d.liveStart, b: end }; s.sid = liveIdOf(d);
         d.sessions = [s, ...(d.sessions || [])];
-        S.quotaMins = Math.max(0, (S.quotaMins || 0) - mins);
+        chargeMins(mins);
         d.live = "ended"; d.prep = undefined;
         note({ type: "live_ended", at: end, target: `#/result/${d.id}/0`, titleEn: `Live ended · ${d.name}`, titleZh: `直播已结束 · ${d.name}`, descEn: `Ended automatically after ${mins} min. The recap is ready.`, descZh: `按设置播满 ${mins} 分钟自动关播，复盘已经生成。` });
       }

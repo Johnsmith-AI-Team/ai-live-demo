@@ -150,7 +150,9 @@
     "clearSearch": "Clear search",
     "clearFilter": "Clear filters",
     "searchVoice": "Search voices",
-    "noVoice": "No matching voices"
+    "noVoice": "No matching voices",
+    "usePublic": "Use a stock host for now",
+    "switchedPublic": "Switched to {name}. Switch back once your custom host is ready."
   },
   "clips": {
     "title": "Clips for {name}",

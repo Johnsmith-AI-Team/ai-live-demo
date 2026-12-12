@@ -156,7 +156,8 @@
     "range": "第 {a}–{b} 场，共 {total} 场",
     "salesSum": "销售额 {sales}",
     "allN": "共 {total} 场",
-    "durHm": "{h} 小时 {m} 分"
+    "durHm": "{h} 小时 {m} 分",
+    "exportedN": "已导出 {n} 场"
   },
   "st": {
     "ready": "已就绪",
@@ -190,5 +191,6 @@
     "done": "已复制到 {shop}"
   },
   "pgOfAll": "从 {total} 个里筛出",
-  "colStatus": "状态"
+  "colStatus": "状态",
+  "deletedName": "已删除「{name}」，直播记录和复盘都还在"
 }

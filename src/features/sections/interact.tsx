@@ -15,6 +15,7 @@ import { cur, reduceM } from "./core";
 import { CloseX, Head, PImg, Sw } from "./ui";
 import { ClipCell } from "../builder/art";
 import { ProdPick } from "./prod-pick";
+import { kb, kScore } from "../library/kb-data";
 
 /* ---------- 本场问答数据（与中控台的自动回复共用 d.qa / d.rules） ---------- */
 /** a = 回复（主播在直播里说的话）；pub = 公屏回复（评论区里的文字，选填） */
@@ -62,6 +63,24 @@ export const promptsText = (d: Draft, t: (k: string) => string) => {
 };
 const MODE_DESC: Record<string, string> = { off: "descOff", qa: "descQa", qa_ai: "descQaAi", ai: "descAi" };
 
+/** 本场问答没匹配上时，AI 回答会用到的知识（知识库四页），点了去对应页面补 */
+function KnowStrip({ d }: { d: Draft }) {
+  const { t } = useTx();
+  const K = kb(), pk = d.products.filter((p) => !d.sample && kScore(p) >= 3).length, brand = !!(K.brand.story || K.brand.line);
+  const items: Array<[string, string, string, boolean]> = [
+    ["chat", "#/kb/faq", t("scripts.ia.kFaq", { n: K.faq.filter((f) => f.a.trim()).length }), K.faq.some((f) => f.a.trim())],
+    ["box", "#/kb/pk", t("scripts.ia.kPk", { n: pk, total: d.products.length }), pk > 0],
+    ["book", "#/kb/gk", t("scripts.ia.kGk", { n: K.docs.filter((x) => x.on).length }), K.docs.some((x) => x.on)],
+    ["store", "#/kb/brand", t(brand ? "scripts.ia.kBrand" : "scripts.ia.kBrandNo"), brand],
+  ];
+  return (
+    <div className="s6-know">
+      <span className="small muted">{t("scripts.ia.kUses")}</span>
+      {items.map(([ic, href, l, ok]) => <a key={href} className={`s6-kc ${ok ? "" : "empty"}`} href={href}><Icon n={ic} /><span>{l}</span></a>)}
+    </div>
+  );
+}
+
 function Fold({ k, ic, title, sub, cls, children }: { k: string; ic: string; title: React.ReactNode; sub: React.ReactNode; cls?: string; children: React.ReactNode }) {
   const on = !!S6.fold[k];
   return (
@@ -97,6 +116,7 @@ export function InteractSection({ d }: { d: Draft; view?: string }) {
               <div className="grow"><div className="row"><b>{label(x.name)}</b>{(x as { rec?: boolean }).rec ? <span className="tag">{t("scripts.ia.recommended")}</span> : null}</div><div className="small muted" style={{ marginTop: 2 }}>{t("scripts.ia." + MODE_DESC[x.id])}</div></div></button>
           ))}
         </div>
+        {md === "qa_ai" || md === "ai" ? <KnowStrip d={d} /> : null}
         <div className="card pad s6-gd">
           <div className="between"><div><b className="h-card">{t("scripts.ia.prompts")}</b><div className="small muted">{t("scripts.ia.promptsSub")}</div></div><Sw on={gOn} label={t("scripts.ia.prompts")} onClick={() => { d.guidesOn = d.guidesOn === false; save(d); render(); }} /></div>
           <div className={`s6-gl ${gOn ? "" : "off"}`} style={{ ["--n" as string]: gl.length }}>

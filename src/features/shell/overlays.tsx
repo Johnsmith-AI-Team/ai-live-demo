@@ -6,10 +6,10 @@
    D 危险操作二次确认：删除直播、取消预约、断开店铺 */
 import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
-import { registerAction } from "../../lib/actions";
+import { registerAction, runAct } from "../../lib/actions";
 import { m, useTx } from "../../lib/i18n";
 import { closeOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
-import { route } from "../../lib/router";
+import { go, route } from "../../lib/router";
 import { draftOf, render, S, save, useVersion } from "../../lib/store";
 import { SHOP_OPTIONS } from "../../lib/data";
 import { newShopsOf } from "../../lib/model";
@@ -62,6 +62,35 @@ export function openDesktopHandoff(reason: HandoffReason, onSwitched?: () => voi
   openModal(() => <Handoff />, "sm s7-hom");
 }
 registerAction("s7HoDl", () => toast(m("overlays.ho.downloadToast")));
+
+/* ---------- TikTok 登录过期：重新登录（网页端先交给桌面客户端），登录好了接着做 then ---------- */
+const RL: { busy: boolean; then: (() => void) | null } = { busy: false, then: null };
+export function relogin(then?: () => void) {
+  RL.then = then || null; RL.busy = false;
+  const show = () => openModal(() => <Relogin />, "sm s7-rsm");
+  if (S.runtime === "web") openDesktopHandoff("tiktok_auth", show); else show();
+}
+function Relogin() {
+  const { t } = useTx();
+  const done = () => {
+    RL.busy = true; redrawOverlay();
+    setTimeout(() => { S.ttRelogged = true; save(); closeOverlay(); render(); toast(m("overlays.relogged")); const f = RL.then; RL.then = null; if (f) f(); }, 1000);
+  };
+  return (
+    <>
+      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("control.resign.title")}</h2></div><button className="btn sm icon ghost" aria-label={t("common.close")} onClick={() => closeOverlay()}><Icon n="close" /></button></div>
+      <div className="modal-b"><ol className="s7-ol2"><li>{t("control.resign.l1")}</li><li>{t("control.resign.l2")}</li><li>{t(RL.then ? "control.resign.l3" : "overlays.reloginBack")}</li></ol></div>
+      <div className="modal-f"><span className="grow" /><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button>
+        <button className="btn primary" disabled={RL.busy} onClick={done}>{RL.busy ? <><span className="s7-spin w" />{t("control.resign.reading")}</> : t("control.resign.done")}</button>
+      </div>
+    </>
+  );
+}
+/** 首页待办、速览、中控里「重新登录并重试」：登录好了回到那一场重新检查开播 */
+registerAction("relogin", (id) => {
+  const d = id ? draftOf(id) : undefined;
+  relogin(d ? () => { d.live = "none"; d.error = ""; save(d); go(`#/builder/${d.id}/review`); setTimeout(() => runAct("s6Check"), 350); } : undefined);
+});
 registerAction("s7HoGo", () => handoffGo());
 
 /* ---------- B 店铺授权 ---------- */
@@ -145,7 +174,7 @@ function Confirm({ kind, params, onOk }: { kind: ConfirmKind; params: Record<str
         <div className="row"><span className="v15-notif-ico danger"><Icon n="alert" /></span><h2 style={{ fontSize: 17 }}>{t(`demo.v15.confirm_${kind}Title`, params)}</h2></div>
         <button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("overlays.close")}><Icon n="close" /></button>
       </div>
-      <div className="modal-b"><p className="small" style={{ lineHeight: 1.6, color: "var(--fg-2)" }}>{t(`demo.v15.confirm_${kind}Desc`, params)}</p></div>
+      <div className="modal-b"><p className="small" style={{ lineHeight: 1.6, color: "var(--fg-2)" }}>{t(`demo.v15.confirm_${kind}${params.list ? "Aff" : ""}Desc`, params)}</p></div>
       <div className="modal-f">
         <button className="btn sm" onClick={() => closeOverlay()}>{t("demo.v15.btn_cancel")}</button>
         <button className="btn sm v15-danger-btn" onClick={() => { closeOverlay(); onOk(); }}>{t(`demo.v15.confirm_${kind}Btn`, params)}</button>

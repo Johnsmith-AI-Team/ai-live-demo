@@ -1810,3 +1810,81 @@ body:has(.s4-studio) .v15-demo-wrap {
   max-width: 160px;
   opacity: 1;
 }
+
+/* ---------- 第二十一轮：全流程闭环 ---------- */
+
+/* 互动和问答：AI 回答会用到的知识 */
+.s6-know {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  animation: s4capin .3s var(--s4-ease, ease) both;
+}
+
+.s6-kc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--surface);
+  color: var(--fg);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color .15s, transform .15s;
+}
+
+.s6-kc .ico {
+  width: 14px;
+  height: 14px;
+  color: var(--fg-2);
+}
+
+.s6-kc:hover {
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.s6-kc.empty {
+  border-style: dashed;
+  color: var(--fg-3);
+}
+
+/* 中控：可用时长用完，直播继续 */
+.s7-over {
+  margin-bottom: 12px;
+}
+
+.s7-over .grow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* 通知：内容已删除 */
+.v15-notif-item.dead {
+  opacity: .55;
+}
+
+.v15-notif-item.dead b {
+  text-decoration: line-through;
+  text-decoration-color: var(--fg-3);
+}
+
+/* 直播记录：内容已删除 */
+.hist-t .tag.h-gone {
+  flex: none;
+  height: 20px;
+  margin-left: 6px;
+  font-size: 11px;
+}
+
+/* 开播检查：同一行两个处理按钮 */
+.s6-cr .btn.primary + .btn {
+  margin-left: 6px;
+}

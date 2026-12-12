@@ -54,13 +54,13 @@
     "notif_empty": "暂无消息通知。",
     "notif_pushedToast": "收到一条新通知",
     "confirm_delTitle": "确认删除「{name}」？",
-    "confirm_delDesc": "将移除该直播内容草稿与配置；历史开播记录（History）与已产生的复盘数据会完整保留，不会被删除。",
+    "confirm_delDesc": "直播记录和复盘会保留，只删这份内容的配置。删除后 5 秒内可以撤销。",
     "confirm_delBtn": "确认删除内容",
     "confirm_unschedTitle": "确认取消预约开播？",
-    "confirm_unschedDesc": "取消后不会在原定时间自动开播，「{name}」的内容配置仍保留在草稿中。",
+    "confirm_unschedDesc": "不会在原定时间自动开播，「{name}」的配置都保留。",
     "confirm_unschedBtn": "确认取消预约",
     "confirm_discTitle": "确认断开 {platform} 店铺授权？",
-    "confirm_discDesc": "已有草稿内容不会丢失，但 {shop} 的商详同步和开播能力会暂停，重新授权即可恢复。",
+    "confirm_discDesc": "{shop} 的商品同步和开播会暂停，内容不会丢，重新授权就能恢复。",
     "confirm_discBtn": "确认断开授权",
     "btn_cancel": "取消",
     "demo_shown": "已显示演示控件 · Shift+D 收起",
@@ -70,6 +70,8 @@
     "demo_hosts_few": "常规",
     "demo_hosts_many": "很多",
     "demo_bulk_on": "已切到大量数据：多了 40 个直播内容和一批主播",
-    "demo_bulk_off": "已恢复常规数据"
+    "demo_bulk_off": "已恢复常规数据",
+    "confirm_discAffDesc": "{shop} 有 {n} 场已定时的直播会开不了：{list}。断开后它们会标成「待修改」，重新授权或换店铺后照常开播。",
+    "quota_over": "超出 {n} 分钟"
   }
 }

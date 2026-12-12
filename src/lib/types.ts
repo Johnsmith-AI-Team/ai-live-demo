@@ -156,5 +156,16 @@ export interface AppState {
   manyHosts?: boolean;
   /** 新用户上传过视频开始训练自己的形象 */
   trainStarted?: boolean;
+  /** 复刻主播训练：从 t0 时刻的 p0% 开始按时间往前走 */
+  train?: { t0: number; p0: number };
+  trainDone?: boolean;
+  /** 删除的直播内容：场次和复盘留在这里，直播记录和复盘页还能看 */
+  gone?: Draft[];
+  /** 老用户的 TikTok 登录过期（Flash sale 那场开播失败的原因），重新登录后为 true */
+  ttRelogged?: boolean;
+  /** 直播中超出可用时长的分钟数，下次充值时补扣 */
+  overMins?: number;
+  /** 充值过（试用客户充值后套餐名改成按时长购买） */
+  paid?: boolean;
   [extra: string]: unknown;
 }

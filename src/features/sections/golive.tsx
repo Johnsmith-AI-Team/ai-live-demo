@@ -11,7 +11,8 @@ import { endMins } from "../shell/clock";
 import { flagged, fmtTime, plain, prodOf, SECS, secState, scriptText, textOf, voiceOf } from "../../lib/model";
 import { closeMenu, closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
-import { hostOf, now, QUOTA_DEFAULT, render, S, save, useVersion } from "../../lib/store";
+import { hostOf, now, QUOTA_DEFAULT, render, S, save, shopeeExpAt, topUp, useVersion } from "../../lib/store";
+import { swapToPublic } from "../builder/avatar";
 import type { Draft } from "../../lib/types";
 import { openConnect, openDesktopHandoff } from "../shell/overlays";
 import { clipsFor, cloneOn, cur, PLAT_LABEL, pvQueue, reduceM } from "./core";
@@ -24,7 +25,9 @@ import { CloseX, PImg } from "./ui";
 
 /** 本场预计要用的时长：跟着自动关播走，不自动关播按 2 小时估 */
 const need = (d: Draft) => endMins(d) ?? 120;
-const isSched = (d: Draft) => d.platform === "Shopee" && d.timing === "schedule";
+/** 已定时的场次改成立即开播：检查通过、真正开播时才取消预约，中途退出预约不变 */
+const GO = { now: "" };
+const isSched = (d: Draft) => d.platform === "Shopee" && d.timing === "schedule" && GO.now !== d.id;
 const STEP_ICON: Record<string, string> = { platform: "store", products: "box", avatar: "user", visuals: "layers", script: "edit", interact: "chat", review: "eye", launch: "video" };
 const PAIR: Record<string, string> = { mia: "samantha", jordan: "daniel", sofia: "karen", you: "samantha" };
 const ovCls = () => currentOverlay()?.cls || "";
@@ -42,7 +45,7 @@ function flagOnly(d: Draft) {
   return d.products.every((pid) => { const s = d.scripts[pid]; if (!s || !s.enabled) return true; const fl = flagged(scriptText(s)).length; return !!plain(textOf(s)) && !(s as { changed?: string }).changed && !fails.includes(pid) && (s.ready !== false || !!fl); });
 }
 
-type Row = { kind?: "quota" | "flag"; ic?: string; t?: string; tv?: Record<string, string | number>; tl?: string; s?: string; sm?: Msg; sv?: Record<string, string | number>; sRaw?: string; act?: () => void; b?: string; hits?: Array<{ pid: string; w: string }> };
+type Row = { kind?: "quota" | "flag"; ic?: string; act2?: () => void; b2?: string; t?: string; tv?: Record<string, string | number>; tl?: string; s?: string; sm?: Msg; sv?: Record<string, string | number>; sRaw?: string; act?: () => void; b?: string; hits?: Array<{ pid: string; w: string }> };
 type Pass = { k: string; v?: Record<string, string | number> };
 function runChecks(d: Draft) {
   const B: Row[] = [], W: Row[] = [], P: Pass[] = [];
@@ -61,7 +64,11 @@ function runChecks(d: Draft) {
   if (!pres.length && !secs.find((s) => s.id === "products")) B.push({ ic: "box", t: "noPresent", s: "addScript", act: () => secGo("products"), b: "open" });
   else if (pres.length) P.push({ k: "pReady", v: { n: pres.length } });
   const h = hostOf(d.host), v = voiceOf(d.voice);
-  if (h && h.status !== "Ready") B.push({ ic: "clock", t: "training", sRaw: h.name, act: () => secGo("avatar"), b: "open" }); else if (h) P.push({ k: "pAvatar" });
+  if (h && h.status !== "Ready") B.push({ ic: "clock", t: "training", sRaw: `${h.name} · ${(h as { progress?: number }).progress ?? 0}%`, act: () => secGo("avatar"), b: "open", act2: () => { swapToPublic(d); refresh(); }, b2: "usePublic" }); else if (h) P.push({ k: "pAvatar" });
+  // Shopee 授权快过期：定时开播的时间在过期之后，到点会开不了
+  const exp = d.platform === "Shopee" ? shopeeExpAt() : null, at = isSched(d) && d.time ? new Date(d.time).getTime() : now();
+  if (exp && at >= exp) W.push({ ic: "store", t: "authExp", sm: m("launch.ck.authExpSub", { time: fmtTime(exp) }), act: () => { S.shopeeRefreshed = true; save(); refresh(); toast(m("library.conn.refreshed")); }, b: "refresh" });
+  else if (d.platform && S.conn[d.platform]) P.push({ k: "pAuth" });
   if (h && v && h.gender !== v.gender) B.push({ ic: "alert", t: "mismatch", sRaw: `${h.name} · ${v.name}`, act: () => { d.voice = PAIR[d.host!] || d.voice; d.voiceManual = false; save(d); render(); refresh(); }, b: "usePaired" }); else if (h && v) P.push({ k: "pVoice" });
   const fh = flagHits(d); if (fh.length) W.push({ kind: "flag", hits: fh }); else P.push({ k: "pNoFlag" });
   const left = S.quotaMins, nd = need(d);
@@ -77,8 +84,9 @@ function secGo(id: string) { const d = cur(); if (!d) return; closeOverlay(); go
 const CK = { i: 0, res: null as ReturnType<typeof runChecks> | null, ack: false, passOpen: false, draw: 0 };
 const CKS = ["sections", "shop", "other", "products", "avatar", "flagged", "time"];
 /** 顶栏 / 汇总页「开播」：先停掉试播小窗，再逐项检查 */
-export function openChecks(fast = false) {
+export function openChecks(fast = false, nowId = "") {
   const d = cur(); if (!d) return;
+  if (!fast) GO.now = nowId;
   closeMenu();
   if (pvPause()) toast(m("launch.pv.paused"));
   Object.assign(CK, { i: 0, res: null, ack: false, passOpen: false });
@@ -127,6 +135,7 @@ function CkRow({ x, tone }: { x: Row; tone: string }) {
   const sub = x.sm ? tx(x.sm) : x.sRaw?.startsWith("@sec:") ? tx(secState(d, x.sRaw.slice(5)).val) : x.sRaw && x.s ? `${x.sRaw} · ${t("launch.ck." + x.s)}` : x.sRaw || (x.s ? t("launch.ck." + x.s, x.sv) : "");
   return (
     <div className={`s6-cr ${tone}`}><span className="s6-cx"><Icon n={x.ic || "alert"} /></span><div className="grow"><b>{title}</b>{sub ? <span>{sub}</span> : null}</div>
+      {x.act2 ? <button className="btn sm primary" onClick={x.act2}>{t("launch.ck.b_" + x.b2)}</button> : null}
       {x.act ? <button className="btn sm" onClick={x.act}>{t("launch.ck.b_" + x.b)}</button> : null}</div>
   );
 }
@@ -185,7 +194,7 @@ function Buy() {
   const pay = () => {
     BUY.st = 1; redrawOverlay();
     setTimeout(() => {
-      S.quotaMins = Math.max(0, S.quotaMins) + k.m; S.quotaTotal = (S.quotaTotal || 0) + k.m; save(); BUY.st = 2; render();
+      topUp(k.m); S.quotaTotal = (S.quotaTotal || 0) + k.m; save(); BUY.st = 2; render();
       setTimeout(() => { if (ovCls().includes("s6-buym")) { if (cur()) openChecks(true); else closeOverlay(); } }, reduceM() ? 300 : 1300);
     }, reduceM() ? 100 : 1100);
   };
@@ -214,14 +223,15 @@ let quotaRetry: (() => void) | null = null;
 export function startLive(d: Draft) {
   if (S.quotaMins <= 0) { quotaRetry = () => startLive(d); openModal(() => <NoQuota />, "sm"); return; }
   if (d.platform === "TikTok" && S.runtime === "web") { openDesktopHandoff("tiktok_live", () => startLive(d)); return; }
-  if (d.platform !== "TikTok" && d.timing === "schedule") { schedule(d); return; }
+  if (isSched(d)) { schedule(d); return; }
+  if (GO.now === d.id) { d.timing = "now"; d.timingSet = true; d.live = "none"; GO.now = ""; save(d); }
   if (d.platform === "TikTok") { S7.keyErr = false; openModal(() => <StreamM />, "sm s7-stm"); return; }
   runAct(`s7Begin:${d.id}`);
 }
 function NoQuota() {
   const { t } = useTx();
   const trial = S.persona === "new_self";
-  const top = () => { S.quotaMins = QUOTA_DEFAULT[S.persona] || 60; save(); closeOverlay(); render(); toast(m("launch.buy.addedDemo")); const f = quotaRetry; quotaRetry = null; if (f) f(); };
+  const top = () => { topUp(QUOTA_DEFAULT[S.persona] || 60); save(); closeOverlay(); render(); toast(m("launch.buy.addedDemo")); const f = quotaRetry; quotaRetry = null; if (f) f(); };
   return (
     <>
       <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t(trial ? "launch.ck.trialUsed" : "launch.ck.noTime")}</h2></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
@@ -257,7 +267,7 @@ export function openNowInstead(d: Draft) { openModal(() => <NowInstead id={d.id}
 function NowInstead({ id }: { id: string }) {
   const { t } = useTx();
   const d = S.drafts.find((x) => x.id === id); if (!d) return null;
-  const ok = () => { d.timing = "now"; d.timingSet = true; d.live = "none"; save(d); closeOverlay(); render(); setTimeout(() => openChecks(), 200); };
+  const ok = () => { closeOverlay(); setTimeout(() => openChecks(false, d.id), 200); };
   return (
     <>
       <div className="modal-h"><h2>{t("launch.go.nowTitle")}</h2></div>
@@ -266,7 +276,8 @@ function NowInstead({ id }: { id: string }) {
     </>
   );
 }
-export function cancelSchedule(d: Draft) { d.live = "none"; save(d); render(); toast(m("launch.go.cancelled")); }
+/** 取消定时：和列表一样先确认，取消后回到「准备好就开播」 */
+export function cancelSchedule(d: Draft) { runAct(`unsched:${d.id}`); }
 
 /** 顶栏「开播」 */
 export function openGoLive(d: Draft) { void d; openChecks(); }

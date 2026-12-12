@@ -12,7 +12,7 @@ import { PImg, Sw } from "../sections/ui";
 import { Shell } from "../shell/shell";
 import { DropPick } from "./common";
 import { FAQ_TPL, kb, libProds, newFaq, pullReview, type Faq, type FaqSrc } from "./kb-data";
-import { AutoTa, ChipsEd, shake, stag, UndoBar, undoToast } from "./kb-ui";
+import { AutoTa, ChipsEd, shake, stag, undoToast } from "./kb-ui";
 
 const FQ = { q: "", f: "all" as "all" | FaqSrc, add: false, open: "", was: "", fresh: [] as string[] };
 const toggle = (id: string) => { FQ.was = FQ.open; FQ.open = FQ.open === id ? "" : id; render(); };
@@ -145,7 +145,6 @@ export function FaqPage() {
           </>
         ) : null}
       </div>
-      <UndoBar />
     </Shell>
   );
 }

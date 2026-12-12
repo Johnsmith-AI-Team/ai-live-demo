@@ -3,6 +3,7 @@
 import { qaSeed } from "../../lib/data";
 import { plain, prodOf, textOf } from "../../lib/model";
 import type { Draft } from "../../lib/types";
+import { kb } from "../library/kb-data";
 
 const STOP = new Set(["the", "and", "you", "does", "this", "that", "with", "what", "how", "any", "are", "can", "for", "there", "your", "have", "has", "get", "its", "will", "about", "from", "like", "just", "please"]);
 const words = (t: string) => String(t).toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 2 && !STOP.has(x));
@@ -24,7 +25,29 @@ export const rulesOf = (d: Draft): Rules => { const x = d as Draft & { rules?: R
 export const compose = (d: Draft, u: string, q: string, a: string) => { const r = rulesOf(d); return `${r.name ? "@" + u + ", " : ""}${r.repeat ? `you asked “${q}”${/[?!.]$/.test(q.trim()) ? "" : "."} ` : ""}${a}`; };
 const pvLines = (d: Draft, pid: string) => (plain(textOf(d.scripts[pid])).match(/[^.!?]+[.!?]*/g) || []).map((x) => x.trim()).filter(Boolean);
 
-export type Answer = { kind: "qa" | "ai" | "talk" | "fb" | "none"; a?: string; pub?: string; why?: string };
+/** AI 回答用到的知识：通用问答、商品知识、通用知识、品牌资料（本场问答没匹配上时按这个顺序找） */
+export type KnowSrc = "faq" | "ai" | "doc" | "brand";
+export type Answer = { kind: "qa" | "ai" | "talk" | "fb" | "none"; a?: string; pub?: string; why?: string; src?: KnowSrc };
+const score = (ws: string[], qq: string) => { const a = words(qq); if (!a.length || !ws.length) return 0; const hit = a.filter((y) => ws.some((x) => x.slice(0, 5) === y.slice(0, 5))).length; return Math.round((hit / Math.max(a.length, ws.length)) * 100); };
+const first2 = (t: string) => (t.match(/[^.!?]+[.!?]+/g) || [t]).slice(0, 2).join(" ").trim();
+const DOC_HINT: Array<[RegExp, RegExp]> = [[/ship|deliver|arriv/i, /ship/i], [/return|refund|exchange|fit/i, /return/i], [/pay|cash|card|cod\b/i, /pay/i], [/warrant|broke|break|repair|after/i, /warrant|after/i]];
+function fromKnowledge(d: Draft, text: string, ws: string[]): Answer | null {
+  const K = kb();
+  // 1. 通用问答
+  let best = null as (typeof K.faq)[number] | null, sc = 0;
+  K.faq.filter((f) => f.a.trim()).forEach((f) => [f.q, ...f.sim].forEach((qq) => { const v = score(ws, qq); if (v > sc) { sc = v; best = f; } }));
+  if (best && sc >= 50) return { kind: "ai", a: (best as (typeof K.faq)[number]).a, src: "faq" };
+  // 2. 商品知识（话术里的卖点）
+  const pid = d.products.find((p) => words(pname(p)).some((w) => ws.some((x) => x.slice(0, 5) === w.slice(0, 5))));
+  if (pid) { const L = pvLines(d, pid); if (/\b(black|white|colou?rs?)\b/i.test(text)) return { kind: "ai", a: `Yes, it comes in black and sand, and both are in stock. ${L[0] || ""}`.trim(), src: "ai" }; return { kind: "ai", a: L[1] || L[0] || `The ${pname(pid).toLowerCase()} is one of today’s picks.`, src: "ai" }; }
+  // 3. 通用知识（发货、退换、付款、售后）
+  const hint = DOC_HINT.find(([q]) => q.test(text));
+  const doc = hint && K.docs.find((x) => x.on && hint[1].test(x.t));
+  if (doc) return { kind: "ai", a: first2(doc.body), src: "doc" };
+  // 4. 品牌资料
+  if (/\b(brand|who (makes|made)|where .* from|your (shop|store|company)|handmade|made by)\b/i.test(text) && (K.brand.story || K.brand.line)) return { kind: "ai", a: first2(K.brand.story || K.brand.line), src: "brand" };
+  return null;
+}
 export function answer(d: Draft, text: string): Answer {
   const mode = d.interaction || "off";
   if (mode === "off") return { kind: "none", why: "Replies are off for this live" };
@@ -38,15 +61,13 @@ export function answer(d: Draft, text: string): Answer {
   }));
   if (best && sc >= 60) return { kind: "qa", a: (best as QaEntry).a, pub: (best as QaEntry).pub?.trim() || undefined };
   if (mode === "qa") return { kind: "none", why: "No prepared answer matches. With Matched Q&A only, the host stays quiet." };
-  const pid = d.products.find((p) => words(pname(p)).some((w) => ws.some((x) => x.slice(0, 5) === w.slice(0, 5))));
-  // 问颜色时先正面回答，再接一句话术里的卖点（原型模拟商品知识）
-  if (pid) { const L = pvLines(d, pid); if (/\b(black|white|colou?rs?)\b/i.test(text)) return { kind: "ai", a: `Yes, it comes in black and sand, and both are in stock. ${L[0] || ""}`.trim() }; return { kind: "ai", a: L[1] || L[0] || `The ${pname(pid).toLowerCase()} is one of my favourites.` }; }
+  const k = fromKnowledge(d, text, ws); if (k) return k;
   if (/^(hi|hey|hello|yo|good (morning|evening))\b/i.test(text.trim())) return { kind: "talk", a: "Hi! Welcome in. Ask me anything about today’s products." };
   return { kind: "fb", a: rulesOf(d).fallback };
 }
 /** 中控弹幕的最终回复文字（原型 s7 reply） */
-export function reply(d: Draft, u: string, q: string): { kind: Answer["kind"]; a: string; pub?: string; why?: string } {
+export function reply(d: Draft, u: string, q: string): { kind: Answer["kind"]; a: string; pub?: string; why?: string; src?: KnowSrc } {
   const r = answer(d, q);
   const a = r.a ? (r.kind === "qa" || r.kind === "ai" ? compose(d, u, q, r.a) : (rulesOf(d).name ? "@" + u + ", " : "") + r.a) : "";
-  return { kind: r.kind, a, pub: r.pub, why: r.why };
+  return { kind: r.kind, a, pub: r.pub, why: r.why, src: r.src };
 }

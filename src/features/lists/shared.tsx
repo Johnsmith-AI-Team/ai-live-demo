@@ -9,7 +9,9 @@ import { m, type Msg, uiLocale, useTx } from "../../lib/i18n";
 import { ago, fmtTime, readiness, SECS, secState, setupProg, shopsOf as linkedShops, textOf } from "../../lib/model";
 import { closeMenu, closeOverlay, openMenu, openModal, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
-import { draftOf, now, render, S, save } from "../../lib/store";
+import { anyDraft, draftOf, goneDrafts, isGone, now, render, S, save } from "../../lib/store";
+import { runAct } from "../../lib/actions";
+import { undoToast } from "../library/kb-ui";
 import type { Draft, Platform } from "../../lib/types";
 import { Select } from "../../components/select";
 import { qaOf } from "../sections/interact";
@@ -170,12 +172,19 @@ export function openClone(id: string) { closeMenu(); openModal(() => <CloneView 
 function delDraft(id: string) {
   const d = draftOf(id); if (!d) return;
   closeMenu();
-  openConfirm("del", { name: d.name }, () => { S.drafts = S.drafts.filter((x) => x.id !== id); save(); closeMenu(); render(); toast(m("lists.deleted")); });
+  openConfirm("del", { name: d.name }, () => {
+    // 只删内容：场次和复盘移到 S.gone，直播记录照常显示；5 秒内可以撤销
+    const at = S.drafts.indexOf(d);
+    S.drafts = S.drafts.filter((x) => x.id !== id);
+    if ((d.sessions || []).length) goneDrafts().push(d);
+    save(); closeMenu(); render();
+    undoToast(m("lists.deletedName", { name: d.name }), () => { S.gone = goneDrafts().filter((x) => x.id !== id); S.drafts.splice(at, 0, d); save(); render(); });
+  });
 }
 function unschedDraft(id: string) {
   const d = draftOf(id); if (!d) return;
   closeMenu();
-  openConfirm("unsched", { name: d.name }, () => { d.live = "none"; d.timing = "now"; save(d); closeMenu(); closeOverlay(); render(); toast(m("lists.schedCancelled")); });
+  openConfirm("unsched", { name: d.name }, () => { d.live = "none"; d.timing = "now"; d.time = ""; delete d.schedSnap; save(d); closeMenu(); closeOverlay(); render(); toast(m("lists.schedCancelled")); });
 }
 const whyNoDel = (busy: boolean) => m(busy ? "lists.cantDelLive" : "lists.cancelFirst");
 /** 列表行「…」菜单（result.js 版本） */
@@ -193,15 +202,17 @@ export function moreMenu(el: Element, id: string, tx: (x: Msg) => string) {
   openMenu(el, items);
 }
 /** 历史行「…」菜单 */
-export function hmoreMenu(el: Element, k: string) {
+export function hmoreMenu(el: Element, k: string, tx?: (x: Msg) => string) {
   const [id, n] = k.split(":");
-  const d = draftOf(id); if (!d) return;
+  const d = anyDraft(id); if (!d) return;
+  // 内容删了：只能看复盘
+  const gone = isGone(id), why = gone && tx ? tx(m("result.contentGone")) : undefined;
   openMenu(el, [
     { label: <Tx m={m("lists.viewResults")} />, on: () => go(`#/result/${id}/${n}`) },
-    { label: <Tx m={m("lists.openContent")} />, on: () => go(`#/builder/${id}/${b2first(d)}`) },
-    { label: <Tx m={m("lists.goAgainSetup")} />, on: () => go(`#/result/${id}/${n}`) },
+    { label: <Tx m={m("lists.openContent")} />, on: () => go(`#/builder/${id}/${b2first(d)}`), disabled: gone, why },
+    { label: <Tx m={m("lists.goAgainSetup")} />, on: () => { go(`#/result/${id}/${n}`); setTimeout(() => runAct("resRun"), 320); }, disabled: gone || d.live === "live", why },
     "-",
-    { label: <Tx m={m("lists.dupAsNew")} />, on: () => dupDraft(id!) },
+    { label: <Tx m={m("lists.dupAsNew")} />, on: () => dupDraft(id!), disabled: gone, why },
   ]);
 }
 export { whyNoDel };

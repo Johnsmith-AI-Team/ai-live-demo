@@ -34,5 +34,9 @@
     "min": "{n}m ago",
     "hr": "{n}h ago",
     "now": "Just now"
-  }
+  },
+  "relogged": "Signed in to TikTok again",
+  "reloginBack": "Come back here. Your next lives will start as usual.",
+  "ntGone": "This live’s content was deleted",
+  "trainDone": "Your custom host is ready to go live"
 }

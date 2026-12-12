@@ -233,7 +233,7 @@
     "notEnough": "剩余时长不够播完整场",
     "trialUsed": "免费试播时长已用完",
     "noTime": "直播时长已用完",
-    "stops": "时长用完时直播会停止。",
+    "stops": "不够时可以继续播，超出的部分下次充值时补扣。",
     "saved": "配置都已保存。",
     "needs": "本场预计需要",
     "have": "你还剩",
@@ -241,7 +241,12 @@
     "renew": "联系顾问续套餐",
     "addTime": "充值时长",
     "askTrial": "联系顾问获取试用加时",
-    "contact": "联系顾问"
+    "contact": "联系顾问",
+    "b_usePublic": "先换成公共主播",
+    "authExp": "Shopee 授权会在开播前过期",
+    "authExpSub": "{time} 过期，刷新后定时直播才能照常开播",
+    "b_refresh": "刷新授权",
+    "pAuth": "店铺授权有效"
   },
   "buy": {
     "added": "已充值 {n} 分钟",

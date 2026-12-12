@@ -8,7 +8,8 @@ import { registerAction, runAct } from "../../lib/actions";
 import { HOSTS, SCRIPTS, VOICES } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
-import { hostsAll, ownHosts, render, S, save, useApp } from "../../lib/store";
+import { hostsAll, myVoicePct, ownHosts, render, S, save, useApp } from "../../lib/store";
+import { go } from "../../lib/router";
 import { openCreate } from "../create";
 import { PAIR } from "../builder/data";
 import { Shell } from "../shell/shell";
@@ -83,7 +84,7 @@ function CloneVoiceModal() {
         <DropPick file={UP.vo ? "my_voice_sample.m4a" : null} meta="2:14 · 3.1 MB" icon="mic" drop={t("library.vclone.drop")} fmt={t("library.vclone.fmt")} onPick={() => { UP.vo = true; render(); }} onClear={() => { UP.vo = false; render(); }} />
         <label className="up-ack"><input type="checkbox" checked={UP.ok} onChange={(e) => { UP.ok = e.target.checked; render(); }} /><span>{t("library.vclone.ack")}</span></label>
       </div>
-      <div className="modal-f"><span /><button className="btn primary" disabled={!UP.vo || !UP.ok} onClick={() => { closeOverlay(); UP.vo = false; UP.ok = false; toast(m("library.vclone.started")); }}>{t("library.vclone.start")}</button></div>
+      <div className="modal-f"><span /><button className="btn primary" disabled={!UP.vo || !UP.ok} onClick={() => { closeOverlay(); UP.vo = false; UP.ok = false; S.myVoice = { at: Date.now() }; save(); go("#/avatars/voices"); render(); toast(m("library.vclone.started")); }}>{t("library.vclone.start")}</button></div>
     </>
   );
 }
@@ -124,7 +125,7 @@ export function LooksPage() {
                   <div className="ph"><div>
                     <Icon n="user" />
                     <p style={{ marginTop: 8 }}>{t("library.looks.stillFrame")}</p>
-                    <div className="progress" style={{ marginTop: 12, width: 140 }}><i style={{ width: `${h.progress}%` }} /></div>
+                    <div className="progress" data-train="" style={{ marginTop: 12, width: 140 }}><i style={{ width: `${h.progress}%` }} /></div>
                     <p className="small" style={{ marginTop: 6 }}>{t("library.looks.progress", { n: h.progress ?? 0 })}</p>
                   </div></div>
                 )}
@@ -151,7 +152,7 @@ export function LooksPage() {
 }
 
 export function VoicesPage() {
-  useApp();
+  const st = useApp();
   const { t, label } = useTx();
   const playing = usePlaying();
   const vpg = paged("voices", VOICES as typeof VOICES);
@@ -166,6 +167,17 @@ export function VoicesPage() {
         <div className="table-wrap" data-pg="voices"><table className="table">
           <thead><tr><th style={{ width: 60 }} /><th>{t("library.voices.voice")}</th><th>{t("library.voices.accent")}</th><th>{t("library.voices.tone")}</th><th>{t("library.voices.gender")}</th><th>{t("library.voices.type")}</th><th /></tr></thead>
           <tbody className="pg-b" key={vpg.page}>
+            {st.myVoice && myVoicePct() < 100 ? (
+              <tr style={{ cursor: "default" }} className="vo-new" data-train="">
+                <td><span className="play" style={{ opacity: 0.4 }}><Icon n="mic" /></span></td>
+                <td><b>My voice</b></td>
+                <td className="muted">—</td>
+                <td className="muted">—</td>
+                <td className="muted">—</td>
+                <td><span className="pill warn"><span className="s5-spin" />{t("library.voices.processing", { n: myVoicePct() })}</span></td>
+                <td />
+              </tr>
+            ) : null}
             {vpg.rows.map((v) => (
               <tr style={{ cursor: "default" }} key={v.id}>
                 <td><button className={`play ${playing === v.id ? "on" : ""}`} onClick={() => playVoice(v.id)} aria-label={t("library.voices.play", { name: label(v.name) })}><Icon n={playing === v.id ? "pause" : "play"} /></button></td>
@@ -173,7 +185,7 @@ export function VoicesPage() {
                 <td>{label(v.accent)}</td>
                 <td>{label(v.tone)}</td>
                 <td>{t(v.gender === "F" ? "library.voices.female" : "library.voices.male")}</td>
-                <td><span className="tag">{t("library.looks.public")}</span></td>
+                <td><span className="tag">{t(v.id === "myvoice" ? "library.looks.cloneTag" : "library.looks.public")}</span></td>
                 <td><div className="actions">{(() => { const fav = (S.favVoices || []).includes(v.id); return <button className={`btn sm ${fav ? "s8-fav" : ""}`} aria-pressed={fav} onClick={() => { S.favVoices = fav ? (S.favVoices || []).filter((x) => x !== v.id) : [...(S.favVoices || []), v.id]; save(); render(); if (!fav) toast(m("library.voices.savedToast")); }}>{fav ? <><Icon n="check" />{t("library.voices.saved")}</> : t("library.voices.save")}</button>; })()}</div></td>
               </tr>
             ))}

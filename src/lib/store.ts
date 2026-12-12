@@ -3,7 +3,7 @@
 /* 全局状态：沿用原型的做法——一份可变的 S 存在 localStorage，改完调 render() 统一刷新。
    组件用 useApp() 订阅，拿到的就是最新的 S。 */
 import { useSyncExternalStore } from "react";
-import { CUSTOM_HOST, HOSTS, PRESETS, SCENES, SCRIPTS, SHOP_OPTIONS } from "./data";
+import { CUSTOM_HOST, HOSTS, PRESETS, SCENES, SCRIPTS, SHOP_OPTIONS, VOICES } from "./data";
 import type { AppState, Draft, Notification, Persona, Platform, Session } from "./types";
 
 export const STORE_KEY = "xiaoxiao-v15next-v1";
@@ -316,6 +316,82 @@ export function save(touch?: Draft) {
   afterSave.forEach((fn) => fn(touch));
 }
 export const draftOf = (id: string | null | undefined) => S.drafts.find((d) => d.id === id);
+/** 删除的直播内容（场次、复盘保留） */
+export const goneDrafts = () => (S.gone ||= []);
+/** 直播记录、复盘页用：删除了的内容也能找到 */
+export const anyDraft = (id: string | null | undefined) => draftOf(id) || goneDrafts().find((d) => d.id === id);
+export const isGone = (id: string | null | undefined) => !draftOf(id) && !!goneDrafts().find((d) => d.id === id);
+/** 关播时扣时长：不够的部分记成超出，下次充值时补扣（直播不会因为时长用完而停） */
+export function chargeMins(mins: number) {
+  const over = Math.max(0, mins - Math.max(0, S.quotaMins || 0));
+  S.quotaMins = Math.max(0, (S.quotaMins || 0) - mins);
+  if (over) S.overMins = (S.overMins || 0) + over;
+}
+/** 充值：先补扣之前超出的分钟 */
+export function topUp(mins: number) {
+  const owe = S.overMins || 0;
+  S.quotaMins = Math.max(0, Math.max(0, S.quotaMins) + mins - owe); S.overMins = 0; S.paid = true;
+  return owe;
+}
+/** 直播中已经超出可用时长多少分钟 */
+export const liveOver = (d: Draft) => (d.live === "live" && d.liveStart ? Math.max(0, Math.floor((now() - d.liveStart) / 60e3) - Math.max(0, S.quotaMins)) : 0);
+/** TikTok 登录过期：老用户那场开播失败就是因为它，重新登录后恢复 */
+export const ttExpired = () => S.kind === "returning" && !!S.conn.TikTok && !S.ttRelogged;
+/** 老用户的 Shopee 授权 3 天后过期（刷新后不再过期）：返回过期时刻 */
+export function shopeeExpAt(): number | null {
+  if (S.persona !== "returning" || !S.conn.Shopee || S.shopeeRefreshed) return null;
+  if (typeof S.shopeeExp !== "number") { const x = new Date(now() + 3 * 86400e3); x.setHours(9, 0, 0, 0); S.shopeeExp = x.getTime(); }
+  return S.shopeeExp as number;
+}
+
+/* ---------- 复刻主播训练：按时间往前走，到 100% 变成可用、发通知 ---------- */
+const TRAIN_RATE = 0.5; // 每秒走多少 %，老用户 62% 一分多钟练完
+const trainDoneHooks: Array<() => void> = [];
+export const onTrainDone = (fn: () => void) => trainDoneHooks.push(fn);
+export function trainPct() {
+  const x = S.train; if (!x) return 0;
+  return Math.min(100, Math.floor(x.p0 + ((now() - x.t0) / 1000) * TRAIN_RATE));
+}
+function syncTrain() {
+  const h = CUSTOM_HOST as { progress: number; status: string; img: string | null };
+  if (S.kind !== "returning" && !S.trainStarted) { h.progress = 0; h.status = "Training"; h.img = null; return false; }
+  if (!S.train) S.train = { t0: now(), p0: S.kind === "returning" ? 62 : 4 };
+  const p = trainPct();
+  h.progress = p; h.status = p >= 100 ? "Ready" : "Training"; h.img = p >= 100 ? CLONE_IMG : null;
+  if (p < 100 || S.trainDone) return false;
+  S.trainDone = true;
+  (S.notifications ||= []).unshift({
+    id: "n_tr" + Date.now().toString(36), type: "avatar_ready", read: false, time: "Just now",
+    titleEn: "Your custom host is ready", titleZh: "复刻主播练好了",
+    descEn: "Training finished. Pick it in Host & voice for your next live.", descZh: "训练完成，在「主播和声音」里就能选。",
+    target: "#/avatars",
+  });
+  save();
+  return true;
+}
+/* 复刻声音：提交样本后约 30 秒处理完，进声音列表，配置页能选到 */
+const MY_VOICE = { id: "myvoice", name: "My voice", gender: "F", accent: "English (US)", tone: "Warm", lang: "English", file: "assets/voice-0.mp3", synth: "Samantha" };
+export const myVoicePct = () => { const x = S.myVoice as { at: number } | undefined; return x ? Math.min(100, Math.floor((now() - x.at) / 300)) : 0; };
+function syncVoice() {
+  const x = S.myVoice as { at: number; done?: boolean } | undefined;
+  const has = VOICES.some((v) => v.id === MY_VOICE.id);
+  if (!x || myVoicePct() < 100) { if (has) VOICES.splice(VOICES.findIndex((v) => v.id === MY_VOICE.id), 1); return false; }
+  if (!has) (VOICES as unknown as (typeof MY_VOICE)[]).unshift(MY_VOICE);
+  if (x.done) return false;
+  x.done = true;
+  (S.notifications ||= []).unshift({ id: "n_vo" + Date.now().toString(36), type: "avatar_ready", read: false, time: "Just now", titleEn: "Your custom voice is ready", titleZh: "复刻声音处理好了", descEn: "Pick “My voice” in Host & voice.", descZh: "在「主播和声音」里选「My voice」就能用。", target: "#/avatars/voices" });
+  save();
+  return true;
+}
+onBeforeRender(() => { if (syncTrain()) trainDoneHooks.forEach((f) => f()); syncVoice(); });
+if (typeof window !== "undefined") {
+  setInterval(() => {
+    if (S && S.myVoice && !(S.myVoice as { done?: boolean }).done) { if (syncVoice()) { render(); return; } if (document.querySelector("[data-train]")) repaint(); }
+    if (!S || S.trainDone || (S.kind !== "returning" && !S.trainStarted)) return;
+    if (syncTrain()) { render(); trainDoneHooks.forEach((f) => f()); return; }
+    if (document.querySelector("[data-train]")) repaint();
+  }, 1500);
+}
 
 /* ---------- 每次渲染前的状态修正 ---------- */
 // Step 2：老客第一次进来时，首页「This week」那几场落成真实的定时 / 计划状态；开播后计划时间作废

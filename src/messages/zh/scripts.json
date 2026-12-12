@@ -328,7 +328,13 @@
     "publicTag": "选填 · 评论区文字",
     "publicPh": "同时在评论区发一条文字回复",
     "pubChip": "公屏",
-    "noBag": "不弹出"
+    "noBag": "不弹出",
+    "kUses": "AI 回答时还会用到",
+    "kFaq": "通用问答 {n} 条",
+    "kPk": "商品知识 {n}/{total}",
+    "kGk": "通用知识 {n} 篇",
+    "kBrand": "品牌资料",
+    "kBrandNo": "品牌资料未填"
   },
   "readyMark": "✓ 已就绪",
   "fr": {

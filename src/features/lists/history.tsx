@@ -5,7 +5,7 @@ import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
 import { uiLocale, useTx } from "../../lib/i18n";
 import { toast } from "../../lib/overlay";
-import { hostOf, now, render, useApp } from "../../lib/store";
+import { goneDrafts, hostOf, isGone, now, render, useApp } from "../../lib/store";
 import type { Draft, Session } from "../../lib/types";
 import { Shell } from "../shell/shell";
 import { hmoreMenu, money0, Removed } from "./shared";
@@ -19,6 +19,15 @@ const pct = (n: number) => (n * 100).toFixed(1).replace(/\.0$/, "") + "%";
 const RESULTS = ["Completed", "Ended early", "Interrupted"];
 const RES_KEY: Record<string, string> = { Completed: "lists.st.completed", "Ended early": "lists.st.endedEarly", Interrupted: "lists.st.interrupted" };
 
+/** 导出当前筛选出来的场次（CSV，Excel 能直接打开） */
+function exportCsv(rows: Row[], t: (k: string) => string) {
+  const q = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+  const head = ["lists.colContent", "lists.platform", "lists.h.date", "lists.h.duration", "lists.h.peak", "lists.h.orders", "lists.h.sales", "lists.h.result"].map((k) => q(t(k)));
+  const body = rows.map((s) => [s.d.name, s.platform || "", new Date(s.start).toISOString().slice(0, 16).replace("T", " "), s.mins, s.viewers, s.orders, s.sales.toFixed(2), t(RES_KEY[s.end] || "lists.st.completed")].map(q).join(","));
+  const blob = new Blob(["\ufeff" + [head.join(","), ...body].join("\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `live-history-${new Date().toISOString().slice(0, 10)}.csv`;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 function ResultCell({ e }: { e: string }) {
   const { t } = useTx();
   if (e === "Completed") return <span className="sdot ok"><i />{t("lists.st.completed")}</span>;
@@ -28,9 +37,9 @@ function ResultCell({ e }: { e: string }) {
 
 export function HistoryPage() {
   const st = useApp();
-  const { t } = useTx();
+  const { t, tx } = useTx();
   const loc = uiLocale();
-  const all = allSessions(st.drafts);
+  const all = allSessions([...st.drafts, ...goneDrafts()]);
   const inWin = (s: Row, from: number, to: number) => s.start >= from && s.start < to;
   const tn = now(), span = histPeriod * 86400e3;
   const cur = histPeriod ? all.filter((s) => inWin(s, tn - span, tn + 1)) : all;
@@ -72,7 +81,7 @@ export function HistoryPage() {
         <tbody className="pg-b" key={pg.page}>
           {pg.rows.map((s) => { const hh = hostOf(s.host); return (
             <tr key={s.key} onClick={() => runAct(`report:${s.key}`)}>
-              <td><div className="name"><div className="thumb-xs">{hh && hh.img ? <img src={hh.img} alt="" /> : null}</div><b className="ellipsis" style={{ maxWidth: 240 }} title={s.d.name}>{s.d.name}</b></div></td>
+              <td><div className="name"><div className="thumb-xs">{hh && hh.img ? <img src={hh.img} alt="" /> : null}</div><b className="ellipsis" style={{ maxWidth: 240 }} title={s.d.name}>{s.d.name}</b>{isGone(s.d.id) ? <span className="tag h-gone">{t("result.contentGone")}</span> : null}</div></td>
               <td>{s.platform}</td>
               <td className="muted" style={{ whiteSpace: "nowrap" }}>{new Date(s.start).toLocaleString(loc, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</td>
               <td className="num r muted">{/^\d+ min$/.test(s.dur) ? t("lists.h.durMin", { n: parseInt(s.dur) }) : /^\d+h \d+m$/.test(s.dur) ? t("lists.h.durHm", { h: parseInt(s.dur), m: parseInt(s.dur.split(" ")[1]!) }) : s.dur}</td>
@@ -80,7 +89,7 @@ export function HistoryPage() {
               <td className="num r">{s.orders}</td>
               <td className="num r" style={{ fontWeight: 600 }}>{money0(s.sales)}</td>
               <td><ResultCell e={s.end} /></td>
-              <td><div className="actions"><button className="btn sm icon ghost" aria-label={t("lists.moreActions")} onClick={(e) => { e.stopPropagation(); hmoreMenu(e.currentTarget, s.key); }}><Icon n="more" /></button></div></td>
+              <td><div className="actions"><button className="btn sm icon ghost" aria-label={t("lists.moreActions")} onClick={(e) => { e.stopPropagation(); hmoreMenu(e.currentTarget, s.key, tx); }}><Icon n="more" /></button></div></td>
             </tr>
           ); })}
         </tbody>
@@ -96,7 +105,7 @@ export function HistoryPage() {
           <div><h1 className="h-page">{t("shell.nav.history")}</h1><p className="muted"><Removed /></p></div>
           <div className="row">
             <div className="seg">{([[7, "d7"], [30, "d30"], [0, "all"]] as const).map(([v, l]) => <button key={v} aria-pressed={histPeriod === v} onClick={() => { histPeriod = v; render(); }}>{t("lists.h." + l)}</button>)}</div>
-            <button className="btn" disabled={!rows.length} onClick={() => toast(t("lists.h.exported"))}>{t("lists.h.export")}</button>
+            <button className="btn" disabled={!rows.length} onClick={() => { exportCsv(rows, t); toast(t("lists.h.exportedN", { n: rows.length })); }}><Icon n="download" />{t("lists.h.export")}</button>
           </div>
         </div>
         <div className="kpi-row">{kpis.map((k) => <div className="metric" key={k.l}><span>{t("lists.h.k." + k.l)}</span><b className="num">{k.v}</b>{delta(k)}</div>)}</div>

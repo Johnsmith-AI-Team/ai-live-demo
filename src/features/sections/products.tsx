@@ -59,6 +59,7 @@ export function ProductsSection({ d, view }: { d: Draft; view?: string }) {
     // 话术有问题（敏感词、没写、商品页变了）时，从「去修改」进来直接停在话术页签，并选中那个商品
     const bad = d.products.find((p) => probs(d, p).some((x) => x !== "Clip failed"));
     if (view === "scripts" || view === "script") UI.tab = "scripts";
+    else if (view === "list") UI.tab = "products";
     else if (bad && !view) { UI.tab = "scripts"; UI.sel = bad; }
   }
   // 还没有商品时话术页没有内容，始终停在商品页

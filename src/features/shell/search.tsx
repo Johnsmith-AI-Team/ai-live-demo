@@ -6,6 +6,8 @@ import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
 import { runAct } from "../../lib/actions";
 import { PRODUCTS } from "../../lib/data";
+import { removedProds } from "../sections/core";
+import { openProd } from "../library/prod-drawer";
 import { useTx } from "../../lib/i18n";
 import { money } from "../../lib/model";
 import { closeOverlay, currentOverlay, openModal } from "../../lib/overlay";
@@ -40,9 +42,10 @@ function useHits(): Hit[] {
     key: "p" + id, group: "pages", title: t(`shell.nav.${id}`), icon, run: leave(() => go(href)),
   }));
   if (!q) return [...lives, ...pages];
-  const prods: Hit[] = PRODUCTS.filter((p) => has(p.name, p.sku, p.variant)).slice(0, 5).map((p) => ({
+  // 移出商品库的不再搜到；点商品直接打开它的详情
+  const prods: Hit[] = PRODUCTS.filter((p) => !removedProds().includes(p.id) && has(p.name, p.sku, p.variant)).slice(0, 5).map((p) => ({
     key: "r" + p.id, group: "products", title: p.name, img: p.img, sub: `${p.variant} · ${p.sku}`, right: <span className="small muted num">{money(p.price)}</span>,
-    run: leave(() => go("#/products")),
+    run: leave(() => { go("#/products"); setTimeout(() => openProd(p.id), 260); }),
   }));
   const hosts: Hit[] = hostsAll().filter((h) => (h.kind !== "Clone" || S.kind === "returning") && has(h.name, h.style)).map((h) => ({
     key: "h" + h.id, group: "avatars", title: h.name, img: h.img, sub: h.style, run: leave(() => go("#/avatars/looks")),

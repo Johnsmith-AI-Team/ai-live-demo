@@ -21,7 +21,7 @@ function QuickView({ id }: { id: string }) {
   const hh = hostOf(d.host), busy = d.live === "live" || d.live === "preparing";
   const fl = d.products.filter((p) => d.scripts[p] && d.scripts[p]!.enabled && flagged(scriptText(d.scripts[p])).length).length;
   const last = d.sessions && d.sessions[0];
-  const a: PAction = d.live === "error" ? { label: m("lists.reconnect"), act: `go:#/builder/${d.id}/platform`, strong: true } : primaryAction(d);
+  const a: PAction = d.live === "error" ? (d.error === SETUP_LATE ? primaryAction(d) : d.platform === "TikTok" ? { label: m("home.needs.relogin"), act: `relogin:${d.id}`, strong: true } : { label: m("lists.reconnect"), act: `go:#/builder/${d.id}/platform`, strong: true }) : primaryAction(d);
   const isContinue = d.live !== "error" && tx(a.label) === t("common.pa.continueSetup");
   const prog = setupProg(d);
   const delOff = busy || d.live === "scheduled";

@@ -302,5 +302,7 @@
     "addedLib": "Added to this live and General Q&A · checks need to run again",
     "flagged": "{n, plural, one {# answer has} other {# answers have}} a flagged word"
   },
-  "hm": "{h}h {m}m"
+  "hm": "{h}h {m}m",
+  "sessionAofN": "Live {a} of {n}",
+  "contentGone": "Content deleted"
 }

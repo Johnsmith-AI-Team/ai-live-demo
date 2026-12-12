@@ -156,7 +156,8 @@
     "range": "{a}–{b} of {total, plural, one {# session} other {# sessions}}",
     "salesSum": "{sales} in sales",
     "allN": "{total, plural, one {# session} other {# sessions}}",
-    "durHm": "{h}h {m}m"
+    "durHm": "{h}h {m}m",
+    "exportedN": "Exported {n} lives"
   },
   "st": {
     "ready": "Ready",
@@ -190,5 +191,6 @@
     "done": "Copied to {shop}"
   },
   "pgOfAll": "filtered from {total}",
-  "colStatus": "Status"
+  "colStatus": "Status",
+  "deletedName": "Deleted “{name}”. Its past lives and results are kept."
 }

@@ -12,7 +12,7 @@ import { defEnd, liveIdOf, money, prodOf } from "../../lib/model";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { registerDemoSection } from "../../lib/slots";
-import { byId, draftOf, mkSession, now, render, S, save, useApp, useVersion } from "../../lib/store";
+import { byId, chargeMins, draftOf, liveOver, mkSession, now, render, S, save, useApp, useVersion } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { BuilderFrame } from "../builder";
 import { Shell } from "../shell/shell";
@@ -39,7 +39,7 @@ const inTz = (t: string, d: Draft) => new Date(t).toLocaleString(uiLocale(), { t
 const USERS = ["nora.b", "kai_88", "lena.v", "tom_k", "ivy.s", "ray.c", "ana.p", "zoe_m", "mia_lee", "jonny.k"];
 const poolOf = (d: Draft): [string, string][] => {
   const ps = d.products.map((p) => (prodOf(p)?.name || "").toLowerCase());
-  const qs = ["hello everyone!", "is there a discount today?", "how long does shipping take?", "can I pay cash on delivery?"];
+  const qs = ["hello everyone!", "is there a discount today?", "how long does shipping take?", "can I return it if it doesn't fit?", "can I pay cash on delivery?", "who makes these?"];
   ps.slice(0, 4).forEach((n, i) => qs.splice(1 + i * 2, 0, [`does the ${n} come in black?`, `is the ${n} worth it?`, `how much is the ${n}?`, `what is the ${n} made of?`][i % 4]!));
   return qs.map((q, i) => [USERS[i % USERS.length]!, q]);
 };
@@ -92,7 +92,7 @@ function FeedRow({ c, now: cutNow }: { c: FeedItem; now?: boolean }) {
     <div className={`s7-cm ${c.fresh ? "in" : ""} ${CT.to === c.k ? "to" : ""} ${c.kind === "none" && c.st === "ok" ? "miss" : ""}`}><div className="av">{c.u[0]!.toUpperCase()}</div><div className="grow"><div className="s7-cq"><b data-no-i18n="1">{c.u}</b> <span data-no-i18n="1">{c.q}</span>{c.st === "ok" ? <button className="s7-rpl" onClick={pick}>{t("control.say.reply")}</button> : null}</div>
       {c.st === "wait" ? <div className="s7-cr wait"><span className="s7-dots"><i /><i /><i /></span>{t(cutNow ? "control.replying" : "control.replyNext")}</div>
         : c.kind === "none" ? <div className="s7-cr none"><span className="s7-src none">{t("control.src.none")}</span>{c.why ? t("control.noneWhy." + (c.why.startsWith("Replies") ? "off" : "qa")) : ""}</div>
-          : <div className="s7-cr"><span className={`s7-src ${c.kind}`}>{t("control.src." + (SRC[c.kind || "fb"] || "fb"))}</span><span data-no-i18n="1">{c.a}</span></div>}
+          : <div className="s7-cr"><span className={`s7-src ${c.kind}`}>{t("control.src." + (c.kind === "ai" && c.src ? c.src : SRC[c.kind || "fb"] || "fb"))}</span><span data-no-i18n="1">{c.a}</span></div>}
       {c.st === "ok" && c.pub ? <div className="s7-cr pub"><span className="s7-src pub"><Icon n="chat" />{t("scripts.ia.pubChip")}</span><span data-no-i18n="1">{c.pub}</span></div> : null}
     </div></div>
   );
@@ -221,6 +221,7 @@ function LiveView({ d }: { d: Draft }) {
             {kv(t("control.viewersNow"), <span className="num" data-s7v2="1">{CT.v.toLocaleString(loc)}</span>)}
             {kv(t("control.synced"), <span data-s7sy="1">{ago(tk % 3)}</span>)}
           </div>
+          {liveOver(d) > 0 ? <div className="notice warn s7-over"><Icon n="clock" /><div className="grow"><b>{t("control.overTitle")}</b><span className="small">{t("control.overSub", { n: liveOver(d) })}</span></div></div> : null}
           <div className="card pad s7-endl">
             <div className="grow"><span className="small muted">{t("control.autoEnd")}</span><b data-no-i18n="1"><EndsText d={d} /></b></div>
             <button className="btn sm" onClick={() => runAct("s7Ends")}>{t("control.change")}</button>
@@ -271,7 +272,7 @@ function PrepView({ d }: { d: Draft }) {
 function StateView({ d }: { d: Draft }) {
   const { t, tx } = useTx();
   const box = (ic: string, cls: string, title: ReactNode, s: ReactNode, btns: ReactNode) => <div className={`s7-empty ${cls}`}><span className="s7-ei"><Icon n={ic} /></span><h2>{title}</h2>{s ? <p data-no-i18n="1">{s}</p> : null}<div className="row">{btns}</div></div>;
-  if (d.live === "error") return box("alert", "bad", t("control.didntStartLive"), d.error ? tx(whyMsg(d.error)) : "", <>{d.platform && d.error !== SETUP_LATE ? <button className="btn" onClick={() => runAct(`connectFor:${d.id}`)}>{t("control.reconnect", { pf: PF(d) })}</button> : null}<button className="btn primary" onClick={() => runAct("s7Recheck")}><Icon n="refresh" />{t("control.recheck")}</button></>);
+  if (d.live === "error") return box("alert", "bad", t("control.didntStartLive"), d.error ? tx(whyMsg(d.error)) : "", <>{d.platform && d.error !== SETUP_LATE ? <button className="btn" onClick={() => runAct(d.platform === "TikTok" ? `relogin:${d.id}` : `connectFor:${d.id}`)}>{t(d.platform === "TikTok" ? "home.needs.relogin" : "control.reconnect", { pf: PF(d) })}</button> : null}<button className="btn primary" onClick={() => runAct("s7Recheck")}><Icon n="refresh" />{t("control.recheck")}</button></>);
   if (d.live === "ended") return box("clock", "", t("control.ended"), "", <a className="btn primary" href={`#/result/${d.id}/0`}>{t("control.seeReview")}</a>);
   if (d.live === "scheduled") return box("calendar", "", t("control.notYet"), t("control.startsAt", { time: d.time ? inTz(d.time, d) : "" }), <a className="btn" href={`#/builder/${d.id}/review`}>{t("control.viewSchedule")}</a>);
   return box("video", "", t("control.notYet"), "", <a className="btn primary" href={`#/builder/${d.id}/${b2first(d)}`}>{t("control.goSetup")}</a>);
@@ -321,7 +322,7 @@ function finish(d: Draft) {
   s.fresh = now(); s.exact = { a: d.liveStart, b: now() };
   s.sid = liveIdOf(d);
   d.sessions = [s, ...(d.sessions || [])];
-  S.quotaMins = Math.max(0, S.quotaMins - mins);
+  chargeMins(mins);
   d.live = "ended"; d.prep = undefined; CT.did = null;
   save(d); closeOverlay(true); go(`#/result/${d.id}/0`); toast(m("control.end.done"));
 }

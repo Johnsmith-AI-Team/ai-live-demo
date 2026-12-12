@@ -41,7 +41,9 @@ export function newLocal(o: Record<string, string | number>) {
   x.myProds.push(p); (PRODUCTS as Product[]).push(p); return p;
 }
 export const isLocal = (p: Product | undefined) => !!p && !!p.local;
-export const shopProds = () => (PRODUCTS as Product[]).filter((p) => !p.local);
+/** 商品库里移出了的商品（S.kb.gone）：选商品、⌘K 都不再出现 */
+export const removedProds = () => ((S as { kb?: { gone?: string[] } }).kb?.gone) || [];
+export const shopProds = () => (PRODUCTS as Product[]).filter((p) => !p.local && !removedProds().includes(p.id));
 export const SRC_LABEL: Record<string, string> = { quick: "Quick created", manual: "Manual", excel: "Excel" };
 
 /* ---------- 复刻主播片段 ---------- */

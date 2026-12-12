@@ -116,8 +116,9 @@ export function addManual(o: { name: string; price: number; variant: string; sku
 /* ---------- 复盘里「加入通用问答」的问题落进通用问答 ---------- */
 export function pullReview(): number {
   const k = kb(); let n = 0;
-  S.drafts.forEach((d) => d.sessions.forEach((s, idx) => {
-    const added = (s.qaAdded as number[] | undefined) || [];
+  // 只拉复盘里选了「同步到通用问答」的那些（qaLib）；「只写回本场」的不进来
+  [...S.drafts, ...(S.gone || [])].forEach((d) => d.sessions.forEach((s, idx) => {
+    const added = (s.qaLib as number[] | undefined) || [];
     if (!added.length) return;
     let qs: ReturnType<typeof resQuestions> = [];
     try { qs = resQuestions(resModel(d, idx)); } catch { return; }

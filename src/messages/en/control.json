@@ -76,7 +76,10 @@
     "fb": "Fallback",
     "none": "Not answered",
     "human": "By you",
-    "say": "Host says"
+    "say": "Host says",
+    "faq": "AI · General Q&A",
+    "doc": "AI · Shop policies",
+    "brand": "AI · Brand"
   },
   "noneWhy": {
     "off": "Replies are off for this live",
@@ -189,5 +192,7 @@
     "toastSay": "The host says it after this sentence",
     "toastReply": "Reply sent to {u}",
     "empty": "Type something first"
-  }
+  },
+  "overTitle": "Out of minutes. The live keeps going",
+  "overSub": "{n} min over. It’ll be charged on your next top-up"
 }

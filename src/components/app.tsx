@@ -15,6 +15,7 @@ import { startClock } from "../features/shell/clock";
 import { DemoBar } from "../features/shell/demo";
 import { LocaleProvider } from "../lib/i18n";
 import { closeMenu, closeOverlay, currentOverlay, MenuRoot, OverlayRoot, RedrawFx, ToastRoot } from "../lib/overlay";
+import { UndoBar } from "../features/library/kb-ui";
 import { setRouteRenderer, useRoute } from "../lib/router";
 import { initGlide } from "../lib/glide";
 import { rootSlots } from "../lib/slots";
@@ -104,6 +105,7 @@ export function App() {
       <OverlayRoot />
       <MenuRoot />
       <ToastRoot />
+      <UndoBar />
       {rootSlots().map(({ C }, i) => <C key={i} />)}
     </LocaleProvider>
   );

@@ -10,7 +10,7 @@ import { render, repaint, save, useApp } from "../../lib/store";
 import { CloseX, Sw } from "../sections/ui";
 import { Shell } from "../shell/shell";
 import { DOC_TPL, kb, newDoc, type Doc } from "./kb-data";
-import { AutoTa, shake, Skel, stag, UndoBar, undoToast } from "./kb-ui";
+import { AutoTa, shake, Skel, stag, undoToast } from "./kb-ui";
 
 type Job = { id: string; src: "upload" | "link"; ref: string };
 const GK = { jobs: [] as Job[], link: false, fresh: [] as string[] };
@@ -131,7 +131,6 @@ export function GkPage() {
           </div>
         )}
       </div>
-      <UndoBar />
     </Shell>
   );
 }

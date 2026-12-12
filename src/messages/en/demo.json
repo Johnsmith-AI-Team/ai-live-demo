@@ -54,13 +54,13 @@
     "notif_empty": "No notifications yet.",
     "notif_pushedToast": "New notification",
     "confirm_delTitle": "Delete \"{name}\"?",
-    "confirm_delDesc": "This deletes the live content draft and room setup. Past session records and analytics in History are preserved and will NOT be deleted.",
+    "confirm_delDesc": "Past lives and results stay. Only this content’s setup is removed. You can undo for 5 seconds.",
     "confirm_delBtn": "Delete live content",
     "confirm_unschedTitle": "Cancel scheduled live?",
-    "confirm_unschedDesc": "Scheduled auto-launch for \"{name}\" will be cancelled. Your live content stays saved as a draft.",
+    "confirm_unschedDesc": "“{name}” won’t start at the set time. Its setup stays as it is.",
     "confirm_unschedBtn": "Cancel schedule",
     "confirm_discTitle": "Disconnect {platform}?",
-    "confirm_discDesc": "Your drafts stay intact, but catalog sync and Go Live for {shop} will pause until reconnected.",
+    "confirm_discDesc": "Product sync and going live on {shop} will pause. Your content stays, and reconnecting brings it back.",
     "confirm_discBtn": "Disconnect shop",
     "btn_cancel": "Cancel",
     "demo_shown": "Demo controls on · Shift+D to hide",
@@ -70,6 +70,8 @@
     "demo_hosts_few": "Default",
     "demo_hosts_many": "Lots",
     "demo_bulk_on": "Lots of data: 40 more live content items and more hosts",
-    "demo_bulk_off": "Back to default data"
+    "demo_bulk_off": "Back to default data",
+    "confirm_discAffDesc": "{n} scheduled lives on {shop} won’t be able to start: {list}. They’ll be marked “Needs a fix” until you reconnect or pick another shop.",
+    "quota_over": "{n} min over"
   }
 }

@@ -6,7 +6,8 @@ import { registerAction } from "../../lib/actions";
 import { m, uiLocale, useLang, useTx } from "../../lib/i18n";
 import { closeOverlay, openDrawer, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
-import { now, render, S, save, useApp } from "../../lib/store";
+import { draftOf, isGone, now, onTrainDone, render, S, save, useApp } from "../../lib/store";
+import type { Notification } from "../../lib/types";
 // 公共弹层随外壳一起加载，connect、s7HoGo 等动作在任何页面都可用
 import "./overlays";
 
@@ -39,11 +40,11 @@ function Notifications() {
         {!list.length ? <p className="small muted">{t("demo.v15.notif_empty")}</p> : list.map((n) => {
           const mm = ICON_META[n.type] || ICON_META.avatar_ready!;
           return (
-            <div key={n.id} className={`v15-notif-item ${n.read ? "" : "unread"}`} onClick={() => notifGo(n.id)}>
+            <div key={n.id} className={`v15-notif-item ${n.read ? "" : "unread"} ${deadOf(n) ? "dead" : ""}`} onClick={() => notifGo(n.id)}>
               <div className={`v15-notif-ico ${mm.cls}`}><Icon n={mm.ico} /></div>
               <div className="grow v15-notif-tx">
                 <div className="v15-notif-t"><b>{lang === "zh" ? zh(n.titleZh) : n.titleEn}</b><span>{when(n.at ? ago(n.at) : n.time)}</span></div>
-                <p className="small muted">{lang === "zh" ? zh(n.descZh) : n.descEn}</p>
+                <p className="small muted">{deadOf(n) ? t("overlays.ntGone") : lang === "zh" ? zh(n.descZh) : n.descEn}</p>
               </div>
               <Icon n="chev" />
             </div>
@@ -57,6 +58,11 @@ function Notifications() {
     </>
   );
 }
+
+/** 通知指向的直播内容已经删了（或不存在了）：变灰，点进去去直播记录 */
+const targetId = (n: Notification) => /^#\/(?:builder|control|result)\/([^/]+)/.exec(n.target || "")?.[1];
+const deadOf = (n: Notification) => { const id = targetId(n); return !!id && !draftOf(id); };
+onTrainDone(() => toast(m("overlays.trainDone")));
 
 export function openNotifications() {
   openDrawer(() => <Notifications />);
@@ -81,6 +87,7 @@ export function notifGo(id: string) {
   if (!n) return;
   n.read = true; save();
   closeOverlay();
+  if (deadOf(n)) { const id = targetId(n)!; if (isGone(id) && /^#\/result\//.test(n.target!)) go(n.target!); else { go("#/history"); toast(m("overlays.ntGone")); } return; }
   if (n.target) go(n.target); else render();
 }
 registerAction("v15Notif", () => openNotifications());

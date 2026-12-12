@@ -16,7 +16,7 @@ import { go, route } from "../../lib/router";
 import { draftOf, now, onAfterSave, onBeforeRender, onSaveState, render, S, save, saveState, useApp, useVersion } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { HOSTIMG, Room } from "../create/room";
-import { InteractSection, LaunchSection, openGoLive, openPreview, PlatformSection, ProductsSection, ReviewSection } from "../sections";
+import { InteractSection, LaunchSection, openChecks, openGoLive, openPreview, PlatformSection, ProductsSection, ReviewSection } from "../sections";
 import { AvatarSection, avatarStats } from "./avatar";
 import { A, b2first, b3goLabel, type BD, CONTENT, cur, goLabel, isLive, rv2Ready, rv3Def, SECS5, UI } from "./data";
 import { openPf } from "./platform";
@@ -67,7 +67,7 @@ function NowInstead({ d }: { d: Draft }) {
       <div className="modal-f">
         <span className="grow" />
         <button className="btn" onClick={() => closeOverlay()}>{t("builder.now.keep")}</button>
-        <button className="btn primary" onClick={() => { d.timing = "now"; d.timingSet = true; d.live = "none"; save(d); closeOverlay(); render(); setTimeout(() => openGoLive(d), 200); }}>{t("builder.now.go")}</button>
+        <button className="btn primary" onClick={() => { closeOverlay(); setTimeout(() => openChecks(false, d.id), 200); }}>{t("builder.now.go")}</button>
       </div>
     </>
   );

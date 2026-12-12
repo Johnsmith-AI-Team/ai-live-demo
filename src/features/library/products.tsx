@@ -17,7 +17,7 @@ import { openConnect } from "../shell/overlays";
 import { Shell } from "../shell/shell";
 import { DropPick, ProdImg } from "./common";
 import { addLinked, addManual, kb, kMiss, libProds, LINK_PROD, usedIn } from "./kb-data";
-import { Ring, shake, Skel, stag, UndoBar } from "./kb-ui";
+import { Ring, shake, Skel, stag } from "./kb-ui";
 import { openProd, srcKey } from "./prod-drawer";
 
 const P8 = { sel: new Set<string>(), vis: [] as string[], q: "", f: "all" as "all" | "todo" | "local", link: 0 as 0 | 1 | 2 | 3, sync: false, sweep: 0, fresh: "" };
@@ -188,7 +188,6 @@ export function ProductsPage() {
         )}
       </div>
       {!empty && <SelBar />}
-      <UndoBar />
     </Shell>
   );
 }
