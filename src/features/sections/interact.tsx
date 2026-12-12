@@ -14,9 +14,11 @@ import type { Draft } from "../../lib/types";
 import { cur, reduceM } from "./core";
 import { CloseX, Head, PImg, Sw } from "./ui";
 import { Select } from "../../components/select";
+import { ProdPick } from "./prod-pick";
 
 /* ---------- 本场问答数据（与中控台的自动回复共用 d.qa / d.rules） ---------- */
-export type Qa = { id: string; q: string; sim: string[]; a: string; prods: string[]; bag: string; src?: string; clip?: string };
+/** a = 回复（主播在直播里说的话）；pub = 公屏回复（评论区里的文字，选填） */
+export type Qa = { id: string; q: string; sim: string[]; a: string; pub?: string; prods: string[]; bag: string; src?: string; clip?: string };
 type Rules = { repeat: boolean; name: boolean; fallback: string; cut: "pause" | "now" };
 const LIB = [
   { q: "What is your return policy?", a: "You can return unused items within 14 days. Just message us in the shop chat." },
@@ -29,9 +31,11 @@ const LIB = [
 ];
 const XLQ = [{ q: "Is the glaze food safe?", sim: "Safe for food?", a: "Yes, all our glazes are lead-free and food safe." }, { q: "Can I order in bulk?", sim: "", a: "Yes. Message us for orders of 10 or more." }, { q: "Do you have a store in Singapore?", sim: "Physical shop?", a: "We’re online only for now, which keeps prices low." }, { q: "Is the towel pre-washed?", sim: "", a: "", err: 1 }];
 const qid = () => "q" + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
+/** 示例：运费那条问答带一句公屏回复，演示「口播 + 评论区文字」两种回复（中控的示例弹幕里有人问运费） */
+const PUB0 = "Delivery takes 3–5 working days 🚚";
 export function qaOf(d: Draft): Qa[] {
   const x = d as Draft & { qa?: Qa[] };
-  if (!x.qa) { const sd = qaSeed(d.products), on = (i: number) => !!sd.qp[i] && d.products.includes(sd.qp[i]!); x.qa = d.products.length ? sd.c.map((c, i) => ({ id: "q" + i, q: c.q, sim: (sd.sim[i] || []).slice(), a: c.a, prods: on(i) ? [sd.qp[i]!] : [], bag: on(i) && i === 0 ? sd.qp[i]! : "", src: "lib" })) : []; }
+  if (!x.qa) { const sd = qaSeed(d.products), on = (i: number) => !!sd.qp[i] && d.products.includes(sd.qp[i]!); x.qa = d.products.length ? sd.c.map((c, i) => ({ id: "q" + i, q: c.q, sim: (sd.sim[i] || []).slice(), a: c.a, pub: /shipping/i.test(c.q) ? PUB0 : undefined, prods: on(i) ? [sd.qp[i]!] : [], bag: on(i) && i === 0 ? sd.qp[i]! : "", src: "lib" })) : []; }
   return x.qa;
 }
 const RULES0: Rules = { repeat: true, name: true, fallback: "Good question! Let me check and come back to you.", cut: "pause" };
@@ -42,11 +46,13 @@ const pname = (pid: string) => prodOf(pid)?.name || "";
 
 const S6 = { did: null as string | null, fold: { qa: true, rules: false } as Record<string, boolean>, q: "", ed: null as string | null };
 export const s6 = S6;
+/* 主动互动：与旧版「主动引导」一致——观众有这些动作时主播自动回应（平台能力开放，Shopee 暂不支持进场问候） */
 const GUIDES = [
-  { k: "welcome", t: "welcome", ev: 1 },
-  { k: "follow", t: "follow" },
-  { k: "idle", t: "idle" },
-  { k: "gift", t: "gift", ev: 1, tt: 1 },
+  { k: "welcome", ev: 1 },
+  { k: "follow" },
+  { k: "like" },
+  { k: "cart" },
+  { k: "detail" },
 ];
 const MODE_DESC: Record<string, string> = { off: "descOff", qa: "descQa", qa_ai: "descQaAi", ai: "descAi" };
 
@@ -66,7 +72,7 @@ export function InteractSection({ d }: { d: Draft; view?: string }) {
   if (S6.did !== d.id) { S6.did = d.id; S6.ed = null; S6.q = ""; }
   const md = d.interaction, qa = qaOf(d), r = rulesOf(d), pf = d.platform;
   const gOn = d.guidesOn !== false;
-  const gl = GUIDES.filter((g) => !(g.tt && pf !== "TikTok") && !(g.ev && pf === "Shopee"));
+  const gl = GUIDES.filter((g) => !(g.ev && pf === "Shopee"));
   const note = pf === "Shopee" ? t("scripts.ia.noWelcome") : !pf ? t("scripts.ia.dependsPf") : "";
   const sub = md === "off" ? t("scripts.ia.subOff") : !qa.length ? t(md === "qa" ? "scripts.ia.subEmptyQa" : "scripts.ia.subEmpty") : md === "ai" ? t("scripts.ia.subAi") : t("scripts.ia.subN", { n: qa.length, k: qa.filter((e) => e.prods.length).length });
   const ql = qa.filter((e) => !S6.q || [e.q, e.a, ...e.sim].join(" ").toLowerCase().includes(S6.q.toLowerCase()));
@@ -88,10 +94,10 @@ export function InteractSection({ d }: { d: Draft; view?: string }) {
         </div>
         <div className="card pad s6-gd">
           <div className="between"><div><b className="h-card">{t("scripts.ia.prompts")}</b><div className="small muted">{t("scripts.ia.promptsSub")}</div></div><Sw on={gOn} label={t("scripts.ia.prompts")} onClick={() => { d.guidesOn = d.guidesOn === false; save(d); render(); }} /></div>
-          <div className={`s6-gl ${gOn ? "" : "off"}`}>
+          <div className={`s6-gl ${gOn ? "" : "off"}`} style={{ ["--n" as string]: gl.length }}>
             {gl.map((g) => (
-              <div key={g.k} className="s6-gr"><div><b>{t(`scripts.ia.g_${g.t}`)}</b><div className="small muted">{t(`scripts.ia.g_${g.t}Sub`)}</div></div>
-                <Sw on={!!d.guides[g.k]} label={t(`scripts.ia.g_${g.t}`)} disabled={!gOn} onClick={() => { d.guides[g.k] = !d.guides[g.k]; save(d); render(); }} /></div>
+              <div key={g.k} className="s6-gr"><div><b>{t(`scripts.ia.g_${g.k}`)}</b><div className="small muted">{t(`scripts.ia.g_${g.k}Sub`)}</div></div>
+                <Sw on={!!d.guides[g.k]} label={t(`scripts.ia.g_${g.k}`)} disabled={!gOn} onClick={() => { d.guides[g.k] = !d.guides[g.k]; save(d); render(); }} /></div>
             ))}
             {note ? <p className="s6-note"><Icon n="info" />{note}</p> : null}
           </div>
@@ -136,10 +142,11 @@ function QaRow({ d, e }: { d: Draft; e: Qa }) {
   return (
     <div className={`s6-qr ${open ? "ed" : ""}`} data-qid={e.id}>
       <button className="s6-qh" onClick={() => edit(open ? null : e.id)}>
-        <span className="s6-qq"><b data-no-i18n="1">{e.q || <i className="muted">{t("scripts.ia.newQ")}</i>}</b><span data-no-i18n="1">{e.a || "—"}</span></span>
+        <span className="s6-qq"><b data-no-i18n="1">{e.q || <i className="muted">{t("scripts.ia.newQ")}</i>}</b><span className="s6-qa"><Icon n="mic" /><span data-no-i18n="1">{e.a || "—"}</span></span></span>
         <span className="s6-qm">
           {e.sim.length ? <span className="s6-ch">{t("scripts.ia.ways", { n: e.sim.length })}</span> : null}
-          <span className="s6-ch"><Icon n="box" /><span data-no-i18n={e.prods.length ? "1" : undefined}>{e.prods.length ? e.prods.map(pname).join(", ") : t("scripts.chipAll")}</span></span>
+          {e.pub ? <span className="s6-ch" title={e.pub}><Icon n="chat" />{t("scripts.ia.pubChip")}</span> : null}
+          <span className="s6-ch"><Icon n="box" /><span data-no-i18n={e.prods.length ? "1" : undefined}>{e.prods.length ? (e.prods.length > 1 ? t("scripts.pp.nSel", { n: e.prods.length }) : pname(e.prods[0]!)) : t("scripts.chipAll")}</span></span>
           {e.bag ? <span className="s6-ch b"><Icon n="bag" />{t("scripts.ia.showsBag")}</span> : null}
           {vis ? <span className="s6-ch v"><Icon n="layers" />{t("scripts.chipVisuals")}</span> : null}
         </span>
@@ -156,25 +163,28 @@ function QaEd({ d, e }: { d: Draft; e: Qa }) {
   const sv = () => save(d);
   return (
     <div className="s6-qe">
-      <div className="field"><label>{t("scripts.ia.question")}</label><input className="input" value={e.q} data-s6f="q" data-no-i18n="1" maxLength={120} onChange={(x) => { e.q = x.target.value; sv(); repaint(); }} /></div>
-      <div className="field"><label>{t("scripts.ia.otherWays")}</label>
-        <div className="s6-sims">{e.sim.map((s, i) => <span key={i} className="s6-sim" data-no-i18n="1">{s}<button aria-label={t("scripts.remove")} onClick={() => { e.sim.splice(i, 1); sv(); render(); }}><Icon n="close" /></button></span>)}
-          <input className="s6-simi" placeholder={t("scripts.ia.simPh")} data-s6sim="1" data-no-i18n="1" onKeyDown={(x) => {
-            if (x.key !== "Enter") return; x.preventDefault(); const v = x.currentTarget.value.trim();
-            if (v && !e.sim.includes(v)) { e.sim.push(v); x.currentTarget.value = ""; sv(); render(); setTimeout(() => document.querySelector<HTMLInputElement>("[data-s6sim]")?.focus(), 0); }
-          }} /></div></div>
-      <div className="field"><label>{t("scripts.ia.publicReply")}</label><textarea className="input" rows={2} data-no-i18n="1" maxLength={300} value={e.a} onChange={(x) => { e.a = x.target.value; sv(); repaint(); }} /><span className="s6-hint"><Icon n="info" />{t("scripts.ia.publicHint")}</span></div>
-      <div className="s6-g2">
-        <div className="field"><label>{t("scripts.ia.appliesTo")}</label><div className="s6-pc">
-          <button className={`s6-pp ${e.prods.length ? "" : "on"}`} onClick={() => { e.prods = []; sv(); render(); }}>{t("scripts.chipAll")}</button>
-          {d.products.map((pid) => <button key={pid} className={`s6-pp ${e.prods.includes(pid) ? "on" : ""}`} data-no-i18n="1" onClick={() => { e.prods = e.prods.includes(pid) ? e.prods.filter((x) => x !== pid) : [...e.prods, pid]; sv(); render(); }}>{pname(pid)}</button>)}
-        </div></div>
-        <div className="field"><label>{t("scripts.ia.showBag")}</label>
-          <Select className="sm" value={e.bag} onChange={(v) => { e.bag = v; sv(); repaint(); }} options={[{ v: "", l: t("scripts.ia.none") }, ...d.products.map((pid) => ({ v: pid, l: pname(pid) }))]} />
-          {clips ? <div className="field"><label>{t("scripts.colClip")}</label><Select className="sm" value={e.clip || ""} onChange={(v) => { e.clip = v; sv(); repaint(); }} options={[{ v: "", l: t("scripts.generalClips") }, ...clips.map((c) => ({ v: c.id, l: c.name.replace(/\.mp4$/, "") }))]} /></div> : null}
-        </div>
+      <div className="s6-qe-m">
+        <div className="field"><label>{t("scripts.ia.question")}</label><input className="input" value={e.q} data-s6f="q" data-no-i18n="1" maxLength={120} onChange={(x) => { e.q = x.target.value; sv(); repaint(); }} /></div>
+        <div className="field"><label>{t("scripts.ia.otherWays")}</label>
+          <div className="s6-sims">{e.sim.map((s, i) => <span key={i} className="s6-sim" data-no-i18n="1">{s}<button aria-label={t("scripts.remove")} onClick={() => { e.sim.splice(i, 1); sv(); render(); }}><Icon n="close" /></button></span>)}
+            <input className="s6-simi" placeholder={t("scripts.ia.simPh")} data-s6sim="1" data-no-i18n="1" onKeyDown={(x) => {
+              if (x.key !== "Enter") return; x.preventDefault(); const v = x.currentTarget.value.trim();
+              if (v && !e.sim.includes(v)) { e.sim.push(v); x.currentTarget.value = ""; sv(); render(); setTimeout(() => document.querySelector<HTMLInputElement>("[data-s6sim]")?.focus(), 0); }
+            }} /></div></div>
+        <div className="field"><label>{t("scripts.ia.reply")}<span className="s6-lt"><Icon n="mic" />{t("scripts.ia.replyTag")}</span></label><textarea className="input" rows={3} data-s6f="a" data-no-i18n="1" maxLength={300} placeholder={t("scripts.ia.replyPh")} value={e.a} onChange={(x) => { e.a = x.target.value; sv(); repaint(); }} /></div>
+        <div className="field"><label>{t("scripts.ia.publicReply")}<span className="s6-lt"><Icon n="chat" />{t("scripts.ia.publicTag")}</span></label><textarea className="input" rows={2} data-no-i18n="1" maxLength={150} placeholder={t("scripts.ia.publicPh")} value={e.pub || ""} onChange={(x) => { e.pub = x.target.value; sv(); repaint(); }} /><span className="s6-hint"><Icon n="info" />{t("scripts.ia.publicHint")}</span></div>
       </div>
-      <div className="s6-qv"><span className="s6-qvi"><Icon n="layers" /></span><span className="grow"><b>{t("scripts.ia.qaVisuals")}</b><span className="small muted">{vis ? t("scripts.chipVisuals") : t("scripts.ia.defaultLook")}</span></span><button className="btn sm ghost" onClick={() => runAct("s4Open:qa")}><Icon n="wand" />{t("scripts.ia.editStudio")}</button></div>
+      <div className="s6-qe-s">
+        <div className="s6-g2">
+          <div className="field"><label>{t("scripts.ia.appliesTo")}</label>
+            <ProdPick multi ids={d.products} value={e.prods} empty={t("scripts.chipAll")} onChange={(v) => { e.prods = v; sv(); }} /></div>
+          <div className="field"><label>{t("scripts.ia.showBag")}</label>
+            <ProdPick ids={d.products} value={e.bag ? [e.bag] : []} empty={t("scripts.ia.noBag")} onChange={(v) => { e.bag = v[0] || ""; sv(); }} />
+            {clips ? <div className="field"><label>{t("scripts.colClip")}</label><Select className="sm" value={e.clip || ""} onChange={(v) => { e.clip = v; sv(); repaint(); }} options={[{ v: "", l: t("scripts.generalClips") }, ...clips.map((c) => ({ v: c.id, l: c.name.replace(/\.mp4$/, "") }))]} /></div> : null}
+          </div>
+        </div>
+        <div className="s6-qv"><span className="s6-qvi"><Icon n="layers" /></span><span className="grow"><b>{t("scripts.ia.qaVisuals")}</b><span className="small muted">{vis ? t("scripts.chipVisuals") : t("scripts.ia.defaultLook")}</span></span><button className="btn sm ghost" onClick={() => runAct("s4Open:qa")}><Icon n="wand" />{t("scripts.ia.editStudio")}</button></div>
+      </div>
       <div className="s6-qf"><button className="btn sm ghost danger" onClick={() => { d.qa = qaOf(d).filter((x) => x.id !== e.id); if (S6.ed === e.id) S6.ed = null; sv(); render(); toast(m("scripts.ia.deleted")); }}><Icon n="trash" />{t("scripts.ia.delete")}</button><span className="grow" /><button className="btn sm primary" onClick={() => edit(null)}>{t("scripts.ba.doneBtn")}</button></div>
     </div>
   );

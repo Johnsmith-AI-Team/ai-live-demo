@@ -10,6 +10,7 @@ import { toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { render, repaint, S, save, useApp } from "../../lib/store";
 import { Select } from "../../components/select";
+import { Wordmark } from "../../components/wordmark";
 
 /** 市场与直播语言（框架文档里的 10 个目标地区） */
 export const MARKETS = [
@@ -30,7 +31,7 @@ type Onboard = { stage: string; platforms?: string[]; market?: string; liveLang?
 const ob = () => S.onboard as Onboard;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-const Logo = () => <div className="s1-logo"><span className="brand-mark">XX</span><b>Xiaoxiao</b></div>;
+const Logo = () => <div className="s1-logo"><Wordmark /></div>;
 const GoogleG = () => (
   <svg className="s1-g" viewBox="0 0 48 48" aria-hidden="true">
     <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
@@ -162,7 +163,6 @@ export function SignupPage() {
   ) : (
     <div className="s1-pane" key="email">
       <h1 className="s1-h">{st.signedOut ? t("onboard.back") : t("onboard.authTitle")}</h1>
-      {st.signedOut ? null : <p className="s1-sub">{t("onboard.trial")}</p>}
       <button className={`btn lg s1-wide s1-google ${AU.busy === "google" ? "busy" : ""}`} onClick={google} disabled={!!AU.busy || AU.done}>
         {AU.busy === "google" ? <i className="s1-spin dark" /> : gDone ? <Icon n="check" /> : <GoogleG />}<span>{AU.busy === "google" ? t("onboard.googleBusy") : gDone ? t("onboard.signedIn") : t("onboard.google")}</span>
       </button>
@@ -249,7 +249,7 @@ export function WelcomePage() {
         ) : (
           <>
             <div className="between s1-w0"><Logo /><button className="btn sm ghost" onClick={skip}>{t("onboard.skip")}</button></div>
-            <div className="s1-w1"><h1 className="s1-hi">{t("onboard.hi", { name: "Alex" })}</h1><p className="s1-sub">{t("onboard.hiSub")}</p></div>
+            <div className="s1-w1"><h1 className="s1-hi">{t("onboard.hi", { name: "Alex" })}</h1></div>
             <div className="s1-q s1-w2"><b>{t("onboard.q1")}</b>
               <input ref={ref} className={`input ${WL.err ? "s1-bad" : ""}`} id="s1-brand" placeholder={t("onboard.brandPh")} value={WL.brand} autoComplete="organization"
                 onChange={(e) => { WL.brand = e.target.value; if (WL.err && e.target.value.trim()) WL.err = false; repaint(); }} onKeyDown={(e) => { if (e.key === "Enter") finish(); }} />

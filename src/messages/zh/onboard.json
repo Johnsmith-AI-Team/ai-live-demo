@@ -1,7 +1,6 @@
 {
   "brandPh": "例如 Juniper Home",
   "brandErr": "请填写品牌或店铺名称",
-  "trial": "新用户含 60 分钟免费试播",
   "skip": "暂时跳过",
   "whereSell": "你打算在哪个平台直播带货？",
   "pickOne": "可多选",
@@ -46,7 +45,6 @@
   "privacy": "隐私政策",
   "termsToast": "正在打开条款页…",
   "hi": "欢迎，{name}",
-  "hiSub": "三个问题，帮你把模板和声音先配好。",
   "q1": "品牌或店铺叫什么？",
   "prep": "正在准备你的工作台",
   "prep1": "创建工作区 · {brand}",

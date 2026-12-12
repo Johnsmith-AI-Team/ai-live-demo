@@ -15,7 +15,7 @@
   "endedEarly": "比计划提前 {n} 分钟结束",
   "endedFrom": "在中控里手动结束。前 20 分钟观众在流失。",
   "base": {
-    "head": "来自 Xiaoxiao · 始终可看",
+    "head": "来自 Johnsmith.ai · 始终可看",
     "started": "开播时间",
     "endedAt": "关播时间",
     "status": "状态",
@@ -174,7 +174,7 @@
     "scriptsV": "{n} 条，每个商品一条",
     "orderV": "热卖商品在最后再讲一遍",
     "prepQaV": "24 条回复",
-    "usedV": "{n} replies"
+    "usedV": "{n} 条回复"
   },
   "addedGeneral": "已加入通用问答 · 下场直播主播就会用",
   "restoredScript": "{name} 的话术已在直播内容中恢复",
@@ -215,7 +215,7 @@
     "low": "{name} 讲了 {n} 分钟，只出了 {o} 单。",
     "lowSub": "试试缩短话术，或者和 {name} 搭配着讲。"
   },
-  "nOrders": "{n} orders",
+  "nOrders": "{n} 单",
   "seeAll": "查看全部",
   "added": "已添加",
   "addToQa": "加入问答",

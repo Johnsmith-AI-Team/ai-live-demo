@@ -2,6 +2,7 @@
 
 /* 复用往期、从复盘再播时，编辑页顶部带上「上一场的建议」：最多 3 条，每条都有数据依据，能一键应用或忽略。
    来源：d.tips = { from: 往期直播内容 id, idx: 第几场, done: 已处理的建议 }。 */
+import { useState } from "react";
 import { Icon } from "../../components/icon";
 import { uiLocale, useTx } from "../../lib/i18n";
 import { prodOf } from "../../lib/model";
@@ -67,27 +68,32 @@ function useTips(d: Draft): { tips: Tip[]; src: Draft | null; when: string } {
   return { tips: out.filter((x) => !tp.done.includes(x.k)).slice(0, 3), src, when };
 }
 
+/** 先播收起动画再真正移除 */
+const LEAVE = 260;
 export function LastTips({ d }: { d: Draft }) {
   const { t } = useTx();
   const { tips, src, when } = useTips(d);
+  const [out, setOut] = useState<string[]>([]);
   if (!src || !tips.length) return null;
   const tp = d.tips as TipsSrc;
+  const leave = (keys: string[], then: () => void) => { setOut((o) => [...o, ...keys]); setTimeout(() => { setOut([]); then(); }, LEAVE); };
+  const all = tips.every((x) => out.includes(x.k));
   return (
-    <section className="lt" aria-label={t("builder.tips.title")}>
+    <section className={`lt ${all ? "out" : ""}`} aria-label={t("builder.tips.title")}>
       <div className="lt-h">
         <span className="lt-i"><Icon n="sparkle" /></span>
         <b>{t("builder.tips.title")}</b>
         <span className="lt-from" data-no-i18n="1">{t("builder.tips.from", { name: src.name, date: when })}</span>
         <span className="grow" />
-        <button className="btn sm ghost" onClick={() => { tp.done = ["unans", "top", "weak"]; save(d); render(); }}>{t("builder.tips.hideAll")}</button>
+        <button className="btn sm ghost" onClick={() => leave(tips.map((x) => x.k), () => { tp.done = ["unans", "top", "weak"]; save(d); render(); })}>{t("builder.tips.hideAll")}</button>
       </div>
       <ul className="lt-l">
         {tips.map((x) => (
-          <li key={x.k} className="lt-r">
+          <li key={x.k} className={`lt-r ${out.includes(x.k) ? "out" : ""}`}>
             <span className={`lt-ri ${x.k}`}><Icon n={x.ic} /></span>
             <span className="grow" data-no-i18n="1">{x.text}</span>
-            <button className="btn sm" onClick={x.act}>{x.go}</button>
-            <button className="btn sm icon ghost" aria-label={t("builder.tips.ignore")} title={t("builder.tips.ignore")} onClick={() => { tp.done = [...tp.done, x.k]; save(d); render(); }}><Icon n="close" /></button>
+            <button className="btn sm" onClick={() => (x.k === "unans" ? x.act() : leave([x.k], x.act))}>{x.go}</button>
+            <button className="btn sm icon ghost" aria-label={t("builder.tips.ignore")} title={t("builder.tips.ignore")} onClick={() => leave([x.k], () => { tp.done = [...tp.done, x.k]; save(d); render(); })}><Icon n="close" /></button>
           </li>
         ))}
       </ul>

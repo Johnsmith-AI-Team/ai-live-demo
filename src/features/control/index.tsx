@@ -93,6 +93,7 @@ function FeedRow({ c, now: cutNow }: { c: FeedItem; now?: boolean }) {
       {c.st === "wait" ? <div className="s7-cr wait"><span className="s7-dots"><i /><i /><i /></span>{t(cutNow ? "control.replying" : "control.replyNext")}</div>
         : c.kind === "none" ? <div className="s7-cr none"><span className="s7-src none">{t("control.src.none")}</span>{c.why ? t("control.noneWhy." + (c.why.startsWith("Replies") ? "off" : "qa")) : ""}</div>
           : <div className="s7-cr"><span className={`s7-src ${c.kind}`}>{t("control.src." + (SRC[c.kind || "fb"] || "fb"))}</span><span data-no-i18n="1">{c.a}</span></div>}
+      {c.st === "ok" && c.pub ? <div className="s7-cr pub"><span className="s7-src pub"><Icon n="chat" />{t("scripts.ia.pubChip")}</span><span data-no-i18n="1">{c.pub}</span></div> : null}
     </div></div>
   );
 }

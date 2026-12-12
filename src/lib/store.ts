@@ -58,8 +58,11 @@ export function dropFocus(scope: string) {
    1) 挂在元素上的入场动画（.s5-head、.s6-qe、.s7-cr 等）每次重绘都会重播；
    2) 新节点没有「上一状态」，类名变化不会触发 CSS 过渡。
    React 复用节点，这两点都会不同。这里在每次整页重绘提交后，把范围内挂着的动画重播一遍，并在这次提交里关掉过渡。
-   只重画弹层（redrawOverlay）时只作用于弹层内容；正在输入文字时不做（原型打字时不重绘）。 */
+   只重画弹层（redrawOverlay）时只作用于弹层内容；正在输入文字时不做（原型打字时不重绘）。
+   1.5 评审反馈：页面里点选、切换时整块动画重播看起来像在闪烁重载，所以页面内的重绘不再模拟这一点——
+   只有换页（地址变了）那一次关掉过渡，且不重播页面里的动画；弹层自己的重画（redrawOverlay）照旧。 */
 let fx: "" | "app" | "overlay" = "";
+let lastHash: string | null = null;
 const typing = () => {
   const a = document.activeElement as HTMLElement | null;
   if (!a || !a.closest("#app, #overlay")) return false;
@@ -76,7 +79,13 @@ const OV = "#overlay .modal > *, #overlay .drawer > *";
 /** 提交后立刻调用（RedrawFx 在树的最前面，它的 layout effect 先于页面里的跑，新 DOM 已经在了） */
 export function runRedrawFx() {
   if (!fx) return;
-  const scope = fx === "app" ? "#app, " + OV : OV;
+  if (fx === "app") {
+    // 换页：新页面的节点本来就会播入场动画，常驻的侧栏、左栏不重播，免得闪
+    fx = "";
+    document.documentElement.classList.remove("r2-redraw", "r2-ovdraw");
+    return;
+  }
+  const scope = OV;
   fx = "";
   const els: HTMLElement[] = [];
   document.querySelectorAll<HTMLElement>(scope).forEach((root) => {
@@ -93,7 +102,8 @@ export function render() {
   // 调试：window.__traceRender = true 后每次整页重绘打印调用栈（对照多余的重绘用）
   if (typeof window !== "undefined" && (window as { __traceRender?: boolean }).__traceRender) console.log("render", new Error().stack);
   dropFocus("#app, #overlay");
-  markRedraw("app");
+  const h = typeof location === "undefined" ? "" : location.hash;
+  if (h !== lastHash) { lastHash = h; markRedraw("app"); }
   beforeRender.forEach((fn) => fn());
   version++;
   listeners.forEach((l) => l());
@@ -135,7 +145,7 @@ export function blankDraft(over: Partial<Draft> = {}): Draft {
     {
       id: "d" + Math.random().toString(36).slice(2, 8), name: "Untitled live", platform: null, shop: null, region: null, lang: "English",
       preset: null, host: null, voice: null, scene: "mono", layout: "Product card · Bottom", banner: "", products: [], sample: true,
-      scripts: {}, interaction: null, guides: { welcome: true, follow: true, idle: false }, reviewed: false,
+      scripts: {}, interaction: null, guides: { welcome: true, follow: true, like: false, cart: true, detail: false }, reviewed: false,
       timing: "now", time: "", live: "none", created: t, updated: t, sessions: [],
     } as Draft,
     over,

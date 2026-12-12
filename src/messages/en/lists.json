@@ -36,7 +36,7 @@
   "noShopYet": "No shop yet",
   "oneProduct": "1 product",
   "nProducts": "{n} products",
-  "setupN": "Setup {done}/{total}",
+  "setupN": "{done} of {total} set up",
   "plannedManual": "Planned · manual",
   "startedAgo": "Started {ago}",
   "lastOn": "Last {date}",

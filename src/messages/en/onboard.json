@@ -1,7 +1,6 @@
 {
   "brandPh": "e.g. Juniper Home",
   "brandErr": "Please enter your brand or store name",
-  "trial": "New accounts get 60 free live minutes",
   "skip": "Skip for now",
   "whereSell": "Where will you sell live?",
   "pickOne": "Pick one or both",
@@ -46,7 +45,6 @@
   "privacy": "Privacy Policy",
   "termsToast": "Opening the terms…",
   "hi": "Welcome, {name}",
-  "hiSub": "Three quick questions so we can pick templates and voices for you.",
   "q1": "What's your brand or shop called?",
   "prep": "Setting up your workspace",
   "prep1": "Creating workspace · {brand}",

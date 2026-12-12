@@ -15,7 +15,7 @@
   "endedEarly": "Ended {n} min before the planned time",
   "endedFrom": "Ended from Live control. Viewers dropped in the first 20 minutes.",
   "base": {
-    "head": "From Xiaoxiao · always available",
+    "head": "From Johnsmith.ai · always available",
     "started": "Started",
     "endedAt": "Ended at",
     "status": "Status",
@@ -144,7 +144,7 @@
     "room": "Scene",
     "avatar": "Host & voice",
     "products": "Products & scripts",
-    "interact": "Interactions",
+    "interact": "Replies",
     "platform": "Platform",
     "prodV": "{n} products · {n} scripts",
     "pfV": "· {region} · Mobile 9:16"
@@ -258,7 +258,7 @@
     "products": "Products & scripts",
     "avatar": "Host & voice",
     "visuals": "Scene & overlays",
-    "interact": "Interactions & Q&A",
+    "interact": "Replies & Q&A",
     "openIn": "Open in live content",
     "note": "This is the setup as it ran on {day}. It is read-only. {rest}",
     "changes": "{n, plural, one {Your live content has # change since then.} other {Your live content has # changes since then.}}",

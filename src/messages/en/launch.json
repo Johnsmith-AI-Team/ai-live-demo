@@ -80,7 +80,16 @@
     "save": "Save",
     "endChanged": "Auto end changed",
     "end30": "After 30 minutes",
-    "end60": "After 1 hour"
+    "end60": "After 1 hour",
+    "passed": "Passed",
+    "bagNX": "{n} presented products in running order, plus {x} more",
+    "bagIds": "Add by product ID",
+    "bagIdsPh": "Paste product IDs or SKUs, one per line or separated by commas",
+    "bagIdsSub": "Added to the bag only, not presented",
+    "bagAdd": "Add",
+    "bagAdded": "{n} added",
+    "bagDup": "{n} already in the bag",
+    "bagLess": "Show less"
   },
   "rv": {
     "reviewSchedule": "Review & schedule",
@@ -200,7 +209,7 @@
     "training": "Host is still training",
     "mismatch": "Voice doesn’t match the host",
     "ttLong": "TikTok may end long lives on its side",
-    "ttLongSub": "This live is set to end after 2 hours.",
+    "ttLongSub": "Auto end is set to “{end}”. Under 2 hours is safer.",
     "b_open": "Open",
     "b_connect": "Connect",
     "b_openCtl": "Open live control",

@@ -17,6 +17,7 @@ import { cancelSchedule, ckSig, openChecks } from "./golive";
 import { go } from "../../lib/router";
 import { qaOf } from "./interact";
 import { PImg } from "./ui";
+import { LastTips } from "../builder/tips";
 
 const goLabelKey = (d: Draft) => (d.platform !== "TikTok" && d.timing === "schedule" ? "launch.rv.reviewSchedule" : "launch.rv.reviewGo");
 
@@ -124,6 +125,7 @@ export function ReviewSection({ d }: { d: Draft; view?: string }) {
   return (
     <>
       <div className="in4">
+      <LastTips d={d} />
       <div className="h4"><div><h1>{sched ? t("launch.rv.scheduled") : t(goLabelKey(d))}</h1><p>{t(sched ? "launch.rv.schedSub" : "launch.rv.sub")}</p></div></div>
       {sched ? <div className="notice"><Icon n="calendar" /><div className="grow"><b>{t("launch.rv.schedFor", { time: fmtTime(d.time) })}</b>{t("launch.pf.startsOwn")}</div></div> : null}
       {chk}

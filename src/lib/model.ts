@@ -236,3 +236,8 @@ export function fmtTime(iso: string | number | undefined) {
 export const fmtClock = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" });
 
 export { HOSTS };
+
+/** 只挂进购物袋、不讲解的商品（开播设置里按商品 ID 批量加的） */
+export const bagExtra = (d: Draft) => ((d.bagExtra as string[] | undefined) || []).filter((id) => !d.products.includes(id));
+/** 开播时挂进购物袋的商品数：讲解的商品 + 只挂袋的商品 */
+export const bagCount = (d: Draft) => d.products.length + bagExtra(d).length;

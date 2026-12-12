@@ -36,7 +36,7 @@
   "noShopYet": "还没选店铺",
   "oneProduct": "1 个商品",
   "nProducts": "{n} 个商品",
-  "setupN": "待完善 {done}/{total}",
+  "setupN": "已配好 {done}/{total}",
   "plannedManual": "已计划 · 手动开播",
   "startedAgo": "{ago}开播",
   "lastOn": "上一场 {date}",

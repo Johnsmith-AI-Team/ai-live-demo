@@ -1,10 +1,10 @@
 {
   "connect": {
-    "title": "在 {platform} 上授权 Xiaoxiao",
+    "title": "在 {platform} 上授权 Johnsmith.ai",
     "shop": "店铺",
     "region": "地区",
     "liveLanguage": "直播语言",
-    "connected": "{platform} connected · {shop}"
+    "connected": "已连接 {platform} · {shop}"
   },
   "ho": {
     "title": "在桌面客户端继续",

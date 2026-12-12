@@ -50,6 +50,7 @@ function box(e: Element) {
 function place() {
   raf = 0;
   if (!el || !el.isConnected) { show(false); el = null; return; }
+  if (!canScroll(el, "y") && !canScroll(el, "x")) { show(false); return; }
   const b = box(el);
   (["y", "x"] as Axis[]).forEach((axis) => {
     const bar = bars[axis], ok = canScroll(el!, axis);
@@ -77,7 +78,28 @@ function target(e: Element) {
   show(true);
 }
 
+/* 页面内容变了（换页、下拉框收起、弹层关掉）：滚动条跟着的区域可能已经没了、不能滚了、或者已经不在鼠标下面，
+   这时立刻收起，不等下一次移动鼠标 */
+let px = -1, py = -1, mo = 0;
+function recheck() {
+  mo = 0;
+  if (drag || !bars.y) return;
+  if (!bars.y.classList.contains("on") && !bars.x.classList.contains("on")) return;
+  if (!el || !el.isConnected) { show(false); el = null; lastS = null; return; }
+  if (!canScroll(el, "y") && !canScroll(el, "x")) { show(false); return; }
+  if (!isRoot(el) && px >= 0) {
+    const under = document.elementFromPoint(px, py);
+    if (!under || (!under.closest(".xsb") && find(under) !== el)) { show(false); return; }
+  }
+  schedule();
+}
+const onMutate = () => { if (!mo) mo = requestAnimationFrame(recheck); };
+// 换页时程序会把页面滚回顶部（App 里的 scrollTo），这一下不算用户在滚，别把滚动条又叫出来
+let quiet = 0;
+const onHash = () => { clearTimeout(hideT); show(false); el = null; lastS = null; lastT = null; quiet = performance.now() + 450; };
+
 function onMove(ev: PointerEvent) {
+  px = ev.clientX; py = ev.clientY;
   if (drag || ev.pointerType === "touch") return;
   if ((ev.target as Element | null)?.closest?.(".xsb")) { hover = true; clearTimeout(hideT); return; }
   hover = false;
@@ -92,6 +114,7 @@ function onMove(ev: PointerEvent) {
 
 function onScroll(ev: Event) {
   if (drag) { schedule(); return; }
+  if (performance.now() < quiet) return;
   const t = ev.target === document ? root() : (ev.target as Element);
   if (!(t instanceof Element) || !(canScroll(t, "y") || canScroll(t, "x"))) return;
   target(t);
@@ -151,7 +174,12 @@ export function initScrollbars() {
   document.addEventListener("scroll", onScroll, { capture: true, passive: true });
   document.documentElement.addEventListener("pointerleave", leave);
   window.addEventListener("resize", schedule);
+  window.addEventListener("hashchange", onHash);
+  const mut = new MutationObserver(onMutate);
+  mut.observe(document.body, { childList: true, subtree: true });
   return () => {
+    mut.disconnect();
+    window.removeEventListener("hashchange", onHash);
     document.removeEventListener("pointermove", onMove);
     document.removeEventListener("scroll", onScroll, { capture: true });
     document.documentElement.removeEventListener("pointerleave", leave);

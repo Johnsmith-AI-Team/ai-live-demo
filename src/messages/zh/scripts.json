@@ -260,16 +260,12 @@
     "descQaAi": "先用问答里的回答，没有再由 AI 回答",
     "descAi": "AI 回复所有相关评论",
     "prompts": "主动互动",
-    "promptsSub": "主播会主动开口",
-    "g_welcome": "欢迎新观众",
-    "g_welcomeSub": "有人进来时打招呼",
-    "g_follow": "提醒观众关注",
-    "g_followSub": "约每 10 分钟一次",
-    "g_idle": "冷场时接话",
-    "g_idleSub": "没有评论时分享小技巧",
-    "g_gift": "感谢送礼",
-    "g_giftSub": "有人送礼时道谢",
-    "noWelcome": "Shopee 暂不支持欢迎语",
+    "promptsSub": "观众有这些动作时，主播自动回应",
+    "g_welcome": "有人进直播间",
+    "g_welcomeSub": "自动问候",
+    "g_follow": "有人关注",
+    "g_followSub": "感谢关注",
+    "noWelcome": "Shopee 暂不支持进场问候",
     "dependsPf": "可用的选项取决于所选平台。",
     "subOff": "已关闭回复，问答内容会保留。",
     "subEmpty": "还没有问答，没有也能开播，其余交给 AI。",
@@ -299,7 +295,7 @@
     "otherWays": "相似问法",
     "simPh": "输入相似问法，按回车添加",
     "publicReply": "公屏回复",
-    "publicHint": "回复发在公屏，不支持私信回复。",
+    "publicHint": "只发公屏，不支持私信回复。",
     "appliesTo": "适用商品",
     "showBag": "弹出购物袋",
     "none": "无",
@@ -324,7 +320,19 @@
     "cutPause": "说完这句",
     "cutNow": "立刻插话",
     "cutPauseSub": "主播讲完当前这句再回。",
-    "cutNowSub": "打断讲解，马上回。"
+    "cutNowSub": "打断讲解，马上回。",
+    "g_like": "有人点赞",
+    "g_likeSub": "回应点赞",
+    "g_cart": "有人加购",
+    "g_cartSub": "实时鼓励",
+    "g_detail": "有人看商品详情",
+    "g_detailSub": "主动响应",
+    "replyTag": "主播口播",
+    "replyPh": "主播在直播里怎么回答",
+    "publicTag": "选填 · 评论区文字",
+    "publicPh": "同时在评论区发一条文字回复",
+    "pubChip": "公屏",
+    "noBag": "不弹出"
   },
   "readyMark": "✓ 已就绪",
   "fr": {
@@ -336,5 +344,10 @@
     "hint": "在所有商品话术和问答回答里查找。",
     "go": "替换 {n} 处",
     "done": "已替换 {n} 处"
+  },
+  "pp": {
+    "none": "没有匹配的商品",
+    "nSel": "{n} 个商品",
+    "more": "+{n}"
   }
 }

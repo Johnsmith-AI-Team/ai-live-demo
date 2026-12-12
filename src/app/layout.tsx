@@ -22,7 +22,7 @@ import "../styles/27-v15-polish.css";
 import "../styles/28-product-polish.css";
 import "../styles/29-onboard-home.css";
 
-export const metadata: Metadata = { title: "Xiaoxiao Studio · v1.5" };
+export const metadata: Metadata = { title: "Johnsmith.ai · v1.5" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

@@ -10,7 +10,7 @@ import { m, type Msg, useTx } from "../../lib/i18n";
 import { closeOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { registerRoot } from "../../lib/slots";
-import { WHY_KEY, whyMsg } from "../../lib/model";
+import { bagCount, WHY_KEY, whyMsg } from "../../lib/model";
 import { draftOf, now, render, S, save } from "../../lib/store";
 export { whyMsg };
 import type { Draft } from "../../lib/types";
@@ -28,7 +28,7 @@ export const STEPS: Record<"Shopee" | "TikTok", Step[]> = {
   Shopee: [
     { id: "auth", t: () => k("auth"), ok: () => k("authOk") },
     { id: "create", t: () => k("create"), ok: (d) => (d.sessionId ? k("createOwn") : m("control.steps.createOk", { sid: d.prep!.sid })) },
-    { id: "bag", t: () => k("bag"), ok: (d) => (d.bag === false ? k("skipped") : m("control.steps.bagOk", { n: d.products.length })) },
+    { id: "bag", t: () => k("bag"), ok: (d) => (d.bag === false ? k("skipped") : m("control.steps.bagOk", { n: bagCount(d) })) },
     { id: "warm", t: () => k("warm"), ok: () => k("warmOk"), fail: { why: "The voice service didn’t respond in time", fix: k("retryStep"), act: "s7Retry" } },
     { id: "push", t: () => k("push"), ok: () => k("pushOk") },
     { id: "start", t: () => k("start"), ok: (d) => (d.testLive ? k("startTest") : k("startOk")) },
@@ -91,6 +91,8 @@ export function beginLive(d: Draft) {
   const r = (n: number) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join("");
   d.prep = { i: 0, n: 0, fail: null, tried: {}, t0: now(), at: [], sid: "LS-" + r(6), room: `7314 ${r(4)} ${r(4)}` };
   d.live = "preparing"; d.error = "";
+  // 开播后「上一场的建议」就过时了
+  delete d.tips;
   save(d); closeOverlay(true); go("#/control/" + d.id); tickStart();
 }
 

@@ -1,4 +1,4 @@
-# Xiaoxiao Studio · 1.5 prototype
+# Johnsmith.ai · 1.5 prototype
 
 [English](#english) · [中文](#中文)
 

@@ -7,13 +7,13 @@ import { Fragment } from "react";
 import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
 import { m, uiLocale, useTx } from "../../lib/i18n";
-import { defEnd, fmtTime, liveIdOf, prodOf } from "../../lib/model";
+import { bagCount, bagExtra, defEnd, fmtTime, liveIdOf, prodOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { localISO, now, onBeforeRender, render, repaint, S, save, useApp, useVersion } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { openDesktopHandoff } from "../shell/overlays";
 import { connectFor } from "./products";
-import { cur, isLive, PF, PLAT_LABEL } from "./core";
+import { cur, isLive, PF, PLAT_LABEL, shopProds } from "./core";
 import { CloseX, Head, PImg, Sw } from "./ui";
 import { DateTimeField, Select } from "../../components/select";
 
@@ -37,6 +37,8 @@ export const endsOf = (d: Draft) => (d.autoEnd as string) || defEnd();
 type Stream = { mode: "obs" | "rtmp"; url: string; key: string };
 export const streamOf = (d: Draft) => (d.stream = Object.assign({ mode: "obs", url: "", key: "" }, d.stream as Stream)) as Stream;
 export const S7 = { adv: false, show: false, keyErr: false, endPick: "" };
+/* 购物袋按商品 ID 批量加：和选品弹窗「按商品 ID」同一套规则（每行一个或用逗号隔开，按 ID / SKU 匹配店铺商品） */
+const BX = { open: false, all: false, ids: "", k: 0, res: null as null | { ok: number; dup: number; miss: string[] } };
 const planned = (d: Draft) => d.platform === "TikTok" && !!d.planTime && d.live !== "live" && d.live !== "error";
 
 export function EndsField({ d }: { d: Draft }) {
@@ -168,7 +170,8 @@ function ShopeeCard({ d }: { d: Draft }) {
         </div>
       </div>
       <div className="s7-rows">
-        <div className="s7-row"><div className="grow"><b>{t("launch.pf.bag")}</b><span>{bagOn ? t("launch.pf.bagN", { n }) : t("launch.pf.bagOff")}</span></div><Sw on={bagOn} onClick={() => tog("bag")} /></div>
+        <div className={`s7-row ${bagOn ? "s7-bagr" : ""}`}><div className="grow"><b>{t("launch.pf.bag")}</b><span>{bagOn ? (bagExtra(d).length ? t("launch.pf.bagNX", { n, x: bagExtra(d).length }) : t("launch.pf.bagN", { n })) : t("launch.pf.bagOff")}</span></div><Sw on={bagOn} onClick={() => tog("bag")} /></div>
+        {bagOn ? <BagIds d={d} /> : null}
         <div className="s7-row"><div className="grow"><b>{t("launch.pf.testLive")}</b><span>{t("launch.pf.testSub")}</span></div><Sw on={!!d.testLive} onClick={() => tog("testLive")} /></div>
       </div>
       <div className={`s7-adv ${S7.adv ? "open" : ""}`}><button className="s7-advh" onClick={() => { S7.adv = !S7.adv; repaint(); }}>{t("launch.pf.more")}<Icon n="chevd" /></button>
@@ -180,13 +183,46 @@ function ShopeeCard({ d }: { d: Draft }) {
   );
 }
 
+/* ---------- 购物袋：按商品 ID 批量加 ---------- */
+function BagIds({ d }: { d: Draft }) {
+  const { t } = useTx();
+  const ex = bagExtra(d), r = BX.res;
+  const add = () => {
+    const ta = document.querySelector<HTMLTextAreaElement>(".s7-bx textarea"); BX.ids = ta ? ta.value : BX.ids;
+    const ok: string[] = [], miss: string[] = []; let dup = 0;
+    BX.ids.split(/[\s,，]+/).filter(Boolean).forEach((x) => {
+      const p = shopProds().find((q) => q.sku.toLowerCase() === x.toLowerCase() || q.id === x.toLowerCase());
+      if (!p) miss.push(x); else if (d.products.includes(p.id) || ex.includes(p.id) || ok.includes(p.id)) dup++; else ok.push(p.id);
+    });
+    // 加好的从输入框里拿掉，只留没找到的，方便改了再加
+    d.bagExtra = [...ex, ...ok]; BX.res = { ok: ok.length, dup, miss }; BX.ids = miss.join("\n"); BX.k++; save(d); repaint();
+  };
+  const rm = (id: string) => { d.bagExtra = ex.filter((x) => x !== id); save(d); repaint(); };
+  return (
+    <div className={`s7-bx ${BX.open ? "open" : ""}`}>
+      <div className="s7-bxh">
+        <div className="s7-bxl">{(BX.all || ex.length <= 8 ? ex : ex.slice(0, 7)).map((id) => { const p = prodOf(id); return <span key={id} className="s7-bxc" data-no-i18n="1"><PImg p={p} cls="pp-i sm" />{p?.name}<button aria-label={t("scripts.remove")} onClick={() => rm(id)}><Icon n="close" /></button></span>; })}
+          {ex.length > 8 ? <button className="s7-bxc s7-bxm" onClick={() => { BX.all = !BX.all; repaint(); }}>{BX.all ? t("launch.pf.bagLess") : t("scripts.pp.more", { n: ex.length - 7 })}</button> : null}</div>
+        <button className="btn sm" aria-expanded={BX.open} onClick={() => { BX.open = !BX.open; BX.res = null; repaint(); if (BX.open) setTimeout(() => document.querySelector<HTMLTextAreaElement>(".s7-bx textarea")?.focus(), 60); }}><Icon n="plus" />{t("launch.pf.bagIds")}</button>
+      </div>
+      <div className="s7-bxb"><div className="s7-bxi">
+        <textarea className="input s5-ids num" rows={3} placeholder={t("launch.pf.bagIdsPh")} data-no-i18n="1" defaultValue={BX.ids} key={BX.k} onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) add(); }} />
+        <div className="s7-bxf">
+          {r ? <div className="s5-res"><span className="s5-ok"><Icon n="check" />{t("launch.pf.bagAdded", { n: r.ok })}</span>{r.dup ? <span className="muted">{t("launch.pf.bagDup", { n: r.dup })}</span> : null}{r.miss.length ? <span className="s5-miss"><Icon n="alert" />{`${t("scripts.pk.notFound", { n: r.miss.length })} · `}<span data-no-i18n="1">{r.miss.join(", ")}</span></span> : null}</div> : <span className="small muted">{t("launch.pf.bagIdsSub")}</span>}
+          <span className="grow" /><button className="btn sm ghost" onClick={() => { BX.open = false; BX.res = null; repaint(); }}>{r ? t("scripts.ba.doneBtn") : t("common.cancel")}</button><button className="btn sm primary" onClick={add}>{t("launch.pf.bagAdd")}</button>
+        </div>
+      </div></div>
+    </div>
+  );
+}
+
 /* ---------- 直播中：锁定的开播设置 + 自动结束 ---------- */
 function Locked({ d }: { d: Draft }) {
   const { t } = useTx();
   const tt = PF(d) === "TikTok";
   const rows: Array<[string, string]> = [[t("launch.pf.started"), d.liveStart ? hms(d.liveStart) : "—"], [t("launch.pf.titleSee"), (d.roomTitle as string) || d.name],
     [tt ? t("launch.pf.liveRoom") : t("launch.pf.liveSession"), liveIdOf(d)]];
-  if (!tt) rows.push([t("launch.pf.inBag"), d.bag === false ? t("launch.pf.skipped") : String(d.products.length)]);
+  if (!tt) rows.push([t("launch.pf.inBag"), d.bag === false ? t("launch.pf.skipped") : String(bagCount(d))]);
   return (
     <>
       <div className="card pad s7-lkc"><div className="s7-ch"><b className="h-card">{t("launch.pf.settingsOf", { pf: PF(d) })}</b><span className="pill"><Icon n="lock" />{t("launch.pf.lockedLive")}</span></div>
@@ -210,7 +246,11 @@ function EndsM() {
   return (
     <>
       <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("launch.pf.changeEnd")}</h2><p className="small muted" style={{ marginTop: 4 }}>{t("launch.pf.endNow")}</p></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
-      <div className="modal-b stack" style={{ gap: 8 }}>{ENDS.map(([k, n]) => <button key={k} className="option s7-eo" role="radio" aria-checked={S7.endPick === k} onClick={() => { S7.endPick = k; repaint(); }}><span className="radio" /><b className="grow">{t("launch.pf." + n)}</b>{/^\d+$/.test(k) && d.liveStart ? <span className="small muted num">{hm(d.liveStart + Number(k) * 60e3)}</span> : null}</button>)}</div>
+      <div className="modal-b stack" style={{ gap: 8 }}>{ENDS.map(([k, n]) => {
+        // 直播中：已经过了的时间点不能再选
+        const at = /^\d+$/.test(k) && d.liveStart ? d.liveStart + Number(k) * 60e3 : null, past = at !== null && at <= now() + 60e3;
+        return <button key={k} className="option s7-eo" role="radio" disabled={past} aria-checked={S7.endPick === k} onClick={() => { S7.endPick = k; repaint(); }}><span className="radio" /><b className="grow">{t("launch.pf." + n)}</b>{at !== null ? <span className="small muted num">{past ? t("launch.pf.passed") : hm(at)}</span> : null}</button>;
+      })}</div>
       <div className="modal-f"><span className="grow" /><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" onClick={() => { d.autoEnd = S7.endPick || endsOf(d); save(d); closeOverlay(); render(); toast(m("launch.pf.endChanged")); }}>{t("launch.pf.save")}</button></div>
     </>
   );

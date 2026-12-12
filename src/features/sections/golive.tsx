@@ -6,7 +6,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
-import { m, useTx } from "../../lib/i18n";
+import { m, type Msg, useTx } from "../../lib/i18n";
 import { endMins } from "../shell/clock";
 import { flagged, fmtTime, plain, prodOf, SECS, secState, scriptText, textOf, voiceOf } from "../../lib/model";
 import { closeMenu, closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
@@ -16,7 +16,7 @@ import type { Draft } from "../../lib/types";
 import { openConnect, openDesktopHandoff } from "../shell/overlays";
 import { clipsFor, cloneOn, cur, PLAT_LABEL, pvQueue, reduceM } from "./core";
 import { qaOf } from "./interact";
-import { EndsField, inTz, S7, streamOf, StreamFields } from "./platform";
+import { ENDS, EndsField, inTz, S7, streamOf, StreamFields } from "./platform";
 import { doAllow, doFix } from "./product-overlays";
 import { pvPause } from "./preview";
 import { CloseX, PImg } from "./ui";
@@ -35,12 +35,13 @@ export function ckSig(d: Draft) {
 }
 function flagHits(d: Draft) { const out: Array<{ pid: string; w: string }> = []; d.products.forEach((pid) => { const s = d.scripts[pid]; if (s && s.enabled) flagged(scriptText(s)).forEach((w) => out.push({ pid, w })); }); return out; }
 function flagOnly(d: Draft) {
-  if (d.sample) return false;
+  // 没有商品时不算「只剩敏感词」，商品这一节要照常拦下
+  if (d.sample || !d.products.length) return false;
   const fails = cloneOn(d) ? clipsFor(d.host!).filter((c) => c.st === "failed").map((c) => c.pid) : [];
   return d.products.every((pid) => { const s = d.scripts[pid]; if (!s || !s.enabled) return true; const fl = flagged(scriptText(s)).length; return !!plain(textOf(s)) && !(s as { changed?: string }).changed && !fails.includes(pid) && (s.ready !== false || !!fl); });
 }
 
-type Row = { kind?: "quota" | "flag"; ic?: string; t?: string; tv?: Record<string, string | number>; tl?: string; s?: string; sv?: Record<string, string | number>; sRaw?: string; act?: () => void; b?: string; hits?: Array<{ pid: string; w: string }> };
+type Row = { kind?: "quota" | "flag"; ic?: string; t?: string; tv?: Record<string, string | number>; tl?: string; s?: string; sm?: Msg; sv?: Record<string, string | number>; sRaw?: string; act?: () => void; b?: string; hits?: Array<{ pid: string; w: string }> };
 type Pass = { k: string; v?: Record<string, string | number> };
 function runChecks(d: Draft) {
   const B: Row[] = [], W: Row[] = [], P: Pass[] = [];
@@ -64,7 +65,9 @@ function runChecks(d: Draft) {
   const fh = flagHits(d); if (fh.length) W.push({ kind: "flag", hits: fh }); else P.push({ k: "pNoFlag" });
   const left = S.quotaMins, nd = need(d);
   if (left <= 0) B.unshift({ kind: "quota" }); else if (left < nd) W.push({ kind: "quota" }); else P.push({ k: "pTime", v: { n: nd, left } });
-  if (d.platform === "TikTok") W.push({ ic: "clock", t: "ttLong", s: "ttLongSub" });
+  // TikTok 长时间直播可能被平台结束：只在超过 2 小时或不自动关播时提醒
+  const em = endMins(d);
+  if (d.platform === "TikTok" && (em === null || em > 120)) { const e = (ENDS.find(([k]) => k === ((d.autoEnd as string) || "")) || ENDS.find(([k]) => k === "never")!)[1]; W.push({ ic: "clock", t: "ttLong", sm: m("launch.ck.ttLongSub", { end: m("launch.pf." + e) }) }); }
   const qa = qaOf(d).length; P.push(d.interaction === "off" ? { k: "pRepliesOff" } : { k: "pAnswers", v: { n: qa } });
   return { B, W, P };
 }
@@ -120,7 +123,7 @@ function CkRow({ x, tone }: { x: Row; tone: string }) {
       ))}</div></div></div>
   );
   const title = x.tl ? label(x.tl) : t("launch.ck." + x.t, x.tv);
-  const sub = x.sRaw?.startsWith("@sec:") ? tx(secState(d, x.sRaw.slice(5)).val) : x.sRaw && x.s ? `${x.sRaw} · ${t("launch.ck." + x.s)}` : x.sRaw || (x.s ? t("launch.ck." + x.s, x.sv) : "");
+  const sub = x.sm ? tx(x.sm) : x.sRaw?.startsWith("@sec:") ? tx(secState(d, x.sRaw.slice(5)).val) : x.sRaw && x.s ? `${x.sRaw} · ${t("launch.ck." + x.s)}` : x.sRaw || (x.s ? t("launch.ck." + x.s, x.sv) : "");
   return (
     <div className={`s6-cr ${tone}`}><span className="s6-cx"><Icon n={x.ic || "alert"} /></span><div className="grow"><b>{title}</b>{sub ? <span>{sub}</span> : null}</div>
       {x.act ? <button className="btn sm" onClick={x.act}>{t("launch.ck.b_" + x.b)}</button> : null}</div>
