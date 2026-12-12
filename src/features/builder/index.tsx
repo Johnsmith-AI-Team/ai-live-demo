@@ -9,8 +9,8 @@ import { PlatMark } from "../../components/plat";
 import { registerAction } from "../../lib/actions";
 import { registerRoot } from "../../lib/slots";
 import { SAMPLE_COMMENTS } from "../../lib/data";
-import { m, uiLocale, useTx } from "../../lib/i18n";
-import { B2LABEL, fmtClock, prodOf, secState } from "../../lib/model";
+import { m, useTx } from "../../lib/i18n";
+import { B2LABEL, fmtClock, fmtTime, prodOf, secState } from "../../lib/model";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { draftOf, now, onAfterSave, onBeforeRender, onSaveState, render, S, save, saveState, useApp, useVersion } from "../../lib/store";
@@ -18,7 +18,7 @@ import type { Draft } from "../../lib/types";
 import { HOSTIMG, Room } from "../create/room";
 import { InteractSection, LaunchSection, openGoLive, openPreview, PlatformSection, ProductsSection, ReviewSection } from "../sections";
 import { AvatarSection, avatarStats } from "./avatar";
-import { A, b2first, b3goLabel, type BD, CONTENT, cur, goLabel, isLive, rv2Ready, rv3Def, SECS5, tzOf, UI } from "./data";
+import { A, b2first, b3goLabel, type BD, CONTENT, cur, goLabel, isLive, rv2Ready, rv3Def, SECS5, UI } from "./data";
 import { openPf } from "./platform";
 import { Studio, VisualsSection } from "./visuals";
 
@@ -58,10 +58,11 @@ function TopBtns({ d }: { d: Draft }) {
 function NowInstead({ d }: { d: Draft }) {
   useVersion();
   const { t } = useTx();
-  const when = d.time ? new Date(d.time).toLocaleString(uiLocale(), { timeZone: tzOf(d)[1], weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+  const when = d.time ? fmtTime(d.time) : "";
   return (
     <>
-      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("builder.now.title")}</h2><p className="small muted" style={{ marginTop: 4 }}>{t("builder.now.body", { time: when })}</p></div></div>
+      <div className="modal-h"><h2>{t("builder.now.title")}</h2></div>
+      <div className="modal-b"><p className="muted">{t("builder.now.body", { time: when })}</p></div>
       <div className="modal-f">
         <span className="grow" />
         <button className="btn" onClick={() => closeOverlay()}>{t("builder.now.keep")}</button>

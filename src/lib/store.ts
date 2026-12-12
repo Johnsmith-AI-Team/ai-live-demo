@@ -163,12 +163,12 @@ const QUOTA_TOTAL: Record<Persona, number> = { new_self: 60, new_admin: 600, ret
 export const QUOTA_DEFAULT: Record<Persona, number> = { new_self: 60, new_admin: 600, returning: 742 };
 
 function defaultNotifications(persona: Persona): Notification[] {
-  if (persona === "new_self") return [{ id: "n_trial", type: "avatar_ready", read: false, time: "2m ago", titleEn: "60-min free trial ready", titleZh: "新客 60 分钟免费试播时长已到账", descEn: "Build your first live freely in Web Browser — quota is only checked at Go Live.", descZh: "所有配置在 Web 端零门槛体验，仅在正式开播时校验剩余时长。", target: "#/home" }];
-  if (persona === "new_admin") return [{ id: "n_admin", type: "launch_ok", read: false, time: "10m ago", titleEn: "Shopee SG pre-connected by workspace admin", titleZh: "后台已为你预配好 Shopee SG 店铺与套餐额度", descEn: "Skip setup questionnaire and jump straight into creating your first live.", descZh: "无需重复授权与问卷，可直接创建你的第一场直播。", target: "#/live" }];
+  if (persona === "new_self") return [{ id: "n_trial", type: "avatar_ready", read: false, time: "2m ago", titleEn: "Your 60 free minutes are ready", titleZh: "60 分钟免费试播已到账", descEn: "Set up as much as you like. Minutes only count once you go live.", descZh: "配置随便试，只有正式开播才开始计时。", target: "#/home" }];
+  if (persona === "new_admin") return [{ id: "n_admin", type: "launch_ok", read: false, time: "10m ago", titleEn: "Shopee SG is already connected", titleZh: "管理员已为你连好 Shopee SG", descEn: "Your admin set up the shop and plan, so you can create your first live right away.", descZh: "店铺和套餐都配好了，可以直接创建第一场直播。", target: "#/live" }];
   return [
-    { id: "n_err", type: "launch_err", read: false, time: "12m ago", titleEn: "Launch failed · Flash sale · Desk audio", titleZh: "开播失败 · Flash sale · Desk audio", descEn: "TikTok Chrome CDP cookie expired 12 min before start. Open Desktop App to retry.", descZh: "TikTok 本地 Chrome Cookie 已失效，请唤起客户端重登后一键重试。", target: "#/live" },
-    { id: "n_av", type: "avatar_ready", read: false, time: "45m ago", titleEn: "Cloned clip approved · Ceramic_Bowl_Stack_05.mp4", titleZh: "复刻短片段审核通过 · Ceramic_Bowl_Stack_05.mp4", descEn: "Ready to bind to products in Slow morning kitchen · Weekend.", descZh: "复刻短片段已就绪，点击直达周末场草稿完成商品绑定。", target: "#/live" },
-    { id: "n_ok", type: "launch_ok", read: true, time: "2h ago", titleEn: "Shopee cloud live started · Morning kitchen", titleZh: "Shopee 云端开播成功 · Morning kitchen", descEn: "Created & launched via Shopee Open API directly in Web Browser.", descZh: "已通过 Shopee 官方 API 在纯 Web 端完成建场推流并确认直播中。", target: "#/history" },
+    { id: "n_err", type: "launch_err", read: false, time: "12m ago", titleEn: "Didn't start · Flash sale · Desk audio", titleZh: "未能开播 · Flash sale · Desk audio", descEn: "Your TikTok sign-in expired 12 minutes before the start. Sign in again in the desktop app, then retry.", descZh: "开播前 12 分钟 TikTok 登录过期了，在桌面端重新登录后重试即可。", target: "#/live" },
+    { id: "n_av", type: "avatar_ready", read: false, time: "45m ago", titleEn: "Clip approved · Ceramic_Bowl_Stack_05.mp4", titleZh: "片段审核通过 · Ceramic_Bowl_Stack_05.mp4", descEn: "You can now link it to products in Slow morning kitchen · Weekend.", descZh: "可以在 Slow morning kitchen · Weekend 里把它关联到商品了。", target: "#/live" },
+    { id: "n_ok", type: "launch_ok", read: true, time: "2h ago", titleEn: "Live started · Morning kitchen", titleZh: "已开播 · Morning kitchen", descEn: "Started on Shopee as scheduled. Results will show up after it ends.", descZh: "已按预约在 Shopee 开播，结束后可以看复盘。", target: "#/history" },
   ];
 }
 

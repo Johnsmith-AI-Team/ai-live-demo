@@ -23,7 +23,7 @@
     "notNow": "Not now",
     "opening": "Opening…",
     "open": "Open the desktop app",
-    "downloadToast": "Installer download started (demo)",
+    "downloadToast": "Downloading the installer…",
     "switched": "You’re in the desktop app now, right where you left off"
   },
   "close": "Close",

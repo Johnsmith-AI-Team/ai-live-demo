@@ -39,8 +39,9 @@ if (persona !== "returning") { await page.evaluate((p) => window.__setPersona(p)
 const drafts = await page.evaluate(() => (JSON.parse(localStorage.getItem("xiaoxiao-v15next-v1") || "{}").drafts || []).map((d) => ({ id: d.id, name: d.name })));
 for (const [name, r0] of Object.entries(routes)) {
   // 「名称=#路由@@js」：到页后再执行一段脚本（打开弹窗等）
-  const [r, js] = r0.split("@@");
-  const h = r.replace(/\{draft:([^}]+)\}/g, (_, n) => (drafts.find((d) => d.name.startsWith(n)) || { id: "missing" }).id);
+  const sub = (x) => x && x.replace(/\{draft:([^}]+)\}/g, (_, n) => (drafts.find((d) => d.name.startsWith(n)) || { id: "missing" }).id);
+  const [r, js0] = r0.split("@@");
+  const h = sub(r), js = sub(js0);
   await page.evaluate((x) => { location.hash = x; }, h);
   await page.waitForTimeout(1300);
   if (js) { await page.evaluate(js).catch((e) => errors.push(name + ": " + e.message)); await page.waitForTimeout(Number(opt("after", 1200))); }

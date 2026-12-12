@@ -23,7 +23,7 @@
     "notNow": "以后再说",
     "opening": "正在打开…",
     "open": "打开桌面客户端",
-    "downloadToast": "已开始下载安装包（演示）",
+    "downloadToast": "正在下载安装包…",
     "switched": "已切到桌面客户端，停在你刚才的位置"
   },
   "close": "关闭",

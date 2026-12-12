@@ -78,7 +78,7 @@ function Connect() {
     <>
       <div className="modal-h">
         <div>
-          <span className={`pill ${isShopee ? "" : "outline"}`} style={{ marginBottom: 6 }}><Icon n={isShopee ? "globe" : "laptop"} />{` ${t(isShopee ? "demo.v15.oauth_webBadge" : "demo.v15.oauth_desktopBadge")}`}</span>
+          <span className={`pill v15-demo-x ${isShopee ? "" : "outline"}`} style={{ marginBottom: 6 }}><Icon n={isShopee ? "globe" : "laptop"} />{` ${t(isShopee ? "demo.v15.oauth_webBadge" : "demo.v15.oauth_desktopBadge")}`}</span>
           <h2 style={{ fontSize: 19 }}>{t("overlays.connect.title", { platform: c.platform })}</h2>
           <p className="muted small" style={{ marginTop: 4 }}>{hint}</p>
         </div>
@@ -97,7 +97,7 @@ function Connect() {
           <div className="field"><label>{t("overlays.connect.region")}</label><input className="input" value={opts[c.idx]!.region} disabled readOnly /></div>
           <div className="field"><label>{t("overlays.connect.liveLanguage")}</label><select className="select">{CONNECT_LANGS.map((l) => <option key={l} value={/^[A-Za-z ]+$/.test(l) && label(l) !== l ? l : undefined}>{/^[A-Za-z ]+$/.test(l) ? label(l) : l}</option>)}</select></div>
         </div>
-        <div className="notice"><Icon n="shield" /><div>{hint}</div></div>
+        <div className="notice"><Icon n="shield" /><div>{t("demo.v15.oauth_safe")}</div></div>
       </div>
       <div className="modal-f">
         <button className="btn sm" onClick={() => closeOverlay()}>{t("demo.v15.btn_cancel")}</button>

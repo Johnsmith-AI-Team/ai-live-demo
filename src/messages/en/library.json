@@ -10,7 +10,7 @@
     "public": "Public",
     "cloneTag": "Your clone",
     "preview": "Preview",
-    "previewToast": "Preview opens here",
+    "previewToast": "Opening preview…",
     "useInLive": "Use in a live",
     "trainCustom": "Train a custom avatar",
     "upload1to10": "Upload 1–10 min of you on camera",
@@ -25,13 +25,13 @@
     "noWait": "You don’t have to wait",
     "noWaitBody": "We’ll use a still frame as a placeholder so you can keep setting up your live. We’ll let you know when your avatar is ready to preview.",
     "start": "Upload & start training",
-    "started": "Upload started (demo)"
+    "started": "Upload started"
   },
   "voices": {
     "title": "Voices",
     "sub": "Listen before you choose. Each voice must match your avatar and live language.",
     "createCustom": "Create custom voice",
-    "cloneToast": "Voice cloning upload opens here",
+    "cloneToast": "Opening voice upload…",
     "voice": "Voice",
     "accent": "Accent",
     "tone": "Tone",
@@ -48,7 +48,7 @@
     "synced": "Synced from {shop}",
     "connectToImport": "Connect a shop to import your catalog.",
     "importFile": "Import file",
-    "importToast": "Import from a spreadsheet (demo)",
+    "importToast": "Import from a spreadsheet",
     "sync": "Sync catalog",
     "syncedToast": "Catalog synced",
     "connectShop": "Connect shop",

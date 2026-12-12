@@ -38,8 +38,18 @@
     "language": "语言"
   },
   "toast": {
-    "workspaces": "这里可以切换品牌工作区",
-    "search": "这里会打开搜索，可搜直播、商品和主播",
-    "help": "这里会打开帮助中心"
+    "workspaces": "目前只有 Juniper Home 一个工作区",
+    "help": "正在打开帮助中心…"
+  },
+  "cmdk": {
+    "ph": "搜索直播、商品、主播或页面",
+    "recent": "最近",
+    "lives": "直播内容",
+    "pages": "前往",
+    "products": "商品",
+    "avatars": "主播",
+    "none": "没有找到和「{q}」相关的内容",
+    "move": "选择",
+    "open": "打开"
   }
 }

@@ -7,7 +7,7 @@ import { Fragment, useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
 import { m, useTx } from "../../lib/i18n";
-import { flagged, plain, prodOf, SECS, secState, scriptText, textOf, voiceOf } from "../../lib/model";
+import { flagged, fmtTime, plain, prodOf, SECS, secState, scriptText, textOf, voiceOf } from "../../lib/model";
 import { closeMenu, closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { hostOf, now, QUOTA_DEFAULT, render, S, save, useVersion } from "../../lib/store";
@@ -251,7 +251,8 @@ function NowInstead({ id }: { id: string }) {
   const ok = () => { d.timing = "now"; d.timingSet = true; d.live = "none"; save(d); closeOverlay(); render(); setTimeout(() => openChecks(), 200); };
   return (
     <>
-      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("launch.go.nowTitle")}</h2><p className="small muted" style={{ marginTop: 4 }}>{t("launch.go.nowSub", { time: d.time ? inTz(d.time, d) : "" })}</p></div></div>
+      <div className="modal-h"><h2>{t("launch.go.nowTitle")}</h2></div>
+      <div className="modal-b"><p className="muted">{t("launch.go.nowSub", { time: d.time ? fmtTime(d.time) : "" })}</p></div>
       <div className="modal-f"><span className="grow" /><button className="btn" onClick={() => closeOverlay()}>{t("launch.go.keep")}</button><button className="btn primary" onClick={ok}>{t("launch.go.cancelAndGo")}</button></div>
     </>
   );

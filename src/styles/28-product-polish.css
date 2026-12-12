@@ -24,7 +24,8 @@ html:not(.demo-on) .v15-env-chip,
 html:not(.demo-on) .s5-p2,
 html:not(.demo-on) .s7-p2,
 html:not(.demo-on) .s2-phase,
-html:not(.demo-on) .s8-tag {
+html:not(.demo-on) .s8-tag,
+html:not(.demo-on) .v15-demo-x {
   display: none !important;
 }
 
@@ -572,4 +573,326 @@ html:not(.demo-on) .v15-side-meta .v15-meta-row:last-child {
   bottom: 9px;
   left: 22px;
   width: 2px;
+}
+
+/* 通知：去掉黑色类型标签和粗黑框，未读用标题前的小圆点 */
+.v15-notif-item {
+  align-items: center;
+}
+
+.v15-notif-item.unread {
+  border-color: var(--border);
+}
+
+.v15-notif-item > .ico:last-child {
+  width: 16px;
+  height: 16px;
+  color: var(--faint);
+  transition: transform .2s ease, color .2s ease;
+}
+
+.v15-notif-item:hover > .ico:last-child {
+  color: var(--fg-2);
+  transform: translateX(2px);
+}
+
+.v15-notif-tx {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.v15-notif-t {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.v15-notif-t b {
+  min-width: 0;
+  flex: 1;
+  font-size: 13.5px;
+}
+
+.v15-notif-t span {
+  flex: none;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.v15-notif-item.unread .v15-notif-t b::before {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 7px 2px 0;
+  border-radius: 50%;
+  background: var(--live);
+  content: "";
+  vertical-align: middle;
+}
+
+html:not(.demo-on) .v15-demo-only {
+  visibility: hidden;
+}
+
+/* 更多菜单里的危险项：原来套了按钮的边框和阴影，文字还居中 */
+.menu button.btn {
+  justify-content: flex-start;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-weight: inherit;
+}
+
+.menu button.btn.danger:hover:not(:disabled) {
+  background: var(--danger-bg);
+}
+
+/* 添加商品弹窗左侧来源：选中用浅底，和侧栏导航一致 */
+.s5-src-b.on {
+  background: var(--subtle);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--fg);
+}
+
+.s5-src-b.on .s5-lk {
+  background: rgb(20 20 19 / 8%);
+  color: var(--fg-2);
+}
+
+/* 中控暂停主播：手机画面压暗，中间给一个「主播已暂停」，不只是按钮换字 */
+.s7-ph {
+  position: relative;
+}
+
+.s7-ph .phone,
+.s7-ph > :first-child {
+  transition: filter .3s ease;
+}
+
+.s7-vw.paused .s7-ph > :first-child {
+  filter: saturate(.6) brightness(.82);
+}
+
+.s7-pz {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgb(17 17 16 / 72%);
+  color: rgb(255 255 255);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  transform: translate(-50%, -50%);
+  animation: s7-pz-in .25s cubic-bezier(.2, .8, .2, 1);
+}
+
+.s7-pz .ico {
+  width: 14px;
+  height: 14px;
+}
+
+.s7-vw.paused .s7-np .eyebrow {
+  color: var(--warn);
+}
+
+@keyframes s7-pz-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(.92);
+  }
+}
+
+/* ---------- 快速搜索（⌘K） ---------- */
+.modal.cmdk {
+  top: 14vh;
+  width: 600px;
+  max-height: min(560px, 76vh);
+  overflow: hidden;
+  border-radius: 16px;
+  transform: translateX(-50%);
+  animation: cmdk-in .2s cubic-bezier(.2, .8, .2, 1);
+}
+
+@keyframes cmdk-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-6px) scale(.98);
+  }
+}
+
+.cmdk-h {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cmdk-h > .ico {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+.cmdk-h input {
+  height: 56px;
+  flex: 1;
+  border: 0;
+  background: none;
+  font-size: 15px;
+  outline: none;
+}
+
+.cmdk kbd {
+  display: inline-grid;
+  min-width: 20px;
+  height: 20px;
+  place-items: center;
+  padding: 0 5px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--subtle);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.cmdk-b {
+  overflow-y: auto;
+  padding: 6px 8px 8px;
+}
+
+.cmdk-g {
+  padding: 10px 10px 6px;
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.cmdk-i {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  text-align: left;
+  transition: background .12s ease;
+}
+
+.cmdk-i.on {
+  background: var(--subtle);
+}
+
+.cmdk-i > img,
+.cmdk-ic {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.cmdk-ic {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--fg-2);
+}
+
+.cmdk-ic .ico {
+  width: 15px;
+  height: 15px;
+}
+
+.cmdk-t {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.cmdk-t b {
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmdk-t > span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cmdk-go {
+  display: grid;
+  width: 16px;
+  color: var(--muted);
+  opacity: 0;
+  transform: translateX(-3px);
+  transition: opacity .15s ease, transform .15s ease;
+}
+
+.cmdk-go .ico {
+  width: 14px;
+  height: 14px;
+}
+
+.cmdk-i.on .cmdk-go {
+  opacity: 1;
+  transform: none;
+}
+
+.cmdk-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 40px 0 44px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.cmdk-empty .ico {
+  width: 22px;
+  height: 22px;
+  color: var(--faint);
+}
+
+.cmdk-f {
+  display: flex;
+  gap: 16px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+  background: rgb(250 250 248);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.cmdk-f span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cmdk-f kbd:last-of-type {
+  margin-right: 2px;
 }

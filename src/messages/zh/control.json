@@ -167,5 +167,6 @@
   "resumed": "主播已继续",
   "switching": "说完这句切到 {name}",
   "poppedIn": "已弹出 {name}",
-  "opens": "这里会打开 {pf}（演示）"
+  "opens": "正在打开 {pf}…",
+  "pausedTag": "主播已暂停"
 }

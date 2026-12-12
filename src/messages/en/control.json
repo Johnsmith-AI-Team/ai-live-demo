@@ -167,5 +167,6 @@
   "resumed": "Host resumed",
   "switching": "Switching to {name} after this sentence",
   "poppedIn": "Popped {name} in the bag",
-  "opens": "Opens {pf} (demo)"
+  "opens": "Opening {pf}…",
+  "pausedTag": "Host paused"
 }

@@ -9,6 +9,7 @@ import { setLang, useLang, useTx } from "../../lib/i18n";
 import { toast } from "../../lib/overlay";
 import { render, repaint, S, save, useApp } from "../../lib/store";
 import { homeNeeds } from "../home/needs";
+import { openSearch } from "./search";
 import { openNotifications } from "./notifications";
 
 type NavChild = { id: string; href: string };
@@ -76,7 +77,7 @@ export function Shell({ active, sub, children }: { active: string; sub?: string 
           </div>
           <button className="nv-col" onClick={toggleNav} aria-label={collapseLbl} title={t(st.navCollapsed ? "shell.nav.expandTitle" : "shell.nav.collapseTitle")}><Icon n="panel" /></button>
         </div>
-        <button className="nv-search" title={t("shell.nav.searchTitle")} onClick={() => toast(t("shell.toast.search"))}>
+        <button className="nv-search" title={t("shell.nav.searchTitle")} onClick={openSearch}>
           <Icon n="search" /><span className="nv-lbl">{t("shell.nav.search")}</span><kbd className="nv-hide">⌘K</kbd>
         </button>
         <nav className="nav" aria-label={t("shell.nav.main")}>

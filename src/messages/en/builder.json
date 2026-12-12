@@ -168,6 +168,6 @@
     "rTitle": "Replace the main video?",
     "rBody": "The avatar retrains and all {n} clips go back to review.",
     "rOk": "Replace and retrain",
-    "rToast": "Retraining started (demo)"
+    "rToast": "Retraining started"
   }
 }

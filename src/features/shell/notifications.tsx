@@ -28,10 +28,7 @@ function Notifications() {
   return (
     <>
       <div className="drawer-h between">
-        <div>
-          <h2 style={{ fontSize: 18 }}>{t("demo.v15.notif_title")}</h2>
-          <p className="small muted" style={{ marginTop: 2 }}>{t("demo.v15.notif_sub")}</p>
-        </div>
+        <h2 style={{ fontSize: 18 }}>{t("demo.v15.notif_title")}</h2>
         <button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("overlays.close")}><Icon n="close" /></button>
       </div>
       <div className="drawer-b stack" style={{ gap: 10 }}>
@@ -40,21 +37,17 @@ function Notifications() {
           return (
             <div key={n.id} className={`v15-notif-item ${n.read ? "" : "unread"}`} onClick={() => notifGo(n.id)}>
               <div className={`v15-notif-ico ${mm.cls}`}><Icon n={mm.ico} /></div>
-              <div className="grow" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                <div className="between">
-                  <span className="pill" style={{ height: 20, fontSize: 11 }}>{t("demo.v15.notif_type_" + n.type)}</span>
-                  <span className="small muted" style={{ fontSize: 11 }}>{when(n.time)}</span>
-                </div>
-                <b style={{ fontSize: "13.5px" }}>{lang === "zh" ? zh(n.titleZh) : n.titleEn}</b>
+              <div className="grow v15-notif-tx">
+                <div className="v15-notif-t"><b>{lang === "zh" ? zh(n.titleZh) : n.titleEn}</b><span>{when(n.time)}</span></div>
                 <p className="small muted">{lang === "zh" ? zh(n.descZh) : n.descEn}</p>
-                <span className="small link" style={{ alignSelf: "flex-start" }}>{t("demo.v15.notif_jump")}</span>
               </div>
+              <Icon n="chev" />
             </div>
           );
         })}
       </div>
       <div className="drawer-f" style={{ justifyContent: "space-between" }}>
-        <button className="btn sm" onClick={pushNotif}><Icon n="bell" />{` ${t("demo.v15.notif_simPush")}`}</button>
+        <button className="btn sm v15-demo-only" onClick={pushNotif}><Icon n="bell" />{` ${t("demo.v15.notif_simPush")}`}</button>
         <button className="btn sm ghost" disabled={!unread} onClick={readAll}>{t("demo.v15.notif_markAll")}</button>
       </div>
     </>
@@ -71,8 +64,8 @@ function readAll() {
 function pushNotif() {
   S.notifications.unshift({
     id: "n_" + Math.random().toString(36).slice(2, 7), type: "avatar_ready", read: false, time: "Just now",
-    titleEn: "Custom avatar training complete · Your avatar", titleZh: "复刻主播训练已完成 · Your avatar",
-    descEn: "Approved and ready for your upcoming live. Click to jump straight in.", descZh: "审核已通过，点击直达数字人形象页查看并使用。",
+    titleEn: "Custom avatar ready · Your avatar", titleZh: "复刻主播训练完成 · Your avatar",
+    descEn: "Approved and ready to use in your next live.", descZh: "审核已通过，下一场直播就能用。",
     target: "#/avatars",
   });
   save(); render(); openNotifications();

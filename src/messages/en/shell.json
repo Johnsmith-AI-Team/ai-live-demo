@@ -38,8 +38,18 @@
     "language": "Language"
   },
   "toast": {
-    "workspaces": "Switch between brand workspaces here",
-    "search": "Search across lives, products and avatars opens here",
-    "help": "Help center opens here"
+    "workspaces": "Juniper Home is your only workspace",
+    "help": "Opening the help center…"
+  },
+  "cmdk": {
+    "ph": "Search lives, products, avatars or pages",
+    "recent": "Recent",
+    "lives": "Live content",
+    "pages": "Go to",
+    "products": "Products",
+    "avatars": "Avatars",
+    "none": "Nothing matches “{q}”",
+    "move": "to move",
+    "open": "to open"
   }
 }

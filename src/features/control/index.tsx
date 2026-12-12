@@ -129,9 +129,9 @@ function LiveView({ d }: { d: Draft }) {
         {metric("answered", `${CT.feed.length ? Math.round((ok / CT.feed.length) * 100) : 0}%`, t("control.xiaoxiao"), { "data-s7a": "1" })}
       </div>
       <div className="s7-cg">
-        <div className="card pad s7-vw">
-          <div className="s7-ph"><Phone d={d} pid={pid} live id="phone" comment={phoneC} /></div>
-          <div className="s7-np"><span className="eyebrow">{t("control.nowPresenting")}</span><b className="ellipsis" data-no-i18n="1">{`${pad2(CTL.idx + 1)} · ${p.name}`}</b><span className="small muted">{money(p.price)}</span></div>
+        <div className={`card pad s7-vw ${CTL.paused ? "paused" : ""}`}>
+          <div className="s7-ph"><Phone d={d} pid={pid} live id="phone" comment={phoneC} />{CTL.paused ? <div className="s7-pz"><Icon n="pause" />{t("control.pausedTag")}</div> : null}</div>
+          <div className="s7-np"><span className="eyebrow">{t(CTL.paused ? "control.pausedTag" : "control.nowPresenting")}</span><b className="ellipsis" data-no-i18n="1">{`${pad2(CTL.idx + 1)} · ${p.name}`}</b><span className="small muted">{money(p.price)}</span></div>
           <div className="grid-2">
             <button className="btn" onClick={() => runAct("ctrlPause")}><Icon n={CTL.paused ? "play" : "pause"} />{t(CTL.paused ? "control.resume" : "control.pause")}</button>
             <button className="btn" onClick={() => runAct("ctrlNext")}>{t("control.next")}<Icon n="chev" /></button>
