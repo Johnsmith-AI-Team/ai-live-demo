@@ -9,9 +9,9 @@
   "clear": "清除",
   "tab": {
     "all": "全部",
-    "setup": "待配置",
+    "setup": "待处理",
     "scheduled": "已定时",
-    "live": "直播"
+    "live": "直播中"
   },
   "searchByName": "按名称搜索",
   "searchAria": "搜索直播内容",
@@ -98,7 +98,7 @@
     "plannedTikTok": "已计划 · TikTok",
     "phase2": "二期",
     "phaseTip": "周视图与按天排期属于二期开发，此处供评审对齐",
-    "comingUp": "即将开播",
+    "comingUp": "近期直播",
     "nothingUp": "近期没有直播。可以在“开播”这一步给 Shopee 直播定时。",
     "tikManual": "TikTok Shop 只能手动开播",
     "wontStart": "到点不会自动开播，需要在桌面端手动开。",
@@ -155,19 +155,21 @@
     "durMin": "{n} 分钟",
     "range": "第 {a}–{b} 场，共 {total} 场",
     "salesSum": "销售额 {sales}",
-    "allN": "共 {total} 场"
+    "allN": "共 {total} 场",
+    "durHm": "{h} 小时 {m} 分"
   },
   "st": {
     "ready": "已就绪",
-    "live": "直播",
-    "attn": "需要处理",
+    "live": "直播中",
+    "attn": "开播失败",
     "scheduled": "已定时",
     "ended": "已结束",
     "starting": "开播中",
     "notStarted": "未开始",
     "completed": "已完成",
     "endedEarly": "提前结束",
-    "interrupted": "已中断"
+    "interrupted": "已中断",
+    "setup": "待配置"
   },
   "cl": {
     "menu": "复制到其他店铺",

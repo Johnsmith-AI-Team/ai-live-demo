@@ -39,7 +39,8 @@ export function answer(d: Draft, text: string): Answer {
   if (best && sc >= 60) return { kind: "qa", a: (best as QaEntry).a, pub: (best as QaEntry).pub?.trim() || undefined };
   if (mode === "qa") return { kind: "none", why: "No prepared answer matches. With Matched Q&A only, the host stays quiet." };
   const pid = d.products.find((p) => words(pname(p)).some((w) => ws.some((x) => x.slice(0, 5) === w.slice(0, 5))));
-  if (pid) { const L = pvLines(d, pid); return { kind: "ai", a: L[1] || L[0] || `The ${pname(pid).toLowerCase()} is one of my favourites.` }; }
+  // 问颜色时先正面回答，再接一句话术里的卖点（原型模拟商品知识）
+  if (pid) { const L = pvLines(d, pid); if (/\b(black|white|colou?rs?)\b/i.test(text)) return { kind: "ai", a: `Yes, it comes in black and sand, and both are in stock. ${L[0] || ""}`.trim() }; return { kind: "ai", a: L[1] || L[0] || `The ${pname(pid).toLowerCase()} is one of my favourites.` }; }
   if (/^(hi|hey|hello|yo|good (morning|evening))\b/i.test(text.trim())) return { kind: "talk", a: "Hi! Welcome in. Ask me anything about today’s products." };
   return { kind: "fb", a: rulesOf(d).fallback };
 }

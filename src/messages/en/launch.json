@@ -113,7 +113,7 @@
     "notYet": "Not checked yet",
     "weCheck": "We check everything again when you go live.",
     "runChecks": "Run checks",
-    "scheduled": "Scheduled",
+    "scheduled": "Before it goes live",
     "schedSub": "Everything is set. You can still change things until it starts.",
     "sub": "Everything for this live in one place. Edit any part before you start.",
     "schedFor": "Scheduled for {time}",
@@ -129,7 +129,7 @@
     "prepared": "From Q&A",
     "forLive": "{n} for this live",
     "prompts": "Prompts",
-    "plan": "Platform & schedule",
+    "plan": "Schedule & live settings",
     "platform": "Platform",
     "shop": "Shop",
     "starts": "Starts",
@@ -140,7 +140,8 @@
     "cancelSched": "Cancel schedule",
     "changeTime": "Change time",
     "noLines": "Add a product with a script to preview the host.",
-    "promptsOff": "Off"
+    "promptsOff": "Off",
+    "goFix": "Fix"
   },
   "pv": {
     "title": "Preview",

@@ -138,5 +138,26 @@
   "inOrderFill": "Clips play in order across the script",
   "clipsBound": "{n}/{m} linked",
   "findEl": "Search",
-  "ovVideo": "Video · {d}"
+  "ovVideo": "Video · {d}",
+  "kind": {
+    "sticker": "Sticker",
+    "banner": "Banner",
+    "card": "Product card",
+    "video": "Video",
+    "qa": "Q&A card"
+  },
+  "layerName": "Layer name",
+  "unlockL": "Unlock",
+  "hideL": "Hide",
+  "showL": "Show",
+  "layout": "Layout",
+  "lockedTip": "Locked",
+  "al": {
+    "l": "Align left",
+    "c": "Center horizontally",
+    "r": "Align right",
+    "t": "Align top",
+    "m": "Center vertically",
+    "b": "Align bottom"
+  }
 }

@@ -18,7 +18,7 @@ const clearFilters = () => { listQuery = ""; listPlatform = "all"; listConfig = 
 
 const TABS: Array<{ id: string; f: (d: Draft) => boolean }> = [
   { id: "all", f: () => true },
-  { id: "setup", f: (d) => !readiness(d).ready },
+  { id: "setup", f: (d) => d.live === "error" || !readiness(d).ready },
   { id: "scheduled", f: (d) => d.live === "scheduled" || planned(d) },
   { id: "live", f: (d) => d.live === "live" || d.live === "preparing" },
 ];
@@ -96,7 +96,7 @@ export function LivePage() {
       <div className="table-wrap" data-pg="live">
         <table className="table flat s2-table">
           <thead><tr>
-            <th>{t("lists.colContent")}</th><th style={{ width: 136 }}>{t("lists.colShopHost")}</th><th style={{ width: 96 }}>{t("lists.colSetup")}</th>
+            <th>{t("lists.colContent")}</th><th style={{ width: 190 }}>{t("lists.colShopHost")}</th><th style={{ width: 96 }}>{t("lists.colSetup")}</th>
             <th style={{ width: 116 }}>{t("lists.colLive")}</th><th style={{ width: 150 }}>{t("lists.colTime")}</th><th style={{ textAlign: "right", paddingRight: 20 }}>{t("lists.colActions")}</th>
           </tr></thead>
           <tbody className="pg-b" key={pg.page}>
@@ -135,7 +135,7 @@ export function LivePage() {
         <div className="toolbar">
           <div className="search" style={{ width: 280 }}><Icon n="search" /><input className="input" placeholder={t("lists.searchByName")} value={listQuery} onChange={(e) => { listQuery = e.target.value; render(); }} aria-label={t("lists.searchAria")} /></div>
           <Select style={{ width: 160 }} value={listPlatform} onChange={(v) => { listPlatform = v; render(); }} ariaLabel={t("lists.platform")} options={[{ v: "all", l: t("lists.allPlatforms") }, ...["Shopee", "TikTok"].map((p) => ({ v: p, l: PLAT_NAME(p) }))]} />
-          <Select style={{ width: 170 }} value={listConfig} onChange={(v) => { listConfig = v; render(); }} ariaLabel={t("lists.colSetup")} options={[{ v: "all", l: t("lists.anySetup") }, { v: "ready", l: t("lists.st.ready") }, { v: "setup", l: t("lists.tab.setup") }]} />
+          <Select style={{ width: 170 }} value={listConfig} onChange={(v) => { listConfig = v; render(); }} ariaLabel={t("lists.colSetup")} options={[{ v: "all", l: t("lists.anySetup") }, { v: "ready", l: t("lists.st.ready") }, { v: "setup", l: t("lists.st.setup") }]} />
           {filtered ? <button className="btn ghost sm" onClick={clearFilters}>{t("lists.clear")}</button> : null}
           <span className="grow" />
           {tab.id === "scheduled" ? <a className="link small" href="#/calendar"><Icon n="calendar" />{t("lists.viewInCal")}</a> : null}

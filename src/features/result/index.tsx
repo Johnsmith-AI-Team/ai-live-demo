@@ -29,7 +29,7 @@ const RQ = { scope: "live", warn: null as { i: number; w: string; a: string } | 
 const SYNC: Record<string, number> = {};
 const tf = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" });
 /** 场次时长：「46 min」这种按分钟的写法跟着界面语言走，「1h 52m」原样 */
-const durTx = (dur: string, r: (k: string, v?: Record<string, string | number>) => string) => (/^\d+ min$/.test(dur) ? r("mins", { n: parseInt(dur, 10) }) : dur);
+const durTx = (dur: string, r: (k: string, v?: Record<string, string | number>) => string) => (/^\d+ min$/.test(dur) ? r("mins", { n: parseInt(dur, 10) }) : /^\d+h \d+m$/.test(dur) ? r("hm", { h: parseInt(dur, 10), m: parseInt(dur.split(" ")[1]!, 10) }) : dur);
 // 刚播完的场次沿用开播时平台给的场次 ID / 直播间号，和中控里看到的一致
 // 过去场次没有存 ID 时按开播时间算一个稳定的号：TikTok 是直播间号，Shopee 是场次 ID
 const sid = (s: Session, pf?: string) => {
@@ -246,7 +246,7 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
       <div className="rh-row">
         <div className="grow" style={{ minWidth: 0 }}>
           <div className="row" style={{ gap: 10 }}><h1 className="h-page ellipsis">{d.name}</h1><ResultPill end={s.end} /></div>
-          <div className="rmeta"><span>{`${new Date(s.start).toLocaleDateString(loc, { weekday: "short", month: "short", day: "numeric" })}, ${tf(s.start)}–${tf(end)}`}</span><span>{durTx(s.dur, r)}</span><span><Plat name={s.platform} />{` · ${(s.shop) ?? ""}`}</span></div>
+          <div className="rmeta"><span>{`${new Date(s.start).toLocaleDateString(loc, { weekday: "short", month: "short", day: "numeric" })} ${tf(s.start)}–${tf(end)}`}</span><span>{durTx(s.dur, r)}</span><span><Plat name={s.platform} />{` · ${(s.shop) ?? ""}`}</span></div>
         </div>
         <div className="row" {...rawStyle("flex:none")}><a className="btn" href={`#/builder/${d.id}/${b2first(d)}`}><Icon n="edit" />{r("openContent")}</a>
           <button className="btn primary" disabled={live} title={live ? r("liveNow") : undefined} onClick={resRun}><Icon n="refresh" />{r("goAgain")}</button></div>
@@ -282,7 +282,7 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
     : [["views", rnd(s.viewers, 3.4)], ["likes", rnd(s.viewers, 1.7)], ["comments", s.comments], ["shares", rnd(s.viewers, 0.06)], ["clicks", rnd(s.viewers, 0.21)], ["cart", rnd(s.orders, 1.9)], ["units", rnd(s.orders, 1.15)]];
   const strip = (
     <div className="rstrip">
-      {([["peak", s.viewers.toLocaleString(loc), dl(s.viewers, prev?.viewers)], ["orders", s.orders, dl(s.orders, prev?.orders)], ["sales", money0(s.sales), dl(s.sales, prev?.sales)], ["replies", r("ofN", { a: s.answered, n: s.comments }), null]] as const).map(([l, v, x]) => <div key={l}><span>{r("strip." + l)}</span><b className="num">{v}</b>{x}</div>)}
+      {([["peak", s.viewers.toLocaleString(loc), dl(s.viewers, prev?.viewers)], ["orders", s.orders, dl(s.orders, prev?.orders)], ["sales", money0(s.sales), dl(s.sales, prev?.sales)]] as const).map(([l, v, x]) => <div key={l}><span>{r("strip." + l)}</span><b className="num">{v}</b>{x}</div>)}
       <em>{r("stripEm", { lead: r(prev ? "cmpPrev" : "firstLive"), pf: String(s.platform) })}</em>
     </div>
   );

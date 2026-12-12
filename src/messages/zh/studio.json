@@ -138,5 +138,26 @@
   "inOrderFill": "多段按顺序排满整段讲解",
   "clipsBound": "已绑 {n}/{m}",
   "findEl": "搜索",
-  "ovVideo": "视频 · {d}"
+  "ovVideo": "视频 · {d}",
+  "kind": {
+    "sticker": "贴纸",
+    "banner": "横幅",
+    "card": "商品卡",
+    "video": "视频",
+    "qa": "问答卡"
+  },
+  "layerName": "图层名称",
+  "unlockL": "解锁",
+  "hideL": "隐藏",
+  "showL": "显示",
+  "layout": "布局",
+  "lockedTip": "已锁定",
+  "al": {
+    "l": "左对齐",
+    "c": "水平居中",
+    "r": "右对齐",
+    "t": "顶部对齐",
+    "m": "垂直居中",
+    "b": "底部对齐"
+  }
 }

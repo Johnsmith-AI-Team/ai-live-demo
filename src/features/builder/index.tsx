@@ -46,8 +46,8 @@ function TopBtns({ d }: { d: Draft }) {
     return (
       <>
         {pv}
-        <button className="btn" onClick={() => go(`#/builder/${d.id}/review`)}><Icon n="calendar" />{t("builder.top.viewSchedule")}</button>
-        {d.platform === "Shopee" && <button className="btn primary" onClick={() => nowInstead(d)}><Icon n="video" />{t("builder.top.goLiveNow")}</button>}
+        {route()[2] !== "review" && <button className="btn" onClick={() => go(`#/builder/${d.id}/review`)}><Icon n="calendar" />{t("builder.top.viewSchedule")}</button>}
+        {d.platform === "Shopee" && <button className="btn" onClick={() => nowInstead(d)}><Icon n="video" />{t("builder.top.goLiveNow")}</button>}
       </>
     );
   }
@@ -101,7 +101,7 @@ function PlatCard({ d, live }: { d: BD; live: boolean }) {
   return (
     <button className="s3-pc" onClick={open} data-s7l={live ? "1" : undefined}>
       <span className="s3-pc1"><PlatMark name={d.platform} size={16} /><b className="ellipsis">{d.shop ? <span>{d.shop}</span> : <span className="s3-warn">{t(conn ? "builder.rail.shopNotPicked" : "builder.rail.shopNotConnected")}</span>}</b><Icon n="chev" /></span>
-      <span className="s3-pc2">{region ? <><span>{label(region)}</span><i /></> : null}<span>{d.liveLang || "English"}</span></span>
+      <span className="s3-pc2">{region ? <><span>{label(region)}</span><i /></> : null}<span>{label(d.liveLang || "English")}</span></span>
     </button>
   );
 }
@@ -114,7 +114,7 @@ function Rail({ d, active, control }: { d: BD; active: string; control?: boolean
   const list = all.filter((s) => (CONTENT as readonly string[]).includes(s.id));
   // 已配好 = 完成 + 待确认（模板、往期带过来的）；条上深色是已确认，浅色是待确认
   const ready = list.filter((s) => s.st === "ok" || s.st === "pre").length;
-  const okN = list.filter((s) => s.st === "ok").length, preN = ready - okN;
+  const okN = list.filter((s) => s.st === "ok").length, preN = ready - okN, warnN = list.filter((s) => s.st === "warn").length;
   const next = !S.firstLive ? list.find((s) => s.st !== "ok") : undefined;
   const lock = <span className="s7-lki" title={t("builder.rail.locked")}><Icon n="lock" /></span>;
   const goSec = (id: string) => go(`#/builder/${d.id}/${id}`);
@@ -159,7 +159,7 @@ function Rail({ d, active, control }: { d: BD; active: string; control?: boolean
           <span className="nth s7-cxi"><Icon n="radio" /></span><span className="grow s3-sched"><b>{t("builder.rail.control")}</b><i>{ctlSt}</i></span>
         </button>
       )}
-      <div className="nsum"><span>{t("builder.rail.ready", { n: ready })}</span><span className="muted small">{preN ? t("builder.rail.toConfirm", { n: preN }) : t("builder.rail.anyOrder")}</span></div>
+      <div className="nsum"><span>{t("builder.rail.ready", { n: ready })}</span><span className="muted small">{[preN ? t("builder.rail.toConfirm", { n: preN }) : "", warnN ? t("builder.rail.toFix", { n: warnN }) : ""].filter(Boolean).join(" · ") || t("builder.rail.anyOrder")}</span></div>
       <div className="bar2"><i className="pre" style={{ width: `${(ready / 4) * 100}%` }} /><i style={{ width: `${(okN / 4) * 100}%` }} /></div>
       <div className="n3l b3list">
         {list.map((s) => (

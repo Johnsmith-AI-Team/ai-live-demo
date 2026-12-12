@@ -217,25 +217,29 @@ export function tlKeys(ev: KeyboardEvent, d: BD): boolean {
   return false;
 }
 
-/* ---------- 5. 画布上的近景和字幕 ---------- */
+/* ---------- 5. 画布上的近景（观众看得到）；字幕放在画布下面（观众看不到，只给自己对词） ---------- */
 export function TlFx({ d }: { d: BD }) {
   useTl();
   const { t } = useTx();
-  const M = model(d, t), { cuNow, blk, inPause, wIdx, p } = M;
+  const M = model(d, t), { cuNow, p } = M;
+  return cuNow && p ? (
+    <div className="tl-cu" key={cuNow.ui}>
+      <ProdImg p={p} cls="tl-cui" />
+      <span className="tl-cut"><Icon n="video" />{M.cuName(cuNow.v)}</span>
+    </div>
+  ) : null;
+}
+export function TlCap({ d }: { d: BD }) {
+  useTl();
+  const { t } = useTx();
+  const M = model(d, t), { blk, inPause, wIdx, L } = M;
+  const b = blk || (TL.t <= 0 ? L.blocks[0] : null), idx = blk ? wIdx : -1;
+  if (!L.blocks.length) return null;
   return (
-    <>
-      {cuNow && p ? (
-        <div className="tl-cu" key={cuNow.ui}>
-          <ProdImg p={p} cls="tl-cui" />
-          <span className="tl-cut"><Icon n="video" />{M.cuName(cuNow.v)}</span>
-        </div>
-      ) : null}
-      {blk ? (
-        <div className="tl-sub" data-no-i18n="1" key={blk.a}>
-          {blk.text.split(" ").map((x, i) => <span key={i} className={i <= wIdx ? "on" : ""}>{x + " "}</span>)}
-        </div>
-      ) : inPause ? <div className="tl-sub pz"><Icon n="pause" />{`${f1(inPause.v)} s`}</div> : null}
-    </>
+    <div className="s4-cap" aria-live="off">
+      {b ? <p key={b.a} data-no-i18n="1">{b.text.split(" ").map((x, i) => <span key={i} className={i <= idx ? "on" : ""}>{x + " "}</span>)}</p>
+        : inPause ? <p className="pz"><Icon n="pause" />{`${t("scripts.tl.pause")} · ${f1(inPause.v)} s`}</p> : <p className="pz">{"\u00a0"}</p>}
+    </div>
   );
 }
 

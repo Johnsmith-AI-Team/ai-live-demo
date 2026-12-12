@@ -45,7 +45,7 @@ export const freshScript = (pid: string): Script => Object.assign({ enabled: tru
 
 /* ---------- 复刻主播片段 ---------- */
 /** links：绑定到的直播元素，p:商品 / q:问答 / g:主动互动 / b:插播；一个片段可绑多处，一个元素也可绑多段。pid 是第一个绑定的商品，给旧代码读 */
-export type Clip = { id: string; name: string; dur: string; st: "ready" | "review" | "failed" | "notcloned"; pid: string | null; mb: number; general?: boolean; why?: string; links?: string[] };
+export type Clip = { id: string; name: string; dur: string; st: "ready" | "review" | "failed" | "notcloned" | "uploading" | "training"; pid: string | null; mb: number; general?: boolean; why?: string; links?: string[]; pg?: number; auto?: boolean };
 const CUTS = ["Closeup", "Pour", "Detail", "Hands_On", "Unbox", "Angle"];
 export const isClone = (h: { kind?: string } | undefined) => !!h && (h.kind === "Clone" || h.kind === "Custom");
 export const cloneOn = (d: Draft) => { const h = hostOf(d.host); return !!h && isClone(h) && h.status === "Ready"; };

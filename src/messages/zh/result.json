@@ -8,7 +8,7 @@
   "liveNow": "这个直播内容正在直播",
   "sessionId": "场次 ID",
   "roomId": "直播间号",
-  "room": "场景",
+  "room": "直播标题",
   "stoppedAt": "第 {n} 分钟中断 · 平台直播阶段",
   "expired": "直播中 {pf} 授权过期，推流已中断。重新连接店铺后再开播。",
   "reconnect": "重新连接 {pf}",
@@ -141,11 +141,11 @@
   "setupUsed": "所用配置",
   "asRan": "开播时的状态",
   "rail": {
-    "room": "场景",
+    "room": "画面和贴片",
     "avatar": "主播和声音",
     "products": "商品和话术",
-    "interact": "互动",
-    "platform": "平台",
+    "interact": "互动和问答",
+    "platform": "定时和开播设置",
     "prodV": "{n} 个商品 · {n} 条话术",
     "pfV": "· {region} · 手机竖屏 9:16"
   },
@@ -301,5 +301,6 @@
     "added": "已加入 {n} 条问答，下次开播前需要重新检查",
     "addedLib": "已加入本场和通用问答库，下次开播前需要重新检查",
     "flagged": "{n} 条回答有敏感词"
-  }
+  },
+  "hm": "{h} 小时 {m} 分"
 }

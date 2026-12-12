@@ -1137,14 +1137,14 @@ html:not(.demo-on) .v15-demo-only {
 
 /* 日历：开播失败的一场 */
 .cal-ev.error {
-  border: 1px solid var(--danger-bd);
-  background: var(--danger-bg);
+  border: 1px dashed var(--danger);
+  background: var(--surface);
   color: var(--danger);
 }
 
 .lg-dot.lg-err {
-  border: 1px solid var(--danger);
-  background: var(--danger-bg);
+  border: 1px dashed var(--danger);
+  background: var(--surface);
 }
 
 /* 直播记录表：列宽固定，窄屏时名称省略，不再把操作列挤出去 */

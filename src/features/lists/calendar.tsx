@@ -131,7 +131,7 @@ export function CalendarPage() {
               {upcoming.length ? upcoming.map((e, k) => (
                 <div key={k} className="session" style={{ gridTemplateColumns: "1fr auto", cursor: "pointer" }} onClick={() => runAct(evAct(e))}>
                   <b className="ellipsis">{e.d.name}</b>{upLabel(e)}
-                  <span className="small muted">{`${e.kind === "live" ? tx(startedAgo(e.t)) : fmtTime(e.t)} · ${PLAT_NAME(e.d.platform)}`}</span>
+                  <span className="small muted ellipsis" style={{ gridColumn: "1 / -1" }}>{`${e.kind === "live" ? tx(startedAgo(e.t)) : fmtTime(e.t)} · ${PLAT_NAME(e.d.platform)}`}</span>
                 </div>
               )) : <p className="muted small">{t("lists.cal.nothingUp")}</p>}
             </div>

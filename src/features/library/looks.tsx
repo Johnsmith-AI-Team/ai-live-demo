@@ -135,7 +135,7 @@ export function LooksPage() {
                 <div className="small muted">{label(h.style)}</div>
                 <div className="row" style={{ marginTop: 12 }}>
                   <button className="btn sm" disabled={!h.img} onClick={() => runAct(`hostPreview:${h.id}`)}>{t("library.looks.preview")}</button>
-                  <button className="btn sm" onClick={() => runAct(`useHost:${h.id}`)}>{t("library.looks.useInLive")}</button>
+                  <button className="btn sm" disabled={!h.img} onClick={() => runAct(`useHost:${h.id}`)}>{t("library.looks.useInLive")}</button>
                 </div>
               </div>
             </div>

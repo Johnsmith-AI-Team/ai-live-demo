@@ -102,7 +102,7 @@ export function ReviewSection({ d }: { d: Draft; view?: string }) {
     chk = (
       <div className="card pad rv2chk pz-warn"><span className="rvok"><Icon n="alert" /></span>
         <div className="grow"><b>{bad.length === 1 ? t("launch.rv.need1") : t("launch.rv.needN", { n: bad.length })}</b><span className="small muted">{t("launch.rv.checkAgain")}</span></div>
-        <div className="pz-rvls">{bad.map((s) => <a key={s.id} className="pz-rvl" href={`#/builder/${d.id}/${s.id}`}><b>{label(s.name)}</b><span>{tx(secState(d, s.id).val || "")}</span></a>)}</div></div>
+        <div className="pz-rvls">{bad.map((s) => <a key={s.id} className="pz-rvl" href={`#/builder/${d.id}/${s.id}`}><span className="pz-rvlt"><b>{label(s.name)}</b><span>{tx(secState(d, s.id).val || "")}</span></span><span className="pz-rvlg">{t("launch.rv.goFix")}<Icon n="chev" /></span></a>)}</div></div>
     );
   } else if (ok) {
     chk = (
@@ -126,7 +126,7 @@ export function ReviewSection({ d }: { d: Draft; view?: string }) {
     <>
       <div className="in4">
       <LastTips d={d} />
-      <div className="h4"><div><h1>{sched ? t("launch.rv.scheduled") : t(goLabelKey(d))}</h1><p>{t(sched ? "launch.rv.schedSub" : "launch.rv.sub")}</p></div></div>
+      <div className="h4"><div><h1>{sched ? t("launch.rv.scheduled") : t(goLabelKey(d))}</h1><p>{t(sched && !bad.length ? "launch.rv.schedSub" : "launch.rv.sub")}</p></div></div>
       {sched ? <div className="notice"><Icon n="calendar" /><div className="grow"><b>{t("launch.rv.schedFor", { time: fmtTime(d.time) })}</b>{t("launch.pf.startsOwn")}</div></div> : null}
       {chk}
       <div className="rv2g">

@@ -39,7 +39,7 @@ export function openClipBind(key: string) {
   Object.assign(CB, { key, sel: now.length ? now : sug.slice(), q: "", pv: (now[0] || sug[0] || pool(d).find((c) => c.st === "ready")?.id || ""), sug, top: [...now, ...sug] });
   openModal(() => <ClipBind />, "cb-modal");
 }
-const pool = (d: Draft) => clipsFor(d.host!).filter((c) => !c.general && c.st !== "notcloned");
+const pool = (d: Draft) => clipsFor(d.host!).filter((c) => !c.general && c.st !== "notcloned" && c.st !== "uploading");
 
 function Preview({ d, c }: { d: Draft; c: Clip | undefined }) {
   const [t, setT] = useState(0);

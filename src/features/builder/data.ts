@@ -84,7 +84,7 @@ export function clipsOf(hid: string): Clip[] {
 }
 export function clipStats(hid: string) {
   const l = clipsOf(hid);
-  return { ready: l.filter((c) => c.st === "ready").length, review: l.filter((c) => c.st === "review").length, unlinked: l.filter((c) => !linksOf(c).length && !c.general).length, linked: l.filter((c) => linksOf(c).length).length };
+  return { ready: l.filter((c) => c.st === "ready").length, review: l.filter((c) => c.st === "review" || c.st === "training" || c.st === "uploading").length, unlinked: l.filter((c) => !linksOf(c).length && !c.general).length, linked: l.filter((c) => linksOf(c).length).length };
 }
 
 /** 主播节的界面状态（离开这一节时收起换声音、调音） */

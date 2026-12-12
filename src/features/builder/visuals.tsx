@@ -18,7 +18,7 @@ import { ArtEl, assetOf, BREAKS, CARD_POS, clone, customFrom, KIND_IC, ProdImg, 
 import { SecHead } from "./avatar";
 import { type BD, cur, type Layer } from "./data";
 import { openLib } from "./library";
-import { PlayBar, speechOf, type Strip, TL, TlDock, TlFx, TLH, tlBump, tlFrame, TlInsp, tlKeys, tlStart, tlStop, tlSync, useTlPick } from "../sections/timeline";
+import { PlayBar, speechOf, type Strip, TL, TlCap, TlDock, TlFx, TLH, tlBump, tlFrame, TlInsp, tlKeys, tlStart, tlStop, tlSync, useTlPick } from "../sections/timeline";
 import { GUIDES, qaOf } from "../sections/interact";
 import type { Draft } from "../../lib/types";
 import { openClipBind } from "./clip-bind";
@@ -195,7 +195,7 @@ export function setCard(pos: string) {
   const d = cur(); if (!d) return;
   const G = vis(d).general.layers, card = G.find((L) => L.kind === "card"); if (!card) return; mut(d);
   if (pos === "Hidden") { card.hidden = true; d.layout = "Hidden"; }
-  else { Object.assign(card, CARD_POS["Product card · " + pos], { hidden: false }); d.layout = "Product card · " + pos; }
+  else { Object.assign(card, CARD_POS["Product card · " + pos], { hidden: false }); d.layout = "Product card · " + pos; glide(); }
   save(d); render();
 }
 /** 进画室；back 是点完成后回去的页面（默认回画面页） */
@@ -312,9 +312,12 @@ function Canvas({ d, c, prod, cls, pop }: { d: BD; c: Ctx; prod: boolean; cls: s
   else if (cloneOn(d)) clip = clipAt(slotsOf(d).slots, CL.t);
   const fx = prod && (S4.dock || TL.playing || TL.t > 0);
   return (
-    <div className="s4-stw">
-      <Stage d={d} layers={layers} o={{ edit: c.custom, sel: S4.sel, pop, pid: c.pid, ghost: !c.custom, guides: S4.guides, cls: cls + (S4.play ? "playing" : ""), frames: S4.play ? frames : undefined, clip }} />
-      {fx ? <TlFx d={d} /> : null}
+    <div className="s4-cv">
+      <div className="s4-stw">
+        <Stage d={d} layers={layers} o={{ edit: c.custom, sel: S4.sel, pop, pid: c.pid, ghost: !c.custom, guides: S4.guides, cls: cls + (S4.play ? "playing" : ""), frames: S4.play ? frames : undefined, clip }} />
+        {fx ? <TlFx d={d} /> : null}
+      </div>
+      {prod ? <TlCap d={d} /> : null}
     </div>
   );
 }
@@ -458,10 +461,10 @@ function commit(d: BD) {
   if (inSnap && inSnap !== JSON.stringify(d.vis)) { S4.hist.push(inSnap); inSnap = JSON.stringify(d.vis); }
   save(d); repaint(); // 原型 change 只存盘、点亮撤销，不重绘
 }
-function Sld({ d, k, label, min, max, step, val, set }: { d: BD; k: string; label: string; min: number; max: number; step: number; val: number; set: (v: number) => void }) {
+function Sld({ d, k, label, min, max, step, val, set, dis }: { d: BD; k: string; label: string; min: number; max: number; step: number; val: number; set: (v: number) => void; dis?: boolean }) {
   return (
     <label className="s4-sl"><span>{label}</span>
-      <input type="range" min={min} max={max} step={step} value={val} data-s4r={k} style={{ "--p": `${((val - min) / (max - min)) * 100}%` } as CSSProperties}
+      <input type="range" min={min} max={max} step={step} value={val} data-s4r={k} disabled={dis} style={{ "--p": `${((val - min) / (max - min)) * 100}%` } as CSSProperties}
         onChange={(e) => { set(Number(e.target.value)); repaint(); }} onPointerUp={() => commit(d)} onKeyUp={() => commit(d)} />
       <b className="num" data-s4v={k}>{`${val}%`}</b>
     </label>
@@ -475,30 +478,51 @@ export function Right({ d, c }: { d: BD; c: Ctx }) {
   const snap = () => { inSnap = JSON.stringify(d.vis); };
   let body: ReactNode = null;
   if (L) {
-    const extra = L.kind === "banner" ? (
+    const lk = !!L.locked, kind = t("studio.kind." + L.kind);
+    // 内容：这一项是什么（横幅的字、贴纸的图片和播放、视频的播放、商品卡的位置）
+    const content = L.kind === "banner" ? (
       <div className="s4-sec"><div className="s4-sh"><b>{t("studio.text")}</b></div><input className="input" maxLength={44} value={L.text != null ? L.text : d.banner} onFocus={snap} onBlur={() => commit(d)} onChange={(e) => { if (L.text != null || L.id !== "banner") L.text = e.target.value; else d.banner = e.target.value; repaint(); }} /></div>
-    ) : L.kind === "sticker" && L.frames ? (
+    ) : L.kind === "sticker" ? (
       <div className="s4-sec">
-        <div className="s4-sh"><b>{t("studio.images", { n: L.frames.length })}</b><button className="btn xs ghost" onClick={() => openLib("frame")}><Icon n="plus" />{t("studio.addImage")}</button></div>
-        <div className="s4-frames">{L.frames.map((f, i) => <span key={i} className="s4-fr"><ArtEl k={f} /><button onClick={() => frameDel(i)} aria-label={t("studio.delete")}><Icon n="close" /></button><i className="num">{i + 1}</i></span>)}</div>
-        <div className="s4-row"><span className="s4-lab">{t("studio.play")}</span><Seg k="fplay" opts={[["order", t("studio.inOrder")], ["random", t("studio.random")]]} val={L.play || "order"} on={(v) => { mut(d); L.play = v; save(d); render(); }} /></div>
+        <div className="s4-sh"><b>{t("studio.images", { n: L.frames ? L.frames.length : 1 })}</b>{L.frames ? <button className="btn xs ghost" onClick={() => openLib("frame")}><Icon n="plus" />{t("studio.addImage")}</button> : <button className="btn xs ghost" onClick={() => openLib("replace")}><Icon n="refresh" />{t("studio.replace")}</button>}</div>
+        {L.frames ? (
+          <>
+            <div className="s4-frames">{L.frames.map((f, i) => <span key={i} className="s4-fr"><ArtEl k={f} /><button onClick={() => frameDel(i)} aria-label={t("studio.delete")}><Icon n="close" /></button><i className="num">{i + 1}</i></span>)}</div>
+            <div className="s4-row"><span className="s4-lab">{t("studio.play")}</span><Seg k="fplay" opts={[["order", t("studio.inOrder")], ["random", t("studio.random")]]} val={L.play || "order"} on={(v) => { mut(d); L.play = v; save(d); render(); }} /></div>
+          </>
+        ) : <div className="s4-frames"><span className="s4-fr one"><ArtEl k={L.art} /></span></div>}
       </div>
     ) : L.kind === "video" ? (
-      <div className="s4-sec"><div className="s4-row"><span className="s4-lab">{t("studio.play")}</span><Seg k="vplay" opts={[["once", t("studio.once")], ["loop", t("studio.loop")]]} val={L.loop ? "loop" : "once"} on={(v) => { mut(d); L.loop = v === "loop"; save(d); render(); }} /></div></div>
+      <div className="s4-sec">
+        <div className="s4-sh"><b>{t("studio.kind.video")}</b><button className="btn xs ghost" onClick={() => openLib("replace")}><Icon n="refresh" />{t("studio.replace")}</button></div>
+        <div className="s4-row"><span className="s4-lab">{t("studio.play")}</span><Seg k="vplay" opts={[["once", t("studio.once")], ["loop", t("studio.loop")]]} val={L.loop ? "loop" : "once"} on={(v) => { mut(d); L.loop = v === "loop"; save(d); render(); }} /></div>
+      </div>
+    ) : L.kind === "card" ? (
+      <div className="s4-sec"><div className="s4-sh"><b>{t("studio.position")}</b></div><Seg k="lcard" opts={[["Bottom", t("studio.bottom")], ["Side", t("studio.side")]]} val={L.x > 30 ? "Side" : "Bottom"} on={(v) => cardTo(L.id, v)} /></div>
     ) : null;
+    const al: Array<[string, string, string]> = [["l", "alignL", "studio.al.l"], ["c", "alignC", "studio.al.c"], ["r", "alignR", "studio.al.r"], ["t", "alignT", "studio.al.t"], ["m", "alignM", "studio.al.m"], ["b", "alignB", "studio.al.b"]];
     body = (
       <>
         <div className="s4-sec s4-lh">
-          <span className="s4-li big"><Icon n={KIND_IC[L.kind] || "layers"} /></span>
-          <input className="input s4-nm" value={label(L.name)} onFocus={snap} onBlur={() => commit(d)} onChange={(e) => { L.name = e.target.value; repaint(); }} />
-          {L.kind !== "card" && <button className="btn sm icon ghost danger" onClick={del} aria-label={t("studio.delete")} title={t("studio.deleteTip")}><Icon n="trash" /></button>}
+          <span className={`s4-li big k-${L.kind}`}><Icon n={KIND_IC[L.kind] || "layers"} /></span>
+          <span className="grow s4-lhm">
+            <input className="s4-nm" value={label(L.name)} aria-label={t("studio.layerName")} onFocus={snap} onBlur={() => commit(d)} onChange={(e) => { L.name = e.target.value; repaint(); }} />
+            {kind !== label(L.name) ? <i>{kind}</i> : null}
+          </span>
+          <button className={`s4-ib on ${lk ? "act" : ""}`} onClick={() => lock(L.id)} title={t(lk ? "studio.unlockL" : "studio.lock")} aria-label={t(lk ? "studio.unlockL" : "studio.lock")}><Icon n={lk ? "lock" : "unlock"} /></button>
+          <button className={`s4-ib on ${L.hidden ? "act" : ""}`} onClick={() => hide(L.id)} title={t(L.hidden ? "studio.showL" : "studio.hideL")} aria-label={t(L.hidden ? "studio.showL" : "studio.hideL")}><Icon n={L.hidden ? "eyeoff" : "eye"} /></button>
+          {L.kind !== "card" && <button className="s4-ib on danger" onClick={del} title={t("studio.deleteTip")} aria-label={t("studio.delete")}><Icon n="trash" /></button>}
         </div>
-        <div className="s4-sec">
-          <div className="s4-sh"><b>{t("studio.position")}</b></div>
-          <div className="s4-xy">
-            {(["x", "y"] as const).map((k) => <label key={k}><i>{k.toUpperCase()}</i><input className="input num" type="number" step="0.5" value={L[k].toFixed(1)} data-s4n={k} onFocus={snap} onBlur={() => commit(d)} onChange={(e) => { const v = Number(e.target.value); if (!isNaN(v)) { L[k] = v; render(); } }} /></label>)}
+        {content}
+        <div className={`s4-sec ${lk ? "s4-lkd" : ""}`}>
+          <div className="s4-sh"><b>{t("studio.layout")}</b>{lk ? <span className="small muted"><Icon n="lock" />{t("studio.lockedTip")}</span> : null}</div>
+          <div className="s4-al">
+            {al.map(([k, ic, n]) => <button key={k} className="s4-alb" disabled={lk} onClick={() => align(k)} title={t(n)} aria-label={t(n)}><Icon n={ic} /></button>)}
           </div>
-          <Sld d={d} k="w" label={t("studio.size")} min={6} max={100} step={1} val={Math.round(L.w)} set={(v) => { if (inSnap === null) snap(); const cx = L.x + L.w / 2; L.w = v; L.x = Math.round((cx - v / 2) * 10) / 10; }} />
+          <div className="s4-xy">
+            {(["x", "y"] as const).map((k) => <label key={k}><i>{k.toUpperCase()}</i><input className="input num" type="number" step="0.5" disabled={lk} value={L[k].toFixed(1)} data-s4n={k} onFocus={snap} onBlur={() => commit(d)} onChange={(e) => { const v = Number(e.target.value); if (!isNaN(v)) { L[k] = v; render(); } }} /><em>%</em></label>)}
+          </div>
+          <Sld d={d} k="w" label={t("studio.size")} min={6} max={100} step={1} val={Math.round(L.w)} dis={lk} set={(v) => { if (inSnap === null) snap(); const cx = L.x + L.w / 2; L.w = v; L.x = Math.round((cx - v / 2) * 10) / 10; }} />
           <Sld d={d} k="op" label={t("studio.opacity")} min={10} max={100} step={5} val={L.op == null ? 100 : L.op} set={(v) => { if (inSnap === null) snap(); L.op = v; }} />
         </div>
         <div className="s4-sec">
@@ -506,11 +530,9 @@ export function Right({ d, c }: { d: BD; c: Ctx }) {
           <div className="s4-arr">
             <button className="btn sm" onClick={() => zMove(1)}><Icon n="up" />{t("studio.forward")}</button>
             <button className="btn sm" onClick={() => zMove(-1)}><Icon n="down" />{t("studio.backward")}</button>
-            <button className="btn sm" onClick={dup}><Icon n="dup" />{t("studio.duplicate")}</button>
-            {(L.kind === "sticker" || L.kind === "video") && <button className="btn sm" onClick={() => openLib("replace")}><Icon n="refresh" />{t("studio.replace")}</button>}
+            {L.kind !== "card" && <button className="btn sm" onClick={dup}><Icon n="dup" />{t("studio.duplicate")}<kbd>⌘D</kbd></button>}
           </div>
         </div>
-        {extra}
       </>
     );
   } else if (S4.view === "general") {
@@ -622,6 +644,26 @@ function del() {
   mut(d); c.layers.splice(i, 1); S4.sel = null; syncGeneral(d); save(d); render(); toast(m("studio.deleted"));
 }
 const dup = withL((d, c, L) => { mut(d); const n = Object.assign(clone(L), { id: uid(), x: Math.min(L.x + 3, 90), y: Math.min(L.y + 3, 92), locked: false }); c.layers.splice(c.layers.indexOf(L) + 1, 0, n); S4.sel = n.id; save(d); render(); });
+/** 让画布上的元素滑到新位置（对齐、换位置时） */
+function glide() {
+  const st = document.querySelector<HTMLElement>("[data-stage]"); if (!st || reduce()) return;
+  st.classList.add("glide"); setTimeout(() => st.classList.remove("glide"), 360);
+}
+/** 对齐到安全区：左/中/右、上/中/下 */
+function align(k: string) {
+  const d = cur(); if (!d) return; const L = selLayer(d); if (!L || L.locked) return;
+  const st = document.querySelector<HTMLElement>(".s4-studio [data-stage]"), node = st?.querySelector<HTMLElement>(`[data-l="${L.id}"]`);
+  const hp = st && node ? (node.getBoundingClientRect().height / st.getBoundingClientRect().height) * 100 : 10, r1 = (v: number) => Math.round(v * 10) / 10;
+  mut(d);
+  if (k === "l") L.x = 5; if (k === "c") L.x = r1(50 - L.w / 2); if (k === "r") L.x = r1(95 - L.w);
+  if (k === "t") L.y = 6; if (k === "m") L.y = r1(50 - hp / 2); if (k === "b") L.y = r1(94 - hp);
+  glide(); syncGeneral(d); save(d); render();
+}
+/** 选中的商品卡放到底部或侧边 */
+function cardTo(id: string, pos: string) {
+  const d = cur(); if (!d) return; const L = ctx(d).layers.find((x) => x.id === id); if (!L) return;
+  mut(d); Object.assign(L, CARD_POS["Product card · " + pos], { hidden: false }); glide(); syncGeneral(d); save(d); render();
+}
 const zMove = (dir: number) => withL((d, c, L) => { const i = c.layers.indexOf(L), j = i + dir; if (j < 0 || j >= c.layers.length) return; mut(d); c.layers.splice(i, 1); c.layers.splice(j, 0, L); save(d); render(); })();
 const frameDel = (i: number) => withL((d, _c, L) => { if (!L.frames || L.frames.length < 2) return; mut(d); L.frames.splice(i, 1); L.art = L.frames[0]; save(d); render(); })();
 export function customize() {

@@ -8,7 +8,7 @@
   "liveNow": "This live content is live now",
   "sessionId": "Session ID",
   "roomId": "Live room ID",
-  "room": "Scene",
+  "room": "Title",
   "stoppedAt": "Stopped at {n} min · Platform live stage",
   "expired": "The {pf} session expired during the live, so the stream ended. Reconnect the shop before going live again.",
   "reconnect": "Reconnect {pf}",
@@ -141,11 +141,11 @@
   "setupUsed": "Setup used",
   "asRan": "As it ran",
   "rail": {
-    "room": "Scene",
+    "room": "Room & visuals",
     "avatar": "Host & voice",
     "products": "Products & scripts",
-    "interact": "Replies",
-    "platform": "Platform",
+    "interact": "Interactions & Q&A",
+    "platform": "Schedule & live settings",
     "prodV": "{n} products · {n} scripts",
     "pfV": "· {region} · Mobile 9:16"
   },
@@ -301,5 +301,6 @@
     "added": "{n, plural, one {# answer added} other {# answers added}} · checks need to run again before the next live",
     "addedLib": "Added to this live and General Q&A · checks need to run again",
     "flagged": "{n, plural, one {# answer has} other {# answers have}} a flagged word"
-  }
+  },
+  "hm": "{h}h {m}m"
 }

@@ -32,7 +32,7 @@
     "notifications": "通知",
     "needs1": "{n} 项待处理",
     "needsN": "{n} 项待处理",
-    "liveBadge": "{n} 场直播",
+    "liveBadge": "{n} 场直播中",
     "liveNow": "{n} 场正在直播",
     "expiring": "Shopee 授权 3 天后过期",
     "language": "语言",

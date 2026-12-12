@@ -9,7 +9,7 @@
   "clear": "Clear",
   "tab": {
     "all": "All",
-    "setup": "Needs setup",
+    "setup": "Needs attention",
     "scheduled": "Scheduled",
     "live": "Live"
   },
@@ -155,19 +155,21 @@
     "durMin": "{n} min",
     "range": "{a}–{b} of {total, plural, one {# session} other {# sessions}}",
     "salesSum": "{sales} in sales",
-    "allN": "{total, plural, one {# session} other {# sessions}}"
+    "allN": "{total, plural, one {# session} other {# sessions}}",
+    "durHm": "{h}h {m}m"
   },
   "st": {
     "ready": "Ready",
     "live": "Live",
-    "attn": "Needs attention",
+    "attn": "Didn't start",
     "scheduled": "Scheduled",
     "ended": "Ended",
     "starting": "Starting",
     "notStarted": "Not started",
     "completed": "Completed",
     "endedEarly": "Ended early",
-    "interrupted": "Interrupted"
+    "interrupted": "Interrupted",
+    "setup": "Needs setup"
   },
   "cl": {
     "menu": "Copy to another shop",

@@ -75,7 +75,7 @@ export function HistoryPage() {
               <td><div className="name"><div className="thumb-xs">{hh && hh.img ? <img src={hh.img} alt="" /> : null}</div><b className="ellipsis" style={{ maxWidth: 240 }} title={s.d.name}>{s.d.name}</b></div></td>
               <td>{s.platform}</td>
               <td className="muted" style={{ whiteSpace: "nowrap" }}>{new Date(s.start).toLocaleString(loc, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</td>
-              <td className="num r muted">{/^\d+ min$/.test(s.dur) ? t("lists.h.durMin", { n: parseInt(s.dur) }) : s.dur}</td>
+              <td className="num r muted">{/^\d+ min$/.test(s.dur) ? t("lists.h.durMin", { n: parseInt(s.dur) }) : /^\d+h \d+m$/.test(s.dur) ? t("lists.h.durHm", { h: parseInt(s.dur), m: parseInt(s.dur.split(" ")[1]!) }) : s.dur}</td>
               <td className="num r">{s.viewers.toLocaleString(loc)}</td>
               <td className="num r">{s.orders}</td>
               <td className="num r" style={{ fontWeight: 600 }}>{money0(s.sales)}</td>

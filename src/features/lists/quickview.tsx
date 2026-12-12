@@ -33,7 +33,7 @@ function QuickView({ id }: { id: string }) {
             <div className="thumb-sm">{hh && hh.img ? <img src={hh.img} alt="" /> : null}</div>
             <div style={{ minWidth: 0 }}>
               <h2 className="ellipsis" style={{ fontSize: 18 }}>{d.name}</h2>
-              <div className="small" style={{ marginTop: 2 }}><ShopLine d={d} /><span className="muted"> · </span><span className="muted" data-no-i18n="1">{d.liveLang || "English"}</span></div>
+              <div className="small" style={{ marginTop: 2 }}><ShopLine d={d} /><span className="muted"> · </span><span className="muted">{label(d.liveLang || "English")}</span></div>
             </div>
           </div>
           <button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button>
