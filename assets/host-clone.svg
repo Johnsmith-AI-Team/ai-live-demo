@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400">
+  <!-- 复刻主播占位：逆光人像（暖色窗光、柔焦背景、人物轮廓带一圈边缘光），不画五官 -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f6ead6"/>
+      <stop offset="0.6" stop-color="#e9d3b2"/>
+      <stop offset="1" stop-color="#cdb08a"/>
+    </linearGradient>
+    <radialGradient id="win" cx="0.55" cy="0.3" r="0.6">
+      <stop offset="0" stop-color="#fffaf0"/>
+      <stop offset="0.45" stop-color="#fff1d8" stop-opacity="0.75"/>
+      <stop offset="1" stop-color="#fff1d8" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="dot" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#fffaf0" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#fffaf0" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="body" gradientUnits="userSpaceOnUse" x1="0" y1="96" x2="0" y2="400">
+      <stop offset="0" stop-color="#5b4a3c"/>
+      <stop offset="1" stop-color="#3b2f26"/>
+    </linearGradient>
+    <linearGradient id="floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b8976e" stop-opacity="0"/>
+      <stop offset="1" stop-color="#8c6f4e" stop-opacity="0.55"/>
+    </linearGradient>
+    <filter id="blur8"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="blur2"><feGaussianBlur stdDeviation="1.6"/></filter>
+    <filter id="rim" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="b"/>
+      <feFlood flood-color="#fff3dc" flood-opacity="0.95"/>
+      <feComposite in2="b" operator="in" result="glow"/>
+      <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect width="300" height="400" fill="url(#bg)"/>
+  <!-- 柔焦的窗、植物、层架 -->
+  <g filter="url(#blur8)">
+    <rect x="70" y="-10" width="170" height="210" rx="10" fill="#fff8ea" opacity="0.85"/>
+    <rect x="152" y="-10" width="6" height="210" fill="#e6cfae" opacity="0.8"/>
+    <rect x="70" y="92" width="170" height="6" fill="#e6cfae" opacity="0.8"/>
+    <ellipse cx="34" cy="120" rx="30" ry="58" fill="#8e9f7c" opacity="0.75"/>
+    <ellipse cx="18" cy="70" rx="18" ry="34" fill="#a3b291" opacity="0.6"/>
+    <rect x="236" y="150" width="80" height="8" rx="3" fill="#a98a64"/>
+    <rect x="250" y="118" width="16" height="32" rx="4" fill="#d9c3a1"/>
+    <rect x="272" y="126" width="22" height="24" rx="10" fill="#c4a27b"/>
+  </g>
+  <rect width="300" height="400" fill="url(#win)"/>
+  <circle cx="232" cy="56" r="16" fill="url(#dot)"/>
+  <circle cx="58" cy="210" r="11" fill="url(#dot)" opacity="0.8"/>
+  <circle cx="262" cy="222" r="9" fill="url(#dot)" opacity="0.7"/>
+  <rect y="250" width="300" height="150" fill="url(#floor)"/>
+
+  <!-- 人物剪影 -->
+  <g filter="url(#rim)">
+    <g filter="url(#blur2)" fill="url(#body)">
+      <path d="M134 214h32v36c-10 6-22 6-32 0z"/>
+      <path d="M22 400c4-62 34-110 92-126 10-3 24-4 36-4s26 1 36 4c58 16 88 64 92 126z"/>
+      <path d="M150 96c-34 0-56 26-56 60 0 22 6 40 4 62-2 20-8 34-14 44 22 12 44 16 66 16s44-4 66-16c-6-10-12-24-14-44-2-22 4-40 4-62 0-34-22-60-56-60z"/>
+    </g>
+  </g>
+  <path d="M104 132c8-22 26-36 46-36" stroke="#fff6e4" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.7"/>
+</svg>
