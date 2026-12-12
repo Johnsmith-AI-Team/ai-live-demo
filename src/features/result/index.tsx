@@ -29,7 +29,8 @@ const SYNC: Record<string, number> = {};
 const tf = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" });
 /** 场次时长：「46 min」这种按分钟的写法跟着界面语言走，「1h 52m」原样 */
 const durTx = (dur: string, r: (k: string, v?: Record<string, string | number>) => string) => (/^\d+ min$/.test(dur) ? r("mins", { n: parseInt(dur, 10) }) : dur);
-const sid = (s: Session) => "LS-" + String(s.start).slice(-8, -2);
+// 刚播完的场次沿用开播时平台给的场次 ID / 直播间号，和中控里看到的一致
+const sid = (s: Session) => (s.sid as string) || "LS-" + String(s.start).slice(-8, -2);
 
 function useT() {
   const { t, tx, label } = useTx();
@@ -192,7 +193,7 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
         <div className="row" {...rawStyle("flex:none")}><a className="btn" href={`#/builder/${d.id}/${b2first(d)}`}><Icon n="edit" />{r("openContent")}</a>
           <button className="btn primary" disabled={live} title={live ? r("liveNow") : undefined} onClick={resRun}><Icon n="refresh" />{r("goAgain")}</button></div>
       </div>
-      <div className="rid"><span>{`${r("sessionId")} `}<b>{sid(s)}</b></span><span>{`${r("room")} `}<b>{(d.roomTitle as string || d.name).slice(0, 40)}</b></span></div>
+      <div className="rid"><span>{`${r(pf === "TikTok" ? "roomId" : "sessionId")} `}<b>{sid(s)}</b></span><span>{`${r("room")} `}<b>{(d.roomTitle as string || d.name).slice(0, 40)}</b></span></div>
     </div>
   );
   const fail = s.end === "Interrupted"
@@ -272,7 +273,8 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
   });
   const pin = pinned ? unSec : null;
   // 原型用正则把置顶区插在保底指标之后第一个「三层连续闭合」处：中断场次落在异常提示后，关掉官方数据时落在商品表后，否则落在官方数据后
-  const pinAt = s.end === "Interrupted" ? "fail" : off ? "prod" : "ofw";
+  // 置顶区固定放在平台数据块下面：数据拉回来前后位置不变，不会跳
+  const pinAt = s.end === "Interrupted" ? "fail" : "ofw";
   const prodSec = (
     <section className="rx"><div className="rx-h"><h2 className="h-sec">{r("prodTitle")}</h2><span className="rx-m">{off ? r("needPf") : r("prodMeta")}</span></div>
       <div className="fpt"><div className="fp-hd"><span>{r("fp.product")}</span><span>{r("fp.onScreen")}</span><span>{r("fp.clicks")}</span><span>{r("fp.orders")}</span><span>{r("fp.conv")}</span><span>{r("fp.sales")}</span><span /></div>{rows}
@@ -282,8 +284,6 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
           <button aria-label={r("nextPage")} disabled={pg >= pages - 1} onClick={() => { R.pg = pg + 1; render(); }}><Icon n="chev" /></button>
         </div></div>
       </div>
-      {/* 原型把置顶的未答问题插在第一个连续三层闭合之后：关掉官方数据时落在商品表后面 */}
-      {pinAt === "prod" ? pin : null}
     </section>
   );
 

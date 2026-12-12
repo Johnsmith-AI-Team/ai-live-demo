@@ -21,6 +21,18 @@ export function scriptText(s: Script | undefined) {
   return x ? [x.open, x.points, x.use].join(" ") : "";
 }
 /** 命中的敏感词（白名单里的不算） */
+/** 开播失败原因：界面上用 control.why 翻译 */
+export const WHY_KEY: Record<string, string> = { "The voice service didn’t respond in time": "voice", "Your TikTok sign-in expired": "signin", "Your TikTok sign-in expired 12 minutes before the start.": "signinStart" };
+export const whyMsg = (why: string): Msg => (WHY_KEY[why] ? m("control.why." + WHY_KEY[why]) : why);
+/** 平台给的场次 ID（Shopee）/ 直播间号（TikTok）：开播时记下的优先；预置的直播中场次没有开播记录，按 id 算一个固定值 */
+export function liveIdOf(d: Draft): string {
+  const tt = d.platform === "TikTok", P = d.prep as { sid?: string; room?: string } | undefined;
+  if (!tt && d.sessionId) return d.sessionId as string;
+  if (P && (tt ? P.room : P.sid)) return (tt ? P.room : P.sid)!;
+  let h = 7; for (const c of d.id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const n = String(h).padStart(10, "0");
+  return tt ? `7314 ${n.slice(0, 4)} ${n.slice(4, 8)}` : `LS-${n.slice(-6)}`;
+}
 export function flagged(text: string) {
   const t = (text || "").toLowerCase();
   const allow = S.allow || [];

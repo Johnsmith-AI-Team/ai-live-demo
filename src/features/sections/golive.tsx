@@ -143,7 +143,8 @@ function Checks() {
   const tone = B.length ? "b" : W.length ? "w" : "ok";
   const sum = B.length ? (B.length === 1 ? t("launch.ck.fix1") : t("launch.ck.fixN", { n: B.length })) : W.length ? (W.length === 1 ? t("launch.ck.warn1") : t("launch.ck.warnN", { n: W.length })) : t("launch.ck.allPassed");
   const grp = (cls: string, title: string, list: Row[]) => (list.length ? <section className={`s6-grp ${cls}`}><h4>{t("launch.ck." + title)}<i className="num">{list.length}</i></h4>{list.map((x, i) => <CkRow key={i} x={x} tone={cls} />)}</section> : null);
-  const btn = sched ? (W.length ? "schedAnyway" : "schedLive") : W.length ? "goAnyway" : "goNow";
+  const warnOnly = W.length && !B.length;
+  const btn = sched ? (warnOnly ? "schedAnyway" : "schedLive") : warnOnly ? "goAnyway" : "goNow";
   const can = !B.length && (!W.length || CK.ack);
   return (
     <Fragment key={CK.draw}>{head}

@@ -42,7 +42,8 @@
   },
   "why": {
     "voice": "口播服务没有及时响应",
-    "signin": "TikTok 登录已失效"
+    "signin": "TikTok 登录已失效",
+    "signinStart": "TikTok 登录在开播前 12 分钟失效了。"
   },
   "liveOn": "已在 {pf} 开播",
   "didntStartName": "{name} 未能开播",
@@ -91,6 +92,7 @@
   "next": "切换下一品",
   "order": "讲解顺序",
   "round": "第 {n} 轮",
+  "orderMeta": "第 {n} 轮 · {k} 个商品",
   "st": {
     "presented": "已讲解",
     "now": "当前",
@@ -101,6 +103,7 @@
   "presentNow": "立即讲解",
   "notInBag": "不在购物袋里",
   "popInBag": "弹出购物袋",
+  "popShort": "弹出",
   "comments": "评论",
   "answeredOf": "已回复 {ok} / {n}",
   "sys": "主播运行状态",

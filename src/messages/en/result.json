@@ -7,6 +7,7 @@
   "runAgain": "Run again with this setup",
   "liveNow": "This live content is live now",
   "sessionId": "Session ID",
+  "roomId": "Live room ID",
   "room": "Room",
   "stoppedAt": "Stopped at {n} min · Platform live stage",
   "expired": "The {pf} session expired during the live, so the stream ended. Reconnect the shop before going live again.",

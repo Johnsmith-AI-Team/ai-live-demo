@@ -7,7 +7,7 @@ import { Fragment } from "react";
 import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
 import { m, uiLocale, useTx } from "../../lib/i18n";
-import { fmtTime, prodOf } from "../../lib/model";
+import { fmtTime, liveIdOf, prodOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { localISO, now, onBeforeRender, render, repaint, S, save, useApp, useVersion } from "../../lib/store";
 import type { Draft } from "../../lib/types";
@@ -178,15 +178,14 @@ function ShopeeCard({ d }: { d: Draft }) {
 /* ---------- 直播中：锁定的开播设置 + 自动结束 ---------- */
 function Locked({ d }: { d: Draft }) {
   const { t } = useTx();
-  const P = (d.prep || {}) as { room?: string; sid?: string };
   const tt = PF(d) === "TikTok";
   const rows: Array<[string, string]> = [[t("launch.pf.started"), d.liveStart ? hms(d.liveStart) : "—"], [t("launch.pf.titleSee"), (d.roomTitle as string) || d.name],
-    [tt ? t("launch.pf.liveRoom") : t("launch.pf.liveSession"), (tt ? P.room : (d.sessionId as string) || P.sid) || "—"]];
+    [tt ? t("launch.pf.liveRoom") : t("launch.pf.liveSession"), liveIdOf(d)]];
   if (!tt) rows.push([t("launch.pf.inBag"), d.bag === false ? t("launch.pf.skipped") : String(d.products.length)]);
   return (
     <>
       <div className="card pad s7-lkc"><div className="s7-ch"><b className="h-card">{t("launch.pf.settingsOf", { pf: PF(d) })}</b><span className="pill"><Icon n="lock" />{t("launch.pf.lockedLive")}</span></div>
-        <dl className="s7-dl">{rows.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd data-no-i18n="1">{v}</dd></Fragment>)}</dl><p className="small muted">{t("launch.pf.lockedLive")}</p></div>
+        <dl className="s7-dl">{rows.map(([k, v]) => <Fragment key={k}><dt>{k}</dt><dd data-no-i18n="1">{v}</dd></Fragment>)}</dl></div>
       <div className="card pad s7-endc"><div className="s7-ch"><b className="h-card">{t("launch.pf.autoEnd")}</b><span className="small muted" data-no-i18n="1">{endsText(d, t)}</span></div><button className="btn" onClick={() => openEnds(d)}><Icon n="clock" />{t("launch.pf.changeEnd")}</button></div>
     </>
   );

@@ -7,7 +7,7 @@ import type { Draft } from "../../lib/types";
 const STOP = new Set(["the", "and", "you", "does", "this", "that", "with", "what", "how", "any", "are", "can", "for", "there", "your", "have", "has", "get", "its", "will", "about", "from", "like", "just", "please"]);
 const words = (t: string) => String(t).toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 2 && !STOP.has(x));
 const pname = (pid: string) => (prodOf(pid) || { name: "" }).name || "";
-const SIM = [["Can it go in the dishwasher?", "Dishwasher ok?"], ["How many days to ship to Penang?"], ["Induction ok?", "Can I use it on induction?"], ["Any discount today?", "Is there a bundle?"], ["Real colour?"]];
+const SIM = [["Can it go in the dishwasher?", "Dishwasher ok?"], ["How many days to ship?"], ["Induction ok?", "Can I use it on induction?"], ["Any discount today?", "Is there a bundle?"], ["Real colour?"]];
 const QPROD = ["p1", "", "p2", "", "p1"];
 
 export type QaEntry = { id: string; q: string; sim: string[]; a: string; prods: string[]; bag: string; src?: string };
@@ -20,7 +20,7 @@ export function qaOf(d: Draft): QaEntry[] {
   return x.qa;
 }
 export const rulesOf = (d: Draft): Rules => ((d as Draft & { rules?: Rules }).rules = Object.assign({}, RULES0, (d as Draft & { rules?: Rules }).rules));
-export const compose = (d: Draft, u: string, q: string, a: string) => { const r = rulesOf(d); return `${r.name ? "@" + u + ", " : ""}${r.repeat ? `you asked “${q}”. ` : ""}${a}`; };
+export const compose = (d: Draft, u: string, q: string, a: string) => { const r = rulesOf(d); return `${r.name ? "@" + u + ", " : ""}${r.repeat ? `you asked “${q}”${/[?!.]$/.test(q.trim()) ? "" : "."} ` : ""}${a}`; };
 const pvLines = (d: Draft, pid: string) => (plain(textOf(d.scripts[pid])).match(/[^.!?]+[.!?]*/g) || []).map((x) => x.trim()).filter(Boolean);
 
 export type Answer = { kind: "qa" | "ai" | "talk" | "fb" | "none"; a?: string; why?: string };

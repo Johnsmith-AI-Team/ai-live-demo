@@ -17,7 +17,7 @@ import { CloseX, Head, PImg, Sw } from "./ui";
 /* ---------- 本场问答数据（与中控台的自动回复共用 d.qa / d.rules） ---------- */
 export type Qa = { id: string; q: string; sim: string[]; a: string; prods: string[]; bag: string; src?: string; clip?: string };
 type Rules = { repeat: boolean; name: boolean; fallback: string };
-const SIM = [["Can it go in the dishwasher?", "Dishwasher ok?"], ["How many days to ship to Penang?"], ["Induction ok?", "Can I use it on induction?"], ["Any discount today?", "Is there a bundle?"], ["Real colour?"]];
+const SIM = [["Can it go in the dishwasher?", "Dishwasher ok?"], ["How many days to ship?"], ["Induction ok?", "Can I use it on induction?"], ["Any discount today?", "Is there a bundle?"], ["Real colour?"]];
 const QPROD = ["p1", "", "p2", "", "p1"];
 const LIB = [
   { q: "What is your return policy?", a: "You can return unused items within 14 days. Just message us in the shop chat." },
@@ -37,7 +37,7 @@ export function qaOf(d: Draft): Qa[] {
 }
 const RULES0: Rules = { repeat: true, name: true, fallback: "Good question! Let me check and come back to you." };
 export const rulesOf = (d: Draft): Rules => ((d as Draft & { rules?: Rules }).rules = Object.assign({}, RULES0, (d as Draft & { rules?: Rules }).rules));
-export const compose = (d: Draft, u: string, q: string, a: string) => { const r = rulesOf(d); return `${r.name ? "@" + u + ", " : ""}${r.repeat ? `you asked “${q}”. ` : ""}${a}`; };
+export const compose = (d: Draft, u: string, q: string, a: string) => { const r = rulesOf(d); return `${r.name ? "@" + u + ", " : ""}${r.repeat ? `you asked “${q}”${/[?!.]$/.test(q.trim()) ? "" : "."} ` : ""}${a}`; };
 const pname = (pid: string) => prodOf(pid)?.name || "";
 
 const S6 = { did: null as string | null, fold: { qa: true, rules: false } as Record<string, boolean>, q: "", ed: null as string | null };

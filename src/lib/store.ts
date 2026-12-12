@@ -190,7 +190,7 @@ function seedCore(kind: "new" | "returning"): AppState {
     mk("Glow week · Face cream", "beauty", { ...conn("Shopee"), updated: t - 1 * h, sessions: S_([[at(10, 20), 38, 640, 0.19, "Ended early"]]) }),
     mk("Holiday gifting · Bowls", "holiday", { updated: t - 26 * h }),
     mk("Spring skincare refresh", "spa", { ...conn("Shopee"), live: "ended", reviewed: true, updated: t - 3 * day, sessions: S_([]) }),
-    mk("Flash sale · Desk audio", "flash", { ...conn("TikTok"), live: "error", reviewed: true, error: "The TikTok session expired 12 minutes before the scheduled start.", updated: t - 30 * 60e3, sessions: S_([[at(5, 21), 46, 1020, 0.24, "Interrupted"]]) }),
+    mk("Flash sale · Desk audio", "flash", { ...conn("TikTok"), live: "error", reviewed: true, error: "Your TikTok sign-in expired 12 minutes before the start.", updated: t - 30 * 60e3, sessions: S_([[at(5, 21), 46, 1020, 0.24, "Interrupted"]]) }),
   ];
   // 第 2、5 场的往期场次较多，单独放在 SESSION_SPECS 里，内容与原型逐条一致
   st.drafts[1]!.sessions = S_(SESSION_SPECS.kitchen(at));

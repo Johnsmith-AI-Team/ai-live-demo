@@ -42,7 +42,8 @@
   },
   "why": {
     "voice": "The voice service didn’t respond in time",
-    "signin": "Your TikTok sign-in expired"
+    "signin": "Your TikTok sign-in expired",
+    "signinStart": "Your TikTok sign-in expired 12 minutes before the start."
   },
   "liveOn": "You’re live on {pf}",
   "didntStartName": "{name} didn’t start",
@@ -91,6 +92,7 @@
   "next": "Next product",
   "order": "Running order",
   "round": "Round {n}",
+  "orderMeta": "Round {n} · {k} products",
   "st": {
     "presented": "Presented",
     "now": "Now",
@@ -101,6 +103,7 @@
   "presentNow": "Present now",
   "notInBag": "Not in the bag",
   "popInBag": "Pop in bag",
+  "popShort": "Pop up",
   "comments": "Comments",
   "answeredOf": "{ok} of {n} answered",
   "sys": "Host status",

@@ -10,7 +10,9 @@ import { m, type Msg, useTx } from "../../lib/i18n";
 import { closeOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { registerRoot } from "../../lib/slots";
+import { WHY_KEY, whyMsg } from "../../lib/model";
 import { draftOf, now, render, S, save } from "../../lib/store";
+export { whyMsg };
 import type { Draft } from "../../lib/types";
 import { CTL, CT } from "./state";
 
@@ -39,9 +41,6 @@ export const STEPS: Record<"Shopee" | "TikTok", Step[]> = {
   ],
 };
 export const stepsOf = (d: Draft) => STEPS[PF(d)];
-/** 失败原因：界面上用 labels / control.why 翻译 */
-export const WHY_KEY: Record<string, string> = { "The voice service didn’t respond in time": "voice", "Your TikTok sign-in expired": "signin" };
-export const whyMsg = (why: string): Msg => (WHY_KEY[why] ? m("control.why." + WHY_KEY[why]) : why);
 const WHY_ZH: Record<string, string> = { voice: "口播服务没有及时响应", signin: "TikTok 登录已失效" };
 
 export function subOf(d: Draft, s: Step, i: number): Msg {
@@ -158,7 +157,8 @@ function CancelModal() {
   const { t } = useTx();
   return (
     <>
-      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("control.cancel.title")}</h2><p className="small muted" style={{ marginTop: 4 }}>{t("control.cancel.sub")}</p></div></div>
+      <div className="modal-h"><h2 style={{ fontSize: 19 }}>{t("control.cancel.title")}</h2></div>
+      <div className="modal-b"><p className="muted">{t("control.cancel.sub")}</p></div>
       <div className="modal-f"><span className="grow" /><button className="btn" onClick={() => closeOverlay()}>{t("control.cancel.keep")}</button><button className="btn primary" onClick={() => runAct("s7CancelGo")}>{t("control.cancelStart")}</button></div>
     </>
   );

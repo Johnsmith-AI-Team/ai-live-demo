@@ -106,7 +106,7 @@ export const SHOP_OPTIONS = {
 
 export const SAMPLE_COMMENTS = [
   {u:'amelia_k', q:'Is the mug dishwasher safe?', a:'Yes! It is dishwasher and microwave safe.'},
-  {u:'theo.r', q:'How long does shipping take to Penang?', a:'Usually 3 to 5 working days within Malaysia.'},
+  {u:'theo.r', q:'How long does shipping take?', a:'Usually 3 to 5 working days.'},
   {u:'nina', q:'Does the kettle work on induction?', a:'It works on gas, electric and induction stovetops.'},
   {u:'marcus', q:'Any bundle deal today?', a:'Add any two items and you get 15% off at checkout.'},
   {u:'jules_', q:'What colour is the glaze in real life?', a:'A warm oat with soft speckles, close to what you see on screen.'},

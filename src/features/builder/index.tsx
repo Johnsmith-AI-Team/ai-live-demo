@@ -112,11 +112,12 @@ function PlatCard({ d, live }: { d: BD; live: boolean }) {
 
 function Rail({ d, active, control }: { d: BD; active: string; control?: boolean }) {
   const { t, tx, label } = useTx();
-  const all = SECS5.map((s) => Object.assign({}, s, secState(d, s.id)));
+  const live = isLive(d), side = control || live || (d.live === "error" && !!d.prep);
+  // 开播以后「待确认」没有意义了：按已完成显示
+  const all = SECS5.map((s) => { const x = Object.assign({}, s, secState(d, s.id)); if (side && x.st === "pre") x.st = "ok"; return x; });
   const list = all.filter((s) => (CONTENT as readonly string[]).includes(s.id));
   const ready = list.filter((s) => s.st === "ok" || s.st === "pre").length;
   const next = !S.firstLive ? list.find((s) => s.st !== "ok") : undefined;
-  const live = isLive(d), side = control || live || (d.live === "error" && !!d.prep);
   const lock = <span className="s7-lki" title={t("builder.rail.locked")}><Icon n="lock" /></span>;
   const goSec = (id: string) => go(`#/builder/${d.id}/${id}`);
   if (UI.col) {
@@ -176,7 +177,7 @@ function Footer({ d, id }: { d: BD; id: string }) {
   const { t, label } = useTx();
   const i = SECS5.findIndex((s) => s.id === id);
   const prev = SECS5[i - 1], next = SECS5[i + 1];
-  const st = secState(d, id).st;
+  const st0 = secState(d, id).st, st = st0 === "pre" && (isLive(d) || (d.live === "error" && !!d.prep)) ? "ok" : st0;
   const to = (x: string) => () => go(`#/builder/${d.id}/${x}`);
   let primary: ReactNode;
   if (st === "pre") primary = <button className="btn primary navb" onClick={() => b2ok(id)}><Icon n="check" />{t("builder.foot.looksGood")}</button>;

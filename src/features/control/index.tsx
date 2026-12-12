@@ -8,7 +8,7 @@ import { Plat } from "../../components/plat";
 import { registerAction, runAct } from "../../lib/actions";
 import { INTERACTION_MODES } from "../../lib/data";
 import { m, uiLocale, useTx } from "../../lib/i18n";
-import { money, prodOf } from "../../lib/model";
+import { liveIdOf, money, prodOf } from "../../lib/model";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { registerDemoSection } from "../../lib/slots";
@@ -17,7 +17,7 @@ import type { Draft } from "../../lib/types";
 import { BuilderFrame } from "../builder";
 import { Shell } from "../shell/shell";
 import { b2first, Phone, ProdImg } from "./bits";
-import { curDraft, PF, stepsOf, subOf, streamOf, usePrep } from "./golive";
+import { curDraft, PF, stepsOf, subOf, streamOf, usePrep, whyMsg } from "./golive";
 import { reply } from "./reply";
 import { CT, CTL, END, type FeedItem } from "./state";
 
@@ -70,6 +70,7 @@ function CtlHead({ d }: { d: Draft }) {
     </>
   );
   if (d.live === "preparing") return <div className="s7-clk prep"><span className="s7-spin" />{t("control.starting")}</div>;
+  if (d.live === "error" && d.prep) return <div className="s7-clk bad"><Icon n="alert" />{t("control.didntStart")}</div>;
   return null;
 }
 
@@ -139,14 +140,14 @@ function LiveView({ d }: { d: Draft }) {
         </div>
         <div className="s7-mid">
           <div className="card s7-ord">
-            <div className="s7-ch pad2"><b className="h-card">{t("control.order")}</b><span className="small muted">{`${t("control.round", { n: 1 })} · ${q.length}`}</span></div>
+            <div className="s7-ch pad2"><b className="h-card">{t("control.order")}</b><span className="small muted">{t("control.orderMeta", { n: 1, k: q.length })}</span></div>
             <div className="s7-ol">{q.map((x, i) => {
               const pp = prodOf(x)!, isNow = i === CTL.idx, stt = i < CTL.idx ? "presented" : isNow ? "now" : i === CTL.idx + 1 ? "upNext" : "later";
               return (
                 <div key={x} className={`s7-or ${isNow ? "now" : ""} ${i < CTL.idx ? "done" : ""}`}><span className="s7-on num">{pad2(i + 1)}</span><ProdImg p={pp} /><div className="grow"><b className="ellipsis" data-no-i18n="1">{pp.name}</b><span>{t("control.st." + stt)}</span></div>
                   <div className="s7-oa">
-                    <button className={`btn xs ${isNow ? "on" : ""}`} disabled={isNow} onClick={() => runAct(`s7Cur:${x}`)}>{t(isNow ? "control.presentingNow" : "control.presentNow")}</button>
-                    <button className="btn xs icon" disabled={bagOff} title={t(bagOff ? "control.notInBag" : "control.popInBag")} aria-label={t("control.popInBag")} onClick={() => runAct(`s7Pop:${x}`)}><Icon n="bag" /></button>
+                    {isNow ? <span className="s7-onow"><i />{t("control.presentingNow")}</span> : <button className="btn xs" onClick={() => runAct(`s7Cur:${x}`)}>{t("control.presentNow")}</button>}
+                    <button className={`btn xs s7-popb ${CT.pop && CT.pop.pid === x ? "on" : ""}`} disabled={bagOff} title={bagOff ? t("control.notInBag") : undefined} onClick={() => runAct(`s7Pop:${x}`)}><Icon n="bag" />{t("control.popShort")}</button>
                   </div>
                 </div>
               );
@@ -160,17 +161,17 @@ function LiveView({ d }: { d: Draft }) {
         <div className="s7-side">
           <div className="card pad s7-sys">
             <div className="s7-ch"><b className="h-card">{t("control.sys")}</b></div>
-            {kv(t("control.runSheet"), <>{`${t("control.round", { n: 1 })} · `}<span className="num">{`${pad2(CTL.idx + 1)} / ${pad2(q.length)}`}</span></>)}
+            {kv(t("control.runSheet"), <span className="num">{`${t("control.round", { n: 1 })} · ${pad2(CTL.idx + 1)} / ${pad2(q.length)}`}</span>)}
             {pf === "TikTok"
               ? kv(<>{t("control.heartbeat")}<i>{t("control.every5")}</i></>, <><span className="s7-hb" /><span data-s7hb="1">{ago(tk % 5)}</span></>, "ok")
               : kv(t("control.cloud"), <><span className="s7-hb" />{`${t("control.stable")} · 1080p`}</>, "ok")}
-            {kv(t("control.bagPop"), CT.pop ? <span data-s7pop="1" data-no-i18n="1">{tk ? t("control.popped", { name: prodOf(CT.pop.pid)!.name, n: Math.round((now() - CT.pop.at) / 1000) }) : prodOf(CT.pop.pid)!.name}</span> : t("control.ready"))}
+            {kv(t("control.bagPop"), CT.pop ? <><span data-s7pop="1" data-no-i18n="1">{prodOf(CT.pop.pid)!.name}</span><em className="s7-popt">{ago(Math.round((now() - CT.pop.at) / 1000))}</em></> : t("control.ready"))}
             {kv(t("control.replies"), label(mode?.name || ""))}
           </div>
           <div className="card pad s7-plt">
             <div className="s7-ch"><b className="h-card">{t("control.pfReports", { pf })}</b><span className="s7-tag"><Plat name={pf} size={13} /></span></div>
             {kv(t("control.liveStatus"), <><span className="s7-ld" />{`${t("control.live")}${d.testLive ? ` · ${t("control.testLive")}` : ""}`}</>, "ok")}
-            {kv(t(pf === "TikTok" ? "control.liveRoom" : "control.liveSession"), <span className="num" data-no-i18n="1">{d.prep ? (pf === "TikTok" ? d.prep.room : (d.sessionId as string) || d.prep.sid) : "—"}</span>)}
+            {kv(t(pf === "TikTok" ? "control.liveRoom" : "control.liveSession"), <span className="num" data-no-i18n="1">{liveIdOf(d)}</span>)}
             {kv(t("control.viewersNow"), <span className="num" data-s7v2="1">{CT.v.toLocaleString(loc)}</span>)}
             {kv(t("control.synced"), <span data-s7sy="1">{ago(tk % 3)}</span>)}
           </div>
@@ -222,9 +223,9 @@ function PrepView({ d }: { d: Draft }) {
 }
 
 function StateView({ d }: { d: Draft }) {
-  const { t } = useTx();
+  const { t, tx } = useTx();
   const box = (ic: string, cls: string, title: ReactNode, s: ReactNode, btns: ReactNode) => <div className={`s7-empty ${cls}`}><span className="s7-ei"><Icon n={ic} /></span><h2>{title}</h2>{s ? <p data-no-i18n="1">{s}</p> : null}<div className="row">{btns}</div></div>;
-  if (d.live === "error") return box("alert", "bad", t("control.didntStartLive"), d.error || "", <>{d.platform ? <button className="btn" onClick={() => runAct(`connectFor:${d.id}`)}>{t("control.reconnect", { pf: PF(d) })}</button> : null}<button className="btn primary" onClick={() => runAct("s7Recheck")}><Icon n="refresh" />{t("control.recheck")}</button></>);
+  if (d.live === "error") return box("alert", "bad", t("control.didntStartLive"), d.error ? tx(whyMsg(d.error)) : "", <>{d.platform ? <button className="btn" onClick={() => runAct(`connectFor:${d.id}`)}>{t("control.reconnect", { pf: PF(d) })}</button> : null}<button className="btn primary" onClick={() => runAct("s7Recheck")}><Icon n="refresh" />{t("control.recheck")}</button></>);
   if (d.live === "ended") return box("clock", "", t("control.ended"), "", <a className="btn primary" href={`#/result/${d.id}/0`}>{t("control.seeReview")}</a>);
   if (d.live === "scheduled") return box("calendar", "", t("control.notYet"), t("control.startsAt", { time: d.time ? inTz(d.time, d) : "" }), <a className="btn" href={`#/builder/${d.id}/review`}>{t("control.viewSchedule")}</a>);
   return box("video", "", t("control.notYet"), "", <a className="btn primary" href={`#/builder/${d.id}/${b2first(d)}`}>{t("control.goSetup")}</a>);
@@ -253,7 +254,8 @@ function EndModal() {
   const d = curDraft()!; const pf = PF(d);
   return (
     <>
-      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("control.end.title")}</h2><p className="small muted" style={{ marginTop: 4 }}>{t("control.end.sub", { pf })}</p></div></div>
+      <div className="modal-h"><h2 style={{ fontSize: 19 }}>{t("control.end.title")}</h2></div>
+      <div className="modal-b"><p className="muted">{t("control.end.sub", { pf })}</p></div>
       <div className="modal-f"><span className="grow" /><button className="btn" disabled={END.busy} onClick={() => closeOverlay()}>{t("control.end.keep")}</button>
         <button className="btn s7-endb solid" disabled={END.busy} onClick={() => runAct("s7EndGo")}>{END.busy ? <><span className="s7-spin w" />{t("control.end.ending", { pf })}</> : <><Icon n="power" />{t("control.endLive")}</>}</button></div>
     </>
@@ -271,6 +273,7 @@ function finish(d: Draft) {
   const mins = Math.max(1, Math.round((now() - (d.liveStart || now())) / 60e3));
   const s = mkSession(d, d.liveStart || now(), mins, Math.max(CT.v, 900), 0.27, "Completed");
   s.fresh = now(); s.exact = { a: d.liveStart, b: now() };
+  s.sid = liveIdOf(d);
   d.sessions = [s, ...(d.sessions || [])];
   S.quotaMins = Math.max(0, S.quotaMins - mins);
   d.live = "ended"; d.prep = undefined; CT.did = null;

@@ -7,6 +7,7 @@
   "runAgain": "用这套配置再播一场",
   "liveNow": "这个直播内容正在直播",
   "sessionId": "场次 ID",
+  "roomId": "直播间号",
   "room": "房间",
   "stoppedAt": "第 {n} 分钟中断 · 平台直播阶段",
   "expired": "直播中 {pf} 授权过期，推流已中断。重新连接店铺后再开播。",
