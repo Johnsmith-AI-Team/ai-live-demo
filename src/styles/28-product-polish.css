@@ -2604,9 +2604,15 @@ html:not(.demo-on) .v15-demo-only {
 }
 
 /* 临时 logo（设计稿 monogram） */
-.s1-mark {
+.s1-mark,
+.nv-logo {
   display: block;
   width: 34px;
   height: 34px;
   flex: none;
+}
+
+.nv-ws .nv-logo {
+  width: 32px;
+  height: 32px;
 }
