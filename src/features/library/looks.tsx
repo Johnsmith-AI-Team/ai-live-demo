@@ -7,7 +7,7 @@ import { registerAction, runAct } from "../../lib/actions";
 import { HOSTS, SCRIPTS, VOICES } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
-import { ownHosts, render, S, save, useApp } from "../../lib/store";
+import { hostsAll, ownHosts, render, S, save, useApp } from "../../lib/store";
 import { openCreate } from "../create";
 import { PAIR } from "../builder/data";
 import { Shell } from "../shell/shell";
@@ -41,7 +41,7 @@ function HostPreview({ id }: { id: string }) {
   const { t, label } = useTx();
   const playing = usePlaying();
   useEffect(() => () => stopAudio(), []);
-  const h = (HOSTS.find((x) => x.id === id) || HOSTS[0]!);
+  const h = ([...hostsAll(), ...ownHosts()].find((x) => x.id === id) || HOSTS[0]!);
   const v = VOICES.find((x) => x.id === PAIR[h.id]) || VOICES[0]!;
   const sc = SCRIPTS[(FIT_PROD[h.fit] || "p1") as keyof typeof SCRIPTS];
   const on = playing === v.id;
@@ -106,7 +106,7 @@ export function LooksPage() {
   const { t, label } = useTx();
   // 训练中的放最前，然后公共主播，最后是复刻好的分身（和原来的顺序一致）
   const own = ownHosts();
-  const all = [...own.filter((h) => h.id === "you"), ...HOSTS.filter((h) => h.kind !== "Clone"), ...own.filter((h) => h.id !== "you")] as Array<(typeof HOSTS)[number] & { progress?: number }>;
+  const all = [...own.filter((h) => h.id === "you"), ...hostsAll().filter((h) => h.kind !== "Clone"), ...own.filter((h) => h.id !== "you")] as Array<(typeof HOSTS)[number] & { progress?: number }>;
   return (
     <Shell active="avatars" sub="looks">
       <div className="page">

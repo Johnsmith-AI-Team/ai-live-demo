@@ -4,7 +4,7 @@
 import { HOSTS } from "../../lib/data";
 import { type Clip, isClone, SECS, secState } from "../../lib/model";
 import { route } from "../../lib/router";
-import { draftOf, localISO, now, ownHosts, S } from "../../lib/store";
+import { draftOf, EXTRA_HOSTS, hostsAll, localISO, now, ownHosts, S } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import "../library/voices-data";
 
@@ -61,7 +61,8 @@ export const tzOf = (d: Draft) => TZS.find((z) => `${d.region || ""} ${d.shop ||
 /* ---------- 主播与声音 ---------- */
 export const PAIR: Record<string, string> = { mia: "samantha", jordan: "daniel", sofia: "karen", you: "samantha", alex: "calm" };
 export type Host = (typeof HOSTS)[number] & { progress?: number };
-export const publicHosts = () => (HOSTS as Host[]).filter((h) => !isClone(h));
+EXTRA_HOSTS.forEach((h) => { PAIR[h.id] ??= h.gender === "M" ? "daniel" : "samantha"; });
+export const publicHosts = () => (hostsAll() as Host[]).filter((h) => !isClone(h));
 export const cloneHosts = () => ownHosts() as unknown as Host[];
 export const CLIP_ST = { notcloned: "Not cloned", review: "In review", ready: "Ready", failed: "Failed" } as const;
 /** 片段库（原型 v15-s3 clipsOf：只放基础 7 段；Step 5 商品节用 model.clipsFor 时再补商品片段，和原型一样共用 S.clips） */
@@ -85,6 +86,6 @@ export function clipStats(hid: string) {
 }
 
 /** 主播节的界面状态（离开这一节时收起换声音、调音） */
-export const A = { q: "", g: "all", tune: false, vopen: false, vlang: null as string | null, vq: "" };
+export const A = { q: "", g: "all", tune: false, vopen: false, vlang: null as string | null, vq: "", all: {} as Record<string, boolean> };
 /** 左侧清单收起 */
 export const UI = { col: false };

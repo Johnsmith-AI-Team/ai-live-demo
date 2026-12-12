@@ -15,6 +15,26 @@ if (!HOSTS.find((h) => h.id === "alex")) {
   HOSTS.push({ id: "alex", name: "Alex (clone)", img: CLONE_IMG, gender: "F", style: "Trained from your 12.02 live", fit: "Custom", kind: "Clone", status: "Ready" } as (typeof HOSTS)[number]);
 }
 
+/** 演示「主播很多」时多出来的一批（图片轮流用现有三张；名字里有一个特别长的，看截断） */
+type HostRow = (typeof HOSTS)[number] & { progress?: number };
+const XP: [string, string, "F" | "M"][] = [
+  ["ava", "Ava", "F"], ["noah", "Noah", "M"], ["lena", "Lena", "F"], ["ethan", "Ethan", "M"], ["chloe", "Chloe", "F"], ["ryan", "Ryan", "M"],
+  ["maya", "Maya", "F"], ["liam", "Liam", "M"], ["zara", "Zara", "F"], ["owen", "Owen", "M"], ["iris", "Iris", "F"], ["kai", "Kai", "M"],
+  ["elena", "Elena Rodriguez-Whitfield", "F"], ["nina", "Nina", "F"], ["leo", "Leo", "M"], ["hana", "Hana", "F"], ["omar", "Omar", "M"],
+  ["ruby", "Ruby", "F"], ["sam", "Sam", "M"], ["tara", "Tara", "F"], ["ivan", "Ivan", "M"],
+];
+const FIMG = ["assets/host-0.jpg", "assets/host-2.jpg"], FSTY = ["Warm and conversational", "Calm and expressive"];
+export const EXTRA_HOSTS: HostRow[] = [
+  ...XP.map(([id, name, g], i) => ({ id, name, gender: g, img: g === "M" ? "assets/host-1.jpg" : FIMG[i % 2]!, style: g === "M" ? "Clear and energetic" : FSTY[i % 2]!, fit: "General", kind: "Public", status: "Ready" })),
+  ...([["jamie", "Jamie (clone)", "F", "assets/host-2.jpg"], ["marcus", "Marcus (clone)", "M", "assets/host-1.jpg"], ["priya", "Priya (clone)", "F", "assets/host-0.jpg"],
+    ["alex-studio", "Alex · Studio look (clone)", "F", CLONE_IMG], ["alex-holiday", "Alex · Holiday sweater, warm lighting (clone)", "F", CLONE_IMG], ["dan", "Dan (clone)", "M", "assets/host-1.jpg"]] as const)
+    .map(([id, name, g, img]) => ({ id, name, gender: g, img, style: "Trained from your past live", fit: "Custom", kind: "Clone", status: "Ready" })),
+  { id: "you-2", name: "Alex · Outdoor", img: null, gender: "F", style: "Trained from your past stream", fit: "Custom", kind: "Custom", status: "Training", progress: 18 },
+] as unknown as HostRow[];
+const extra = (k: "pub" | "own") => (S.manyHosts ? EXTRA_HOSTS.filter((h) => (h.kind === "Public") === (k === "pub")) : []);
+/** 所有主播（公共 + 复刻，演示「主播很多」时带上多出来的那批） */
+export const hostsAll = () => [...HOSTS, ...extra("pub")] as typeof HOSTS;
+
 /* ---------- 订阅 ---------- */
 let version = 0;
 const listeners = new Set<() => void>();
@@ -102,10 +122,10 @@ export const byId = <T extends { id: string }>(arr: readonly T[], id: string | n
 /** 自己的形象：老用户有一个复刻好的分身和一个训练中的；新用户开始训练后才有训练中的那个 */
 export const ownHosts = () => {
   const clones = HOSTS.filter((h) => h.kind === "Clone");
-  if (S.kind === "returning") return [...clones, CUSTOM_HOST] as unknown as typeof HOSTS;
-  return (S.trainStarted ? [CUSTOM_HOST] : []) as unknown as typeof HOSTS;
+  if (S.kind === "returning") return [...clones, CUSTOM_HOST, ...extra("own")] as unknown as typeof HOSTS;
+  return [...(S.trainStarted ? [CUSTOM_HOST] : []), ...extra("own")] as unknown as typeof HOSTS;
 };
-export const hostOf = (id: string | null | undefined) => (id === "you" ? CUSTOM_HOST : byId(HOSTS, id));
+export const hostOf = (id: string | null | undefined) => (id === "you" ? CUSTOM_HOST : byId(HOSTS, id) || byId(EXTRA_HOSTS, id));
 export const sceneOf = (id: string | null | undefined) => byId(SCENES, id);
 
 /* ---------- 草稿 ---------- */

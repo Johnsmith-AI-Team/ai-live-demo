@@ -2686,3 +2686,346 @@ a.v15-side-meta:hover {
   align-items: center;
   gap: 20px;
 }
+
+/* ---------- 第九轮：编辑页铺满、悬浮滚动条、主播很多 ---------- */
+
+/* 话术：编辑区铺满到底栏，左侧清单等高、自己滚动 */
+.in4:has(> .s5-pane[data-t="scripts"]) {
+  display: flex;
+  flex-direction: column;
+}
+
+.s5-pane[data-t="scripts"] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.s5-pane[data-t="scripts"] > .s5-ws {
+  flex: 1;
+  align-items: stretch;
+  min-height: 460px;
+}
+
+.s5-pane[data-t="scripts"] .s5-sl {
+  max-height: none;
+  contain: size;
+}
+
+.s5-pane[data-t="scripts"] .s5-ed {
+  flex: 1;
+}
+
+/* 房间和画面：画布和右侧面板等高 */
+.ws.s4-ws {
+  align-items: stretch;
+}
+
+/* 主播和声音：主播多的时候 */
+.b6-pick {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.b6-pick .s3-af {
+  position: sticky;
+  top: 56px;
+  z-index: 6;
+  margin: -12px 0 0;
+  padding: 12px 0 8px;
+  background: var(--bg);
+}
+
+.s3-as {
+  position: relative;
+}
+
+.s3-as .input {
+  padding-right: 32px;
+}
+
+.b6-qx {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--subtle-2);
+  color: var(--muted);
+  transform: translateY(-50%);
+  cursor: pointer;
+  animation: b6-pop .18s ease-out;
+}
+
+.b6-qx:hover {
+  color: var(--fg);
+}
+
+.b6-qx .ico {
+  position: static;
+  width: 12px;
+  height: 12px;
+}
+
+@keyframes b6-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-50%) scale(.6);
+  }
+}
+
+.b6-sec .s3-grp {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.b6-n {
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 99px;
+  background: var(--subtle-2);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.b6-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 6px 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg-2);
+  cursor: pointer;
+  transition: background-color .15s, color .15s;
+}
+
+.b6-more:hover {
+  background: var(--subtle);
+  color: var(--fg);
+}
+
+.b6-more .ico {
+  width: 14px;
+  height: 14px;
+  transform: rotate(90deg);
+  transition: transform .25s cubic-bezier(.2, .7, .2, 1);
+}
+
+.b6-more[aria-expanded="true"] .ico {
+  transform: rotate(-90deg);
+}
+
+.b6-grid.clamp > :nth-child(n + 9) {
+  display: none;
+}
+
+.b6-grid > .b6-k {
+  min-width: 0;
+  animation: b6-in .32s cubic-bezier(.2, .7, .2, 1) both;
+}
+
+.b6-grid > .b6-k:nth-child(n + 9) {
+  animation-delay: .04s;
+}
+
+@keyframes b6-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.b6-k b {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.b6-pg {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  height: 4px;
+  border-radius: 99px;
+  background: var(--subtle-2);
+  overflow: hidden;
+}
+
+.b6-pg > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--fg-2);
+}
+
+.b6-none {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 64px 0;
+  border: 1.5px dashed var(--border);
+  border-radius: 14px;
+  color: var(--muted);
+  animation: b6-in .3s cubic-bezier(.2, .7, .2, 1) both;
+}
+
+.b6-none > .ico {
+  width: 22px;
+  height: 22px;
+}
+
+.b6-none b {
+  font-size: 14px;
+  color: var(--fg-2);
+}
+
+/* 宽一点就排 5 列，两行 10 个 */
+@container (width >= 980px) {
+  .b6-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .b6-grid.clamp > :nth-child(n + 9) {
+    display: flex;
+  }
+
+  .b6-grid.clamp > :nth-child(n + 11) {
+    display: none;
+  }
+
+  .b6-more.upto10:not([aria-expanded="true"]) {
+    display: none;
+  }
+}
+
+/* 换声音：语言 + 搜索 */
+.b6-flt .b6-sel {
+  flex: none;
+}
+
+.b6-vs {
+  flex: 1;
+  min-width: 0;
+}
+
+.b6-vs .ico {
+  top: 9px;
+  left: 10px;
+  width: 14px;
+  height: 14px;
+}
+
+.b6-vs .input {
+  height: 32px;
+  padding-left: 30px;
+  font-size: 12.5px;
+}
+
+.b6-vnone {
+  padding: 18px 0;
+  text-align: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .b6-grid > .b6-k,
+  .b6-none,
+  .b6-qx {
+    animation: none;
+  }
+}
+
+/* ---------- 悬浮滚动条（lib/scrollbars.ts）：原生滚动条隐藏，不占页面宽度 ---------- */
+html.xsb-on,
+html.xsb-on * {
+  scrollbar-width: none;
+}
+
+html.xsb-on ::-webkit-scrollbar {
+  display: none;
+}
+
+.xsb {
+  position: fixed;
+  z-index: 2147483000;
+  display: flex;
+  justify-content: flex-end;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .35s ease;
+}
+
+.xsb-y {
+  width: 12px;
+  padding-right: 3px;
+}
+
+.xsb-x {
+  flex-direction: column;
+  height: 12px;
+  padding-bottom: 3px;
+}
+
+.xsb.on {
+  opacity: 1;
+  pointer-events: auto;
+  transition-duration: .12s;
+}
+
+.xsb.off {
+  display: none;
+}
+
+.xsb i {
+  display: block;
+  flex: none;
+  border-radius: 99px;
+  background: rgb(17 17 16 / 30%);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 50%);
+  transition: width .18s ease, height .18s ease, background-color .18s ease;
+}
+
+.xsb-y i {
+  width: 6px;
+  height: 100%;
+}
+
+.xsb-x i {
+  width: 100%;
+  height: 6px;
+}
+
+.xsb:hover i,
+.xsb.drag i {
+  background: rgb(17 17 16 / 50%);
+}
+
+.xsb-y:hover i,
+.xsb-y.drag i {
+  width: 9px;
+}
+
+.xsb-x:hover i,
+.xsb-x.drag i {
+  height: 9px;
+}
+
+html.xsb-drag body {
+  user-select: none;
+}

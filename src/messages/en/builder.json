@@ -95,7 +95,7 @@
     "training": "Training {n}%",
     "fromVideo": "From a video",
     "newAvatar": "New avatar",
-    "noMatch": "No avatars match.",
+    "noMatch": "No matching avatars",
     "hi": "Hi everyone, welcome to the live!",
     "previewAv": "Preview avatar and voice",
     "mismatch": "Voice doesn’t match the avatar",
@@ -112,7 +112,7 @@
     "playTuned": "Play with these settings",
     "reset": "Reset",
     "chooseVoice": "Choose a voice",
-    "nVoices": "{n} voices",
+    "nVoices": "{n, plural, one {# voice} other {# voices}}",
     "noLang": "No voices in {lang} yet. Showing all languages.",
     "playName": "Play {name}",
     "paired": "Paired",
@@ -127,7 +127,13 @@
     "keepBody": "You changed the voice to {v}. {host} comes with {pv}.",
     "keep": "Keep {name}",
     "use": "Use {name}",
-    "rateTl": "Speed changed. Close-up and layer timings on the timeline change with it."
+    "rateTl": "Speed changed. Close-up and layer timings on the timeline change with it.",
+    "less": "Show less",
+    "allN": "All {n}",
+    "clearSearch": "Clear search",
+    "clearFilter": "Clear filters",
+    "searchVoice": "Search voices",
+    "noVoice": "No matching voices"
   },
   "clips": {
     "title": "Clips for {name}",

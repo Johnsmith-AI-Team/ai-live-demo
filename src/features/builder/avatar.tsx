@@ -5,7 +5,7 @@
 import { type ReactNode, useSyncExternalStore } from "react";
 import { Icon } from "../../components/icon";
 import { registerAction } from "../../lib/actions";
-import { CUSTOM_HOST, HOSTS, VOICES } from "../../lib/data";
+import { HOSTS, VOICES } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
 import { isClone, prodOf, textOf, voiceOf } from "../../lib/model";
 import { closeOverlay, openDrawer, openModal, toast } from "../../lib/overlay";
@@ -40,6 +40,7 @@ export function SecHead({ title, desc }: { title: string; desc: string }) {
   return <div className="h4"><div><h1>{title}</h1><p>{desc}</p></div><div className="row" /></div>;
 }
 
+const LIM = 8;
 const lockAv = (d: BD) => { if (isLive(d)) { toast(m("builder.live.lockAv")); return true; } return false; };
 
 /** 片段统计要在清单之前算（原型先出这一节再出清单；清单会触发 Step 5 补商品片段） */
@@ -50,9 +51,9 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
   const v = (voiceOf(d.voice) || voiceOf(PAIR[h.id]))! as Voice;
   const match = (x: Host) => (!A.q || x.name.toLowerCase().includes(A.q.toLowerCase())) && (A.g === "all" || x.gender === A.g);
   const tile = (x: Host) => (
-    <button key={x.id} className={`b6-k ${d.host === x.id ? "on" : ""}`} onClick={() => setHost(x.id)}>
+    <button key={x.id} className={`b6-k ${d.host === x.id ? "on" : ""}`} title={label(x.name)} onClick={() => setHost(x.id)}>
       <div className={`aph ${x.img ? "" : "tr"}`}>
-        {x.img ? <img src={x.img} alt="" /> : <><Icon n="clock" /><span>{t("builder.av.training", { n: x.progress ?? 0 })}</span></>}
+        {x.img ? <img src={x.img} alt="" loading="lazy" /> : <><Icon n="clock" /><span>{t("builder.av.training", { n: x.progress ?? 0 })}</span><i className="b6-pg"><i style={{ width: `${x.progress ?? 0}%` }} /></i></>}
         {d.host === x.id && <span className="cm-tick"><Icon n="check" /></span>}
         {isClone(x) && <span className="s3-cl">{t("builder.av.clone")}</span>}
       </div>
@@ -60,8 +61,24 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
     </button>
   );
   const pub = publicHosts().filter(match), mine = cloneHosts().filter(match);
+  const filt = !!A.q || A.g !== "all";
   const add = <button key="add" className="b6-k add" onClick={() => { location.hash = "#/avatars/looks"; }}><div className="aph tr"><Icon n="plus" /><span>{t("builder.av.fromVideo")}</span></div><b>{t("builder.av.newAvatar")}</b></button>;
-  const grid = (l: Host[], extra?: ReactNode) => (l.length || extra ? <div className="b6-grid">{l.map(tile)}{extra}</div> : <p className="small muted">{t("builder.av.noMatch")}</p>);
+  // 每组默认两行（4 列 8 个，宽屏 5 列 10 个），多了点「全部」展开；筛选时全部列出，没有结果的组不出
+  const group = (k: string, title: string, l: Host[], lead?: ReactNode) => {
+    if (filt && !l.length) return null;
+    const n = l.length + (lead && !filt ? 1 : 0), more = !filt && n > LIM, open = filt || !!A.all[k];
+    let items = l;
+    const i = l.findIndex((x) => x.id === d.host);
+    if (more && !open && i >= LIM - (lead ? 1 : 0)) items = [l[i]!, ...l.filter((_, j) => j !== i)];
+    return (
+      <section className="b6-sec">
+        <div className="s3-grp"><b className="h-card">{title}</b><span className="b6-n num">{l.length}</span><span className="grow" />
+          {more && <button className={`b6-more ${n <= LIM + 2 ? "upto10" : ""}`} aria-expanded={open} onClick={() => { A.all[k] = !open; render(); }}>{open ? t("builder.av.less") : t("builder.av.allN", { n: l.length })}<Icon n="chev" /></button>}
+        </div>
+        <div className={`b6-grid ${more && !open ? "clamp" : ""}`}>{!filt && lead}{items.map(tile)}</div>
+      </section>
+    );
+  };
   const line = d.products.length && d.scripts[d.products[0]!] ? d.scripts[d.products[0]!]!.open : t("builder.av.hi");
   const rate = d.voiceRate || 1, vol = d.voiceVol || 100;
   const mism = h.gender !== v.gender;
@@ -69,25 +86,27 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
     <>
       <SecHead title={t("builder.av.title")} desc={t("builder.av.desc")} />
       <div className={`ws b6-av${isLive(d) ? " s7-lockc" : ""}`}>
-        <div>
+        <div className="b6-pick">
           <div className="s3-af">
-            <div className="search s3-as"><Icon n="search" /><input className="input" placeholder={t("builder.av.search")} value={A.q} onChange={(e) => { A.q = e.target.value; render(); }} /></div>
+            <div className="search s3-as"><Icon n="search" /><input className="input" placeholder={t("builder.av.search")} value={A.q} onChange={(e) => { A.q = e.target.value; render(); }} onKeyDown={(e) => { if (e.key === "Escape" && A.q) { e.stopPropagation(); A.q = ""; render(); } }} />
+              {A.q && <button className="b6-qx" aria-label={t("builder.av.clearSearch")} onClick={() => { A.q = ""; render(); }}><Icon n="close" /></button>}</div>
             <div className="seg sm">{([["all", "all"], ["F", "female"], ["M", "male"]] as const).map(([k, n]) => <button key={k} aria-pressed={A.g === k} onClick={() => { A.g = k; render(); }}>{t("builder.av." + n)}</button>)}</div>
             <span className="grow" />
             <a className="link small" href="#/avatars/looks">{t("builder.av.manage")}</a>
           </div>
-          <div className="s3-grp"><b className="h-card">{t("builder.av.public")}</b></div>{grid(pub)}
-          <div className="s3-grp"><b className="h-card">{t("builder.av.mine")}</b></div>{grid(mine, add)}
+          {filt && !pub.length && !mine.length ? (
+            <div className="b6-none"><Icon n="search" /><b>{t("builder.av.noMatch")}</b><button className="btn sm" onClick={() => { A.q = ""; A.g = "all"; render(); }}>{t("builder.av.clearFilter")}</button></div>
+          ) : <>{group("pub", t("builder.av.public"), pub)}{group("mine", t("builder.av.mine"), mine, add)}</>}
         </div>
         <aside className="card insp b6-insp">
           <div className="b6-stage">
-            {h.img ? <img src={h.img} alt="" /> : <div className="avph"><Icon n="clock" /><span>{t("builder.av.training", { n: CUSTOM_HOST.progress })}</span></div>}
+            {h.img ? <img src={h.img} alt="" /> : <div className="avph"><Icon n="clock" /><span>{t("builder.av.training", { n: h.progress ?? 0 })}</span></div>}
             <VPlay id={v.id} k="stage" cls="avplay" label={t("builder.av.previewAv")} />
             <div className="avcap">{`“${line}”`}</div>
           </div>
           <div className="b6-who"><b>{label(h.name)}</b><span className="muted small">{label(h.style)}</span></div>
           {mism && <div className="notice danger b6-n"><Icon n="alert" /><div className="grow"><b>{t("builder.av.mismatch")}</b></div><button className="btn sm" onClick={pair}>{t("builder.av.usePaired")}</button></div>}
-          {h.status !== "Ready" && <div className="notice warn b6-n"><Icon n="clock" /><div><b>{t("builder.av.stillTraining", { n: CUSTOM_HOST.progress })}</b>{` ${t("builder.av.needed")}`}</div></div>}
+          {h.status !== "Ready" && <div className="notice warn b6-n"><Icon n="clock" /><div><b>{t("builder.av.stillTraining", { n: h.progress ?? 0 })}</b>{` ${t("builder.av.needed")}`}</div></div>}
           <div className="b6-vw">
             <div className="b6-vh small muted between"><span>{t("builder.av.voice")}</span><span>{d.liveLang || "English"}</span></div>
             <div className={`b6-v ${A.vopen ? "open" : ""}`}>
@@ -136,9 +155,11 @@ function VoicePop({ d, h }: { d: BD; h: Host }) {
   return (
     <div className="card b6-pop">
       <div className="b6-ph"><b>{t("builder.av.chooseVoice")}</b><span className="small muted">{t("builder.av.nVoices", { n: list.length })}</span><button className="btn icon sm" onClick={() => { A.vopen = false; render(); }} aria-label={t("common.close")}><Icon n="close" /></button></div>
-      <div className="b6-flt"><Select className="b6-sel" noI18n value={lang} onChange={(v) => { A.vlang = v; render(); }} options={LANGS.map((l) => ({ v: l, l }))} /></div>
+      <div className="b6-flt"><Select className="b6-sel" noI18n value={lang} onChange={(v) => { A.vlang = v; render(); }} options={LANGS.map((l) => ({ v: l, l }))} />
+        <div className="search b6-vs"><Icon n="search" /><input className="input" placeholder={t("builder.av.searchVoice")} value={A.vq} onChange={(e) => { A.vq = e.target.value; render(); }} /></div></div>
       {none && <p className="small muted" style={{ padding: "0 14px" }}>{t("builder.av.noLang", { lang })}</p>}
       <div className="b6-list">
+        {!list.length && <p className="small muted b6-vnone">{t("builder.av.noVoice")}</p>}
         {list.map((x) => (
           <div key={x.id} className={`vrow b6-vr ${d.voice === x.id ? "on" : ""}`} onClick={() => pick(x.id)}>
             <VPlay id={x.id} k={"pop-" + x.id} cls="vplay" label={t("builder.av.playName", { name: label(x.name) })} />

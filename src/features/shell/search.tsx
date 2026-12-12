@@ -5,12 +5,12 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
 import { runAct } from "../../lib/actions";
-import { HOSTS, PRODUCTS } from "../../lib/data";
+import { PRODUCTS } from "../../lib/data";
 import { useTx } from "../../lib/i18n";
 import { money } from "../../lib/model";
 import { closeOverlay, currentOverlay, openModal } from "../../lib/overlay";
 import { go } from "../../lib/router";
-import { hostOf, repaint, S, useVersion } from "../../lib/store";
+import { hostOf, hostsAll, repaint, S, useVersion } from "../../lib/store";
 
 type Hit = { key: string; group: string; title: string; sub?: ReactNode; img?: string | null; icon?: string; right?: ReactNode; run: () => void };
 const Q = { q: "", i: 0 };
@@ -44,7 +44,7 @@ function useHits(): Hit[] {
     key: "r" + p.id, group: "products", title: p.name, img: p.img, sub: `${p.variant} · ${p.sku}`, right: <span className="small muted num">{money(p.price)}</span>,
     run: leave(() => go("#/products")),
   }));
-  const hosts: Hit[] = HOSTS.filter((h) => (h.kind !== "Clone" || S.kind === "returning") && has(h.name, h.style)).map((h) => ({
+  const hosts: Hit[] = hostsAll().filter((h) => (h.kind !== "Clone" || S.kind === "returning") && has(h.name, h.style)).map((h) => ({
     key: "h" + h.id, group: "avatars", title: h.name, img: h.img, sub: h.style, run: leave(() => go("#/avatars/looks")),
   }));
   return [...lives, ...prods, ...hosts, ...pages];

@@ -148,6 +148,8 @@ export interface AppState {
   /** 老用户的 Shopee 授权快过期：在平台连接页刷新后不再提醒 */
   shopeeRefreshed?: boolean;
   favVoices?: string[];
+  /** 演示：主播很多（公共主播和复刻都多出一批，看列表在大量数据下的样子） */
+  manyHosts?: boolean;
   /** 新用户上传过视频开始训练自己的形象 */
   trainStarted?: boolean;
   [extra: string]: unknown;

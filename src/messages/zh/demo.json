@@ -65,6 +65,9 @@
     "btn_cancel": "取消",
     "demo_shown": "已显示演示控件 · Shift+D 收起",
     "demo_hidden": "已收起演示控件 · Shift+D 呼出",
-    "oauth_safe": "销销不会看到你的密码，随时可以断开。"
+    "oauth_safe": "销销不会看到你的密码，随时可以断开。",
+    "demo_hosts": "主播数量",
+    "demo_hosts_few": "常规",
+    "demo_hosts_many": "很多"
   }
 }

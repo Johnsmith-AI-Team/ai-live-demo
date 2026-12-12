@@ -15,7 +15,9 @@ import { LangSwitch } from "./shell";
 const PERSONAS: Persona[] = ["new_self", "new_admin", "returning"];
 
 export function setPersona(p: Persona) {
+  const many = S.manyHosts;
   resetTo(p);
+  if (many) { S.manyHosts = true; save(); }
   closeOverlay(true);
   go("#/home");
   render();
@@ -33,6 +35,10 @@ function setQuota(n: "default" | number) {
 function setAnalytics(on: boolean) {
   S.officialAnalytics = on; save(); render();
   toast(m(on ? "demo.v15.demo_analytics_on" : "demo.v15.demo_analytics_off"));
+}
+function setMany(on: boolean) {
+  S.manyHosts = on; save(); render();
+  toast(m(on ? "demo.v15.demo_hosts_many" : "demo.v15.demo_hosts_few"));
 }
 registerAction("v15Persona", (p) => setPersona(p as Persona));
 registerAction("v15Runtime", (r) => setRuntime(r as Runtime));
@@ -77,6 +83,10 @@ export function DemoBar() {
         <div className="v15-demo-sec">
           <span className="v15-demo-lbl">{v("demo_analytics")}</span>
           <div className="v15-demo-chips">{chip(st.officialAnalytics, v("demo_analytics_on"), () => setAnalytics(true))}{chip(!st.officialAnalytics, v("demo_analytics_off"), () => setAnalytics(false))}</div>
+        </div>
+        <div className="v15-demo-sec">
+          <span className="v15-demo-lbl">{v("demo_hosts")}</span>
+          <div className="v15-demo-chips">{chip(!st.manyHosts, v("demo_hosts_few"), () => setMany(false))}{chip(!!st.manyHosts, v("demo_hosts_many"), () => setMany(true))}</div>
         </div>
         {demoSections("bottom").map(({ C }, i) => <C key={i} />)}
         <div className="between" style={{ paddingTop: 6, borderTop: "1px solid var(--border)" }}>

@@ -19,6 +19,7 @@ import { setRouteRenderer, useRoute } from "../lib/router";
 import { initGlide } from "../lib/glide";
 import { rootSlots } from "../lib/slots";
 import { load, onBeforeRender, render, useApp } from "../lib/store";
+import { initScrollbars } from "../lib/scrollbars";
 
 let booted = false;
 function boot() {
@@ -86,8 +87,9 @@ export function App() {
     };
     window.addEventListener("hashchange", onHash);
     document.addEventListener("keydown", onKey);
+    const offSb = initScrollbars();
     first.current = false;
-    return () => { window.removeEventListener("hashchange", onHash); document.removeEventListener("keydown", onKey); };
+    return () => { window.removeEventListener("hashchange", onHash); document.removeEventListener("keydown", onKey); offSb(); };
   }, []);
   return (
     <LocaleProvider>
