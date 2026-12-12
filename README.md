@@ -101,6 +101,17 @@ bash scripts/package.sh   # → dist/johnsmith-1.5-prototype.zip
 
 静态导出，素材和 `/_next` 都是相对路径，解压后双击 `index.html` 就能打开（和 r2 交付包一样）。包里的说明是 `delivery/README.md`。
 
+## 线上 demo
+
+线上地址：https://johnsmith-ai-team.github.io/ai-live-demo/（加 `?lang=zh` 打开中文）。源码在 `origin` 的 `main`，页面在 `gh-pages`。
+
+```bash
+bash scripts/deploy-pages.sh              # 把最新一次提交更新到线上
+bash scripts/deploy-pages.sh --site-only  # 只更新页面，不推源码
+```
+
+只发布已经提交的内容（在临时目录里按提交打包），没提交的改动不会上线；推完会等到线上 `version.txt` 变成这次的提交才算完成，一般 1 分钟内。
+
 ## 与 r2 的已知差异（精修之前的逐像素还原阶段）
 
 - 复刻主播头像：r2 内联 data URI，这里用 `public/assets/host-clone.svg`，画面相同。
