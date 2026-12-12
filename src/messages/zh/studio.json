@@ -121,15 +121,11 @@
     "saved": "已绑定 {n} 段片段",
     "useGeneral": "改为播通用片段"
   },
-  "defaultView": "默认画面",
   "guides": "互动",
-  "fullscreen": "全屏",
-  "fullTip": "图层、多轮画面在全屏里调",
   "noQa": "还没有问答",
   "noGuides": "主动互动都关着",
   "goInteract": "去互动和问答",
   "nClips": "{n} 段片段",
-  "genClipShort": "通用片段",
   "unbind": "解绑",
   "genClip": "通用片段",
   "clipLib": "片段库",
@@ -140,9 +136,5 @@
   "playsGeneral": "没绑片段，播通用片段 {name}",
   "noClipHost": "没有可播的片段",
   "inOrderFill": "多段按顺序排满整段讲解",
-  "dragHint": "在画布上直接拖动、拉角缩放，方向键微调",
-  "spaceHint": "空格播放",
-  "editTimeline": "编辑时间轴",
-  "speech": "讲解",
-  "reply": "回复"
+  "clipsBound": "已绑 {n}/{m}"
 }

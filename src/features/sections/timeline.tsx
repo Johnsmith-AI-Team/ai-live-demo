@@ -451,17 +451,12 @@ function TimelineEd() {
   );
 }
 
-/** 画面页的简版时间轴：一段话按句排开（跟着声音语速） */
+/** 一段话按句排开、算总时长（跟着声音语速），画室按它算元素播多久 */
 export function speechOf(d: BD | null | undefined, text: string) {
   applyRate(d); const L = layout(parse(text || ""));
   return { blocks: L.blocks.map((b) => ({ t0: b.t0, t1: b.t1, text: b.text })), total: plain0(text) ? L.total : 0 };
 }
 const plain0 = (s: string) => s.replace(TKR, "").trim();
-/** 某个贴片在商品讲解里出现的时段，没设置就是整段 */
-export function segsAt(d: BD, pid: string, round: number, id: string, total: number): number[][] {
-  const v = vis(d) as ReturnType<typeof vis> & VisTl, key = tlKey(pid, round);
-  return ((v.tl && v.tl[key] && v.tl[key]![id]) || [[0, total]]).map(([a, b]) => [Math.min(a!, total), Math.min(b!, total)]).filter(([a, b]) => b! - a! > 0.05);
-}
 /** 给其他地方用：这个商品讲解大概多长（含停顿） */
 export const scriptSecs = (s: Script | undefined) => layout(parse(textOf(s))).total;
 export const tlToast = () => m("scripts.tl.saved");

@@ -186,7 +186,7 @@ function QaEd({ d, e }: { d: Draft; e: Qa }) {
             {qc ? <div className="field"><label>{t("scripts.colClip")}</label><button className="btn sm s6-clipb" onClick={() => runAct("clipBind:q:" + e.id)}><Icon n="video" /><span className="grow ellipsis" data-no-i18n="1">{qc[0] ? qc[0].name.replace(/\.mp4$/, "") + (qc.length > 1 ? ` +${qc.length - 1}` : "") : t("scripts.generalClips")}</span><Icon n="chevd" /></button></div> : null}
           </div>
         </div>
-        <div className="s6-qv"><span className="s6-qvi"><Icon n="layers" /></span><span className="grow"><b>{t("scripts.ia.qaVisuals")}</b><span className="small muted">{vis ? t("scripts.chipVisuals") : t("scripts.ia.defaultLook")}</span></span><button className="btn sm ghost" onClick={() => runAct("v6Open:qa:" + e.id)}><Icon n="wand" />{t("scripts.ia.editStudio")}</button></div>
+        <div className="s6-qv"><span className="s6-qvi"><Icon n="layers" /></span><span className="grow"><b>{t("scripts.ia.qaVisuals")}</b><span className="small muted">{vis ? t("scripts.chipVisuals") : t("scripts.ia.defaultLook")}</span></span><button className="btn sm ghost" onClick={() => runAct("s4Open:qa:" + e.id)}><Icon n="wand" />{t("scripts.ia.editStudio")}</button></div>
       </div>
       <div className="s6-qf"><button className="btn sm ghost danger" onClick={() => { d.qa = qaOf(d).filter((x) => x.id !== e.id); if (S6.ed === e.id) S6.ed = null; sv(); render(); toast(m("scripts.ia.deleted")); }}><Icon n="trash" />{t("scripts.ia.delete")}</button><span className="grow" /><button className="btn sm primary" onClick={() => edit(null)}>{t("scripts.ba.doneBtn")}</button></div>
     </div>

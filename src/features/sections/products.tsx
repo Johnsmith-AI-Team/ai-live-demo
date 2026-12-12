@@ -176,7 +176,7 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
                     {c ? <><Icon n="video" /><span className="ellipsis" data-no-i18n="1">{c.name.replace(/\.mp4$/, "")}</span>{nc > 1 ? <i className="s5-cn2 num">{`+${nc - 1}`}</i> : null}</> : <span className="muted">{t("scripts.generalClips")}</span>}<Icon n="chevd" />
                   </button></span>
                 ) : null}
-                <span><button className="linkish" onClick={() => runAct("v6Open:product:" + pid)}>{vis[pid] ? <span className="s5-vd">{t("scripts.custom")}</span> : <span className="muted small">—</span>}</button></span>
+                <span><button className="linkish" onClick={() => runAct("s4Open:product:" + pid)}>{vis[pid] ? <span className="s5-vd">{t("scripts.custom")}</span> : <span className="muted small">—</span>}</button></span>
                 <span className="s5-mv">
                   <button className="btn xs icon ghost" disabled={i === 0} onClick={() => moveProd(d, i, -1)} aria-label={t("scripts.moveUp")}><Icon n="chev" /></button>
                   <button className="btn xs icon ghost" disabled={i === d.products.length - 1} onClick={() => moveProd(d, i, 1)} aria-label={t("scripts.moveDown")}><Icon n="chev" /></button>

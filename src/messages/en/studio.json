@@ -121,15 +121,11 @@
     "saved": "{n, plural, one {# clip linked} other {# clips linked}}",
     "useGeneral": "Switched to the general clip"
   },
-  "defaultView": "Default view",
-  "guides": "Interactions",
-  "fullscreen": "Full screen",
-  "fullTip": "Layers and multi-round visuals",
+  "guides": "Prompts",
   "noQa": "No Q&A yet",
   "noGuides": "Proactive interactions are off",
   "goInteract": "Go to Q&A",
   "nClips": "{n, plural, one {# clip} other {# clips}}",
-  "genClipShort": "General clip",
   "unbind": "Unlink",
   "genClip": "General clip",
   "clipLib": "Clip library",
@@ -140,9 +136,5 @@
   "playsGeneral": "No clip linked · plays general clip {name}",
   "noClipHost": "No clip to play",
   "inOrderFill": "Clips play in order across the script",
-  "dragHint": "Drag and resize on the canvas · arrow keys to nudge",
-  "spaceHint": "Space to play",
-  "editTimeline": "Edit timeline",
-  "speech": "Script",
-  "reply": "Reply"
+  "clipsBound": "{n}/{m} linked"
 }

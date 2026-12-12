@@ -20,8 +20,7 @@ import { InteractSection, LaunchSection, openGoLive, openPreview, PlatformSectio
 import { AvatarSection, avatarStats } from "./avatar";
 import { A, b2first, b3goLabel, type BD, CONTENT, cur, goLabel, isLive, rv2Ready, rv3Def, SECS5, UI } from "./data";
 import { openPf } from "./platform";
-import { Studio } from "./visuals";
-import { VisualsSection } from "./visuals-ed";
+import { Studio, VisualsSection } from "./visuals";
 import { LastTips } from "./tips";
 
 /* ---------- 顶栏 ---------- */
