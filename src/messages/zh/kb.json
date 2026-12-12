@@ -1,0 +1,176 @@
+{
+  "remove": "移除",
+  "undo": "撤销",
+  "saved": "已保存",
+  "k": {
+    "points": "卖点",
+    "specs": "规格参数",
+    "faq": "常见问答",
+    "avoid": "不念",
+    "ai": "AI 补全",
+    "ph": {
+      "points": "这件商品最值得讲的几点",
+      "specs": "尺寸、材质、容量…",
+      "faq": "Q: …\nA: …",
+      "avoid": "主播不能说的话"
+    }
+  },
+  "src": {
+    "shop": "店铺同步",
+    "quick": "快速建品",
+    "manual": "手动添加",
+    "excel": "表格导入",
+    "link": "链接识别"
+  },
+  "st": {
+    "live": "直播中",
+    "scheduled": "已定时",
+    "ended": "已结束",
+    "error": "出错",
+    "draft": "草稿"
+  },
+  "info": {
+    "price": "价格",
+    "stock": "库存",
+    "sku": "SKU",
+    "cat": "类目",
+    "pid": "平台商品 ID",
+    "shop": "店铺"
+  },
+  "p": {
+    "sub": "{shop} · {n} 件商品",
+    "syncing": "同步中…",
+    "synced": "已同步 {n} 件商品，{c} 件有更新",
+    "addBtn": "添加商品",
+    "byLink": "粘贴链接",
+    "manual": "手动添加",
+    "linkPh": "粘贴商品详情页链接",
+    "read": "识别",
+    "found": "已识别",
+    "addLib": "加入商品库",
+    "fName": "商品名称",
+    "fVariant": "规格",
+    "add": "添加",
+    "search": "搜索商品或 SKU",
+    "f": {
+      "all": "全部",
+      "todo": "待补全",
+      "local": "本地添加"
+    },
+    "know": "知识",
+    "lives": "直播",
+    "miss": "缺 {n} 项",
+    "full": "完整",
+    "nLives": "{n} 场",
+    "noMatch": "没有匹配的结果",
+    "updated": "有更新"
+  },
+  "pd": {
+    "know": "知识",
+    "lives": "直播",
+    "info": "信息",
+    "noLives": "还没用在直播里",
+    "remove": "移出商品库",
+    "removed": "已移出 {name}",
+    "useNew": "用它开一场"
+  },
+  "pk": {
+    "sub": "{a}/{n} 件已完整",
+    "fillN": "一键补全 {n} 件",
+    "allFull": "全部完整",
+    "running": "补全中 {i}/{n}",
+    "stop": "停止",
+    "doneN": "已补全 {n} 件商品",
+    "detail": "详情",
+    "keys": "切换商品",
+    "noneTodo": "都已完整",
+    "emptyT": "还没有商品"
+  },
+  "b": {
+    "name": "品牌名称",
+    "line": "一句话介绍",
+    "linePh": "一句话说清你卖什么",
+    "story": "品牌故事",
+    "storyPh": "怎么开始的、在坚持什么",
+    "draft": "AI 起草",
+    "rewrite": "重写",
+    "keys": "品牌关键词",
+    "keysPh": "输入后回车",
+    "call": "称呼观众",
+    "tone": "主播语气",
+    "live": "开场预览"
+  },
+  "tone": {
+    "warm": "温暖",
+    "lively": "活力",
+    "calm": "沉稳",
+    "expert": "专业"
+  },
+  "f": {
+    "q": "问题",
+    "qPh": "观众会怎么问",
+    "sim": "相似问法",
+    "simPh": "输入后回车",
+    "simN": "+{n} 种问法",
+    "a": "回答",
+    "aPh": "主播会这样回答",
+    "prods": "适用商品",
+    "anyProd": "全部商品",
+    "auto": "自动回复",
+    "autoOn": "直播中自动回答",
+    "autoOff": "只作参考",
+    "add": "添加",
+    "addBtn": "添加问答",
+    "del": "删除",
+    "deleted": "已删除 1 条问答",
+    "emptyT": "还没有通用问答",
+    "useTpl": "从常见问题开始",
+    "fromLive": "来自",
+    "import": "导入表格",
+    "importT": "导入问答",
+    "importN": "导入 {n} 条",
+    "imported": "已导入 {n} 条问答",
+    "xlRows": "识别到 {n} 条问答",
+    "xlFmt": "Excel 或 CSV，两列：问题、回答",
+    "pulled": "复盘里加的 {n} 个问题已放进来",
+    "search": "搜索问题或回答",
+    "sub": "{n} 条 · {a} 条自动回复",
+    "src": {
+      "manual": "手动",
+      "review": "来自复盘",
+      "excel": "表格导入",
+      "tpl": "模板"
+    },
+    "needA": "待写回答"
+  },
+  "g": {
+    "sub": "{n} 份 · {a} 份启用",
+    "link": "粘贴链接",
+    "upload": "上传文件",
+    "linkPh": "粘贴政策页链接",
+    "drop": "上传店铺政策文件",
+    "fmt": "PDF、Word、TXT",
+    "orTpl": "或从模板开始",
+    "tpl": {
+      "ship": "发货",
+      "ret": "退换",
+      "pay": "付款",
+      "care": "售后"
+    },
+    "reading": "识别中…",
+    "parsed": "已识别「{t}」",
+    "new": "新建",
+    "untitled": "未命名",
+    "title": "标题",
+    "body": "内容",
+    "bodyPh": "写下具体规则",
+    "use": "主播可用",
+    "useOn": "主播回答时会参考",
+    "useOff": "已停用",
+    "del": "删除",
+    "deleted": "已删除「{t}」",
+    "src": {
+      "manual": "手动填写"
+    }
+  }
+}

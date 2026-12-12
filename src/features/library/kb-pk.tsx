@@ -1,0 +1,114 @@
+"use client";
+
+/* 知识库 › 商品知识：左边商品列表（完整度），右边编辑；↑↓ 换商品；一键补全逐件走一遍 */
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Icon } from "../../components/icon";
+import { m, useTx } from "../../lib/i18n";
+import { money, prodOf } from "../../lib/model";
+import { toast } from "../../lib/overlay";
+import { render, useApp } from "../../lib/store";
+import { Shell } from "../shell/shell";
+import { ProdImg } from "./common";
+import { kb, kMiss, libProds, usedIn } from "./kb-data";
+import { Ring } from "./kb-ui";
+import { KnowEd, openProd, useKnow } from "./prod-drawer";
+
+const PK = { sel: "", q: "", f: "all" as "all" | "todo", run: null as null | { list: string[]; i: number } };
+
+function step() {
+  const r = PK.run; if (!r) return;
+  r.i++;
+  if (r.i >= r.list.length) { PK.run = null; render(); toast(m("kb.pk.doneN", { n: r.list.length })); return; }
+  PK.sel = r.list[r.i]!; render();
+}
+
+function Editor({ pid }: { pid: string }) {
+  const { t } = useTx();
+  const k = useKnow(pid);
+  const p = prodOf(pid)!, lv = usedIn(pid).length;
+  const auto = !!PK.run && PK.run.list[PK.run.i] === pid;
+  useEffect(() => { if (auto) k.fill(kMiss(pid), () => setTimeout(step, 260)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <section className="kn-pe card">
+      <div className="kn-pe-h">
+        <ProdImg p={p} cls="kn-pe-img" />
+        <div className="grow"><b data-no-i18n="1">{p.name}</b><span className="small muted" data-no-i18n="1">{[p.variant, p.sku, money(p.price)].filter(Boolean).join(" · ")}</span></div>
+        {lv ? <span className="tag">{t("kb.p.nLives", { n: lv })}</span> : null}
+        <button className="btn sm ghost" onClick={() => openProd(pid, "info")}>{t("kb.pk.detail")}<Icon n="chev" /></button>
+      </div>
+      <KnowEd k={k} big />
+    </section>
+  );
+}
+
+export function PkPage() {
+  useApp();
+  const { t } = useTx();
+  kb();
+  const lib = libProds(), todo = lib.filter((p) => kMiss(p.id).length);
+  const q = PK.q.trim().toLowerCase();
+  const list = (PK.f === "todo" && !PK.run ? todo : lib).filter((p) => !q || `${p.name} ${p.sku}`.toLowerCase().includes(q));
+  const sel = list.find((p) => p.id === PK.sel)?.id || list[0]?.id || "";
+  const listRef = useRef<HTMLDivElement>(null);
+  const [hl, setHl] = useState<[number, number] | null>(null);
+  useLayoutEffect(() => {
+    const el = listRef.current?.querySelector<HTMLElement>(`[data-pid="${sel}"]`);
+    setHl(el ? [el.offsetTop, el.offsetHeight] : null);
+    el?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [sel, list.length]);
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      const tg = e.target as HTMLElement;
+      if (tg.closest("input,textarea,[contenteditable],#overlay") || PK.run) return;
+      const i = list.findIndex((p) => p.id === sel), j = Math.max(0, Math.min(list.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)));
+      if (j !== i) { e.preventDefault(); PK.sel = list[j]!.id; render(); }
+    };
+    window.addEventListener("keydown", on);
+    return () => window.removeEventListener("keydown", on);
+  });
+  const run = () => {
+    if (PK.run) { PK.run = null; render(); return; }
+    const l = todo.map((p) => p.id); if (!l.length) return;
+    PK.f = "all"; PK.q = ""; PK.run = { list: l, i: 0 }; PK.sel = l[0]!; render();
+  };
+  return (
+    <Shell active="kb" sub="pk">
+      <div className="page kn-page">
+        <div className="page-head">
+          <div><h1 className="h-page">{t("shell.nav.pk")}</h1><p className="muted">{t("kb.pk.sub", { a: lib.length - todo.length, n: lib.length })}</p></div>
+          {lib.length ? (
+            <button className={`btn primary lg kn-run ${PK.run ? "on" : ""}`} disabled={!todo.length && !PK.run} onClick={run}>
+              {PK.run ? <><span className="kn-spin" />{t("kb.pk.running", { i: PK.run.i + 1, n: PK.run.list.length })}<span className="kn-stop">{t("kb.pk.stop")}</span></> : <><Icon n={todo.length ? "sparkle" : "check"} />{todo.length ? t("kb.pk.fillN", { n: todo.length }) : t("kb.pk.allFull")}</>}
+            </button>
+          ) : null}
+        </div>
+        {!lib.length ? (
+          <div className="kn-empty card"><span className="kn-empty-ic"><Icon n="box" /></span><b>{t("kb.pk.emptyT")}</b><a className="btn primary" href="#/products"><Icon n="plus" />{t("kb.p.addBtn")}</a></div>
+        ) : (
+          <div className="kn-pk">
+            <aside className="kn-pl card">
+              <div className="kn-pl-t">
+                <label className="search"><Icon n="search" /><input className="input" value={PK.q} placeholder={t("kb.p.search")} onChange={(e) => { PK.q = e.target.value; render(); }} /></label>
+                <div className="seg kn-seg sm">{(["all", "todo"] as const).map((x) => <button key={x} aria-pressed={PK.f === x} onClick={() => { PK.f = x; render(); }}>{t("kb.p.f." + x)}<em className="num">{x === "all" ? lib.length : todo.length}</em></button>)}</div>
+              </div>
+              <div className="kn-pl-l" ref={listRef}>
+                {hl ? <i className="kn-pl-hl" style={{ transform: `translateY(${hl[0]}px)`, height: hl[1] }} /> : null}
+                {list.map((p) => { const miss = kMiss(p.id).length; return (
+                  <button key={p.id} data-pid={p.id} className={`kn-pi ${p.id === sel ? "on" : ""}`} onClick={() => { if (!PK.run) { PK.sel = p.id; render(); } }}>
+                    <ProdImg p={p} />
+                    <span className="grow"><b data-no-i18n="1">{p.name}</b><i>{miss ? t("kb.p.miss", { n: miss }) : t("kb.p.full")}</i></span>
+                    <Ring n={4 - miss} />
+                  </button>
+                ); })}
+                {!list.length ? <p className="kn-pl-no">{t(PK.f === "todo" && !q ? "kb.pk.noneTodo" : "kb.p.noMatch")}</p> : null}
+              </div>
+              <div className="kn-pl-k"><kbd>↑</kbd><kbd>↓</kbd>{t("kb.pk.keys")}</div>
+            </aside>
+            {sel ? <Editor key={sel + (PK.run ? ":r" : "")} pid={sel} /> : <section className="kn-pe card kn-pe-none"><Icon n="check" /></section>}
+          </div>
+        )}
+      </div>
+    </Shell>
+  );
+}

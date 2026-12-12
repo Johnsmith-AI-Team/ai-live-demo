@@ -22,6 +22,7 @@ import "../styles/27-v15-polish.css";
 import "../styles/28-product-polish.css";
 import "../styles/29-onboard-home.css";
 import "../styles/30-visuals-ed.css";
+import "../styles/31-kb.css";
 
 export const metadata: Metadata = { title: "Johnsmith.ai · v1.5" };
 

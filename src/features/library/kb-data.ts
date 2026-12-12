@@ -1,0 +1,156 @@
+"use client";
+
+/* 知识库数据：品牌资料、通用问答、通用知识存在 S.kb；商品知识沿用 S.know（和搭建页「商品知识」抽屉同一份） */
+import { PRODUCTS, SCRIPTS } from "../../lib/data";
+import { prodOf, type Product } from "../../lib/model";
+import { S, save } from "../../lib/store";
+import type { Draft } from "../../lib/types";
+import { know, newLocal, st, type Know } from "../sections/core";
+import { resModel, resQuestions } from "../result/model";
+
+export type Brand = { line: string; story: string; keys: string[]; call: string; tone: string };
+export type FaqSrc = "manual" | "review" | "excel" | "tpl";
+export type Faq = { id: string; q: string; sim: string[]; a: string; prods: string[]; auto: boolean; src: FaqSrc; from?: string; at: number };
+export type DocSrc = "upload" | "link" | "manual";
+export type Doc = { id: string; t: string; ic: string; body: string; src: DocSrc; ref?: string; on: boolean; at: number };
+type Kb = { brand: Brand; faq: Faq[]; docs: Doc[]; gone: string[]; seen: string[]; synced?: number };
+
+const uid = (p: string) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const DAY = 86400e3;
+
+/* ---------- 种子 ---------- */
+const FAQ0: Array<[string, string[], string, string[], FaqSrc, string?]> = [
+  ["How long does shipping take?", ["When will it arrive?", "Delivery time?"], "Orders ship from our Singapore warehouse within 24 hours. Most arrive in 2–4 working days.", [], "manual"],
+  ["Can I return it if I change my mind?", ["Return policy?"], "Yes. You have 14 days to return unused items in the original box. Return shipping is on us.", [], "manual"],
+  ["Is the mug dishwasher safe?", ["Can it go in the microwave?"], "Yes, both. The glaze is food safe and won’t fade.", ["p1"], "excel"],
+  ["Do you offer gift wrapping?", [], "Yes. Pick gift wrap at checkout and we’ll add a handwritten card for free.", [], "manual"],
+  ["Is there a bundle with the kettle today?", ["Any set deal?"], "Put the kettle and any mug in one order and the live deal covers both.", ["p2", "p1"], "review", "Slow morning kitchen · Weekend"],
+  ["Does the linen towel shrink?", [], "A little on the first wash, about 3%. After that it stays the same.", ["p3"], "excel"],
+  ["Which payment methods do you accept?", ["Can I pay with PayNow?"], "Cards, PayNow and ShopeePay. Pay later is available on orders over $50.", [], "manual"],
+  ["What size is the bread board?", [], "It’s 40 × 25 cm and 2 cm thick, big enough for a full loaf.", [], "review", "Slow morning kitchen · Weekend"],
+];
+export const FAQ_TPL: Array<[string, string]> = [
+  ["How long does shipping take?", "Orders ship within 24 hours. Most arrive in 2–4 working days."],
+  ["Can I return it?", "Yes. You have 14 days to return unused items in the original box."],
+  ["Which payment methods do you accept?", "Cards and the main e-wallets in your region."],
+  ["Is it in stock?", "Yes, what you see in the bag is in stock right now."],
+  ["Do you ship overseas?", "We ship within the region for now. Tap the bag to check your address."],
+];
+export const DOC_TPL: Record<string, [string, string, string]> = {
+  ship: ["Shipping", "route", "Orders ship from our local warehouse within 24 hours. Standard delivery takes 2–4 working days. Free shipping on orders over $40."],
+  ret: ["Returns & refunds", "undo", "Return unused items within 14 days in the original box. Refunds go back to the original payment method within 5 working days."],
+  pay: ["Payment", "card", "We accept cards, PayNow and ShopeePay. Pay later is available on orders over $50."],
+  care: ["After-sales & warranty", "shield", "Ceramics and glass carry a 30-day breakage guarantee. Electronics have a 12-month warranty. Message us with your order number."],
+};
+const DOC0: Array<[keyof typeof DOC_TPL, DocSrc, string, boolean]> = [
+  ["ship", "upload", "shipping_policy_2026.pdf", true],
+  ["ret", "link", "juniperhome.co/returns", true],
+  ["pay", "manual", "", true],
+  ["care", "upload", "warranty_terms.docx", false],
+];
+/* 商品知识：老客大部分写完，留几件待补；新客只有店铺带过来的规格，卖点要提取 */
+const PART: Record<string, Array<keyof Know>> = { p4: ["faq", "avoid"], p7: ["avoid"], p9: ["points"], p11: ["faq"], p16: ["points", "faq"] };
+export const AVOID = "No medical or “best ever” claims. Don’t promise delivery dates.";
+
+function seedKb(): Kb {
+  const t = Date.now(), ret = S.kind === "returning";
+  return {
+    brand: ret
+      ? { line: "Slow, well-made things for everyday rituals.", story: "Juniper Home started in a small Singapore studio in 2019. We work with three family-run workshops to make stoneware, linen and wood pieces that get better with use.", keys: ["Handmade", "Small batch", "Slow mornings", "Natural materials"], call: "friends", tone: "warm" }
+      : { line: "", story: "", keys: [], call: "everyone", tone: "warm" },
+    faq: ret ? FAQ0.map(([q, sim, a, prods, src, from], i) => ({ id: "f" + i, q, sim, a, prods, auto: i !== 5, src, from, at: t - (i + 1) * 2 * DAY })) : [],
+    docs: ret ? DOC0.map(([k, src, ref, on], i) => ({ id: "g" + i, t: DOC_TPL[k]![0], ic: DOC_TPL[k]![1], body: DOC_TPL[k]![2], src, ref, on, at: t - (i + 2) * 3 * DAY })) : [],
+    gone: [],
+    seen: [],
+  };
+}
+
+export function kb(): Kb {
+  const x = S as unknown as { kb?: Kb };
+  if (!x.kb) { x.kb = seedKb(); seedKnow(); }
+  return x.kb;
+}
+/** 知识库先于搭建页抽屉打开时，按角色给商品知识起个底（之后两边改的是同一份） */
+function seedKnow() {
+  const x = st(); x.know = x.know || {};
+  const ret = S.kind === "returning";
+  (PRODUCTS as Product[]).forEach((p) => {
+    if (x.know![p.id]) return;
+    const f = fillOf(p.id), miss = ret ? PART[p.id] || [] : (["points", "faq", "avoid"] as const);
+    x.know![p.id] = { ...f };
+    miss.forEach((k) => { x.know![p.id]![k] = ""; });
+  });
+}
+
+/* ---------- 商品 ---------- */
+export const KFIELDS = ["points", "specs", "faq", "avoid"] as const;
+export const kMiss = (pid: string) => { const k = know(pid); return KFIELDS.filter((f) => !k[f].trim()); };
+export const kScore = (pid: string) => 4 - kMiss(pid).length;
+/** AI 补全用的内容（原型：按商品资料拼出来） */
+export function fillOf(pid: string): Know {
+  const p = prodOf(pid)!, b = SCRIPTS[pid as keyof typeof SCRIPTS];
+  return {
+    points: b ? b.points : p.points || `The ${p.name.toLowerCase()} is made to last, easy to care for and looks good on any shelf.`,
+    specs: [p.variant, p.sku].filter(Boolean).join(" · "),
+    faq: b && b.use ? `Q: How do I care for it?\nA: ${b.use}` : `Q: Is it in stock?\nA: Yes, it ships within 24 hours.`,
+    avoid: AVOID,
+  };
+}
+export const libProds = () => { const g = kb().gone, conn = S.conn.Shopee || S.conn.TikTok; return (PRODUCTS as Product[]).filter((p) => !g.includes(p.id) && (conn || p.local)); };
+export const usedIn = (pid: string): Draft[] => S.drafts.filter((d) => d.products.includes(pid));
+export const platformId = (p: Product) => (p.local ? "" : "SG-" + (p.sku || "").replace(/\D/g, "").padStart(4, "0") + "8" + p.id.replace(/\D/g, "").padStart(2, "0"));
+
+/** 粘贴链接识别出来的商品（原型固定一件） */
+export const LINK_PROD = { name: "Ceramic pour-over set", variant: "Speckled white · 2 cups", price: 38, sku: "JH-1688", icon: "kettle", theme: "Home & living", stock: 64 };
+export function addLinked() {
+  const p = newLocal({ ...LINK_PROD, local: "link" });
+  st().know = st().know || {}; st().know![p.id] = { points: "", specs: [p.variant, p.sku].join(" · "), faq: "", avoid: "" };
+  save(); return p;
+}
+export function addManual(o: { name: string; price: number; variant: string; sku: string }) {
+  const p = newLocal({ ...o, local: "manual" });
+  st().know = st().know || {}; st().know![p.id] = { points: "", specs: [o.variant, o.sku].filter(Boolean).join(" · "), faq: "", avoid: "" };
+  save(); return p;
+}
+
+/* ---------- 复盘里「加入通用问答」的问题落进通用问答 ---------- */
+export function pullReview(): number {
+  const k = kb(); let n = 0;
+  S.drafts.forEach((d) => d.sessions.forEach((s, idx) => {
+    const added = (s.qaAdded as number[] | undefined) || [];
+    if (!added.length) return;
+    let qs: ReturnType<typeof resQuestions> = [];
+    try { qs = resQuestions(resModel(d, idx)); } catch { return; }
+    added.forEach((i) => {
+      const key = `${d.id}:${idx}:${i}`, q = qs[i];
+      if (!q || k.seen.includes(key)) return;
+      k.seen.push(key);
+      const own = ((d as Draft & { qa?: Array<{ q: string; a: string }> }).qa || []).find((x) => x.q === q.q);
+      const a = own?.a || q.a || "";
+      k.faq.unshift({ id: uid("f"), q: q.q, sim: [], a, prods: [], auto: !!a, src: "review", from: d.name, at: Date.now() });
+      n++;
+    });
+  }));
+  if (n) save();
+  return n;
+}
+
+export const newFaq = (o: Partial<Faq>): Faq => ({ id: uid("f"), q: "", sim: [], a: "", prods: [], auto: true, src: "manual", at: Date.now(), ...o });
+export const newDoc = (o: Partial<Doc>): Doc => ({ id: uid("g"), t: "", ic: "book", body: "", src: "manual", on: true, at: Date.now(), ...o });
+
+/* ---------- 品牌 ---------- */
+export const TONES = ["warm", "lively", "calm", "expert"] as const;
+export const CALLS = ["everyone", "friends", "lovelies", "guys"];
+export function opener(b: Brand, name: string) {
+  const n = name || "our shop", c = b.call || "everyone";
+  const line = b.line.trim().replace(/\.$/, "");
+  const key = b.keys[0] ? b.keys[0].toLowerCase() : "";
+  switch (b.tone) {
+    case "lively": return `Hey ${c}! You’re live with ${n}${line ? ` — ${line.charAt(0).toLowerCase() + line.slice(1)}` : ""}! Grab a seat, today’s deals go fast.`;
+    case "calm": return `Hello ${c}, welcome to ${n}. ${line ? line + ". " : ""}Take your time, I’ll walk you through everything.`;
+    case "expert": return `Welcome ${c}. I’m here for ${n}${key ? `, and today we’re talking ${key}` : ""}. ${line ? line + "." : "Ask me anything about the details."}`;
+    default: return `Hi ${c}, so glad you’re here! Welcome to ${n}. ${line ? line + "." : "Let’s take a look at what’s new."}`;
+  }
+}
+export const STORY = (name: string, keys: string[]) =>
+  `${name || "We"} started with a simple idea: everyday things should feel good to use. ${keys.length ? `Everything we make is ${keys.slice(0, 2).map((k) => k.toLowerCase()).join(" and ")}, ` : "We work with small workshops, "}tested at home before it reaches you, and made to last for years.`;

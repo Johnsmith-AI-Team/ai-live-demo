@@ -1,6 +1,6 @@
 "use client";
 
-/* Settings（Step 8：套餐与用量、敏感词与白名单、界面语言）和 Knowledge base 占位（1.0 pageStub + Step 8 标注） */
+/* Settings（Step 8：套餐与用量、敏感词与白名单、界面语言）；知识库见 kb.tsx */
 import { useRef } from "react";
 import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
@@ -152,23 +152,3 @@ export function SettingsPage() {
   );
 }
 
-const KB_TITLE: Record<string, string> = { brand: "shell.nav.brand", pk: "shell.nav.pk", faq: "shell.nav.faq", gk: "shell.nav.gk" };
-export function KbPage({ sub }: { sub?: string }) {
-  const st = useApp();
-  const { t } = useTx();
-  const d = st.drafts.find((x) => x.products.length && x.live !== "live");
-  return (
-    <Shell active="kb" sub={sub}>
-      <div className="page pg-narrow">
-        <div className="page-head"><div><h1 className="h-page">{t((sub && KB_TITLE[sub]) || "shell.nav.kb")}</h1><p className="muted">{t("library.kb.desc")}</p></div></div>
-        <div className="s8-kb">
-          <span className="s8-kb-ic"><Icon n="book" /></span>
-          <span className="s8-tag">{t("library.kb.notRound")}</span>
-          <b className="s8-kb-t">{t("library.kb.soonT")}</b>
-          <p>{t("library.kb.eachLive")}</p>
-          {d ? <a className="btn" href={`#/builder/${d.id}/interact`}><Icon n="chat" />{t("library.kb.openQA")}</a> : null}
-        </div>
-      </div>
-    </Shell>
-  );
-}

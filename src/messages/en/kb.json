@@ -1,0 +1,176 @@
+{
+  "remove": "Remove",
+  "undo": "Undo",
+  "saved": "Saved",
+  "k": {
+    "points": "Selling points",
+    "specs": "Specs",
+    "faq": "FAQs",
+    "avoid": "Don’t say",
+    "ai": "Fill with AI",
+    "ph": {
+      "points": "What makes it worth buying",
+      "specs": "Size, material, capacity…",
+      "faq": "Q: …\nA: …",
+      "avoid": "Words the host should never say"
+    }
+  },
+  "src": {
+    "shop": "Shop",
+    "quick": "Quick",
+    "manual": "Manual",
+    "excel": "Spreadsheet",
+    "link": "From link"
+  },
+  "st": {
+    "live": "Live",
+    "scheduled": "Scheduled",
+    "ended": "Ended",
+    "error": "Error",
+    "draft": "Draft"
+  },
+  "info": {
+    "price": "Price",
+    "stock": "Stock",
+    "sku": "SKU",
+    "cat": "Category",
+    "pid": "Platform ID",
+    "shop": "Shop"
+  },
+  "p": {
+    "sub": "{shop} · {n, plural, one {# product} other {# products}}",
+    "syncing": "Syncing…",
+    "synced": "Synced {n} products · {c} updated",
+    "addBtn": "Add products",
+    "byLink": "Paste a link",
+    "manual": "Add manually",
+    "linkPh": "Paste a product page link",
+    "read": "Read",
+    "found": "Found",
+    "addLib": "Add to products",
+    "fName": "Product name",
+    "fVariant": "Variant",
+    "add": "Add",
+    "search": "Search products or SKU",
+    "f": {
+      "all": "All",
+      "todo": "Incomplete",
+      "local": "Added here"
+    },
+    "know": "Knowledge",
+    "lives": "Lives",
+    "miss": "{n} missing",
+    "full": "Complete",
+    "nLives": "{n, plural, one {# live} other {# lives}}",
+    "noMatch": "No matches",
+    "updated": "Updated"
+  },
+  "pd": {
+    "know": "Knowledge",
+    "lives": "Lives",
+    "info": "Details",
+    "noLives": "Not in any live yet",
+    "remove": "Remove",
+    "removed": "Removed {name}",
+    "useNew": "Start a live with it"
+  },
+  "pk": {
+    "sub": "{a} of {n} complete",
+    "fillN": "Fill {n} with AI",
+    "allFull": "All complete",
+    "running": "Filling {i}/{n}",
+    "stop": "Stop",
+    "doneN": "Filled {n, plural, one {# product} other {# products}}",
+    "detail": "Details",
+    "keys": "to switch",
+    "noneTodo": "All complete",
+    "emptyT": "No products yet"
+  },
+  "b": {
+    "name": "Brand name",
+    "line": "One-liner",
+    "linePh": "What you sell, in one line",
+    "story": "Brand story",
+    "storyPh": "How it started and what you care about",
+    "draft": "Draft with AI",
+    "rewrite": "Rewrite",
+    "keys": "Keywords",
+    "keysPh": "Type and press Enter",
+    "call": "Calls viewers",
+    "tone": "Host tone",
+    "live": "Opening preview"
+  },
+  "tone": {
+    "warm": "Warm",
+    "lively": "Lively",
+    "calm": "Calm",
+    "expert": "Expert"
+  },
+  "f": {
+    "q": "Question",
+    "qPh": "What viewers ask",
+    "sim": "Other ways to ask",
+    "simPh": "Type and press Enter",
+    "simN": "+{n} more",
+    "a": "Answer",
+    "aPh": "How the host answers",
+    "prods": "Products",
+    "anyProd": "All products",
+    "auto": "Auto-reply",
+    "autoOn": "Answers during lives",
+    "autoOff": "Reference only",
+    "add": "Add",
+    "addBtn": "Add Q&A",
+    "del": "Delete",
+    "deleted": "Q&A deleted",
+    "emptyT": "No Q&As yet",
+    "useTpl": "Start from common questions",
+    "fromLive": "From",
+    "import": "Import",
+    "importT": "Import Q&As",
+    "importN": "Import {n}",
+    "imported": "Imported {n} Q&As",
+    "xlRows": "{n} Q&As found",
+    "xlFmt": "Excel or CSV with two columns: question, answer",
+    "pulled": "{n, plural, one {# question} other {# questions}} from reviews added",
+    "search": "Search questions or answers",
+    "sub": "{n} Q&As · {a} auto-reply",
+    "src": {
+      "manual": "Manual",
+      "review": "From review",
+      "excel": "Imported",
+      "tpl": "Template"
+    },
+    "needA": "Needs an answer"
+  },
+  "g": {
+    "sub": "{n, plural, one {# doc} other {# docs}} · {a} in use",
+    "link": "Paste a link",
+    "upload": "Upload",
+    "linkPh": "Paste a policy page link",
+    "drop": "Upload your store policies",
+    "fmt": "PDF, Word or TXT",
+    "orTpl": "or start from",
+    "tpl": {
+      "ship": "Shipping",
+      "ret": "Returns",
+      "pay": "Payment",
+      "care": "After-sales"
+    },
+    "reading": "Reading…",
+    "parsed": "Added “{t}”",
+    "new": "New",
+    "untitled": "Untitled",
+    "title": "Title",
+    "body": "Content",
+    "bodyPh": "Write the details",
+    "use": "Host can use",
+    "useOn": "Host uses this",
+    "useOff": "Off",
+    "del": "Delete",
+    "deleted": "Deleted “{t}”",
+    "src": {
+      "manual": "Written here"
+    }
+  }
+}
