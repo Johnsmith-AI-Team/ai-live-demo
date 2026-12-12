@@ -6,6 +6,7 @@
 #
 # 源码推到所有远程仓库（origin 是 GitHub，gitlab 是公司 git.johnsmith.cn），页面只推 origin 的 gh-pages。
 # 默认推到 main；某个远程要推别的分支：git config remote.<远程>.deployBranch <分支>（公司 GitLab 现在是 prototype）。
+# 打包好的页面也可以推一份到别的远程：git config remote.<远程>.siteBranch <分支>（公司 GitLab 是 site，拉下来直接打开 index.html）。
 #
 # 只发布已经提交的内容：在临时目录里按提交重新打包，不动本目录的 out/、dist/，没提交的改动不会上线。
 # 依赖大仓库里的 packages/ts/*（package.json 里的 link:），所以要在大仓库的 tools/ 下运行。
@@ -19,7 +20,7 @@ SITE_ONLY=0; REF=HEAD
 for a in "$@"; do
   case "$a" in
     --site-only) SITE_ONLY=1 ;;
-    -h|--help) sed -n 2,11p "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n 2,12p "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) REF="$a" ;;
   esac
 done
@@ -28,6 +29,9 @@ REMOTE=$(git remote get-url origin 2>/dev/null || true)
 [ -n "$REMOTE" ] || { echo "没有 origin 远程仓库：git remote add origin git@github.com:<账号>/<仓库>.git"; exit 1; }
 [ -d "$MONO/packages/ts" ] || { echo "找不到 $MONO/packages/ts，请在大仓库的 tools/ 下运行"; exit 1; }
 [ -d node_modules ] || { echo "还没装依赖，先运行 pnpm install"; exit 1; }
+# 临时目录里的 git 也用本仓库的 SSH 设置（公司 GitLab 要用单独的密钥）
+SSHCMD=$(git config --get core.sshCommand || true)
+if [ -n "$SSHCMD" ]; then export GIT_SSH_COMMAND="$SSHCMD"; fi
 
 SHA=$(git rev-parse --short "$REF^{commit}")
 SUBJ=$(git log -1 --format=%s "$SHA")
@@ -51,6 +55,7 @@ echo "▸ 打包"
 OUT="$TMP/tools/proto/out"
 touch "$OUT/.nojekyll"           # 不让 GitHub Pages 用 Jekyll 处理，否则 _next 目录会被忽略
 echo "$SHA" >"$OUT/version.txt"   # 线上版本号，下面用它确认已经生效
+cp "$TMP/tools/proto/delivery/README.md" "$OUT/README.md"   # 打开方式和演示面板说明
 
 if [ "$SITE_ONLY" = 0 ]; then
   for R in $(git remote); do
@@ -60,13 +65,21 @@ if [ "$SITE_ONLY" = 0 ]; then
   done
 fi
 
-echo "▸ 页面推到 gh-pages"
+echo "▸ 页面推到 origin 的 gh-pages"
 (
   cd "$OUT"
   git init -q -b gh-pages
+  # 接在已有的页面提交后面、不强推，拉过页面分支的人 git pull 就能更新
+  if git fetch -q "$REMOTE" gh-pages 2>/dev/null; then git reset -q --soft FETCH_HEAD; fi
   git add -A
-  git -c commit.gpgsign=false commit -q -m "deploy: $SHA $SUBJ"
-  git push -q -f "$REMOTE" gh-pages:gh-pages
+  git -c commit.gpgsign=false commit -q --allow-empty -m "deploy: $SHA $SUBJ"
+  git push -q "$REMOTE" HEAD:refs/heads/gh-pages
+  for R in $(git -C "$ROOT" remote); do
+    SB=$(git -C "$ROOT" config --get "remote.$R.siteBranch" || true)
+    [ -n "$SB" ] || continue
+    echo "▸ 页面推到 $R 的 $SB"
+    git push -q "$(git -C "$ROOT" remote get-url "$R")" "HEAD:refs/heads/$SB" || echo "  $R 的 $SB 没推上去，先继续"
+  done
 )
 
 echo "▸ 等线上生效（一般 1 分钟内）"
