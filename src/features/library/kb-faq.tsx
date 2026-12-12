@@ -18,23 +18,29 @@ const FQ = { q: "", f: "all" as "all" | FaqSrc, add: false, open: "", was: "", f
 const toggle = (id: string) => { FQ.was = FQ.open; FQ.open = FQ.open === id ? "" : id; render(); };
 const flash = (ids: string[]) => { FQ.fresh = ids; setTimeout(() => { FQ.fresh = []; }, 1600); };
 
-/** 问答编辑字段（新增和展开编辑共用） */
-function Fields({ x, onQ }: { x: Faq; onQ?: (v: string) => void }) {
+/** 问答编辑字段（新增和展开编辑共用）：左边问法和商品，右边回答 */
+function Fields({ x }: { x: Faq }) {
   const { t } = useTx();
   const [, force] = useState(0);
   const set = (fn: () => void) => { fn(); save(); force((n) => n + 1); };
   const ids = libProds().map((p) => p.id);
   return (
     <div className="kn-ff">
-      <div className="field"><label>{t("kb.f.q")}</label><input className="input" data-kbf="q" data-no-i18n="1" value={x.q} placeholder={t("kb.f.qPh")} onChange={(e) => set(() => { x.q = e.target.value; onQ?.(e.target.value); })} /></div>
-      <div className="field"><label>{t("kb.f.sim")}</label><ChipsEd value={x.sim} ph={t("kb.f.simPh")} onChange={(v) => set(() => { x.sim = v; })} /></div>
-      <div className="field"><label>{t("kb.f.a")}</label><AutoTa data-kbf="a" value={x.a} placeholder={t("kb.f.aPh")} onChange={(e) => set(() => { x.a = e.target.value; })} /></div>
-      <div className="kn-row2">
+      <div className="kn-ff-l">
+        <div className="field"><label>{t("kb.f.q")}</label><input className="input" data-kbf="q" data-no-i18n="1" value={x.q} placeholder={t("kb.f.qPh")} onChange={(e) => set(() => { x.q = e.target.value; })} /></div>
+        <div className="field"><label>{t("kb.f.sim")}</label><ChipsEd value={x.sim} ph={t("kb.f.simPh")} onChange={(v) => set(() => { x.sim = v; })} /></div>
         <div className="field"><label>{t("kb.f.prods")}</label><ProdPick ids={ids} value={x.prods} multi empty={t("kb.f.anyProd")} onChange={(v) => set(() => { x.prods = v; })} /></div>
-        <div className="field"><label>{t("kb.f.auto")}</label><div className="kn-sw"><Sw on={x.auto} label={t("kb.f.auto")} onClick={() => set(() => { x.auto = !x.auto; })} /><span className="small muted">{t(x.auto ? "kb.f.autoOn" : "kb.f.autoOff")}</span></div></div>
       </div>
+      <div className="field kn-ff-r"><label>{t("kb.f.a")}</label><AutoTa data-kbf="a" fill minRows={5} value={x.a} placeholder={t("kb.f.aPh")} onChange={(e) => set(() => { x.a = e.target.value; })} /></div>
     </div>
   );
+}
+
+/** 自动回复开关（新增卡片底部用；列表行里开关在标题行） */
+function AutoSw({ x }: { x: Faq }) {
+  const { t } = useTx();
+  const [, force] = useState(0);
+  return <span className="kn-sw"><Sw on={x.auto} label={t("kb.f.auto")} onClick={() => { x.auto = !x.auto; force((n) => n + 1); }} /><span>{t("kb.f.auto")}</span></span>;
 }
 
 function AddCard() {
@@ -48,7 +54,7 @@ function AddCard() {
   return (
     <div className="kn-fadd card">
       <Fields x={x} />
-      <div className="kn-fadd-f"><button className="btn ghost" onClick={() => { FQ.add = false; render(); }}>{t("common.cancel")}</button><button className="btn primary" onClick={add}>{t("kb.f.add")}</button></div>
+      <div className="kn-fadd-f"><AutoSw x={x} /><span className="grow" /><button className="btn ghost" onClick={() => { FQ.add = false; render(); }}>{t("common.cancel")}</button><button className="btn primary" onClick={add}>{t("kb.f.add")}</button></div>
     </div>
   );
 }
@@ -117,7 +123,7 @@ export function FaqPage() {
           <div><h1 className="h-page">{t("shell.nav.faq")}</h1>{k.faq.length ? <p className="muted">{t("kb.f.sub", { n: k.faq.length, a: k.faq.filter((x) => x.auto).length })}</p> : null}</div>
           <div className="row">
             <button className="btn lg" onClick={() => { pickedX = false; openModal(() => <ImportX />, "sm"); }}><Icon n="upload" />{t("kb.f.import")}</button>
-            <button className="btn primary lg" onClick={() => { FQ.add = !FQ.add; render(); setTimeout(() => document.querySelector<HTMLInputElement>(".kn-fadd [data-kbf=q]")?.focus(), 80); }}><Icon n="plus" />{t("kb.f.addBtn")}</button>
+            <button className="btn primary lg" onClick={() => { FQ.add = !FQ.add; FQ.was = FQ.open; FQ.open = ""; render(); setTimeout(() => document.querySelector<HTMLInputElement>(".kn-fadd [data-kbf=q]")?.focus(), 80); }}><Icon n="plus" />{t("kb.f.addBtn")}</button>
           </div>
         </div>
         <div className={`kn-fold ${FQ.add ? "in" : ""}`}><div>{FQ.add ? <AddCard /> : null}</div></div>

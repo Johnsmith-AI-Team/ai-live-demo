@@ -35,10 +35,6 @@ function Preview({ b, name }: { b: Brand; name: string }) {
         <p className="kn-bp-say" data-no-i18n="1">“{parts.map((x, i) => (i % 2 ? <mark key={i}>{x}</mark> : x))}{typing ? <span className="kn-caret" /> : null}”</p>
         <div className="kn-bp-eq" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ animationDelay: `${(i * 97) % 600}ms` }} />)}</div>
       </div>
-      <div className="kn-bp-meta">
-        <span><Icon n="chat" />{t("kb.b.call")} · <b data-no-i18n="1">{b.call}</b></span>
-        <span><Icon n="volume" />{t("kb.b.tone")} · <b>{t("kb.tone." + b.tone)}</b></span>
-      </div>
     </aside>
   );
 }
@@ -71,15 +67,16 @@ export function BrandPage() {
             </div>
             <div className="field">
               <label className="kn-lab">{t("kb.b.story")}{busy ? null : <button className="kn-ai" onClick={draft}><Icon n="sparkle" />{t(b.story.trim() ? "kb.b.rewrite" : "kb.b.draft")}</button>}</label>
-              {busy === "skel" ? <Skel lines={3} /> : <AutoTa value={b.story} typing={busy === "type"} placeholder={t("kb.b.storyPh")} onChange={(e) => upd((x) => { x.story = e.target.value; })} />}
+              {busy === "skel" ? <div className="kn-ta-sk"><Skel lines={4} /></div> : <AutoTa value={b.story} minRows={5} typing={busy === "type"} placeholder={t("kb.b.storyPh")} onChange={(e) => upd((x) => { x.story = e.target.value; })} />}
             </div>
             <div className="field"><label>{t("kb.b.keys")}</label><ChipsEd value={b.keys} ph={t("kb.b.keysPh")} onChange={(v) => upd((x) => { x.keys = v; })} /></div>
-            <div className="kn-row2">
+            <hr className="kn-hr" />
+            <div className="kn-row2 kn-voice">
               <div className="field"><label>{t("kb.b.call")}</label>
-                <div className="chips">{CALLS.map((c) => <button key={c} className="chip" aria-pressed={b.call === c} data-no-i18n="1" onClick={() => upd((x) => { x.call = c; })}>{c}</button>)}</div>
+                <div className="seg kn-seg kn-fill">{CALLS.map((c) => <button key={c} aria-pressed={b.call === c} data-no-i18n="1" onClick={() => upd((x) => { x.call = c; })}>{c}</button>)}</div>
               </div>
               <div className="field"><label>{t("kb.b.tone")}</label>
-                <div className="seg kn-seg">{TONES.map((x) => <button key={x} aria-pressed={b.tone === x} onClick={() => upd((y) => { y.tone = x; })}>{t("kb.tone." + x)}</button>)}</div>
+                <div className="seg kn-seg kn-fill">{TONES.map((x) => <button key={x} aria-pressed={b.tone === x} onClick={() => upd((y) => { y.tone = x; })}>{t("kb.tone." + x)}</button>)}</div>
               </div>
             </div>
           </div>

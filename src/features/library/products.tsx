@@ -99,12 +99,12 @@ function ManualModal() {
     closeOverlay(); P8.fresh = p.id; P8.q = ""; P8.f = "all"; render(); setTimeout(() => openProd(p.id), 260);
   };
   const f = (k: keyof typeof o, l: string, ph = "") => (
-    <div className="field"><label>{t(l)}</label><input className="input" data-kbf={k} data-no-i18n="1" value={o[k]} placeholder={ph} inputMode={k === "price" ? "decimal" : undefined} onChange={(e) => setO({ ...o, [k]: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") go(); }} /></div>
+    <div className={`field ${k === "price" ? "kn-cur" : ""}`}><label>{t(l)}</label><input className="input" data-kbf={k} data-no-i18n="1" value={o[k]} placeholder={ph} inputMode={k === "price" ? "decimal" : undefined} onChange={(e) => setO({ ...o, [k]: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") go(); }} /></div>
   );
   return (
     <>
       <div className="modal-h"><h2 style={{ fontSize: 20 }}>{t("kb.p.manual")}</h2><button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div>
-      <div className="modal-b kn-mm">{f("name", "kb.p.fName")}<div className="kn-mm2">{f("price", "kb.info.price", "0")}{f("sku", "kb.info.sku")}</div>{f("variant", "kb.p.fVariant")}</div>
+      <div className="modal-b kn-mm">{f("name", "kb.p.fName")}{f("variant", "kb.p.fVariant")}<div className="kn-mm2">{f("price", "kb.info.price", "0.00")}{f("sku", "kb.info.sku")}</div></div>
       <div className="modal-f"><span /><button className="btn primary" onClick={go}>{t("kb.p.add")}</button></div>
     </>
   );

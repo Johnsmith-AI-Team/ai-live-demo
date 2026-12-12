@@ -64,12 +64,13 @@ export function typeOut(full: string, step: (s: string) => void, done?: () => vo
   return () => clearInterval(h);
 }
 
-/** 内容多高就多高的文本框 */
-export function AutoTa(p: TextareaHTMLAttributes<HTMLTextAreaElement> & { typing?: boolean }) {
-  const { typing, className, ...rest } = p;
+/** 内容多高就多高的文本框；minRows 是空着时至少几行高 */
+export function AutoTa(p: TextareaHTMLAttributes<HTMLTextAreaElement> & { typing?: boolean; minRows?: number; fill?: boolean }) {
+  const { typing, className, minRows = 1, fill, style, ...rest } = p;
   const ref = useRef<HTMLTextAreaElement>(null);
-  useLayoutEffect(() => { const el = ref.current; if (!el) return; el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; });
-  return <textarea ref={ref} rows={1} data-no-i18n="1" className={`input kn-ta ${typing ? "typing" : ""} ${className || ""}`} {...rest} />;
+  // fill：高度跟着容器走（和旁边一栏对齐），内容多了在框里滚动
+  useLayoutEffect(() => { const el = ref.current; if (!el || fill) return; el.style.height = "auto"; el.style.height = el.scrollHeight + 2 + "px"; });
+  return <textarea ref={ref} rows={1} data-no-i18n="1" className={`input kn-ta ${fill ? "fill" : ""} ${typing ? "typing" : ""} ${className || ""}`} style={{ ...style, ["--r" as string]: minRows }} {...rest} />;
 }
 
 /** 标签输入：回车或逗号添加，退格删最后一个 */

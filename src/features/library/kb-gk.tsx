@@ -42,14 +42,17 @@ function DocDrawer({ id }: { id: string }) {
   };
   return (
     <>
-      <div className="drawer-h between"><div className="row" style={{ gap: 12 }}><span className="kn-gic"><Icon n={d.ic} /></span><div><span className="eyebrow">{t("shell.nav.gk")}</span><h2 style={{ fontSize: 18 }} data-no-i18n="1">{d.t || t("kb.g.untitled")}</h2></div></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
+      <div className="drawer-h kn-dh">
+        <span className="kn-gic"><Icon n={d.ic} /></span>
+        <div className="grow"><span className="eyebrow">{t("shell.nav.gk")}</span><input className="kn-title-in" autoFocus={!d.t} aria-label={t("kb.g.title")} data-no-i18n="1" value={d.t} placeholder={t("kb.g.untitled")} onChange={(e) => set(() => { d.t = e.target.value; })} /></div>
+        <CloseX onClick={() => closeOverlay()} label={t("common.close")} />
+      </div>
       <div className="drawer-b stack" style={{ gap: 16 }}>
-        <div className="field"><label>{t("kb.g.title")}</label><input className="input" data-no-i18n="1" value={d.t} onChange={(e) => set(() => { d.t = e.target.value; })} /></div>
-        <div className="field"><label>{t("kb.g.body")}</label><AutoTa value={d.body} placeholder={t("kb.g.bodyPh")} onChange={(e) => set(() => { d.body = e.target.value; })} /></div>
+        <div className="field"><label>{t("kb.g.body")}</label><AutoTa value={d.body} minRows={12} placeholder={t("kb.g.bodyPh")} onChange={(e) => set(() => { d.body = e.target.value; })} /></div>
         <div className="kn-gsw"><Sw on={d.on} label={t("kb.g.use")} onClick={() => set(() => { d.on = !d.on; })} /><span>{t(d.on ? "kb.g.useOn" : "kb.g.useOff")}</span></div>
         <p className="small muted kn-gsrc"><Icon n={d.src === "link" ? "link" : d.src === "upload" ? "folder" : "edit"} /><span data-no-i18n="1">{d.ref || t("kb.g.src.manual")}</span> · {tx(ago(d.at))}</p>
       </div>
-      <div className="drawer-f between"><button className="btn ghost kn-rm" onClick={del}><Icon n="trash" />{t("kb.g.del")}</button><button className="btn primary" onClick={() => closeOverlay()}>{t("common.done")}</button></div>
+      <div className="drawer-f kn-df"><button className="btn ghost kn-rm" onClick={del}><Icon n="trash" />{t("kb.g.del")}</button><button className="btn primary" onClick={() => closeOverlay()}>{t("common.done")}</button></div>
     </>
   );
 }

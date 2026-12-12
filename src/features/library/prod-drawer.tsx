@@ -1,7 +1,7 @@
 "use client";
 
 /* 商品详情抽屉（商品页点一行打开）：知识 / 直播 / 信息；知识编辑器也给「商品知识」页用 */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Icon } from "../../components/icon";
 import { m, useTx } from "../../lib/i18n";
 import { money, prodOf, type Product } from "../../lib/model";
@@ -13,7 +13,7 @@ import { CHANGED, know, type Know } from "../sections/core";
 import { CloseX } from "../sections/ui";
 import { ProdImg } from "./common";
 import { fillOf, KFIELDS, kb, platformId, usedIn } from "./kb-data";
-import { AutoTa, Ring, Skel, typeOut, undoToast } from "./kb-ui";
+import { AutoTa, Ring, SavedPill, Skel, typeOut, undoToast, useSaved } from "./kb-ui";
 
 type F = (typeof KFIELDS)[number];
 type Busy = Partial<Record<F, "skel" | "type">>;
@@ -25,13 +25,15 @@ export function useKnow(pid: string) {
   const stops = useRef<Array<() => void>>([]);
   // 半路离开（换商品、停止补全、关抽屉）：停掉动画，没打完的直接写全
   const pend = useRef<Partial<Record<F, string>>>({});
+  const dirty = useRef(false);
+  const [saved, ping] = useSaved();
   useEffect(() => () => {
     stops.current.forEach((f) => f());
     const left = Object.entries(pend.current) as Array<[F, string]>;
     if (left.length) { left.forEach(([f, s]) => { know(pid)[f] = s; }); save(); }
   }, [pid]);
-  const set = (f: F, val: string) => { know(pid)[f] = val; setV((o) => ({ ...o, [f]: val })); };
-  const commit = () => { save(); repaint(); };
+  const set = (f: F, val: string) => { know(pid)[f] = val; dirty.current = true; setV((o) => ({ ...o, [f]: val })); };
+  const commit = () => { if (!dirty.current) return; dirty.current = false; save(); repaint(); ping(); };
   const fill = (fs: readonly F[], done?: () => void) => {
     const src = fillOf(pid);
     if (!fs.length) { done?.(); return; }
@@ -48,23 +50,34 @@ export function useKnow(pid: string) {
     }, 420);
     stops.current.push(() => clearTimeout(h));
   };
-  return { v, busy, set, commit, fill };
+  return { v, busy, set, commit, fill, saved };
 }
+
+/** 空着时的最少行数：卖点、问答长一些 */
+const ROWS: Record<F, number> = { points: 3, specs: 2, faq: 4, avoid: 2 };
+/** 大编辑器两列：卖点、问答占整行，规格和不念并排 */
+const BIG: readonly F[] = ["points", "specs", "avoid", "faq"];
 
 export function KnowEd({ k, big }: { k: ReturnType<typeof useKnow>; big?: boolean }) {
   const { t } = useTx();
+  // 点卡片空白处也能进入编辑
+  const focus = (e: MouseEvent<HTMLDivElement>) => {
+    if ((e.target as HTMLElement).closest("textarea,button")) return;
+    const ta = e.currentTarget.querySelector("textarea"); if (!ta) return;
+    ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+  };
   return (
     <div className={`kn-know ${big ? "big" : ""}`}>
-      {KFIELDS.map((f, i) => {
+      {(big ? BIG : KFIELDS).map((f, i) => {
         const val = k.v[f], b = k.busy[f], ok = !!val.trim();
         return (
-          <div key={f} className={`kn-kf ${ok ? "ok" : "miss"} ${b ? "busy" : ""}`} style={{ animationDelay: `${i * 40}ms` }}>
+          <div key={f} className={`kn-kf f-${f} ${ok ? "ok" : "miss"} ${b ? "busy" : ""}`} style={{ animationDelay: `${i * 40}ms` }} onClick={focus}>
             <div className="kn-kf-h">
               <span className="kn-dot" /><label>{t("kb.k." + f)}</label>
               {!ok && !b ? <button className="kn-ai" onClick={() => k.fill([f])}><Icon n="sparkle" />{t("kb.k.ai")}</button> : null}
             </div>
-            {b === "skel" ? <Skel lines={f === "points" ? 3 : 2} /> : (
-              <AutoTa value={val} typing={b === "type"} placeholder={t("kb.k.ph." + f)} onChange={(e) => k.set(f, e.target.value)} onBlur={k.commit} />
+            {b === "skel" ? <Skel lines={ROWS[f]} /> : (
+              <AutoTa value={val} minRows={ROWS[f]} typing={b === "type"} placeholder={t("kb.k.ph." + f)} onChange={(e) => k.set(f, e.target.value)} onBlur={k.commit} />
             )}
           </div>
         );
@@ -103,6 +116,7 @@ function ProdDrawer({ pid }: { pid: string }) {
           <h2 data-no-i18n="1">{p.name}</h2>
           <span className="small muted" data-no-i18n="1">{[p.variant, money(p.price)].filter(Boolean).join(" · ")}</span>
         </div>
+        <SavedPill on={k.saved} />
         <CloseX onClick={() => closeOverlay()} label={t("common.close")} />
       </div>
       <div className="kn-tabs" style={{ ["--i" as string]: ti }}>
@@ -138,7 +152,7 @@ function ProdDrawer({ pid }: { pid: string }) {
           </dl>
         )}
       </div>
-      <div className="drawer-f between">
+      <div className="drawer-f kn-df">
         <button className="btn ghost kn-rm" onClick={remove}><Icon n="trash" />{t("kb.pd.remove")}</button>
         <button className="btn primary" onClick={() => { closeOverlay(); openCreate({ products: [pid] }); }}><Icon n="video" />{t("kb.pd.useNew")}</button>
       </div>

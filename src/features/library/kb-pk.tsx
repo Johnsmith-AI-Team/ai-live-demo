@@ -10,7 +10,7 @@ import { render, useApp } from "../../lib/store";
 import { Shell } from "../shell/shell";
 import { ProdImg } from "./common";
 import { kb, kMiss, libProds, usedIn } from "./kb-data";
-import { Ring } from "./kb-ui";
+import { Ring, SavedPill } from "./kb-ui";
 import { KnowEd, openProd, useKnow } from "./prod-drawer";
 
 const PK = { sel: "", q: "", f: "all" as "all" | "todo", run: null as null | { list: string[]; i: number } };
@@ -33,6 +33,7 @@ function Editor({ pid }: { pid: string }) {
       <div className="kn-pe-h">
         <ProdImg p={p} cls="kn-pe-img" />
         <div className="grow"><b data-no-i18n="1">{p.name}</b><span className="small muted" data-no-i18n="1">{[p.variant, p.sku, money(p.price)].filter(Boolean).join(" · ")}</span></div>
+        <SavedPill on={k.saved} />
         {lv ? <span className="tag">{t("kb.p.nLives", { n: lv })}</span> : null}
         <button className="btn sm ghost" onClick={() => openProd(pid, "info")}>{t("kb.pk.detail")}<Icon n="chev" /></button>
       </div>
@@ -97,7 +98,7 @@ export function PkPage() {
                 {list.map((p) => { const miss = kMiss(p.id).length; return (
                   <button key={p.id} data-pid={p.id} className={`kn-pi ${p.id === sel ? "on" : ""}`} onClick={() => { if (!PK.run) { PK.sel = p.id; render(); } }}>
                     <ProdImg p={p} />
-                    <span className="grow"><b data-no-i18n="1">{p.name}</b><i>{miss ? t("kb.p.miss", { n: miss }) : t("kb.p.full")}</i></span>
+                    <span className="grow"><b data-no-i18n="1">{p.name}</b>{miss ? <i className="miss">{t("kb.p.miss", { n: miss })}</i> : <i data-no-i18n="1">{p.variant}</i>}</span>
                     <Ring n={4 - miss} />
                   </button>
                 ); })}
