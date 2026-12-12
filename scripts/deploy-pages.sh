@@ -4,7 +4,8 @@
 #   bash scripts/deploy-pages.sh <提交>      # 发布指定提交，比如 bf4b4b1
 #   bash scripts/deploy-pages.sh --site-only # 只更新页面，不推源码到 main
 #
-# 源码推到所有远程仓库的 main（origin 是 GitHub，gitlab 是公司 git.johnsmith.cn），页面只推 origin 的 gh-pages。
+# 源码推到所有远程仓库（origin 是 GitHub，gitlab 是公司 git.johnsmith.cn），页面只推 origin 的 gh-pages。
+# 默认推到 main；某个远程要推别的分支：git config remote.<远程>.deployBranch <分支>（公司 GitLab 现在是 prototype）。
 #
 # 只发布已经提交的内容：在临时目录里按提交重新打包，不动本目录的 out/、dist/，没提交的改动不会上线。
 # 依赖大仓库里的 packages/ts/*（package.json 里的 link:），所以要在大仓库的 tools/ 下运行。
@@ -18,7 +19,7 @@ SITE_ONLY=0; REF=HEAD
 for a in "$@"; do
   case "$a" in
     --site-only) SITE_ONLY=1 ;;
-    -h|--help) sed -n 2,10p "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n 2,11p "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) REF="$a" ;;
   esac
 done
@@ -53,8 +54,9 @@ echo "$SHA" >"$OUT/version.txt"   # 线上版本号，下面用它确认已经�
 
 if [ "$SITE_ONLY" = 0 ]; then
   for R in $(git remote); do
-    echo "▸ 源码推到 $R 的 main"
-    git push "$R" "$SHA:refs/heads/main" || echo "  $R 的 main 推送没成功（远程有别人的新提交？），先继续"
+    BR=$(git config --get "remote.$R.deployBranch" || echo main)
+    echo "▸ 源码推到 $R 的 $BR"
+    git push -q "$R" "$SHA:refs/heads/$BR" || echo "  $R 的 $BR 没推上去（看上面 git 的报错：没权限，或远程有别人的新提交），先继续"
   done
 fi
 
