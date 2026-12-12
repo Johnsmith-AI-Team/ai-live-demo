@@ -126,7 +126,8 @@
     "keepTitle": "保留你选的声音吗？",
     "keepBody": "你把声音换成了 {v}。{host} 默认搭配的是 {pv}。",
     "keep": "保留 {name}",
-    "use": "改用 {name}"
+    "use": "改用 {name}",
+    "rateTl": "语速变了，时间轴上的特写和贴片时段会跟着变。"
   },
   "clips": {
     "title": "{name} 的短片段",

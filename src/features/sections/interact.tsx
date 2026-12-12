@@ -17,7 +17,7 @@ import { Select } from "../../components/select";
 
 /* ---------- 本场问答数据（与中控台的自动回复共用 d.qa / d.rules） ---------- */
 export type Qa = { id: string; q: string; sim: string[]; a: string; prods: string[]; bag: string; src?: string; clip?: string };
-type Rules = { repeat: boolean; name: boolean; fallback: string };
+type Rules = { repeat: boolean; name: boolean; fallback: string; cut: "pause" | "now" };
 const LIB = [
   { q: "What is your return policy?", a: "You can return unused items within 14 days. Just message us in the shop chat." },
   { q: "Which payment methods can I use?", a: "Every payment method in the app works, including cash on delivery where available." },
@@ -34,8 +34,9 @@ export function qaOf(d: Draft): Qa[] {
   if (!x.qa) { const sd = qaSeed(d.products), on = (i: number) => !!sd.qp[i] && d.products.includes(sd.qp[i]!); x.qa = d.products.length ? sd.c.map((c, i) => ({ id: "q" + i, q: c.q, sim: (sd.sim[i] || []).slice(), a: c.a, prods: on(i) ? [sd.qp[i]!] : [], bag: on(i) && i === 0 ? sd.qp[i]! : "", src: "lib" })) : []; }
   return x.qa;
 }
-const RULES0: Rules = { repeat: true, name: true, fallback: "Good question! Let me check and come back to you." };
-export const rulesOf = (d: Draft): Rules => ((d as Draft & { rules?: Rules }).rules = Object.assign({}, RULES0, (d as Draft & { rules?: Rules }).rules));
+const RULES0: Rules = { repeat: true, name: true, fallback: "Good question! Let me check and come back to you.", cut: "pause" };
+/** 始终返回同一个对象（只补缺省值），否则渲染中途再调一次会换掉对象，点开关改到的是旧的那份 */
+export const rulesOf = (d: Draft): Rules => { const x = d as Draft & { rules?: Rules }; x.rules = Object.assign(x.rules || ({} as Rules), { ...RULES0, ...x.rules }); return x.rules; };
 export const compose = (d: Draft, u: string, q: string, a: string) => { const r = rulesOf(d); return `${r.name ? "@" + u + ", " : ""}${r.repeat ? `you asked “${q}”${/[?!.]$/.test(q.trim()) ? "" : "."} ` : ""}${a}`; };
 const pname = (pid: string) => prodOf(pid)?.name || "";
 
@@ -73,7 +74,7 @@ export function InteractSection({ d }: { d: Draft; view?: string }) {
   const off = md === "off";
   const setMode = (id: string) => { d.interaction = id; save(d); render(); };
   const rule = (k: "repeat" | "name") => { r[k] = !r[k]; save(d); render(); };
-  const rulesSub = `${r.repeat ? t("scripts.ia.repeat") : ""}${r.repeat && r.name ? " · " : ""}${r.name ? t("scripts.ia.sayName") : ""}` || t("scripts.ia.fallback");
+  const rulesSub = [r.repeat && t("scripts.ia.repeat"), r.name && t("scripts.ia.sayName"), t(r.cut === "now" ? "scripts.ia.cutNow" : "scripts.ia.cutPause")].filter(Boolean).join(" · ");
   const newQa = () => { const e: Qa = { id: qid(), q: "", sim: [], a: "", prods: [], bag: "", src: "own" }; qaOf(d).unshift(e); save(d); S6.q = ""; S6.fold.qa = true; edit(e.id); };
   return (
     <>
@@ -108,6 +109,8 @@ export function InteractSection({ d }: { d: Draft; view?: string }) {
           <div className="s6-rl">
             <div className="s6-gr"><b>{t("scripts.ia.repeat")}</b><Sw on={r.repeat} onClick={() => rule("repeat")} /></div>
             <div className="s6-gr"><b>{t("scripts.ia.sayName")}</b><Sw on={r.name} onClick={() => rule("name")} /></div>
+            <div className="s6-gr"><div><b>{t("scripts.ia.cut")}</b><div className="small muted">{t(r.cut === "now" ? "scripts.ia.cutNowSub" : "scripts.ia.cutPauseSub")}</div></div>
+              <span className="seg sm">{(["pause", "now"] as const).map((k) => <button key={k} aria-pressed={r.cut === k} onClick={() => { r.cut = k; save(d); render(); }}>{t(k === "now" ? "scripts.ia.cutNow" : "scripts.ia.cutPause")}</button>)}</span></div>
             <div className="s6-say"><span className="s6-sl"><Icon n="chat" />{t("scripts.ia.soundsLike")}</span><p data-no-i18n="1">{compose(d, sample.u, sample.q, sample.a)}</p></div>
             <div className="field"><label>{t("scripts.ia.fallback")}</label><input className="input" value={r.fallback} data-no-i18n="1" maxLength={140} onChange={(e) => { r.fallback = e.target.value; save(d); repaint(); }} /><span className="s6-hint">{t("scripts.ia.fallbackHint")}</span></div>
             <div className="s6-gr s6-p2"><div><b>{t("scripts.ia.freq")}</b><div className="small muted">{t("scripts.ia.freqSub")}</div></div><em className="s5-p2">{t("scripts.phase2")}</em></div>

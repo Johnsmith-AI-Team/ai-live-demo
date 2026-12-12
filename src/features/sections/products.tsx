@@ -15,7 +15,7 @@ import { onBeforeRender, render, repaint, S, save, useApp } from "../../lib/stor
 import type { Draft } from "../../lib/types";
 import { openConnect } from "../shell/overlays";
 import { clipOfP, cloneOn, cur, draftScript, isLocal, P5, probs, setText, SRC_LABEL, UI } from "./core";
-import { clipMenu, openAi, openBatchAi, openClear, openComp, openKnow, openMatch, openPick, openStrat, openTimeline, pauseEd, sayEd, sayNew, tokenMenu, flagMenu } from "./product-overlays";
+import { clipMenu, openAi, openBatchAi, openClear, openComp, openFind, openKnow, openMatch, openPick, openStrat, openTimeline, pauseEd, sayEd, sayNew, tokenMenu, flagMenu } from "./product-overlays";
 import { Chip, Head, PImg, Sw, Tabs4, Thumb } from "./ui";
 
 type T = ReturnType<typeof useTx>;
@@ -143,7 +143,7 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
         <div className="grow" />
         {nSel ? <button className="btn sm ghost danger" onClick={rmSel}><Icon n="trash" />{t("scripts.removeN", { n: nSel })}</button> : (
           <>{clone ? <button className="btn sm" onClick={() => openMatch()}><Icon n="link" />{t("scripts.matchClips")}</button> : null}
-            <button className="btn sm icon ghost" aria-label={t("scripts.more")} onClick={(e) => openMenu(e.currentTarget, [{ label: t("scripts.clearRepick"), on: () => openClear() }])}><Icon n="more" /></button></>
+            <button className="btn sm icon ghost" aria-label={t("scripts.more")} onClick={(e) => openMenu(e.currentTarget, [{ label: <span className="s5-mi"><Icon n="search" /><span>{t("scripts.fr.title")}</span></span>, on: () => openFind() }, "-", { label: t("scripts.clearRepick"), on: () => openClear() }])}><Icon n="more" /></button></>
         )}
       </div>
       <div className="card s5-tbl">

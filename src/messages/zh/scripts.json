@@ -318,7 +318,22 @@
     "cols": "列：问题、相似问法、回复",
     "readingFile": "正在读取文件…",
     "reply": "回复",
-    "missingReply": "缺少回复"
+    "missingReply": "缺少回复",
+    "cut": "插入回复",
+    "cutPause": "说完这句",
+    "cutNow": "立刻插话",
+    "cutPauseSub": "主播讲完当前这句再回。",
+    "cutNowSub": "打断讲解，马上回。"
   },
-  "readyMark": "✓ 已就绪"
+  "readyMark": "✓ 已就绪",
+  "fr": {
+    "title": "查找替换",
+    "find": "查找",
+    "with": "替换为",
+    "found": "{n} 处 · {g} 个位置",
+    "none": "没有找到",
+    "hint": "在所有商品话术和问答回答里查找。",
+    "go": "替换 {n} 处",
+    "done": "已替换 {n} 处"
+  }
 }

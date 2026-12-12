@@ -126,7 +126,8 @@
     "keepTitle": "Keep your voice?",
     "keepBody": "You changed the voice to {v}. {host} comes with {pv}.",
     "keep": "Keep {name}",
-    "use": "Use {name}"
+    "use": "Use {name}",
+    "rateTl": "Speed changed. Close-up and layer timings on the timeline change with it."
   },
   "clips": {
     "title": "Clips for {name}",

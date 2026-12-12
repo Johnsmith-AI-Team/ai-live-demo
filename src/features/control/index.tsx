@@ -18,7 +18,7 @@ import { BuilderFrame } from "../builder";
 import { Shell } from "../shell/shell";
 import { b2first, Phone, ProdImg } from "./bits";
 import { curDraft, PF, stepsOf, subOf, streamOf, usePrep, whyMsg } from "./golive";
-import { reply } from "./reply";
+import { reply, rulesOf } from "./reply";
 import { CT, CTL, END, type FeedItem } from "./state";
 import { SETUP_LATE } from "../shell/clock";
 
@@ -76,13 +76,13 @@ function CtlHead({ d }: { d: Draft }) {
 }
 
 /* ---------- 直播中 ---------- */
-function FeedRow({ c }: { c: FeedItem }) {
+function FeedRow({ c, now: cutNow }: { c: FeedItem; now?: boolean }) {
   const { t } = useTx();
   // 原型 paintFeed 画完就把 fresh 清掉：入场动画只播一次，之后重绘不再重播
   useEffect(() => { c.fresh = false; }, [c]);
   return (
     <div className={`s7-cm ${c.fresh ? "in" : ""}`}><div className="av">{c.u[0]!.toUpperCase()}</div><div className="grow"><div className="s7-cq"><b data-no-i18n="1">{c.u}</b> <span data-no-i18n="1">{c.q}</span></div>
-      {c.st === "wait" ? <div className="s7-cr wait"><span className="s7-dots"><i /><i /><i /></span>{t("control.replying")}</div>
+      {c.st === "wait" ? <div className="s7-cr wait"><span className="s7-dots"><i /><i /><i /></span>{t(cutNow ? "control.replying" : "control.replyNext")}</div>
         : c.kind === "none" ? <div className="s7-cr none"><span className="s7-src none">{t("control.src.none")}</span>{c.why ? t("control.noneWhy." + (c.why.startsWith("Replies") ? "off" : "qa")) : ""}</div>
           : <div className="s7-cr"><span className={`s7-src ${c.kind}`}>{t("control.src." + (SRC[c.kind || "fb"] || "fb"))}</span><span data-no-i18n="1">{c.a}</span></div>}
     </div></div>
@@ -107,7 +107,7 @@ function LiveView({ d }: { d: Draft }) {
         const pool = poolOf(x), [u, q] = pool[CT.k % pool.length]!;
         const c: FeedItem = { k: CT.k++, u, q, st: "wait", fresh: true }; CT.feed.unshift(c);
         setPhoneC({ u, q });
-        setTimeout(() => { Object.assign(c, reply(x, u, q), { st: "ok" }); liveEmit(); }, 1500);
+        setTimeout(() => { Object.assign(c, reply(x, u, q), { st: "ok" }); liveEmit(); }, rulesOf(x).cut === "now" ? 900 : 2200);
       }
       setTk(n); liveEmit();
     }, 1000);
@@ -156,7 +156,7 @@ function LiveView({ d }: { d: Draft }) {
           </div>
           <div className="card s7-cmc">
             <div className="s7-ch pad2"><b className="h-card">{t("control.comments")}</b><span className="small muted" data-s7cn="1">{t("control.answeredOf", { ok, n: CT.feed.length })}</span></div>
-            <div className="s7-feed" id="s7feed">{CT.feed.slice(0, 30).map((c) => <FeedRow key={c.k} c={c} />)}</div>
+            <div className="s7-feed" id="s7feed">{CT.feed.slice(0, 30).map((c) => <FeedRow key={c.k} c={c} now={rulesOf(d).cut === "now"} />)}</div>
           </div>
         </div>
         <div className="s7-side">

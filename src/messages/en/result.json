@@ -290,5 +290,16 @@
     "copied": "Copy created with this setup"
   },
   "stripEm": "{lead} · from {pf}",
-  "bandTitle": "{name} · {a}–{b} min"
+  "bandTitle": "{name} · {a}–{b} min",
+  "ai": {
+    "btn": "Draft answers with AI",
+    "title": "Draft answers with AI",
+    "sub": "{n, plural, one {# question} other {# questions}} got no reply",
+    "unsure": "AI isn’t sure about this one. Write it yourself.",
+    "writing": "Drafting…",
+    "add": "{n, plural, =0 {Add} one {Add # answer} other {Add # answers}}",
+    "added": "{n, plural, one {# answer added} other {# answers added}} · checks need to run again before the next live",
+    "addedLib": "Added to this live and General Q&A · checks need to run again",
+    "flagged": "{n, plural, one {# answer has} other {# answers have}} a flagged word"
+  }
 }

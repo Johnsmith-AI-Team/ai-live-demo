@@ -14,8 +14,11 @@ import { KIND_IC, ProdImg, Stage, vis } from "../builder/art";
 import { type BD, cur, type Layer } from "../builder/data";
 import { setText } from "./core";
 
-/* ---------- 1. 话术拆成单元：词、发音词、停顿、近景、换行；每个词按 2.6 词/秒算时长 ---------- */
-const RATE = 2.6, WD = 1 / RATE, CU_DEF = 4;
+/* ---------- 1. 话术拆成单元：词、发音词、停顿、近景、换行；每个词按 2.6 词/秒 × 语速算时长 ---------- */
+const RATE = 2.6, CU_DEF = 4;
+let WD = 1 / RATE;
+/** 声音语速改了，整条时间轴跟着伸缩（停顿和特写的秒数不变） */
+const applyRate = (d: BD | null | undefined) => { WD = 1 / (RATE * ((d && d.voiceRate) || 1)); };
 type U = { k: "w"; s: string } | { k: "s"; s: string; raw: string } | { k: "p"; v: number } | { k: "c"; v: string; dur: number } | { k: "nl" };
 const TKR = /⟦(p|s|c):([^⟧]*)⟧/g;
 function parse(text: string): U[] {
@@ -109,6 +112,7 @@ function TimelineEd() {
     let raf = 0, last = performance.now();
     const step = (now: number) => {
       const dd = cur(); if (!dd || !TL.playing) return;
+      applyRate(dd);
       const tot = layout(parse(textOf(dd.scripts[TL.pid]))).total;
       TL.t = Math.min(tot, TL.t + (now - last) / 1000); last = now;
       if (TL.t >= tot) TL.playing = false;
@@ -124,6 +128,7 @@ function TimelineEd() {
     return () => window.removeEventListener("keydown", k, true);
   }, []);
   if (!d) return null;
+  applyRate(d);
   const pid = d.products.includes(TL.pid) ? TL.pid : d.products[0]!;
   TL.pid = pid;
   const s = d.scripts[pid] as Script | undefined;

@@ -2,7 +2,7 @@
 
 /* ③ 商品与话术的弹层（原型 v15-s5 第 3–7 节）：选品弹窗（7 来源 + 篮子 + 原位授权 + SKU 核对）、片段批量匹配、
    单品 AI 帮写、批量 AI、敏感词抽屉、商品知识抽屉、讲解策略抽屉、停顿 / 发音 / 清空确认 */
-import { useEffect } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
 import { PlatMark } from "../../components/plat";
 import { SCRIPTS } from "../../lib/data";
@@ -15,6 +15,7 @@ import { openConnect } from "../shell/overlays";
 import { clipOfP, clipSay, cur, draftScript, FIX, fixWord, isLocal, know, newLocal, reduceM, score, setText, shopProds, SRC_LABEL, st, UI } from "./core";
 import { commitEd, ED, edEl } from "./products";
 import { Chip, CloseX, PImg, Sw } from "./ui";
+import { qaOf } from "./interact";
 import { Select } from "../../components/select";
 
 type TFn = ReturnType<typeof useTx>["t"];
@@ -411,6 +412,75 @@ function Batch() {
 }
 
 /* ================= 敏感词抽屉 ================= */
+/* ================= 查找替换（老版本「全局查找替换」）：话术和问答回答一起找，按位置勾选后替换；停顿、发音、特写标记不动 ================= */
+const TOK = /(⟦[^⟧]*⟧)/;
+const esc = (w: string) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** 只在标记以外的正文里替换，返回新文本和替换次数 */
+function replIn(text: string, f: string, r: string) {
+  let n = 0;
+  const out = text.split(TOK).map((seg) => (TOK.test(seg) ? seg : seg.replace(new RegExp(esc(f), "gi"), () => { n++; return r; }))).join("");
+  return { out, n };
+}
+type Hit = { k: string; kind: "s" | "q"; title: string; text: string; n: number; a: string; b: string; c: string };
+function findHits(d: Draft, f: string): Hit[] {
+  if (!f.trim()) return [];
+  const re = new RegExp(esc(f), "i"), hits: Hit[] = [];
+  const snip = (k: string, kind: Hit["kind"], title: string, text: string) => {
+    const n = replIn(text, f, f).n; if (!n) return;
+    const p = plain(text), i = p.search(re);
+    hits.push({ k, kind, title, text, n, a: (i > 32 ? "…" : "") + p.slice(Math.max(0, i - 32), i), b: p.slice(i, i + f.length), c: p.slice(i + f.length, i + f.length + 48) + (p.length > i + f.length + 48 ? "…" : "") });
+  };
+  if (!d.sample) d.products.forEach((pid) => { const s = d.scripts[pid]; if (s) snip("s:" + pid, "s", prodOf(pid)?.name || "", textOf(s)); });
+  if (d.products.length) qaOf(d).forEach((q) => snip("q:" + q.id, "q", q.q, q.a));
+  return hits;
+}
+function FindView() {
+  useVersion();
+  const { t } = useTx();
+  const [f, setF] = useState(""), [r, setR] = useState(""), [off, setOff] = useState<string[]>([]);
+  const d = cur(); if (!d) return null;
+  const hits = findHits(d, f), on = hits.filter((h) => !off.includes(h.k)), total = on.reduce((a, h) => a + h.n, 0);
+  const allOn = hits.length > 0 && on.length === hits.length;
+  const run = () => {
+    if (!total) return;
+    const live = isLive(d);
+    if (live && on.some((h) => h.kind === "s")) { toast(m("launch.lock.pr")); return; }
+    on.forEach((h) => {
+      if (h.kind === "s") { const s = d.scripts[h.k.slice(2)]!; setText(s, replIn(textOf(s), f, r).out); }
+      else { const q = qaOf(d).find((x) => x.id === h.k.slice(2)); if (q) q.a = replIn(q.a, f, r).out; }
+    });
+    ED.gen++; save(d); closeOverlay(); render();
+    toast(m("scripts.fr.done", { n: total }));
+  };
+  return (
+    <>
+      <div className="modal-h"><h2 style={{ fontSize: 19 }}>{t("scripts.fr.title")}</h2><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
+      <div className="modal-b fr-b">
+        <div className="fr-in">
+          <div className="search"><Icon n="search" /><input className="input" autoFocus placeholder={t("scripts.fr.find")} value={f} data-no-i18n="1" onChange={(e) => { setF(e.target.value); setOff([]); }} /></div>
+          <Icon n="chev" cls="fr-ar" />
+          <input className="input" placeholder={t("scripts.fr.with")} value={r} data-no-i18n="1" onChange={(e) => setR(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") run(); }} />
+        </div>
+        {hits.length ? (
+          <>
+            <div className="fr-h"><span className={`s5-cb ${allOn ? "on" : ""}`} role="checkbox" aria-checked={allOn} tabIndex={0} onClick={() => setOff(allOn ? hits.map((h) => h.k) : [])}><Icon n="check" /></span><span>{t("scripts.pk.selectAll")}</span><span className="grow" /><b>{t("scripts.fr.found", { n: hits.reduce((a, h) => a + h.n, 0), g: hits.length })}</b></div>
+            <div className="fr-l">{hits.map((h) => { const sel = !off.includes(h.k); return (
+              <div key={h.k} className={`fr-r ${sel ? "" : "off"}`} onClick={() => setOff(sel ? [...off, h.k] : off.filter((x) => x !== h.k))}>
+                <span className={`s5-cb ${sel ? "on" : ""}`}><Icon n="check" /></span>
+                <span className="fr-ic"><Icon n={h.kind === "s" ? "bag" : "chat"} /></span>
+                <div className="grow"><div className="row" style={{ gap: 8 }}><b className="ellipsis" data-no-i18n="1">{h.title}</b><span className="fr-tag">{t(h.kind === "s" ? "scripts.colScript" : "scripts.ia.reply")}</span></div>
+                  <p className="small" data-no-i18n="1">{h.a}{r ? <Fragment><s>{h.b}</s><mark>{r}</mark></Fragment> : <mark>{h.b}</mark>}{h.c}</p></div>
+                <i className="num fr-n">{`×${h.n}`}</i>
+              </div>
+            ); })}</div>
+          </>
+        ) : <p className="small muted fr-e">{t(f.trim() ? "scripts.fr.none" : "scripts.fr.hint")}</p>}
+      </div>
+      <div className="modal-f"><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" disabled={!total} onClick={run}>{t("scripts.fr.go", { n: total })}</button></div>
+    </>
+  );
+}
+export function openFind() { if (ED.dirty) { ED.dirty = false; commitEd(); } openModal(() => <FindView />, "fr-modal"); }
 export function openComp() { openDrawer(() => <Comp />); }
 const isDrawer = () => currentOverlay()?.type === "drawer";
 export function doFix(pid: string, w: string) { const d = cur()!; fixWord(d, pid, w); ED.gen++; save(d); render(); toast(m("scripts.wordReplaced")); }
@@ -424,7 +494,7 @@ function Comp() {
   const allow = S.allow || [];
   return (
     <>
-      <div className="drawer-h between"><div><h2 style={{ fontSize: 19 }}>{t("scripts.comp.title")}</h2></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
+      <div className="drawer-h between"><div><h2 style={{ fontSize: 19 }}>{t("scripts.comp.title")}</h2></div><div className="row" style={{ gap: 6 }}><button className="btn sm" onClick={() => openFind()}><Icon n="search" />{t("scripts.fr.title")}</button><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div></div>
       <div className="drawer-b s5-comp">
         {hits.length ? hits.map((h, i) => (
           <div key={i} className="s5-hit"><div className="row" style={{ gap: 8 }}><PImg p={prodOf(h.pid)} cls="s5-pi sm" /><b data-no-i18n="1">{prodOf(h.pid)!.name}</b></div>

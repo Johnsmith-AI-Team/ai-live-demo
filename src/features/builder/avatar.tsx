@@ -7,12 +7,13 @@ import { Icon } from "../../components/icon";
 import { registerAction } from "../../lib/actions";
 import { CUSTOM_HOST, HOSTS, VOICES } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
-import { isClone, prodOf, voiceOf } from "../../lib/model";
+import { isClone, prodOf, textOf, voiceOf } from "../../lib/model";
 import { closeOverlay, openDrawer, openModal, toast } from "../../lib/overlay";
 import { hostOf, render, repaint, S, save, useVersion } from "../../lib/store";
 import { playVoice, stopAudio, usePlaying } from "../library/audio";
 import { A, type BD, clipsOf, clipStats, cloneHosts, cur, type Host, isLive, LANGS, PAIR, publicHosts } from "./data";
 import { Select } from "../../components/select";
+import { openTimeline } from "../sections/timeline";
 
 // 原型滑条：拖动时只改旁边的数字，松手（原生 change）才整页重绘
 const onRelease = (el: HTMLInputElement | null) => {
@@ -105,6 +106,9 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
                   <button className="btn sm" onClick={() => tunePlay(d)}><Icon n="play" />{t("builder.av.playTuned")}</button>
                   <button className="btn sm ghost" onClick={() => { delete d.voiceRate; delete d.voiceVol; save(d); render(); }}>{t("builder.av.reset")}</button>
                 </div>
+                {rate !== 1 && d.products.some((p) => /⟦c:/.test(textOf(d.scripts[p]))) && (
+                  <div className="s3-rateN"><Icon n="info" /><span className="grow">{t("builder.av.rateTl")}</span><button className="btn xs" onClick={() => openTimeline(d.products.find((p) => /⟦c:/.test(textOf(d.scripts[p]))))}><Icon n="layers" />{t("scripts.timeline")}</button></div>
+                )}
               </div>
             )}
             {A.vopen && <VoicePop d={d} h={h} />}

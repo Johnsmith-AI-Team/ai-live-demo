@@ -9,7 +9,7 @@ const words = (t: string) => String(t).toLowerCase().split(/[^a-z0-9]+/).filter(
 const pname = (pid: string) => (prodOf(pid) || { name: "" }).name || "";
 
 export type QaEntry = { id: string; q: string; sim: string[]; a: string; prods: string[]; bag: string; src?: string };
-type Rules = { repeat: boolean; name: boolean; fallback: string };
+type Rules = { repeat: boolean; name: boolean; fallback: string; cut?: "pause" | "now" };
 const RULES0: Rules = { repeat: true, name: true, fallback: "Good question! Let me check and come back to you." };
 
 export function qaOf(d: Draft): QaEntry[] {
@@ -17,7 +17,8 @@ export function qaOf(d: Draft): QaEntry[] {
   if (!x.qa) { const sd = qaSeed(d.products), on = (i: number) => !!sd.qp[i] && d.products.includes(sd.qp[i]!); x.qa = d.products.length ? sd.c.map((c, i) => ({ id: "q" + i, q: c.q, sim: (sd.sim[i] || []).slice(), a: c.a, prods: on(i) ? [sd.qp[i]!] : [], bag: on(i) && i === 0 ? sd.qp[i]! : "", src: "lib" })) : []; }
   return x.qa;
 }
-export const rulesOf = (d: Draft): Rules => ((d as Draft & { rules?: Rules }).rules = Object.assign({}, RULES0, (d as Draft & { rules?: Rules }).rules));
+/** 始终返回同一个对象（只补缺省值），否则渲染中途再调一次会换掉对象，点开关改到的是旧的那份 */
+export const rulesOf = (d: Draft): Rules => { const x = d as Draft & { rules?: Rules }; x.rules = Object.assign(x.rules || ({} as Rules), { ...RULES0, ...x.rules }); return x.rules; };
 export const compose = (d: Draft, u: string, q: string, a: string) => { const r = rulesOf(d); return `${r.name ? "@" + u + ", " : ""}${r.repeat ? `you asked “${q}”${/[?!.]$/.test(q.trim()) ? "" : "."} ` : ""}${a}`; };
 const pvLines = (d: Draft, pid: string) => (plain(textOf(d.scripts[pid])).match(/[^.!?]+[.!?]*/g) || []).map((x) => x.trim()).filter(Boolean);
 

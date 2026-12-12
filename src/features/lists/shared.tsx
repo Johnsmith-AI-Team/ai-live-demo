@@ -1,16 +1,19 @@
 "use client";
 
 /* 列表、速览、日历共用的小件和动作（原型 pages.js / app.js / result.js / v15-s0 / v15-s2 / v15-s7 叠完后的最终版本） */
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
 import { registerAction } from "../../lib/actions";
 import { m, type Msg, uiLocale, useTx } from "../../lib/i18n";
-import { ago, fmtTime, readiness, SECS, secState, setupProg } from "../../lib/model";
-import { closeMenu, closeOverlay, openMenu, toast } from "../../lib/overlay";
+import { SHOP_OPTIONS } from "../../lib/data";
+import { ago, fmtTime, readiness, SECS, secState, setupProg, textOf } from "../../lib/model";
+import { closeMenu, closeOverlay, openMenu, openModal, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { draftOf, now, render, S, save } from "../../lib/store";
-import type { Draft } from "../../lib/types";
+import type { Draft, Platform } from "../../lib/types";
+import { Select } from "../../components/select";
+import { qaOf } from "../sections/interact";
 import { openConfirm } from "../shell/overlays";
 
 export const PLAT_NAME = (p: string | null | undefined) => (p === "TikTok" ? "TikTok Shop" : p || "");
@@ -89,6 +92,62 @@ export function dupDraft(id: string) {
   S.drafts.unshift(c); save(); closeMenu(); render(); toast(m("lists.duplicated"));
   if (c.planTime) { delete c.planTime; save(c); }
 }
+/* 复制到其他店铺（老版本「克隆直播」）：选目标店铺、确认名称；商品、话术、问答、画面都带过去，开播时间和记录不带 */
+type ShopPick = { pf: Platform; shop: string; region: string };
+const shopsFor = (d: Draft): ShopPick[] => (Object.keys(SHOP_OPTIONS) as Platform[])
+  .filter((pf) => S.conn[pf])
+  .flatMap((pf) => SHOP_OPTIONS[pf].map((o) => ({ pf, shop: o.shop, region: o.region })))
+  .filter((o) => !(o.pf === d.platform && o.shop === d.shop));
+const cloneName = (d: Draft, o: ShopPick | undefined) => (o ? `${d.name} – ${o.region}` : d.name).slice(0, 40);
+function CloneView({ id }: { id: string }) {
+  const { t } = useTx();
+  const d = draftOf(id);
+  const opts = d ? shopsFor(d) : [];
+  const [to, setTo] = useState(opts[0] ? `${opts[0].pf}|${opts[0].shop}` : "");
+  const pick = opts.find((o) => `${o.pf}|${o.shop}` === to);
+  const [name, setName] = useState(() => (d ? cloneName(d, opts[0]) : ""));
+  const [touched, setTouched] = useState(false);
+  if (!d) return null;
+  const prods = d.sample ? [] : d.products, nS = prods.filter((p) => textOf(d.scripts[p]).trim()).length, nQ = prods.length ? qaOf(d).length : 0;
+  const rows: [string, ReactNode, ReactNode?][] = [
+    ["bag", t("lists.cl.products", { n: prods.length, s: nS }), prods.length ? t("lists.cl.productsSub") : null],
+    ["chat", t("lists.cl.qa", { n: nQ })],
+    ["user", t("lists.cl.look")],
+    ["settings", t("lists.cl.rules")],
+  ];
+  const ok = () => {
+    if (!pick) return;
+    const c = JSON.parse(JSON.stringify(d)) as Draft & { recheck?: Record<string, string> };
+    Object.assign(c, { id: "d" + Math.random().toString(36).slice(2, 8), name: (name.trim() || cloneName(d, pick)).slice(0, 40), platform: pick.pf, shop: pick.shop, region: pick.region, live: "none", sessions: [], created: now(), updated: now(), time: "", timing: "now" });
+    delete c.planTime; delete (c as Draft & { error?: unknown }).error;
+    if (prods.length) c.recheck = { ...(c.recheck || {}), products: "Shop changed · check it" };
+    S.drafts.unshift(c); save(); closeOverlay(); render();
+    toast(m("lists.cl.done", { shop: pick.shop }));
+  };
+  return (
+    <>
+      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("lists.cl.title")}</h2><p className="small muted ellipsis" style={{ marginTop: 4 }} data-no-i18n="1">{d.name}</p></div><button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div>
+      <div className="modal-b cl-b">
+        {opts.length ? (
+          <>
+            <div className="field"><label htmlFor="clTo">{t("lists.cl.to")}</label>
+              <Select id="clTo" noI18n value={to} onChange={(v) => { setTo(v); if (!touched) setName(cloneName(d, opts.find((o) => `${o.pf}|${o.shop}` === v))); }} options={opts.map((o) => ({ v: `${o.pf}|${o.shop}`, l: o.shop, sub: PLAT_NAME(o.pf) }))} /></div>
+            <div className="field"><label htmlFor="clName">{t("lists.cl.name")}</label>
+              <input id="clName" className="input" maxLength={40} value={name} data-no-i18n="1" onChange={(e) => { setName(e.target.value); setTouched(true); }} onKeyDown={(e) => { if (e.key === "Enter") ok(); }} /></div>
+            <div className="cl-carry"><span className="eyebrow">{t("lists.cl.carry")}</span>
+              {rows.map(([ic, l, sub], i) => <div key={i} className="cl-r"><Icon n={ic} /><div className="grow"><b>{l}</b>{sub ? <span className="small muted">{sub}</span> : null}</div><Icon n="check" cls="cl-ok" /></div>)}
+              <div className="cl-r cl-no"><Icon n="calendar" /><div className="grow"><b>{t("lists.cl.not")}</b></div></div>
+            </div>
+          </>
+        ) : (
+          <div className="cl-empty"><span className="s8-kb-ic"><Icon n="store" /></span><b>{t("lists.cl.noShop")}</b><button className="btn" onClick={() => { closeOverlay(); go("#/connections"); }}><Icon n="link" />{t("lists.cl.connect")}</button></div>
+        )}
+      </div>
+      {opts.length ? <div className="modal-f"><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" disabled={!pick} onClick={ok}><Icon n="dup" />{t("lists.cl.ok")}</button></div> : null}
+    </>
+  );
+}
+export function openClone(id: string) { closeMenu(); openModal(() => <CloneView id={id} />, "cl-modal"); }
 function delDraft(id: string) {
   const d = draftOf(id); if (!d) return;
   closeMenu();
@@ -109,7 +168,7 @@ export function moreMenu(el: Element, id: string, tx: (x: Msg) => string) {
     { label: <Tx m={m("lists.preview")} />, on: () => go(`#/builder/${id}/review`) },
   ];
   if (n) items.push({ label: <Tx m={m(n === 1 ? "lists.viewResults1" : "lists.viewResultsN", { n })} />, on: () => go(`#/result/${id}/0`) });
-  items.push("-", { label: <Tx m={m("lists.duplicate")} />, on: () => dupDraft(id) });
+  items.push("-", { label: <Tx m={m("lists.duplicate")} />, on: () => dupDraft(id) }, { label: <Tx m={m("lists.cl.menu")} />, on: () => openClone(id) });
   if (d.live === "scheduled") items.push({ label: <Tx m={m("lists.cancelSchedule")} />, on: () => unschedDraft(id) });
   items.push({ label: <Tx m={m("lists.delete")} />, on: () => delDraft(id), danger: true, disabled: busy || d.live === "scheduled", why: tx(whyNoDel(busy)) });
   openMenu(el, items);

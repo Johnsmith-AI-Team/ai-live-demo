@@ -172,5 +172,6 @@
   "switching": "说完这句切到 {name}",
   "poppedIn": "已弹出 {name}",
   "opens": "正在打开 {pf}…",
-  "pausedTag": "主播已暂停"
+  "pausedTag": "主播已暂停",
+  "replyNext": "这句说完就回…"
 }

@@ -318,7 +318,22 @@
     "cols": "Columns: Question, Other ways to ask, Reply",
     "readingFile": "Reading the file…",
     "reply": "Reply",
-    "missingReply": "Missing reply"
+    "missingReply": "Missing reply",
+    "cut": "When to reply",
+    "cutPause": "After this line",
+    "cutNow": "Right away",
+    "cutPauseSub": "The host finishes the current line first.",
+    "cutNowSub": "The host cuts in and replies at once."
   },
-  "readyMark": "✓ Ready"
+  "readyMark": "✓ Ready",
+  "fr": {
+    "title": "Find and replace",
+    "find": "Find",
+    "with": "Replace with",
+    "found": "{n, plural, one {# match} other {# matches}} in {g, plural, one {# place} other {# places}}",
+    "none": "Nothing found",
+    "hint": "Searches every product script and Q&A answer.",
+    "go": "{n, plural, =0 {Replace} one {Replace # match} other {Replace # matches}}",
+    "done": "{n, plural, one {Replaced # match} other {Replaced # matches}}"
+  }
 }

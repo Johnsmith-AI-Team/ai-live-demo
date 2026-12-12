@@ -290,5 +290,16 @@
     "copied": "已用这套配置创建副本"
   },
   "stripEm": "{lead} · 数据来自 {pf}",
-  "bandTitle": "{name} · 第 {a}–{b} 分钟"
+  "bandTitle": "{name} · 第 {a}–{b} 分钟",
+  "ai": {
+    "btn": "AI 起草回答",
+    "title": "AI 起草回答",
+    "sub": "{n} 个问题没有回复",
+    "unsure": "AI 拿不准，这条需要你来写",
+    "writing": "正在起草…",
+    "add": "加入 {n} 条",
+    "added": "已加入 {n} 条问答，下次开播前需要重新检查",
+    "addedLib": "已加入本场和通用问答库，下次开播前需要重新检查",
+    "flagged": "{n} 条回答有敏感词"
+  }
 }

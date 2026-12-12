@@ -172,5 +172,6 @@
   "switching": "Switching to {name} after this sentence",
   "poppedIn": "Popped {name} in the bag",
   "opens": "Opening {pf}…",
-  "pausedTag": "Host paused"
+  "pausedTag": "Host paused",
+  "replyNext": "Replying after this line…"
 }

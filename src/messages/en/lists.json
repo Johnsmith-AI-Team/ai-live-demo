@@ -165,5 +165,22 @@
     "completed": "Completed",
     "endedEarly": "Ended early",
     "interrupted": "Interrupted"
+  },
+  "cl": {
+    "menu": "Copy to another shop",
+    "title": "Copy to another shop",
+    "to": "Shop",
+    "name": "Live name",
+    "carry": "Comes along",
+    "products": "{n, plural, one {# product} other {# products}} · {s, plural, one {# script} other {# scripts}}",
+    "productsSub": "Check the products in the new shop",
+    "qa": "{n, plural, one {# Q&A} other {# Q&As}}",
+    "look": "Host, voice, visuals and layers",
+    "rules": "Reply rules and product order",
+    "not": "Start time and past sessions stay behind",
+    "noShop": "No other connected shop yet",
+    "connect": "Connect a shop",
+    "ok": "Copy",
+    "done": "Copied to {shop}"
   }
 }

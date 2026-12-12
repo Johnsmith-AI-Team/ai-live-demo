@@ -135,10 +135,10 @@ function openP(p: string) {
 }
 
 /* ---------- 单页记录 ---------- */
-function Section({ title, meta, side, children, id, cls = "" }: { title: ReactNode; meta?: ReactNode; side?: ReactNode; children: ReactNode; id?: string; cls?: string }) {
+function Section({ title, meta, side, act, children, id, cls = "" }: { title: ReactNode; meta?: ReactNode; side?: ReactNode; act?: ReactNode; children: ReactNode; id?: string; cls?: string }) {
   return (
     <section id={id} className={`rx open ${cls}`}>
-      <div className="rx-h"><h2 className="h-sec">{title}</h2>{side}{meta ? <span className="rx-m">{meta}</span> : null}<span className="grow" /></div>
+      <div className="rx-h"><h2 className="h-sec">{title}</h2>{side}{meta ? <span className="rx-m">{meta}</span> : null}<span className="grow" />{act}</div>
       <div className="rx-b">{children}</div>
     </section>
   );
@@ -164,6 +164,66 @@ function QRow({ x }: { x: Q }) {
     </div>
   );
 }
+/* 未回复的问题一键起草（老版本「互动分析 · 一键改进」）：AI 先给建议，改好、勾选后一起加进问答；拿不准的留给人写 */
+function aiDraft(q: string): string | null {
+  if (/shipping|deliver/i.test(q)) return null;
+  if (/oily skin/i.test(q)) return "Yes. It’s light and non-greasy, so it sits well on oily skin. Patch test first if your skin is sensitive.";
+  if (/colou?rs?\b/i.test(q)) return "Today it comes in the colour you see on screen. Tap the bag to check what else is in stock.";
+  if (/bundle/i.test(q)) return "There’s no set today, but put both in one order and the live deal covers them together.";
+  return "Good question! Let me check and get back to you in the chat.";
+}
+type AaRow = { i: number; q: string; n: number; a: string; on: boolean; ai: boolean };
+function AiAnsView({ qs }: { qs: Q[] }) {
+  const { t, r } = useT();
+  const [gen, setGen] = useState(true), [warn, setWarn] = useState(false), [scope, setScope] = useState(RQ.scope);
+  const [rows, setRows] = useState<AaRow[]>(() => qs.map((x) => ({ i: x.i, q: x.q, n: x.n, a: "", on: false, ai: false })));
+  useEffect(() => {
+    const tm = setTimeout(() => { setRows((l) => l.map((x) => { const a = aiDraft(x.q); return { ...x, a: a || "", on: !!a, ai: !!a }; })); setGen(false); }, 1300);
+    return () => clearTimeout(tm);
+  }, []);
+  const set = (i: number, p: Partial<AaRow>) => { setWarn(false); setRows((l) => l.map((x) => (x.i === i ? { ...x, ...p } : x))); };
+  const pick = rows.filter((x) => x.on && x.a.trim()), bad = pick.filter((x) => flagged(x.a).length).length;
+  const add = (force: boolean) => {
+    if (!pick.length) return;
+    if (bad && !force) { setWarn(true); return; }
+    const [, id, idx] = route(), d = draftOf(id)!, s = d.sessions[Number(idx)]!;
+    pick.forEach((x, k) => qaOf(d).push({ id: "qr" + Date.now().toString(36) + k, q: x.q, sim: [], a: x.a.trim(), prods: [], bag: "" }));
+    s.qaAdded = [...new Set([...((s.qaAdded as number[]) || []), ...pick.map((x) => x.i)])];
+    RQ.scope = scope; d.ck = null; R.edit = null;
+    save(d); closeOverlay(); render();
+    toast(msg(scope === "lib" ? "result.ai.addedLib" : "result.ai.added", { n: pick.length }));
+  };
+  return (
+    <>
+      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{r("ai.title")}</h2><p className="small muted" style={{ marginTop: 4 }}>{r("ai.sub", { n: qs.length })}</p></div><button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div>
+      <div className="modal-b aa-b">
+        {warn ? <div className="notice warn aa-w"><Icon n="alert" /><div className="grow"><b>{r("ai.flagged", { n: bad })}</b></div><button className="btn sm" onClick={() => add(true)}>{r("saveAnyway")}</button></div> : null}
+        {rows.map((x, k) => { const fw = flagged(x.a); return (
+          <div key={x.i} className={`aa-r ${x.on ? "on" : ""}`} style={{ "--k": k } as React.CSSProperties}>
+            <span className={`s5-cb ${x.on ? "on" : ""}`} role="checkbox" aria-checked={x.on} tabIndex={0} onClick={() => { if (!gen) set(x.i, { on: !x.on }); }}><Icon n="check" /></span>
+            <div className="grow">
+              <div className="aa-q"><b data-no-i18n="1">{x.q}</b><span>{r("asked", { n: x.n })}</span></div>
+              {gen ? <div className="aa-sk"><i /><i /></div> : (
+                <>
+                  {x.ai ? null : <div className="aa-no"><Icon n="info" />{r("ai.unsure")}</div>}
+                  <textarea className="input" rows={2} value={x.a} data-no-i18n="1" placeholder={r("ansPh")} onChange={(e) => set(x.i, { a: e.target.value, on: !!e.target.value.trim() })} />
+                  {fw.length ? <span className="aa-fw"><Icon n="alert" />{r("flaggedWord", { w: fw[0]! })}</span> : null}
+                </>
+              )}
+            </div>
+          </div>
+        ); })}
+      </div>
+      <div className="modal-f">
+        <span className="seg sm aa-scope" role="group" aria-label={r("whereSave")}>{([["live", "scopeLive"], ["lib", "scopeLib"]] as const).map(([k, n]) => <button key={k} aria-pressed={scope === k} onClick={() => setScope(k)}>{r(n)}</button>)}</span>
+        <span className="grow" />
+        <button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button>
+        <button className="btn primary" disabled={gen || !pick.length} onClick={() => add(false)}>{gen ? <><span className="s7-spin w" />{r("ai.writing")}</> : r("ai.add", { n: pick.length })}</button>
+      </div>
+    </>
+  );
+}
+function openAiAns(qs: Q[]) { if (qs.length) openModal(() => <AiAnsView qs={qs} />, "aa-modal"); }
 function saveQa(i: number, any: boolean) {
   const [, id, idx] = route(), d = draftOf(id)!, s = d.sessions[Number(idx)]!;
   const ta = document.getElementById("resAns") as HTMLTextAreaElement | null, a = ((ta && ta.value) || RQ.text || "").trim();
@@ -241,7 +301,8 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
   // 未答问题：有没补的就置顶
   const pinned = unLeft > 0;
   const unSec = (
-    <Section id={pinned ? "s7un" : undefined} cls={pinned ? "s7-pin" : ""} title={pinned ? <><Icon n="pin" />{r("unTitle")}</> : r("unTitle")} side={pinned ? <span className="s7-pinl">{r("answerFirst")}</span> : null} meta={un.length ? r("left", { n: unLeft }) : ""}>
+    <Section id={pinned ? "s7un" : undefined} cls={pinned ? "s7-pin" : ""} title={pinned ? <><Icon n="pin" />{r("unTitle")}</> : r("unTitle")} side={pinned ? <span className="s7-pinl">{r("answerFirst")}</span> : null} meta={unLeft ? r("left", { n: unLeft }) : ""}
+      act={unLeft ? <button className="btn sm s7-aib" onClick={() => openAiAns(un.filter((x) => !x.added))}><Icon n="sparkle" />{r("ai.btn")}</button> : null}>
       {un.length ? un.map((x) => <QRow key={x.i} x={x} />) : <p className="muted">{r("allAnswered")}</p>}
     </Section>
   );
