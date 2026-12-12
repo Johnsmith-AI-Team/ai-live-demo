@@ -103,6 +103,11 @@ export const SHOP_OPTIONS = {
   Shopee:[{shop:'Juniper Home · Singapore', region:'Singapore', lang:'English'},{shop:'Juniper Home · Malaysia', region:'Malaysia', lang:'English'},{shop:'Juniper Home · Philippines', region:'Philippines', lang:'English'}],
   TikTok:[{shop:'Juniper Home US', region:'United States', lang:'English'},{shop:'Juniper Home UK', region:'United Kingdom', lang:'English'}],
 };
+/** 授权时还能新关联的店铺（同一个卖家账号下其他站点） */
+export const MORE_SHOPS = {
+  Shopee:[{shop:'Juniper Home · Thailand', region:'Thailand', lang:'English'},{shop:'Juniper Home · Vietnam', region:'Vietnam', lang:'English'}],
+  TikTok:[{shop:'Juniper Home MY', region:'Malaysia', lang:'English'}],
+};
 
 export const SAMPLE_COMMENTS = [
   {u:'amelia_k', q:'Is the mug dishwasher safe?', a:'Yes! It is dishwasher and microwave safe.'},

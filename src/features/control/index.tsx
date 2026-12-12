@@ -286,7 +286,7 @@ export function ControlPage({ id }: { id: string }) {
   // 入场动画只在开播成功后的第一次绘制出现
   useEffect(() => { CTL.enter = false; });
   if (!d) return <Shell active="live" sub="content"><div className="page"><div className="empty"><h3 className="h-sec">{t("control.gone")}</h3><a className="btn" href="#/live">{t("control.backContent")}</a></div></div></Shell>;
-  const body = d.live === "live" ? <LiveView key={ver} d={d} /> : d.prep && (d.live === "preparing" || d.live === "error") ? <PrepView d={d} /> : <StateView d={d} />;
+  const body = d.live === "live" && queueOf(d).length ? <LiveView key={ver} d={d} /> : d.prep && (d.live === "preparing" || d.live === "error") ? <PrepView d={d} /> : <StateView d={d} />;
   return (
     <BuilderFrame d={d} active={b2first(d)} control head={<CtlHead d={d} />}>
       <main className="m4 s7-m"><div className="in4 s7-in">{body}</div></main>

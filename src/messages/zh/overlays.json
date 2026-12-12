@@ -4,7 +4,9 @@
     "shop": "店铺",
     "region": "地区",
     "liveLanguage": "直播语言",
-    "connected": "已连接 {platform} · {shop}"
+    "connected": "已连接 {platform} · {shop}",
+    "titleNew": "关联新的 {platform} 店铺",
+    "allLinked": "这个账号下的店铺都已关联。"
   },
   "ho": {
     "title": "在桌面客户端继续",

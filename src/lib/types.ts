@@ -129,6 +129,8 @@ export interface AppState {
   persona: Persona;
   runtime: Runtime;
   conn: Record<Platform, ShopOption | null>;
+  /** 后来新关联的店铺 */
+  extraShops?: Partial<Record<Platform, ShopOption[]>>;
   drafts: Draft[];
   dismissedGuide: boolean;
   /** 退出登录后为 true：任何页面都先回到登录页，重新登录回首页，数据不清 */

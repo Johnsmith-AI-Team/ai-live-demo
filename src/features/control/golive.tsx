@@ -11,7 +11,7 @@ import { closeOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay
 import { go, route } from "../../lib/router";
 import { registerRoot } from "../../lib/slots";
 import { bagCount, WHY_KEY, whyMsg } from "../../lib/model";
-import { draftOf, now, render, S, save } from "../../lib/store";
+import { draftOf, now, render, repaint, S, save } from "../../lib/store";
 export { whyMsg };
 import type { Draft } from "../../lib/types";
 import { CTL, CT } from "./state";
@@ -85,7 +85,7 @@ function done(d: Draft) {
   d.live = "live"; d.liveStart = now(); CTL.idx = 0; CTL.paused = false; d.reviewed = true; S.firstLive = true;
   CT.did = null;
   save(d); notify(d, true);
-  if (onCtl(d)) { CTL.enter = true; render(); }
+  if (onCtl(d)) { CTL.enter = true; render(); } else if (location.hash.startsWith("#/home")) repaint();
 }
 export function beginLive(d: Draft) {
   const r = (n: number) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join("");

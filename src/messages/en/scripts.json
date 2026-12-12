@@ -123,7 +123,8 @@
     "add1": "Add 1 product",
     "addN": "Add {n} products",
     "added1": "Added 1 product",
-    "addedN": "Added {n} products"
+    "addedN": "Added {n} products",
+    "selectAllN": "Select all · {n}"
   },
   "sku": {
     "title": "SKU matches found",
@@ -265,8 +266,6 @@
     "g_welcomeSub": "Greets them",
     "g_follow": "A viewer follows",
     "g_followSub": "Thanks them for following",
-    "noWelcome": "Join greetings aren’t available on Shopee",
-    "dependsPf": "Options depend on the platform you choose.",
     "subOff": "Replies are off. Your answers are kept.",
     "subEmpty": "No answers yet. You can go live without any — AI covers the rest.",
     "subEmptyQa": "No answers yet. With Matched Q&A only, comments without a match get no reply.",
@@ -349,5 +348,11 @@
     "none": "No matching products",
     "nSel": "{n} products",
     "more": "+{n}"
+  },
+  "fresh": {
+    "t": "Draft scripts are ready for {n} new products",
+    "d": "Give them a look before you go live.",
+    "go": "Check scripts",
+    "later": "Later"
   }
 }

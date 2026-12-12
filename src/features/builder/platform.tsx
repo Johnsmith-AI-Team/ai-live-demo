@@ -4,15 +4,16 @@
 import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
 import { registerAction } from "../../lib/actions";
-import { SHOP_OPTIONS } from "../../lib/data";
 import { m, type Msg, useTx } from "../../lib/i18n";
-import { voiceOf } from "../../lib/model";
+import { shopsOf, voiceOf } from "../../lib/model";
 import { closeOverlay, openDrawer, toast } from "../../lib/overlay";
 import { render, S, save, useVersion } from "../../lib/store";
 import type { Platform } from "../../lib/types";
 import { openConnect } from "../shell/overlays";
 import { type BD, cur, isLive, LANGS, PLAT_NAME, REGIONS } from "./data";
 import { Select } from "../../components/select";
+
+const NEW = "__new";
 
 let pfNote: Msg[] | null = null;
 /** 点了另一个平台、还没确认切换 */
@@ -87,7 +88,10 @@ function PfDrawer() {
   const shop = !d.platform ? null : conn ? (
     <div className="field">
       <label>{t("builder.pf.shop")}</label>
-      <Select value={d.shop || ""} onChange={(v) => { const o = SHOP_OPTIONS[d.platform!].find((x) => x.shop === v); d.shop = o ? o.shop : null; if (o) d.region = o.region; pfNote = null; pfRedraw(d); }} options={[...SHOP_OPTIONS[d.platform].map((o) => ({ v: o.shop, l: o.shop })), { v: "", l: t("builder.pf.later") }]} />
+      <Select value={d.shop || ""} onChange={(v) => {
+        if (v === NEW) { openConnect(d.platform!, (p: Platform, o: { shop: string; region: string }) => { d.platform = p; d.shop = o.shop; d.region = o.region; save(d); render(); openPf(d); }, true); return; }
+        const o = shopsOf(d.platform!).find((x) => x.shop === v); d.shop = o ? o.shop : null; if (o) d.region = o.region; pfNote = null; pfRedraw(d);
+      }} options={[...shopsOf(d.platform).map((o) => ({ v: o.shop, l: o.shop })), { v: NEW, l: <span className="pf-new"><Icon n="plus" />{t("builder.pf.linkNew")}</span> }, { v: "", l: t("builder.pf.later") }]} />
     </div>
   ) : (
     <div className="s3-pfc"><div className="grow"><b>{t("builder.pf.connectShop", { platform: d.platform })}</b></div><button className="btn sm primary" onClick={() => runConnect(d)}>{t("builder.pf.connect")}</button></div>

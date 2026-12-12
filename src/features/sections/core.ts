@@ -56,7 +56,8 @@ export function score(p: Product, c: { name: string }) {
 export { clipOfP, clipsFor, cloneOn, probs };
 
 /* ---------- 页签与选中 ---------- */
-export const UI = { tab: "products" as "products" | "scripts", sel: null as string | null };
+/** fresh：刚从选品弹窗加进来的商品，商品页顶部提示去检查它们的话术草稿 */
+export const UI = { tab: "products" as "products" | "scripts", sel: null as string | null, fresh: [] as string[] };
 export const P5 = { did: null as string | null, q: "", f: "all", sel: [] as string[] };
 
 /** 原型 S5X.draftScript：新加商品时起一份草稿话术；往期带回的话术标「上次沿用 · 核对一下」 */

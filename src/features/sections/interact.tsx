@@ -47,13 +47,19 @@ const pname = (pid: string) => prodOf(pid)?.name || "";
 const S6 = { did: null as string | null, fold: { qa: true, rules: false } as Record<string, boolean>, q: "", ed: null as string | null };
 export const s6 = S6;
 /* 主动互动：与旧版「主动引导」一致——观众有这些动作时主播自动回应（平台能力开放，Shopee 暂不支持进场问候） */
-const GUIDES = [
+export const GUIDES = [
   { k: "welcome", ev: 1 },
   { k: "follow" },
   { k: "like" },
   { k: "cart" },
   { k: "detail" },
 ];
+/** 开着的主动互动，用「 · 」连起来（检查页、复盘用） */
+export const promptsText = (d: Draft, t: (k: string) => string) => {
+  if (d.guidesOn === false) return t("launch.rv.promptsOff");
+  const on = GUIDES.filter((g) => !(g.ev && d.platform === "Shopee") && d.guides[g.k]).map((g) => t(`scripts.ia.g_${g.k}`));
+  return on.length ? on.join(" · ") : t("launch.rv.promptsOff");
+};
 const MODE_DESC: Record<string, string> = { off: "descOff", qa: "descQa", qa_ai: "descQaAi", ai: "descAi" };
 
 function Fold({ k, ic, title, sub, cls, children }: { k: string; ic: string; title: React.ReactNode; sub: React.ReactNode; cls?: string; children: React.ReactNode }) {
@@ -73,7 +79,6 @@ export function InteractSection({ d }: { d: Draft; view?: string }) {
   const md = d.interaction, qa = qaOf(d), r = rulesOf(d), pf = d.platform;
   const gOn = d.guidesOn !== false;
   const gl = GUIDES.filter((g) => !(g.ev && pf === "Shopee"));
-  const note = pf === "Shopee" ? t("scripts.ia.noWelcome") : !pf ? t("scripts.ia.dependsPf") : "";
   const sub = md === "off" ? t("scripts.ia.subOff") : !qa.length ? t(md === "qa" ? "scripts.ia.subEmptyQa" : "scripts.ia.subEmpty") : md === "ai" ? t("scripts.ia.subAi") : t("scripts.ia.subN", { n: qa.length, k: qa.filter((e) => e.prods.length).length });
   const ql = qa.filter((e) => !S6.q || [e.q, e.a, ...e.sim].join(" ").toLowerCase().includes(S6.q.toLowerCase()));
   const sample = samplesOf(d.products)[0]!;
@@ -99,7 +104,6 @@ export function InteractSection({ d }: { d: Draft; view?: string }) {
               <div key={g.k} className="s6-gr"><div><b>{t(`scripts.ia.g_${g.k}`)}</b><div className="small muted">{t(`scripts.ia.g_${g.k}Sub`)}</div></div>
                 <Sw on={!!d.guides[g.k]} label={t(`scripts.ia.g_${g.k}`)} disabled={!gOn} onClick={() => { d.guides[g.k] = !d.guides[g.k]; save(d); render(); }} /></div>
             ))}
-            {note ? <p className="s6-note"><Icon n="info" />{note}</p> : null}
           </div>
         </div>
         <Fold k="qa" ic="chat" title={<>{`${t("scripts.ia.qaTitle")} `}<i className="num s6-n">{qa.length}</i></>} sub={sub} cls={off ? "dim" : ""}>

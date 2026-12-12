@@ -94,7 +94,8 @@
       "reProducts": "{n} 个商品要在 {platform} 店铺里重新对应",
       "reDesktop": "开播要在桌面客户端里进行，配合 OBS",
       "go": "切换到 {platform}"
-    }
+    },
+    "linkNew": "关联新店铺"
   },
   "av": {
     "title": "主播和声音",

@@ -6,9 +6,9 @@ import { useLayoutEffect, useRef } from "react";
 import { Icon } from "../../components/icon";
 import { PlatMark } from "../../components/plat";
 import { registerAction } from "../../lib/actions";
-import { PRESETS, samplesOf, SCENES, SCRIPTS, SHOP_OPTIONS } from "../../lib/data";
+import { PRESETS, samplesOf, SCENES, SCRIPTS } from "../../lib/data";
 import { m, type Msg, uiLocale, useTx } from "../../lib/i18n";
-import { plain, prodOf, secState, SECS, voiceOf } from "../../lib/model";
+import { plain, prodOf, secState, SECS, shopsOf as linkedShops, voiceOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { applyPreset, blankDraft, hostOf, now, render, S, save, sceneOf, useApp } from "../../lib/store";
@@ -60,7 +60,7 @@ let playKey: string | null = null;
 type Onboard = { platforms?: string[]; liveLang?: string };
 const onboard = () => (S as unknown as { onboard?: Onboard }).onboard;
 const defaultLang = () => onboard()?.liveLang || "English";
-const shopsOf = (p: Platform) => SHOP_OPTIONS[p] as ShopOption[];
+const shopsOf = (p: Platform) => linkedShops(p);
 
 function s2Reset() {
   const want = onboard()?.platforms || [];

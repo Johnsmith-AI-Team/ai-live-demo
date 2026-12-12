@@ -51,6 +51,9 @@ export function ProductsSection({ d, view }: { d: Draft; view?: string }) {
   const tx = useTx(), { t } = tx;
   const once = useRef(false);
   if (!once.current) { once.current = true; if (view === "scripts" || view === "script") UI.tab = "scripts"; }
+  // 还没有商品时话术页没有内容，始终停在商品页
+  if (!d.products.length) UI.tab = "products";
+  if (UI.tab === "scripts" && UI.fresh.length) UI.fresh = [];
   const tab = UI.tab;
   const en = d.products.filter((p) => d.scripts[p] && d.scripts[p]!.enabled);
   const rd = en.filter((p) => scriptReady(d.scripts[p]) && !probs(d, p).length).length;
@@ -128,6 +131,7 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
   const cnt = (k: string) => d.products.filter(fl[k]!).length;
   if (!clone && P5.f === "noclip") P5.f = "all";
   const q = P5.q.toLowerCase();
+  const fresh = UI.fresh.filter((x) => d.products.includes(x));
   const list = d.products.filter((pid) => { const p = prodOf(pid)!; return fl[P5.f]!(pid) && (!q || p.name.toLowerCase().includes(q) || (p.sku || "").toLowerCase().includes(q)); });
   P5.sel = P5.sel.filter((x) => d.products.includes(x));
   const chips: Array<[string, string]> = [["all", "chipAll"], ["noscript", "chipNoScript"], ["flag", "chipFlagged"], ...(clone ? ([["noclip", "chipNoClip"]] as Array<[string, string]>) : []), ["vis", "chipVisuals"]];
@@ -139,6 +143,11 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
   return (
     <>
       <SampleBanner d={d} t={t} />
+      {fresh.length ? (
+        <div className="notice s5-fresh"><Icon n="sparkle" /><div className="grow"><b>{t("scripts.fresh.t", { n: fresh.length })}</b>{t("scripts.fresh.d")}</div>
+          <button className="btn sm ghost" onClick={() => { UI.fresh = []; repaint(); }}>{t("scripts.fresh.later")}</button>
+          <button className="btn sm primary" onClick={() => { UI.fresh = []; b2script(fresh[0]!); }}>{t("scripts.fresh.go")}<Icon n="chev" /></button></div>
+      ) : null}
       <div className="s5-tools">
         <div className="search s5-q"><Icon n="search" /><input className="input" placeholder={t("scripts.searchProducts")} value={P5.q} onChange={(e) => { P5.q = e.target.value; render(); }} /></div>
         <div className="s5-fcs">{chips.map(([k, n]) => <button key={k} className={`s5-fc ${P5.f === k ? "on" : ""}`} onClick={() => { P5.f = k; render(); }}>{t("scripts." + n)}<i className="num">{cnt(k)}</i></button>)}</div>
@@ -276,7 +285,7 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
   const { t, label } = tx;
   const [, force] = useState(0); void force;
   if (!d.products.length) {
-    return <div className="card"><div className="empty"><Icon n="box" /><p className="muted">{t("scripts.needProduct")}</p><button className="btn" onClick={() => { UI.tab = "products"; render(); }}>{t("scripts.goProducts")}</button></div></div>;
+    return <div className="card"><div className="empty"><Icon n="box" /><p className="muted">{t("scripts.needProduct")}</p><button className="btn primary" onClick={() => { UI.tab = "products"; render(); openPick(); }}><Icon n="plus" />{t("scripts.addProducts")}</button></div></div>;
   }
   if (!UI.sel || !d.products.includes(UI.sel)) UI.sel = d.products[0]!;
   const pid = UI.sel, p = prodOf(pid)!;

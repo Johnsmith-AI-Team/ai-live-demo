@@ -1,9 +1,9 @@
 /* 直播内容的判定逻辑：原型 core.js 打底，再叠 builder2 / Step 3 / Step 5 / Step 7 / polish 的改写，这里是叠完之后的最终版本。
    需要给用户看的说明一律返回 Msg（见 i18n.tsx），由组件翻译。 */
-import { FLAG_WORDS, HOSTS, INTERACTION_MODES, PRODUCTS, SCRIPTS, VOICES } from "./data";
+import { FLAG_WORDS, HOSTS, INTERACTION_MODES, MORE_SHOPS, PRODUCTS, SCRIPTS, SHOP_OPTIONS, VOICES } from "./data";
 import { lb, m, type Msg, uiLocale } from "./i18n";
 import { byId, hostOf, now, S, sceneOf } from "./store";
-import type { Draft, Script } from "./types";
+import type { Draft, Platform, Script, ShopOption } from "./types";
 
 export type Product = (typeof PRODUCTS)[number] & { local?: boolean; points?: string; src?: string };
 export const prodOf = (id: string | null | undefined) => byId(PRODUCTS as Product[], id);
@@ -241,3 +241,8 @@ export { HOSTS };
 export const bagExtra = (d: Draft) => ((d.bagExtra as string[] | undefined) || []).filter((id) => !d.products.includes(id));
 /** 开播时挂进购物袋的商品数：讲解的商品 + 只挂袋的商品 */
 export const bagCount = (d: Draft) => d.products.length + bagExtra(d).length;
+
+/** 已关联的店铺：授权时带出来的 + 后来新关联的 */
+export const shopsOf = (pf: Platform): ShopOption[] => [...(SHOP_OPTIONS[pf] as ShopOption[]), ...((S.extraShops || {})[pf] || [])];
+/** 还能新关联的店铺 */
+export const newShopsOf = (pf: Platform): ShopOption[] => (MORE_SHOPS[pf] as ShopOption[]).filter((o) => !shopsOf(pf).some((x) => x.shop === o.shop));

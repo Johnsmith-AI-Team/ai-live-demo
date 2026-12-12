@@ -12,6 +12,7 @@ import { closeOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay
 import { route } from "../../lib/router";
 import { draftOf, render, S, save, useVersion } from "../../lib/store";
 import { SHOP_OPTIONS } from "../../lib/data";
+import { newShopsOf } from "../../lib/model";
 import type { Platform, ShopOption } from "../../lib/types";
 import { Select } from "../../components/select";
 
@@ -65,7 +66,8 @@ registerAction("s7HoGo", () => handoffGo());
 
 /* ---------- B 店铺授权 ---------- */
 type ConnectThen = (platform: Platform, shop: ShopOption) => void;
-let ctx: { platform: Platform; idx: number; then?: ConnectThen | (() => void) } = { platform: "Shopee", idx: 0 };
+let ctx: { platform: Platform; idx: number; fresh?: boolean; then?: ConnectThen | (() => void) } = { platform: "Shopee", idx: 0 };
+const optsOf = (c: typeof ctx) => (c.fresh ? newShopsOf(c.platform) : SHOP_OPTIONS[c.platform]);
 const CONNECT_LANGS = ["English", "Bahasa Indonesia", "ไทย", "Tiếng Việt"];
 let connLang = "English";
 
@@ -74,34 +76,35 @@ function Connect() {
   const { t, label } = useTx();
   const c = ctx;
   const isShopee = c.platform === "Shopee";
-  const opts = SHOP_OPTIONS[c.platform];
+  const opts = optsOf(c);
   const hint = t(isShopee ? "demo.v15.oauth_shopeeHint" : "demo.v15.oauth_tiktokHint");
   return (
     <>
       <div className="modal-h">
         <div>
           <span className={`pill v15-demo-x ${isShopee ? "" : "outline"}`} style={{ marginBottom: 6 }}><Icon n={isShopee ? "globe" : "laptop"} />{` ${t(isShopee ? "demo.v15.oauth_webBadge" : "demo.v15.oauth_desktopBadge")}`}</span>
-          <h2 style={{ fontSize: 19 }}>{t("overlays.connect.title", { platform: c.platform })}</h2>
+          <h2 style={{ fontSize: 19 }}>{t(c.fresh ? "overlays.connect.titleNew" : "overlays.connect.title", { platform: c.platform === "TikTok" ? "TikTok Shop" : c.platform })}</h2>
           <p className="muted small" style={{ marginTop: 4 }}>{hint}</p>
         </div>
         <button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("overlays.close")}><Icon n="close" /></button>
       </div>
       <div className="modal-b stack" style={{ gap: 14 }}>
-        <div className="seg">{(["Shopee", "TikTok"] as Platform[]).map((p) => (
+        {c.fresh ? null : <div className="seg">{(["Shopee", "TikTok"] as Platform[]).map((p) => (
           <button key={p} aria-pressed={c.platform === p} onClick={() => { ctx.platform = p; ctx.idx = 0; drawConnect(); }}><Plat name={p} label={p === "TikTok" ? "TikTok Shop" : p} /></button>
-        ))}</div>
+        ))}</div>}
+        {!opts.length ? <div className="notice"><Icon n="check" /><div>{t("overlays.connect.allLinked")}</div></div> : <>
         <div className="field"><label>{t("overlays.connect.shop")}</label>
           <Select value={c.idx} onChange={(v) => { ctx.idx = Number(v); drawConnect(); }} options={opts.map((o, i) => ({ v: String(i), l: o.shop }))} noI18n />
         </div>
         <div className="grid-2" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
           <div className="field"><label>{t("overlays.connect.region")}</label><input className="input" value={opts[c.idx]!.region} disabled readOnly /></div>
           <div className="field"><label>{t("overlays.connect.liveLanguage")}</label><Select value={connLang} onChange={(v) => { connLang = v; drawConnect(); }} options={CONNECT_LANGS.map((l) => ({ v: l, l: /^[A-Za-z ]+$/.test(l) ? label(l) : l }))} /></div>
-        </div>
+        </div></>}
         <div className="notice"><Icon n="shield" /><div>{t("demo.v15.oauth_safe")}</div></div>
       </div>
       <div className="modal-f">
         <button className="btn sm" onClick={() => closeOverlay()}>{t("demo.v15.btn_cancel")}</button>
-        <button className="btn sm primary" onClick={doConnect}>{t(isShopee ? "demo.v15.oauth_btnShopee" : "demo.v15.oauth_btnTikTok")}</button>
+        <button className="btn sm primary" disabled={!opts.length} onClick={doConnect}>{t(isShopee ? "demo.v15.oauth_btnShopee" : "demo.v15.oauth_btnTikTok")}</button>
       </div>
     </>
   );
@@ -116,17 +119,18 @@ function drawConnect() {
   redrawOverlay();
 }
 function doConnect() {
-  const c = ctx, o = SHOP_OPTIONS[c.platform][c.idx]!;
-  S.conn[c.platform] = o; save();
+  const c = ctx, o = optsOf(c)[c.idx]!;
+  if (c.fresh) { const x = (S.extraShops = S.extraShops || {}); x[c.platform] = [...(x[c.platform] || []), o]; }
+  S.conn[c.platform] = S.conn[c.platform] || o; save();
   closeOverlay();
   toast(m("overlays.connect.connected", { platform: c.platform, shop: o.shop }));
   if (c.then) (c.then as ConnectThen)(c.platform, o); else render();
 }
 /** 授权店铺：Shopee 在浏览器里走官方授权；TikTok 在网页端先引导到桌面客户端。连上后回调 then(platform, shop) */
-export function openConnect(platform?: Platform, then?: ConnectThen | (() => void)) {
+export function openConnect(platform?: Platform, then?: ConnectThen | (() => void), fresh = false) {
   const pf = platform || "Shopee";
-  if (pf === "TikTok" && S.runtime === "web") { openDesktopHandoff("tiktok_auth", () => openConnect("TikTok", then)); return; }
-  ctx = { platform: pf, idx: 0, then };
+  if (pf === "TikTok" && S.runtime === "web") { openDesktopHandoff("tiktok_auth", () => openConnect("TikTok", then, fresh)); return; }
+  ctx = { platform: pf, idx: 0, then, fresh };
   drawConnect();
 }
 registerAction("connect", (p) => openConnect((p as Platform) || "Shopee", () => render()));

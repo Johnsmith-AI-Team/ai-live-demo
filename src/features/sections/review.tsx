@@ -15,7 +15,7 @@ import { Phone } from "../control/bits";
 import { PLAT_LABEL } from "./core";
 import { cancelSchedule, ckSig, openChecks } from "./golive";
 import { go } from "../../lib/router";
-import { qaOf } from "./interact";
+import { promptsText, qaOf } from "./interact";
 import { PImg } from "./ui";
 import { LastTips } from "../builder/tips";
 
@@ -140,7 +140,7 @@ export function ReviewSection({ d }: { d: Draft; view?: string }) {
             <div className="rv2av">{h && h.img ? <img src={h.img} alt="" /> : null}<Dl rows={[[t("launch.rv.avatar"), h ? h.name : "—"], [t("launch.rv.voice"), v ? label(v.name) : "—"], [t("launch.rv.style"), h ? label(h.style) : "—"]]} /></div>
           </Card>
           <Card d={d} sec="interact" title={label("Interactions & Q&A")}>
-            <Dl rows={[[t("launch.rv.replies"), label(im.name)], [t("launch.rv.prepared"), t("launch.rv.forLive", { n: qaOf(d).length })], [t("launch.rv.prompts"), t("launch.rv.promptsVal")]]} />
+            <Dl rows={[[t("launch.rv.replies"), label(im.name)], [t("launch.rv.prepared"), t("launch.rv.forLive", { n: qaOf(d).length })], [t("launch.rv.prompts"), promptsText(d, t)]]} />
           </Card>
           {planCard}
         </div>

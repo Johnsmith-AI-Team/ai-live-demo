@@ -89,7 +89,9 @@
     "bagAdd": "Add",
     "bagAdded": "{n} added",
     "bagDup": "{n} already in the bag",
-    "bagLess": "Show less"
+    "bagLess": "Show less",
+    "whenTitle": "When to go live",
+    "nowSub": "Starts about a minute after you click Go live and checks pass."
   },
   "rv": {
     "reviewSchedule": "Review & schedule",
@@ -127,7 +129,6 @@
     "prepared": "From Q&A",
     "forLive": "{n} for this live",
     "prompts": "Prompts",
-    "promptsVal": "Welcome viewers · Remind to follow",
     "plan": "Platform & schedule",
     "platform": "Platform",
     "shop": "Shop",
@@ -138,7 +139,8 @@
     "back": "Back",
     "cancelSched": "Cancel schedule",
     "changeTime": "Change time",
-    "noLines": "Add a product with a script to preview the host."
+    "noLines": "Add a product with a script to preview the host.",
+    "promptsOff": "Off"
   },
   "pv": {
     "title": "Preview",

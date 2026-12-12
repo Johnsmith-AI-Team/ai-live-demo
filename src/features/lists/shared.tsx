@@ -6,8 +6,7 @@ import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
 import { registerAction } from "../../lib/actions";
 import { m, type Msg, uiLocale, useTx } from "../../lib/i18n";
-import { SHOP_OPTIONS } from "../../lib/data";
-import { ago, fmtTime, readiness, SECS, secState, setupProg, textOf } from "../../lib/model";
+import { ago, fmtTime, readiness, SECS, secState, setupProg, shopsOf as linkedShops, textOf } from "../../lib/model";
 import { closeMenu, closeOverlay, openMenu, openModal, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { draftOf, now, render, S, save } from "../../lib/store";
@@ -94,9 +93,9 @@ export function dupDraft(id: string) {
 }
 /* 复制到其他店铺（老版本「克隆直播」）：选目标店铺、确认名称；商品、话术、问答、画面都带过去，开播时间和记录不带 */
 type ShopPick = { pf: Platform; shop: string; region: string };
-const shopsFor = (d: Draft): ShopPick[] => (Object.keys(SHOP_OPTIONS) as Platform[])
+const shopsFor = (d: Draft): ShopPick[] => (["Shopee", "TikTok"] as Platform[])
   .filter((pf) => S.conn[pf])
-  .flatMap((pf) => SHOP_OPTIONS[pf].map((o) => ({ pf, shop: o.shop, region: o.region })))
+  .flatMap((pf) => linkedShops(pf).map((o) => ({ pf, shop: o.shop, region: o.region })))
   .filter((o) => !(o.pf === d.platform && o.shop === d.shop));
 const cloneName = (d: Draft, o: ShopPick | undefined) => (o ? `${d.name} – ${o.region}` : d.name).slice(0, 40);
 function CloneView({ id }: { id: string }) {

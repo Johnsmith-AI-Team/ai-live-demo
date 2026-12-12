@@ -4,7 +4,9 @@
     "shop": "Shop",
     "region": "Region",
     "liveLanguage": "Live language",
-    "connected": "{platform} connected · {shop}"
+    "connected": "{platform} connected · {shop}",
+    "titleNew": "Link another {platform} shop",
+    "allLinked": "All shops under this account are linked."
   },
   "ho": {
     "title": "Continue in the desktop app",

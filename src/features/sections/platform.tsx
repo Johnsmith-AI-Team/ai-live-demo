@@ -122,21 +122,21 @@ export function PlatformSection({ d }: { d: Draft; view?: string }) {
       {head}
       <div className="b3stack">
         {top}
-        <div className="card pad"><b className="h-card">{t("launch.pf.schedule")}</b>
+        <div className="card pad"><b className="h-card">{t("launch.pf.whenTitle")}</b>
           <div className="grid-2" style={{ marginTop: 14 }}>
-            <button className="option" role="radio" aria-checked={sched} onClick={() => timing("schedule")}><span className="radio" /><b>{t("launch.pf.schedStart")}</b></button>
             <button className="option" role="radio" aria-checked={!sched} onClick={() => timing("now")}><span className="radio" /><b>{t("launch.pf.whenReady")}</b></button>
+            <button className="option" role="radio" aria-checked={sched} onClick={() => timing("schedule")}><span className="radio" /><b>{t("launch.pf.schedStart")}</b></button>
+          </div>
+          <div className="grid-2" style={{ marginTop: 14 }}>
+            {sched ? <div className="field"><label htmlFor="when">{t("launch.pf.starts")}</label><DateTimeField id="when" min={localISO(now() + 10 * 60e3)} value={d.time || ""} onChange={(v) => { d.time = v; save(d); repaint(); }} /></div> : null}
+            <EndsField d={d} />
           </div>
           {sched ? (
             <>
-              <div className="grid-2" style={{ marginTop: 14 }}>
-                <div className="field"><label htmlFor="when">{t("launch.pf.starts")}</label><DateTimeField id="when" min={localISO(now() + 10 * 60e3)} value={d.time || ""} onChange={(v) => { d.time = v; save(d); repaint(); }} /></div>
-                <EndsField d={d} />
-              </div>
               <p className="small muted" style={{ marginTop: 10 }}>{t("launch.pf.startsOwn")}</p>
               <div className="s7-tz"><Icon n="globe" /><span>{`${t("launch.pf.shopTime")} · ${tzOf(d)[0]} (${tzOf(d)[2]})`}</span><b data-no-i18n="1">{d.time ? inTz(d.time, d) : ""}</b></div>
             </>
-          ) : null}
+          ) : <p className="small muted" style={{ marginTop: 10 }}>{t("launch.pf.nowSub")}</p>}
         </div>
         <ShopeeCard d={d} />
       </div>

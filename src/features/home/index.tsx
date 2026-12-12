@@ -3,7 +3,7 @@
 /* 首页。
    老客（首播过）：原型 home.js（本周、待办、最近结果、下一场）+ Step 4 精简推荐卡 + 整体复查（本周只列真实场次）+ Step 1 首播完成卡
    新客（首播前）：Step 1 欢迎页（开始使用引导、待办、直播内容、帮助） */
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
 import { PRESETS } from "../../lib/data";
@@ -37,14 +37,17 @@ function Thumb({ cls, img }: { cls: string; img?: string | null }) {
   return <div className={cls}>{img ? <img src={img} alt="" /> : null}</div>;
 }
 
+const NEEDS_MAX = 4;
 function NeedsCard({ rows }: { rows: NeedRow[] }) {
   const { t, tx } = useTx();
+  const [all, setAll] = useState(false);
   if (!rows.length) return null;
+  const show = all ? rows : rows.slice(0, NEEDS_MAX);
   return (
     <section className="card">
       <div className="card-h"><div className="row"><h2 className="h-sec">{t("home.needsYou")}</h2><span className="count-b">{rows.length}</span></div></div>
       <div className="card-b" style={{ paddingTop: 8 }}>
-        {rows.map((n, i) => (
+        {show.map((n, i) => (
           <div className="hc-row" key={i}>
             <span className={`hc-ic ${n.tone}`}><Icon n={n.ic} /></span>
             <div style={{ minWidth: 0 }}>
@@ -54,6 +57,7 @@ function NeedsCard({ rows }: { rows: NeedRow[] }) {
             <button className={`btn sm ${n.p ? "primary" : ""}`} onClick={act(n.act)}>{tx(n.b)}</button>
           </div>
         ))}
+        {rows.length > NEEDS_MAX ? <button className="hh-more" onClick={() => setAll(!all)}>{all ? t("home.hh.less") : t("home.hh.moreNeeds", { n: rows.length - NEEDS_MAX })}<Icon n={all ? "up" : "down"} /></button> : null}
       </div>
     </section>
   );
@@ -83,12 +87,73 @@ function ResultCell({ end }: { end: string }) {
   return <span className="sdot warn"><i />{label("Ended early")}</span>;
 }
 
+/* 正在直播 / 正在开播：放在最上面，不再只是本周列表里的一行 */
+function useTick(ms: number) {
+  const [, f] = useState(0);
+  useEffect(() => { const id = setInterval(() => f((x) => x + 1), ms); return () => clearInterval(id); }, [ms]);
+}
+const clockOf = (ms: number) => {
+  const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
+  return `${h ? h + ":" : ""}${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
+};
+function LiveHero({ d }: { d: Draft }) {
+  const { t } = useTx();
+  useTick(1000);
+  const live = d.live === "live", h = hostOf(d.host), mn = endMins(d), tn = now(), st0 = d.liveStart || tn;
+  const pf = d.platform === "TikTok" ? "TikTok Shop" : d.platform || "";
+  return (
+    <section className={`hh-live ${live ? "" : "prep"}`}>
+      <div className="hh-lv-img">{h?.img ? <img src={h.img} alt="" /> : null}<span className="hh-lv-b"><i />{live ? t("home.liveNow") : t("home.hh.starting")}</span></div>
+      <div className="grow hh-lv-m">
+        <span className="eyebrow" data-no-i18n="1">{[pf, d.shop].filter(Boolean).join(" · ")}</span>
+        <b className="hh-lv-t" data-no-i18n="1">{d.name}</b>
+        <span className="hh-lv-s">{live ? <><span className="num">{t("home.hh.elapsed", { t: clockOf(tn - st0) })}</span>{mn != null ? <span>{t("home.hh.endsAt", { time: fmtT(st0 + mn * 60e3) })}</span> : null}</> : <span>{t("home.hh.prepSub")}</span>}</span>
+      </div>
+      <button className="btn primary lg" onClick={act(`go:#/control/${d.id}`)}>{t(live ? "home.hh.openControl" : "home.hh.seeProgress")}<Icon n="chev" /></button>
+    </section>
+  );
+}
+
+/* 刚结束的一场：给结果和下一步（首播结束时就是「第一场直播播完了」） */
+type Sx = Session & { d: Draft; key: string };
+function LastLive({ s, first }: { s: Sx; first: boolean }) {
+  const { t } = useTx();
+  const h = hostOf(s.host || s.d.host);
+  const kpi: Array<[string, string]> = [
+    [t("home.hh.viewers"), s.viewers.toLocaleString(uiLocale())], [t("home.hh.comments"), String(s.comments)],
+    [t("home.hh.answered"), s.comments ? `${Math.round((s.answered / s.comments) * 100)}%` : "—"], [t("home.hh.orders"), String(s.orders)], [t("home.hh.sales"), s.sales ? money0(s.sales) : "—"],
+  ];
+  const hide = () => { S.lastSeen = s.key; if (first) S.s1GradSeen = true; save(); render(); };
+  const pf = s.d.platform === "TikTok" ? "TikTok Shop" : s.d.platform;
+  return (
+    <section className="card hh-last">
+      <div className="hh-last-h">
+        <Thumb cls="thumb-sm" img={h?.img} />
+        <div className="grow hh-lv-m"><span className="eyebrow">{t(first ? "home.firstDone" : "home.hh.lastEnded")}</span><b className="hh-lv-t" data-no-i18n="1">{s.d.name}</b>
+          <span className="small muted">{[fmtMD(s.start), t("home.hh.mins", { n: s.mins }), pf].filter(Boolean).join(" · ")}</span></div>
+        <button className="he-x" aria-label={t("home.dismiss")} onClick={hide}><Icon n="close" /></button>
+      </div>
+      <div className="hh-kpi">{kpi.map(([k, v]) => <div key={k}><span>{k}</span><b className="num">{v}</b></div>)}</div>
+      <div className="hh-last-f">
+        {first ? <button className="btn ghost" onClick={act("trainAvatar")}><Icon n="copy" />{t("home.cloneHost")}</button> : null}
+        <span className="grow" />
+        <button className="btn" onClick={act(`s2Reuse:${s.d.id}`)}>{t("home.hh.again")}</button>
+        <button className="btn primary" onClick={act(`report:${s.key}`)}>{t("home.hh.seeReport")}</button>
+      </div>
+    </section>
+  );
+}
+
+const WEEK_MAX = 5, RES_MAX = 4;
 function ReturningHome() {
   const st = useApp();
   const { t, label } = useTx();
   const tn = now();
   const fmtD = (ms: number) => (new Date(ms).toDateString() === new Date(tn).toDateString() ? t("home.today") : new Date(ms).toLocaleDateString(uiLocale(), { weekday: "short" }));
-  const ag = agenda();
+  const all = agenda();
+  // 正在直播、正在开播的放到顶上（最多两场），其余留在本周列表
+  const heroes = all.filter((a) => a.st === "live" || a.st === "preparing").slice(0, 2);
+  const ag = all.filter((a) => !heroes.includes(a));
   const ends = (d: Draft) => { const mn = endMins(d); return mn == null ? null : fmtT((d.liveStart || tn) + mn * 60e3); };
   const cell = (a: Ag): ReactNode =>
     a.st === "live" ? <span className="sdot"><i style={{ background: "rgb(231 50 59)" }} />{ends(a.d) ? t("home.liveEnds", { time: ends(a.d)! }) : t("home.liveNow")}</span>
@@ -97,43 +162,54 @@ function ReturningHome() {
     : a.st === "attn" ? <span className="sdot warn"><i />{t("home.needsFix")}</span>
     : a.st === "planned" ? <span className="small muted">{t("home.planned")}</span>
     : <span className="small muted">{label("Ready")}</span>;
+
+  const sessAll = allSessions().sort((a, b) => b.start - a.start);
+  const latest = sessAll[0];
+  // 刚结束的一场（3 天内、没关掉、现在没在播）单独给一张结果卡
+  const fresh = !heroes.length && latest && st.lastSeen !== latest.key && tn - (latest.start + latest.mins * 60e3) < 3 * 86400e3 ? latest : null;
+  const first = !!fresh && sessAll.length === 1;
+  const again = st.drafts.filter((d) => d.id !== fresh?.d.id && (d.live === "ended" || (d.live !== "live" && d.live !== "scheduled" && d.live !== "error" && (d.sessions || []).length && readiness(d).ready))).slice(0, 2);
+
   const week = (
     <section className="card">
       <div className="card-h"><div><h2 className="h-sec">{t("home.thisWeek")}</h2></div><a className="link small" href="#/calendar">{t("shell.nav.calendar")}</a></div>
       <div className="card-b" style={{ paddingTop: 4 }}>
-        {ag.length ? ag.map((a) => (
-          <div className="hc-ag" role="button" key={a.d.id + a.st} onClick={act(a.act)}>
-            <span className="hc-when">{t(new Date(a.when).toDateString() === new Date(tn).toDateString() ? "home.whenToday" : "home.when", { d: fmtD(a.when), t: fmtT(a.when) })}</span>
-            <span className="ellipsis"><b style={{ fontWeight: 600 }} data-no-i18n="1">{a.d.name}</b><span className="muted">{` · ${a.d.platform === "TikTok" ? "TikTok Shop" : a.d.platform || t("home.noPlatform")}`}</span></span>
-            {cell(a)}<Icon n="chev" />
+        {ag.length ? <>
+          {ag.slice(0, WEEK_MAX).map((a) => (
+            <div className="hc-ag" role="button" key={a.d.id + a.st} onClick={act(a.act)}>
+              <span className="hc-when">{t(new Date(a.when).toDateString() === new Date(tn).toDateString() ? "home.whenToday" : "home.when", { d: fmtD(a.when), t: fmtT(a.when) })}</span>
+              <span className="ellipsis"><b style={{ fontWeight: 600 }} data-no-i18n="1">{a.d.name}</b><span className="muted">{` · ${a.d.platform === "TikTok" ? "TikTok Shop" : a.d.platform || t("home.noPlatform")}`}</span></span>
+              {cell(a)}<Icon n="chev" />
+            </div>
+          ))}
+          {ag.length > WEEK_MAX ? <a className="hh-more" href="#/calendar">{t("home.hh.moreWeek", { n: ag.length - WEEK_MAX })}<Icon n="chev" /></a> : null}
+        </> : (
+          <div className="hh-empty"><span className="hh-ei"><Icon n="calendar" /></span>
+            <div className="grow"><b>{t(heroes.length ? "home.hh.weekOnlyLive" : "home.nothingThisWeek")}</b><span className="small muted">{t("home.hh.weekEmptySub")}</span></div>
+            {again[0] ? <button className="btn sm" onClick={act(`go:#/builder/${again[0].id}/launch`)}>{t("home.schedule")}</button> : <button className="btn sm" onClick={act("create")}>{t("home.create")}</button>}
           </div>
-        )) : (
-          <p className="muted small" style={{ padding: "12px 0" }}>{`${t("home.nothingThisWeek")} · `}<a className="link" onClick={act("create")}>{t("home.create")}</a></p>
         )}
       </div>
     </section>
   );
 
   const needs = homeNeeds();
-  const needsCard = needs.length ? <NeedsCard rows={needs} /> : (
-    <section className="card"><div className="card-b" style={{ padding: "20px 24px" }}><div className="row"><span className="hc-ic ok"><Icon n="check" /></span><div><b style={{ display: "block" }}>{t("home.nothingNeeds")}</b><span className="small muted">{t("home.startOnOwn")}</span></div></div></div></section>
-  );
+  const needsCard = needs.length ? <NeedsCard rows={needs} /> : null;
 
-  const sess = allSessions().sort((a, b) => b.start - a.start).slice(0, 4);
+  const sess = sessAll.filter((s) => s !== fresh);
   const res = sess.length ? (
     <section className="card">
-      <div className="card-h"><div><h2 className="h-sec">{t("home.latestResults")}</h2><p className="small muted" style={{ marginTop: 2 }}>{t("home.sinceChecked", { n: sess.length })}</p></div><a className="link small" href="#/history">{t("shell.nav.history")}</a></div>
+      <div className="card-h"><div><h2 className="h-sec">{t("home.latestResults")}</h2><p className="small muted" style={{ marginTop: 2 }}>{t("home.hh.recentSub", { n: sessAll.length, sales: money0(sessAll.reduce((a, s) => a + s.sales, 0)) })}</p></div><a className="link small" href="#/history">{t("home.hh.allLives")}</a></div>
       <div className="card-b" style={{ paddingTop: 8 }}>
-        {sess.map((s) => { const h = hostOf(s.host || s.d.host); return (
+        {sess.slice(0, RES_MAX).map((s) => { const h = hostOf(s.host || s.d.host); return (
           <div className="hc-res" role="button" key={s.key} onClick={act(`report:${s.key}`)}>
-            <Thumb cls="thumb-xs" img={h?.img} /><b className="ellipsis">{s.d.name}</b><span className="muted small">{fmtMD(s.start)}</span><ResultCell end={s.end} /><b className="num" style={{ textAlign: "right" }}>{money0(s.sales)}</b><Icon n="chev" />
+            <Thumb cls="thumb-xs" img={h?.img} /><b className="ellipsis">{s.d.name}</b><span className="muted small">{fmtMD(s.start)}</span><ResultCell end={s.end} /><b className={`num ${s.sales ? "" : "muted"}`} style={{ textAlign: "right" }}>{s.sales ? money0(s.sales) : "—"}</b><Icon n="chev" />
           </div>
         ); })}
       </div>
     </section>
   ) : null;
 
-  const again = st.drafts.filter((d) => d.live === "ended" || (d.live !== "live" && d.live !== "scheduled" && d.live !== "error" && (d.sessions || []).length && readiness(d).ready)).slice(0, 2);
   const quick = (
     <section className="card">
       <div className="card-h"><h2 className="h-sec">{t("home.planNext")}</h2></div>
@@ -159,7 +235,8 @@ function ReturningHome() {
     </section>
   );
 
-  const spot = st.spotHidden ? null : (
+  // 推荐复刻：顶上已经有直播或结果卡时不再叠一条横幅
+  const spot = st.spotHidden || heroes.length || fresh ? null : (
     <section className="he-spot">
       <div className="he-img"><img src={hostOf("mia")!.img!} alt="" /></div>
       <div className="grow"><span className="eyebrow">{t("home.suggested")}</span><b>{t("home.cloneBest")}</b></div>
@@ -170,18 +247,19 @@ function ReturningHome() {
 
   const hour = new Date().getHours();
   const hello = t(hour < 12 ? "home.morning" : hour < 18 ? "home.afternoon" : "home.evening");
+  const liveD = heroes.find((a) => a.st === "live");
   const sub = [
-    t(ag.length === 1 ? "home.livesWeek1" : "home.livesWeekN", { n: ag.length }),
-    needs.length ? t(needs.length === 1 ? "home.thingsNeed1" : "home.thingsNeedN", { n: needs.length }) : t("home.nothingNeedsYou"),
-    sess.length ? t("home.newResults", { n: sess.length }) : "",
+    liveD ? t("home.hh.subLive", { name: liveD.d.name }) : all.length ? t(all.length === 1 ? "home.livesWeek1" : "home.livesWeekN", { n: all.length }) : "",
+    needs.length ? t(needs.length === 1 ? "home.thingsNeed1" : "home.thingsNeedN", { n: needs.length }) : "",
   ].filter(Boolean).join(" · ");
 
   return (
     <Shell active="home">
       <div className="page">
-        <div className="page-head"><div><h1 className="h-page">{hello}</h1><p className="muted">{sub}</p></div><button className="btn primary lg" onClick={act("create")}><Icon n="plus" />{t("home.create")}</button></div>
+        <div className="page-head"><div><h1 className="h-page">{hello}</h1>{sub ? <p className="muted">{sub}</p> : null}</div><button className="btn primary lg" onClick={act("create")}><Icon n="plus" />{t("home.create")}</button></div>
+        {heroes.length ? <div className="hh-heroes">{heroes.map((a) => <LiveHero key={a.d.id} d={a.d} />)}</div> : null}
+        {fresh ? <LastLive s={fresh} first={first} /> : null}
         {spot}
-        <GradCard />
         <div className="hc-grid"><div className="stack">{week}{res}</div><div className="stack">{needsCard}{quick}</div></div>
         <div className="hc-foot">
           <span className="row"><Icon n="user" />{t("home.footAvatars")}</span><a className="link" href="#/avatars/looks">{t("home.manage")}</a><span className="grow" />
@@ -189,25 +267,6 @@ function ReturningHome() {
         </div>
       </div>
     </Shell>
-  );
-}
-
-/** Step 1：首播完成后给一次「下一步可以试试」 */
-function GradCard() {
-  const st = useApp();
-  const { t } = useTx();
-  const ob = st.onboard as { via?: string } | undefined;
-  if (!st.firstLive || !ob || ob.via === "existing" || st.s1GradSeen) return null;
-  if (st.drafts.some((x) => x.live === "live") || !st.drafts.some((x) => (x.sessions || []).length)) return null;
-  const d = st.drafts.find((x) => (x.sessions || []).length);
-  return (
-    <section className="he-spot s1-grad">
-      <div className="he-img s1-grad-ic"><Icon n="check" /></div>
-      <div className="grow"><span className="eyebrow">{t("home.getStarted")}</span><b>{t("home.firstDone")}</b></div>
-      <button className="btn" onClick={act("trainAvatar")}>{t("home.cloneHost")}</button>
-      {d ? <button className="btn primary" onClick={act(`s2Reuse:${d.id}`)}>{t("home.reuse")}</button> : null}
-      <button className="he-x" aria-label={t("home.gotIt")} onClick={act("s1GradSeen")}><Icon n="close" /></button>
-    </section>
   );
 }
 
@@ -310,11 +369,11 @@ function ContentList() {
     <section className="card">
       <div className="card-h"><h2 className="h-sec">{t("home.yourContent")}</h2>{st.drafts.length ? <a className="link small" href="#/live">{t("home.allContent")}</a> : null}</div>
       <div className="card-b">
-        {list.length ? list.map((d) => { const r = readiness(d); const h = hostOf(d.host); return (
+        {list.length ? list.map((d) => { const r = readiness(d); const h = hostOf(d.host), on = d.live === "live" || d.live === "preparing"; return (
           <div className="draft-row" key={d.id}>
             <Thumb cls="thumb-sm" img={h?.img} />
-            <div style={{ minWidth: 0 }}><b className="ellipsis" style={{ display: "block" }}>{d.name}</b><div className="small muted"><Plat name={d.platform} empty={t("home.noPlatformYet")} size={14} />{` · ${t("home.ofReady", { done: r.done, total: r.total })}`}</div></div>
-            <a className="btn sm" href={`#/builder/${d.id}/${firstStep(d)}`}>{t("common.pa.continueSetup")}</a>
+            <div style={{ minWidth: 0 }}><b className="ellipsis" style={{ display: "block" }}>{d.name}</b><div className="small muted"><Plat name={d.platform} empty={t("home.noPlatformYet")} size={14} />{` · ${on ? t(d.live === "live" ? "home.liveNow" : "home.hh.starting") : t("home.ofReady", { done: r.done, total: r.total })}`}</div></div>
+            {on ? <a className="btn sm" href={`#/control/${d.id}`}>{t("home.hh.openControl")}</a> : <a className="btn sm" href={`#/builder/${d.id}/${firstStep(d)}`}>{t("common.pa.continueSetup")}</a>}
           </div>
         ); }) : (
           <div className="hg-empty"><span className="hg-ei"><Icon n="video" /></span><b>{t("home.noContent")}</b><button className="btn sm" onClick={act("create")}><Icon n="plus" />{t("home.create")}</button></div>
@@ -357,12 +416,15 @@ function AdminBanner() {
 function NewHome() {
   const st = useApp();
   const { t } = useTx();
+  // 第一场正在开播时顶上直接给进度，不再显示新手引导
+  const prepping = st.drafts.filter((d) => d.live === "preparing" || d.live === "live").slice(0, 1);
   return (
     <Shell active="home">
       <div className="page">
         <div className="page-head hg-head"><div><h1 className="h-page">{st.brandName ? t("home.welcomeBrand", { brand: st.brandName }) : t("home.welcome")}</h1><p className="muted">{t("home.firstOnAir")}{st.quotaMins > 0 ? <span className="s1-pill hg-pill"><Icon n="sparkle" />{t("home.trialLeft", { n: st.quotaMins })}</span> : null}</p></div><button className="btn primary lg" onClick={act("create")}><Icon n="plus" />{t("home.create")}</button></div>
         <AdminBanner />
-        {st.dismissedGuide ? null : <GuideCard />}
+        {prepping.length ? <div className="hh-heroes">{prepping.map((d) => <LiveHero key={d.id} d={d} />)}</div> : null}
+        {st.dismissedGuide || prepping.length ? null : <GuideCard />}
         <div className="home-grid s1-grid2"><div className="stack"><NeedsCard rows={homeNeeds()} /><ContentList /></div><div className="stack"><HelpCard /></div></div>
       </div>
     </Shell>

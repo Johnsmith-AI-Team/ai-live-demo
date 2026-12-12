@@ -89,7 +89,9 @@
     "bagAdd": "添加",
     "bagAdded": "已添加 {n} 个",
     "bagDup": "{n} 个已在购物袋",
-    "bagLess": "收起"
+    "bagLess": "收起",
+    "whenTitle": "开播时间",
+    "nowSub": "点「立即开播」后，检查通过就开始，大约 1 分钟。"
   },
   "rv": {
     "reviewSchedule": "检查和定时",
@@ -127,7 +129,6 @@
     "prepared": "问答回复",
     "forLive": "本场 {n} 条",
     "prompts": "主动互动",
-    "promptsVal": "欢迎观众 · 提醒关注",
     "plan": "平台和定时",
     "platform": "平台",
     "shop": "店铺",
@@ -138,7 +139,8 @@
     "back": "返回",
     "cancelSched": "取消定时",
     "changeTime": "改时间",
-    "noLines": "添加一个带话术的商品，就能预览主播。"
+    "noLines": "添加一个带话术的商品，就能预览主播。",
+    "promptsOff": "已关闭"
   },
   "pv": {
     "title": "预览",

@@ -94,7 +94,8 @@
       "reProducts": "{n, plural, one {# product needs} other {# products need}} matching in {platform}",
       "reDesktop": "Going live happens in the desktop app, with OBS",
       "go": "Switch to {platform}"
-    }
+    },
+    "linkNew": "Link another shop"
   },
   "av": {
     "title": "Host & voice",

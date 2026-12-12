@@ -58,6 +58,15 @@ function Pick() {
       <span className="num s5-pp">{p.price ? money(p.price) : "—"}</span>
     </div>
   );
+  const allBar = (ids: string[]) => {
+    const can = ids.filter((id) => d.sample || !d.products.includes(id)), on = can.length > 0 && can.every((id) => PK.basket.includes(id));
+    if (!can.length) return null;
+    return (
+      <div className="s5-allb" onClick={() => { PK.basket = on ? PK.basket.filter((x) => !can.includes(x)) : [...PK.basket, ...can.filter((x) => !PK.basket.includes(x))]; pkDraw(); }}>
+        <span className={`s5-cb ${on ? "on" : ""}`}><Icon n="check" /></span><b>{t("scripts.pk.selectAllN", { n: can.length })}</b>
+      </div>
+    );
+  };
   const nav = (flag: number) => SRCS.filter((x) => x[3] === flag).map(([k, n, ic, lock]) => (
     <button key={k} className={`s5-src-b ${PK.src === k ? "on" : ""}`} onClick={() => { PK.src = k; pkDraw(); }}><Icon n={ic} /><span className="grow">{t("scripts.pk.src_" + n)}</span>{lock && !ok ? <span className="s5-lk"><Icon n="lock" /></span> : null}</button>
   ));
@@ -103,6 +112,7 @@ function Pick() {
     body = (
       <>
         <div className="search s5-pq"><Icon n="search" /><input className="input" placeholder={t("scripts.pk.searchSku")} value={PK.q} onChange={(e) => { PK.q = e.target.value; pkDraw(); }} /></div>
+        {allBar(l.map((p) => p.id))}
         <div className="s5-pl">{l.map((p) => prow(p, prev && prev[p.id] ? <Chip k="pre">{t("scripts.pk.hasScript")}</Chip> : null))}</div>
       </>
     );
@@ -115,6 +125,7 @@ function Pick() {
         {r ? (
           <>
             <div className="s5-res"><span className="s5-ok"><Icon n="check" />{t("scripts.pk.found", { n: r.ok.length })}</span>{r.miss.length ? <span className="s5-miss"><Icon n="alert" />{`${t("scripts.pk.notFound", { n: r.miss.length })} · `}<span data-no-i18n="1">{r.miss.join(", ")}</span></span> : null}</div>
+            {allBar(r.ok)}
             <div className="s5-pl">{r.ok.map((id) => prow(prodOf(id)!))}</div>
           </>
         ) : null}
@@ -210,6 +221,7 @@ function pickDone() {
   const d = cur()!, add = PK.basket.filter((id) => !d.products.includes(id));
   if (d.sample) { d.products = []; d.sample = false; add.push(...PK.basket.filter((id) => !add.includes(id))); }
   add.forEach((id) => { d.products.push(id); const prev = d.prevScripts as Record<string, Script> | undefined; if (!d.scripts[id] || (prev && prev[id])) draftScript(d, id); });
+  UI.fresh = [...UI.fresh, ...add.filter((id) => d.scripts[id])];
   PK.basket = []; save(d); closeOverlay(); UI.tab = "products"; render();
   toast(add.length === 1 ? m("scripts.pk.added1") : m("scripts.pk.addedN", { n: add.length }));
 }
