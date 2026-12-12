@@ -6,7 +6,7 @@ import { useLayoutEffect, useRef } from "react";
 import { Icon } from "../../components/icon";
 import { PlatMark } from "../../components/plat";
 import { registerAction } from "../../lib/actions";
-import { PRESETS, SAMPLE_COMMENTS, SCENES, SCRIPTS, SHOP_OPTIONS } from "../../lib/data";
+import { PRESETS, samplesOf, SCENES, SCRIPTS, SHOP_OPTIONS } from "../../lib/data";
 import { m, type Msg, uiLocale, useTx } from "../../lib/i18n";
 import { plain, prodOf, secState, SECS, voiceOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
@@ -171,13 +171,13 @@ function Preview({ it }: { it: Item | undefined }) {
     return <div className="cm-prev p"><Room id="blank" fmt="p" /><div className="cr-blank-msg"><b>{t("create.blankRoom")}</b><span>{t("create.blankPrev")}</span></div></div>;
   }
   const d = crDraftOf(it)!, pid = d.products[0], pr = pid ? prodOf(pid) : undefined, h = hostOf(d.host);
-  const c0 = SAMPLE_COMMENTS[0]!;
+  const c0 = samplesOf(d.products)[0]!;
   return (
     <div className="cm-prev p">
       <Room id={d.scene} fmt="p" host={HOSTIMG[d.host || ""] ? d.host : null} />
       <div className="cm-top"><span className="cm-live">{t("create.live")}</span><span className="cm-view"><Icon n="eye" />1.2k</span></div>
       <div className="cm-ban">{label(d.banner || sceneOf(d.scene)?.banner || "")}</div>
-      <div className="cm-cmts"><p><b>{c0.u}</b>{` ${c0.q}`}</p><p><b>{h ? h.name : "Host"}</b>{` ${(c0.a.split("!")[0]) ?? ""}!`}</p></div>
+      <div className="cm-cmts"><p><b>{c0.u}</b>{` ${c0.q}`}</p><p><b>{h ? h.name : "Host"}</b>{` ${(c0.a.match(/^[^.!?,]+[.!?]?/)?.[0] || c0.a).trim()}`}</p></div>
       {pr ? <div className="cm-pcard"><span className="ic ph">{pr.img ? <img className="pimg" src={pr.img} alt="" /> : <Icon n={pr.icon} />}</span><span><b>{pr.name}</b><i>{`$${pr.price}`}</i></span><span className="buy">{t("create.buy")}</span></div> : null}
     </div>
   );

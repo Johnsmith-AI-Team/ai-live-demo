@@ -3,7 +3,7 @@
 /* ② 画面与贴片的素材和图层数据（原型 v15-s4 第 1–3 部分）：贴纸样式、视频块、素材库种子、各视角的图层、画布渲染 */
 import type { CSSProperties } from "react";
 import { Icon } from "../../components/icon";
-import { SAMPLE_COMMENTS } from "../../lib/data";
+import { samplesOf } from "../../lib/data";
 import { useTx } from "../../lib/i18n";
 import { money, PROD_BG, prodOf } from "../../lib/model";
 import { S } from "../../lib/store";
@@ -64,7 +64,7 @@ export function Thumb({ it }: { it: Asset }) {
 /* ---------- 2. 数据 ---------- */
 export const CARD_POS: Record<string, { x: number; y: number; w: number }> = { "Product card · Bottom": { x: 5, y: 80, w: 90 }, "Product card · Side": { x: 50, y: 60, w: 46 } };
 export const BREAKS = [{ id: "flash", name: "Flash deal" }, { id: "follow", name: "Follow reminder" }, { id: "restock", name: "Back in stock" }];
-export const QAS = () => SAMPLE_COMMENTS.slice(0, 4).map((c, i) => ({ id: "q" + i, q: c.q, a: c.a, u: c.u }));
+export const QAS = (d?: { products: string[] }) => samplesOf(d?.products).slice(0, 4).map((c, i) => ({ id: "q" + i, q: c.q, a: c.a, u: c.u }));
 export const sticker = (art: string, name: string, x: number, y: number, w: number, extra?: Partial<Layer>): Layer => Object.assign({ id: uid(), kind: "sticker" as const, name, art, x, y, w }, extra);
 function seedGeneral(d: BD): Layer[] {
   const ov = d.ov || { new: true };

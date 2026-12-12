@@ -257,7 +257,7 @@ function CtxBar({ d, c }: { d: BD; c: Ctx }) {
       </div>
     );
   }
-  if (S4.view === "qa") { const q = QAS().find((x) => x.id === S4.qid)!; return <div className="s4-ctx"><span className="s4-chip"><Icon n="chat" /><b className="ellipsis">{q.q}</b></span></div>; }
+  if (S4.view === "qa") { const q = QAS(d).find((x) => x.id === S4.qid)!; return <div className="s4-ctx"><span className="s4-chip"><Icon n="chat" /><b className="ellipsis">{q.q}</b></span></div>; }
   if (S4.view === "break") { const b = BREAKS.find((x) => x.id === S4.bid)!; return <div className="s4-ctx"><span className="s4-chip"><Icon n="sparkle" /><b>{label(b.name)}</b><i className="num">{`${c.b!.dur} s`}</i></span></div>; }
   void d;
   return <div className="s4-ctx"><span className="s4-chip"><Icon n="layers" /><b>{t("studio.generalWhole")}</b></span></div>;
@@ -284,7 +284,7 @@ function Left({ d, c }: { d: BD; c: Ctx }) {
   } else if (S4.view === "qa") {
     list = (
       <div className="s4-sec"><div className="s4-sh"><b>{t("studio.questions")}</b></div>
-        {QAS().map((q) => (
+        {QAS(d).map((q) => (
           <button key={q.id} className={`s4-it ${q.id === S4.qid ? "on" : ""}`} onClick={() => { S4.qid = q.id; S4.sel = null; render(); }}>
             <span className="s4-ii"><Icon n="chat" /></span><span className="grow"><b className="ellipsis">{q.q}</b><i>{v.qa[q.id] ? t("studio.customVisuals") : t("studio.usesGeneral")}</i></span>{v.qa[q.id] && <span className="s4-dot" />}
           </button>
@@ -465,7 +465,7 @@ function customize() {
   const d = cur(); if (!d) return; const v = vis(d); mut(d);
   if (S4.view === "product" && S4.pid) { v.product[S4.pid] = { rounds: [{ layers: customFrom(d) }] }; d.custom = Object.assign({}, d.custom, { [S4.pid]: true }); S4.round = 0; }
   if (S4.view === "qa") {
-    const q = QAS().find((x) => x.id === S4.qid)!;
+    const q = QAS(d).find((x) => x.id === S4.qid)!;
     const base = reId(v.general.layers).map((L) => (L.kind === "card" ? Object.assign(L, { hidden: true }) : L));
     v.qa[S4.qid] = { layers: [...base, { id: uid(), kind: "qa", name: "Q&A card", q: q.q, a: q.a, u: q.u, x: 6, y: 62, w: 88 }] };
   }

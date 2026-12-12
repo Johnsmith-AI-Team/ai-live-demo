@@ -40,8 +40,9 @@
     "play": "试听 {name}",
     "female": "女声",
     "male": "男声",
-    "save": "保存",
-    "savedToast": "已收藏声音"
+    "save": "收藏",
+    "saved": "已收藏",
+    "savedToast": "已加入收藏的声音"
   },
   "products": {
     "title": "商品",
@@ -75,6 +76,8 @@
     "region": "地区",
     "session": "授权",
     "valid": "有效 · 28 天后续期",
+    "expIn3": "3 天后过期 · 刷新后定时直播才能照常开播",
+    "expSoon": "即将过期",
     "refresh": "刷新授权",
     "refreshed": "授权已刷新",
     "disconnect": "断开连接",

@@ -38,8 +38,32 @@
     "language": "语言"
   },
   "toast": {
-    "workspaces": "目前只有 Juniper Home 一个工作区",
     "help": "正在打开帮助中心…"
+  },
+  "ws": {
+    "only": "你唯一的工作区",
+    "settings": "工作区设置",
+    "connections": "平台连接"
+  },
+  "help": {
+    "search": "搜索",
+    "center": "帮助中心",
+    "shortcuts": "键盘快捷键",
+    "contact": "联系客服",
+    "contactToast": "正在打开客服对话…"
+  },
+  "keys": {
+    "title": "键盘快捷键",
+    "general": "任意页面",
+    "studio": "画室里",
+    "search": "搜索",
+    "nav": "收起或展开侧栏",
+    "close": "关闭弹窗或菜单",
+    "undo": "撤销",
+    "dup": "复制选中的图层",
+    "del": "删除选中的图层",
+    "move": "微调选中图层的位置",
+    "moveFar": "大步移动"
   },
   "cmdk": {
     "ph": "搜索直播、商品、主播或页面",

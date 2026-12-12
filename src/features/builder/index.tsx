@@ -8,7 +8,7 @@ import { Icon } from "../../components/icon";
 import { PlatMark } from "../../components/plat";
 import { registerAction } from "../../lib/actions";
 import { registerRoot } from "../../lib/slots";
-import { SAMPLE_COMMENTS } from "../../lib/data";
+import { samplesOf } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
 import { B2LABEL, fmtClock, fmtTime, prodOf, secState } from "../../lib/model";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
@@ -86,7 +86,7 @@ function Vis({ d, id }: { d: Draft; id: string }) {
       </div>
     );
   }
-  const c = SAMPLE_COMMENTS[0]!;
+  const c = samplesOf(d.products)[0]!;
   return <div className="tv qa"><span>{c.q}</span><span className="a">{d.interaction && d.interaction !== "off" ? c.a : t("builder.rail.repliesOff")}</span></div>;
 }
 function Mark({ st }: { st: string }) {

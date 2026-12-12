@@ -6,7 +6,7 @@ import { registerAction, runAct } from "../../lib/actions";
 import { CUSTOM_HOST, HOSTS, VOICES } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
-import { useApp } from "../../lib/store";
+import { render, S, save, useApp } from "../../lib/store";
 import { openCreate } from "../create";
 import { Shell } from "../shell/shell";
 import { playVoice, usePlaying } from "./audio";
@@ -117,7 +117,7 @@ export function VoicesPage() {
                 <td>{label(v.tone)}</td>
                 <td>{t(v.gender === "F" ? "library.voices.female" : "library.voices.male")}</td>
                 <td><span className="tag">{t("library.looks.public")}</span></td>
-                <td><div className="actions"><button className="btn sm" onClick={() => toast(m("library.voices.savedToast"))}>{t("library.voices.save")}</button></div></td>
+                <td><div className="actions">{(() => { const fav = (S.favVoices || []).includes(v.id); return <button className={`btn sm ${fav ? "s8-fav" : ""}`} aria-pressed={fav} onClick={() => { S.favVoices = fav ? (S.favVoices || []).filter((x) => x !== v.id) : [...(S.favVoices || []), v.id]; save(); render(); if (!fav) toast(m("library.voices.savedToast")); }}>{fav ? <><Icon n="check" />{t("library.voices.saved")}</> : t("library.voices.save")}</button>; })()}</div></td>
               </tr>
             ))}
           </tbody>

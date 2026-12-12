@@ -141,5 +141,8 @@ export interface AppState {
   allow?: string[];
   s7fail?: boolean;
   s8tour?: number;
+  /** 老用户的 Shopee 授权快过期：在平台连接页刷新后不再提醒 */
+  shopeeRefreshed?: boolean;
+  favVoices?: string[];
   [extra: string]: unknown;
 }

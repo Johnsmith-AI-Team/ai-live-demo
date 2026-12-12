@@ -5,7 +5,7 @@
 import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
 import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
-import { INTERACTION_MODES, SAMPLE_COMMENTS } from "../../lib/data";
+import { INTERACTION_MODES, samplesOf } from "../../lib/data";
 import { useTx } from "../../lib/i18n";
 import { fmtTime, prodOf, SECS, secState, voiceOf } from "../../lib/model";
 import { byId, hostOf, onBeforeRender, sceneOf, useApp } from "../../lib/store";
@@ -44,7 +44,7 @@ function runPreview(d: Draft, empty: string) {
   const queue = d.products.filter((id) => d.scripts[id] && d.scripts[id]!.enabled);
   const lines: RpLine[] = [];
   queue.slice(0, 3).forEach((id) => { const s = d.scripts[id]!; lines.push({ pid: id, text: s.open }); lines.push({ pid: id, text: s.points }); });
-  if (d.interaction && d.interaction !== "off" && lines.length) { const c = SAMPLE_COMMENTS[0]!; lines.splice(2, 0, { pid: lines[1]!.pid, text: c.a, comment: c }); }
+  if (d.interaction && d.interaction !== "off" && lines.length) { const c = samplesOf(d.products)[0]!; lines.splice(2, 0, { pid: lines[1]!.pid, text: c.a, comment: c }); }
   if (!lines.length) lines.push({ text: empty });
   let i = 0; const total = lines.length;
   const v = voiceOf(d.voice) as { synth?: string } | undefined;

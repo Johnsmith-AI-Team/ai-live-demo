@@ -31,20 +31,22 @@ export function ConnectionsPage() {
           {(["Shopee", "TikTok"] as Platform[]).map((p) => {
             const c = st.conn[p];
             const pn = p === "TikTok" ? "TikTok Shop" : p;
+            // 和侧栏的提醒一致：老用户的 Shopee 授权 3 天后过期，刷新后恢复正常
+            const exp = !!c && p === "Shopee" && st.persona === "returning" && !st.shopeeRefreshed;
             return (
               <div className="card pad" key={p}>
                 <div className="between">
                   <div className="row"><PlatMark name={p} size={22} /><b className="h-card">{pn}</b></div>
-                  {c ? <span className="pill ok"><Icon n="check" />{t("library.conn.connected")}</span> : <span className="pill outline">{t("library.conn.notConnected")}</span>}
+                  {c ? exp ? <span className="pill warn"><Icon n="clock" />{t("library.conn.expSoon")}</span> : <span className="pill ok"><Icon n="check" />{t("library.conn.connected")}</span> : <span className="pill outline">{t("library.conn.notConnected")}</span>}
                 </div>
                 <div className="row" style={{ margin: "12px 0 4px", flexWrap: "wrap" }}>
                   {[t("library.conn.import"), t("library.conn.streaming"), t(p === "Shopee" ? "library.conn.scheduled" : "library.conn.nowOnly")].map((x) => <span className="tag" key={x}>{x}</span>)}
                 </div>
                 <p className="muted small" style={{ margin: "6px 0 16px" }}><Removed /></p>
                 {c ? <>
-                  <dl className="kv"><dt>{t("library.conn.shop")}</dt><dd>{c.shop}</dd><dt>{t("library.conn.region")}</dt><dd>{label(c.region)}</dd><dt>{t("library.conn.session")}</dt><dd>{t("library.conn.valid")}</dd></dl>
+                  <dl className="kv"><dt>{t("library.conn.shop")}</dt><dd>{c.shop}</dd><dt>{t("library.conn.region")}</dt><dd>{label(c.region)}</dd><dt>{t("library.conn.session")}</dt><dd className={exp ? "conn-exp" : ""}>{t(exp ? "library.conn.expIn3" : "library.conn.valid")}</dd></dl>
                   <div className="row" style={{ marginTop: 16 }}>
-                    <button className="btn sm" onClick={() => toast(m("library.conn.refreshed"))}>{t("library.conn.refresh")}</button>
+                    <button className={`btn sm ${exp ? "primary" : ""}`} onClick={() => { if (exp) { S.shopeeRefreshed = true; save(); render(); } toast(m("library.conn.refreshed")); }}>{t("library.conn.refresh")}</button>
                     <button className="btn sm ghost danger" onClick={() => disconnectShop(p)}>{t("library.conn.disconnect")}</button>
                   </div>
                 </> : <button className="btn primary" onClick={() => connectShop(p)}>{t("library.conn.connect", { p: pn })}</button>}

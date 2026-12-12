@@ -160,7 +160,7 @@ export const ymd = (dt: Date) => `${dt.getFullYear()}-${String(dt.getMonth() + 1
 
 /* ---------- 种子（原型 core.seed + Step 0 + Step 1 叠加后的结果） ---------- */
 const QUOTA_TOTAL: Record<Persona, number> = { new_self: 60, new_admin: 600, returning: 1000 };
-export const QUOTA_DEFAULT: Record<Persona, number> = { new_self: 60, new_admin: 600, returning: 742 };
+export const QUOTA_DEFAULT: Record<Persona, number> = { new_self: 60, new_admin: 600, returning: 717 };
 
 function defaultNotifications(persona: Persona): Notification[] {
   if (persona === "new_self") return [{ id: "n_trial", type: "avatar_ready", read: false, time: "2m ago", titleEn: "Your 60 free minutes are ready", titleZh: "60 分钟免费试播已到账", descEn: "Set up as much as you like. Minutes only count once you go live.", descZh: "配置随便试，只有正式开播才开始计时。", target: "#/home" }];

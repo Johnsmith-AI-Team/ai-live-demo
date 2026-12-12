@@ -4,7 +4,7 @@
    回复方式、主动引导、本场问答（搜索 / 新建 / 按商品生成 / 导入，行内展开编辑）、回答规范 */
 import { useEffect } from "react";
 import { Icon } from "../../components/icon";
-import { INTERACTION_MODES, SAMPLE_COMMENTS, SCRIPTS } from "../../lib/data";
+import { INTERACTION_MODES, qaSeed, samplesOf, SCRIPTS } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
 import { cloneOn, prodOf } from "../../lib/model";
 import { runAct } from "../../lib/actions";
@@ -17,8 +17,6 @@ import { CloseX, Head, PImg, Sw } from "./ui";
 /* ---------- 本场问答数据（与中控台的自动回复共用 d.qa / d.rules） ---------- */
 export type Qa = { id: string; q: string; sim: string[]; a: string; prods: string[]; bag: string; src?: string; clip?: string };
 type Rules = { repeat: boolean; name: boolean; fallback: string };
-const SIM = [["Can it go in the dishwasher?", "Dishwasher ok?"], ["How many days to ship?"], ["Induction ok?", "Can I use it on induction?"], ["Any discount today?", "Is there a bundle?"], ["Real colour?"]];
-const QPROD = ["p1", "", "p2", "", "p1"];
 const LIB = [
   { q: "What is your return policy?", a: "You can return unused items within 14 days. Just message us in the shop chat." },
   { q: "Which payment methods can I use?", a: "Every payment method in the app works, including cash on delivery where available." },
@@ -32,7 +30,7 @@ const XLQ = [{ q: "Is the glaze food safe?", sim: "Safe for food?", a: "Yes, all
 const qid = () => "q" + Date.now().toString(36) + Math.random().toString(36).slice(2, 4);
 export function qaOf(d: Draft): Qa[] {
   const x = d as Draft & { qa?: Qa[] };
-  if (!x.qa) x.qa = d.products.length ? SAMPLE_COMMENTS.map((c, i) => ({ id: "q" + i, q: c.q, sim: (SIM[i] || []).slice(), a: c.a, prods: QPROD[i] && d.products.includes(QPROD[i]!) ? [QPROD[i]!] : [], bag: QPROD[i] && d.products.includes(QPROD[i]!) && i === 0 ? QPROD[i]! : "", src: "lib" })) : [];
+  if (!x.qa) { const sd = qaSeed(d.products), on = (i: number) => !!sd.qp[i] && d.products.includes(sd.qp[i]!); x.qa = d.products.length ? sd.c.map((c, i) => ({ id: "q" + i, q: c.q, sim: (sd.sim[i] || []).slice(), a: c.a, prods: on(i) ? [sd.qp[i]!] : [], bag: on(i) && i === 0 ? sd.qp[i]! : "", src: "lib" })) : []; }
   return x.qa;
 }
 const RULES0: Rules = { repeat: true, name: true, fallback: "Good question! Let me check and come back to you." };
@@ -70,7 +68,7 @@ export function InteractSection({ d }: { d: Draft; view?: string }) {
   const note = pf === "Shopee" ? t("scripts.ia.noWelcome") : !pf ? t("scripts.ia.dependsPf") : "";
   const sub = md === "off" ? t("scripts.ia.subOff") : !qa.length ? t(md === "qa" ? "scripts.ia.subEmptyQa" : "scripts.ia.subEmpty") : md === "ai" ? t("scripts.ia.subAi") : t("scripts.ia.subN", { n: qa.length, k: qa.filter((e) => e.prods.length).length });
   const ql = qa.filter((e) => !S6.q || [e.q, e.a, ...e.sim].join(" ").toLowerCase().includes(S6.q.toLowerCase()));
-  const sample = SAMPLE_COMMENTS[0]!;
+  const sample = samplesOf(d.products)[0]!;
   const off = md === "off";
   const setMode = (id: string) => { d.interaction = id; save(d); render(); };
   const rule = (k: "repeat" | "name") => { r[k] = !r[k]; save(d); render(); };

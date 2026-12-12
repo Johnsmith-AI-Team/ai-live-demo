@@ -16,7 +16,7 @@ export function homeNeeds(): NeedRow[] {
       out.push({ ic: "alert", tone: "danger", t: m("home.needs.didntStart", { name: d.name }), s: m("home.needs.sessionExpired", { platform: d.platform || "" }), b: m("home.needs.reconnect"), act: `qv:${d.id}`, p: true }));
     S.drafts.filter((d) => d.products.some((id) => d.scripts[id] && flagged(scriptText(d.scripts[id])).length)).forEach((d) =>
       out.push({ ic: "edit", tone: "warn", t: m("home.needs.flagged", { name: d.name }), s: m("home.needs.fixBefore"), b: m("home.needs.fixScript"), act: `go:#/builder/${d.id}/products` }));
-    if (S.kind === "returning" && S.conn.Shopee) out.push({ ic: "store", tone: "warn", t: m("shell.nav.expiring"), s: m("home.needs.shopeeNeedsIt"), b: m("home.needs.renew"), act: "go:#/connections" });
+    if (S.kind === "returning" && S.conn.Shopee && !S.shopeeRefreshed) out.push({ ic: "store", tone: "warn", t: m("shell.nav.expiring"), s: m("home.needs.shopeeNeedsIt"), b: m("home.needs.renew"), act: "go:#/connections" });
   }
   (S.notifications || []).filter((n) => !n.read && n.type === "avatar_ready" && n.id !== "n_trial").forEach((n) => {
     out.push({ ic: "sparkle", tone: "ok", t: { k: "home.needs.notif", v: { en: n.titleEn, zh: zhMsg(n.titleZh) } }, s: { k: "home.needs.notif", v: { en: n.descEn, zh: zhMsg(n.descZh) } }, b: m("home.needs.open"), act: `v15NotifGo:${n.id}` });

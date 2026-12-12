@@ -4,7 +4,7 @@
    和悬浮小窗（挂在页面之外，切节跟着刷新，离开编辑页自动收起）。关预览弹窗时停止试播（缩成小窗除外） */
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "../../components/icon";
-import { INTERACTION_MODES, SAMPLE_COMMENTS } from "../../lib/data";
+import { INTERACTION_MODES, samplesOf } from "../../lib/data";
 import { useTx } from "../../lib/i18n";
 import { prodOf, voiceOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, onClose, openModal, redrawOverlay, toast } from "../../lib/overlay";
@@ -208,7 +208,7 @@ const KIND: Record<string, [string, string]> = { qa: ["chat", "kQa"], ai: ["spar
 function SideCm({ d }: { d: Draft }) {
   const { t, label } = useTx();
   const md = byId(INTERACTION_MODES, d.interaction) || { name: "Off" };
-  const sugg = [SAMPLE_COMMENTS[0]!.q, "do you ship to sydney?", "hello!!", `is the ${pname(d.products[1] || d.products[0]).toLowerCase()} good for gifts?`, "any discount today?"];
+  const sugg = [samplesOf(d.products)[0]!.q, "do you ship to sydney?", "hello!!", `is the ${pname(d.products[1] || d.products[0]).toLowerCase()} good for gifts?`, "any discount today?"];
   return (
     <>
       <div className="s6-md"><span>{t("launch.pv.replies")}</span><b>{label(md.name)}</b><button className="link small" onClick={() => { closeOverlay(); go(`#/builder/${d.id}/interact`); }}>{t("launch.pv.change")}</button></div>

@@ -7,7 +7,7 @@ import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
 import { registerAction } from "../../lib/actions";
-import { INTERACTION_MODES, SAMPLE_COMMENTS } from "../../lib/data";
+import { INTERACTION_MODES, samplesOf } from "../../lib/data";
 import { m as msg, uiLocale, useTx } from "../../lib/i18n";
 import { flagged, fmtTime, money, prodOf, voiceOf } from "../../lib/model";
 import { closeOverlay, openMenu, openModal, toast } from "../../lib/overlay";
@@ -107,7 +107,7 @@ function Timeline({ m, snap, flat }: { m: Model; snap: Snap; flat?: boolean }) {
         </div>
         <div className="rmom-s">
           <div className="rkv"><span>{r("metric.viewers")}</span><b>{ser.viewers![i]!.toLocaleString(loc)}</b><span>{r("ordersPart")}</span><b>{segOrders}</b><span>{r("commentsPart")}</span><b>{inSeg("comments")}</b></div>
-          <div className="rcm">{(qs.length ? qs.map((x) => x.q) : [SAMPLE_COMMENTS[(segIdx + 3) % 5]!.q, SAMPLE_COMMENTS[(segIdx + 4) % 5]!.q]).map((x, k) => <span key={k}>{`“${x}”`}</span>)}</div>
+          <div className="rcm">{(qs.length ? qs.map((x) => x.q) : [samplesOf(m.d.products)[(segIdx + 3) % 5]!.q, samplesOf(m.d.products)[(segIdx + 4) % 5]!.q]).map((x, k) => <span key={k}>{`“${x}”`}</span>)}</div>
         </div>
       </div>
     </>

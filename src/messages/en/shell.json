@@ -38,8 +38,32 @@
     "language": "Language"
   },
   "toast": {
-    "workspaces": "Juniper Home is your only workspace",
     "help": "Opening the help center…"
+  },
+  "ws": {
+    "only": "Your only workspace",
+    "settings": "Workspace settings",
+    "connections": "Platform connections"
+  },
+  "help": {
+    "search": "Search",
+    "center": "Help center",
+    "shortcuts": "Keyboard shortcuts",
+    "contact": "Contact support",
+    "contactToast": "Opening a chat with support…"
+  },
+  "keys": {
+    "title": "Keyboard shortcuts",
+    "general": "Anywhere",
+    "studio": "In the studio",
+    "search": "Search",
+    "nav": "Show or hide the sidebar",
+    "close": "Close a dialog or menu",
+    "undo": "Undo",
+    "dup": "Duplicate the selected layer",
+    "del": "Delete the selected layer",
+    "move": "Nudge the selected layer",
+    "moveFar": "Nudge further"
   },
   "cmdk": {
     "ph": "Search lives, products, avatars or pages",

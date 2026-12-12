@@ -5,8 +5,9 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
-import { setLang, useLang, useTx } from "../../lib/i18n";
-import { toast } from "../../lib/overlay";
+import { m, setLang, useLang, useTx } from "../../lib/i18n";
+import { closeOverlay, openMenu, openModal, toast } from "../../lib/overlay";
+import { go } from "../../lib/router";
 import { render, repaint, S, save, useApp } from "../../lib/store";
 import { homeNeeds } from "../home/needs";
 import { openSearch } from "./search";
@@ -63,14 +64,14 @@ export function Shell({ active, sub, children }: { active: string; sub?: string 
   const unread = (st.notifications || []).filter((n) => !n.read).length;
   const low = st.quotaMins <= 0;
   const pct = Math.min(100, Math.round((st.quotaMins / (st.quotaTotal || 60)) * 100));
-  const connWarn = st.persona === "returning" && st.conn.Shopee;
+  const connWarn = st.persona === "returning" && !!st.conn.Shopee && !st.shopeeRefreshed;
   const collapseLbl = t(st.navCollapsed ? "shell.nav.expand" : "shell.nav.collapse");
 
   return (
     <div className={`shell nv1 ${st.navCollapsed ? "nv-c" : ""}`}>
       <aside className="side">
         <div className="nv-top">
-          <div className="nv-ws" role="button" title={brand} onClick={() => toast(t("shell.toast.workspaces"))}>
+          <div className="nv-ws" role="button" title={brand} onClick={(e) => wsMenu(e.currentTarget, brand, mark)}>
             <div className="brand-mark">{mark}</div>
             <div className="nv-txt"><b data-no-i18n="1">{brand}</b><span>{t("shell.nav.brandWorkspace")}</span></div>
             <span className="nv-hide"><Icon n="chevd" /></span>
@@ -138,7 +139,7 @@ export function Shell({ active, sub, children }: { active: string; sub?: string 
             <div className="nv-fly"><div className="nv-fly-h"><b>{lbl("settings")}</b></div></div>
           </div>
           <div className="nv-ri">
-            <a className="nav-item" aria-label={t("shell.nav.helpAria")} onClick={() => toast(t("shell.toast.help"))}><Icon n="help" /><span className="nv-lbl">{lbl("help")}</span></a>
+            <a className="nav-item" aria-label={t("shell.nav.helpAria")} onClick={(e) => helpMenu(e.currentTarget)}><Icon n="help" /><span className="nv-lbl">{lbl("help")}</span></a>
             <div className="nv-fly"><div className="nv-fly-h"><b>{lbl("help")}</b></div></div>
           </div>
           <div className="nv-me">
@@ -163,3 +164,45 @@ export function LangSwitch({ lang, label }: { lang: string; label?: string }) {
     </div>
   );
 }
+
+/* ---------- 工作区菜单、帮助菜单、快捷键 ---------- */
+const isMac = () => typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+const modKey = () => (isMac() ? "⌘" : "Ctrl");
+/** 菜单在 MenuRoot 里渲染，文字用小组件跟着语言走 */
+function T({ k }: { k: string }) { const { t } = useTx(); return <>{t(k)}</>; }
+function wsMenu(el: Element, brand: string, mark: string) {
+  openMenu(el, [
+    { label: <span className="mn-ws"><span className="brand-mark">{mark}</span><span className="grow"><b data-no-i18n="1">{brand}</b><i>{<T k="shell.ws.only" />}</i></span><Icon n="check" /></span>, on: () => {} },
+    "-",
+    { label: <><Icon n="settings" />{<T k="shell.ws.settings" />}</>, on: () => go("#/settings") },
+    { label: <><Icon n="link" />{<T k="shell.ws.connections" />}</>, on: () => go("#/connections") },
+  ], { start: true, cls: "mn-side" });
+}
+function helpMenu(el: Element) {
+  const t = (k: string) => m("shell." + k);
+  openMenu(el, [
+    { label: <><Icon n="search" /><span className="grow">{<T k="shell.help.search" />}</span><kbd>{`${modKey()} K`}</kbd></>, on: () => openSearch() },
+    { label: <><Icon n="book" />{<T k="shell.help.center" />}</>, on: () => toast(t("toast.help")) },
+    { label: <><Icon n="keyboard" />{<T k="shell.help.shortcuts" />}</>, on: () => openModal(() => <Shortcuts />, "sm mn-keys") },
+    "-",
+    { label: <><Icon n="chat" />{<T k="shell.help.contact" />}</>, on: () => toast(t("help.contactToast")) },
+  ], { start: true, cls: "mn-side" });
+}
+function Shortcuts() {
+  const { t } = useTx();
+  const k = (x: string) => t("shell.keys." + x);
+  const mod = modKey();
+  const row = (keys: string[], what: string) => <div className="kb-r" key={what}><span>{what}</span><span className="kb-k">{keys.map((x) => <kbd key={x}>{x}</kbd>)}</span></div>;
+  return (
+    <>
+      <div className="modal-h"><h2 style={{ fontSize: 19 }}>{k("title")}</h2><button className="btn sm icon ghost" aria-label={t("common.close")} onClick={() => closeOverlay()}><Icon n="close" /></button></div>
+      <div className="modal-b kb-b">
+        <span className="eyebrow">{k("general")}</span>
+        {row([mod, "K"], k("search"))}{row([mod, "\\"], k("nav"))}{row(["Esc"], k("close"))}
+        <span className="eyebrow">{k("studio")}</span>
+        {row([mod, "Z"], k("undo"))}{row([mod, "D"], k("dup"))}{row(["Delete"], k("del"))}{row(["← ↑ → ↓"], k("move"))}{row(["Shift", "← ↑ → ↓"], k("moveFar"))}
+      </div>
+    </>
+  );
+}
+

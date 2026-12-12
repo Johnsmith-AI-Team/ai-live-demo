@@ -40,8 +40,9 @@
     "play": "Play {name}",
     "female": "Female",
     "male": "Male",
-    "save": "Save",
-    "savedToast": "Voice saved to favourites"
+    "save": "Favourite",
+    "saved": "Favourited",
+    "savedToast": "Added to your favourite voices"
   },
   "products": {
     "title": "Products",
@@ -75,6 +76,8 @@
     "region": "Region",
     "session": "Session",
     "valid": "Valid · renews in 28 days",
+    "expIn3": "Expires in 3 days · refresh to keep lives running",
+    "expSoon": "Expires soon",
     "refresh": "Refresh session",
     "refreshed": "Session refreshed",
     "disconnect": "Disconnect",

@@ -1,5 +1,5 @@
 /* 复盘数据（原型 result.js 的 resModel / snapOf / resChanges / resQuestions）：按场次开始时间生成可重复的伪随机分时数据 */
-import { INTERACTION_MODES, SAMPLE_COMMENTS, SCRIPTS } from "../../lib/data";
+import { INTERACTION_MODES, samplesOf, SCRIPTS } from "../../lib/data";
 import { prodOf, voiceOf } from "../../lib/model";
 import { byId, hostOf, save, sceneOf } from "../../lib/store";
 import type { Draft, Session, SessionProduct } from "../../lib/types";
@@ -68,14 +68,15 @@ export type Q = { q: string; n: number; how: "none" | "prepared" | "ai"; a?: str
 export function resQuestions(m: Model): Q[] {
   const { s, d } = m; const top = prodOf(m.bySales[0]!.pid)!, sec = prodOf((m.bySales[1] || m.bySales[0])!.pid)!;
   const region = d.region || (s.shop || "").split("·").pop()!.trim() || "my area";
+  const SC = samplesOf(d.products);
   const qs = [
     { q: `Does the ${top.name.toLowerCase()} come in other colours?`, n: 9, how: "none" },
     { q: `How long does shipping take to ${region}?`, n: 7, how: "none" },
     { q: `Is there a bundle with the ${sec.name.toLowerCase()} today?`, n: 5, how: "none" },
     { q: `Is the ${top.name.toLowerCase()} in stock?`, n: 11, how: "prepared", a: "Yes, it ships from our local warehouse within 24 hours." },
-    { q: SAMPLE_COMMENTS[3]!.q, n: 8, how: "ai", a: SAMPLE_COMMENTS[3]!.a },
+    { q: SC[3]!.q, n: 8, how: "ai", a: SC[3]!.a },
     { q: `What size is the ${sec.name.toLowerCase()}?`, n: 6, how: "ai", a: `It is ${sec.variant.toLowerCase()}.` },
-    { q: SAMPLE_COMMENTS[4]!.q, n: 4, how: "prepared", a: SAMPLE_COMMENTS[4]!.a },
+    { q: SC[4]!.q, n: 4, how: "prepared", a: SC[4]!.a },
   ] as Q[];
   const added = (s.qaAdded as number[]) || [];
   qs.forEach((x, i) => { x.i = i; x.added = added.includes(i); });

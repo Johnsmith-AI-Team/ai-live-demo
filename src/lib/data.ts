@@ -111,3 +111,42 @@ export const SAMPLE_COMMENTS = [
   {u:'marcus', q:'Any bundle deal today?', a:'Add any two items and you get 15% off at checkout.'},
   {u:'jules_', q:'What colour is the glaze in real life?', a:'A warm oat with soft speckles, close to what you see on screen.'},
 ];
+
+/* 示例问答按这场直播的商品类别出：护肤品直播里不会问「杯子能不能进洗碗机」。
+   顺序和含义固定：0 商品问题（挂第一个商品）、1 物流、2 商品问题（挂第二个商品）、3 优惠、4 外观或用量 */
+type QaSeed = { c: typeof SAMPLE_COMMENTS; sim: string[][]; qp: string[] };
+const QA_BEAUTY: QaSeed = {
+  c: [
+    {u:'amelia_k', q:'Is the face cream okay for sensitive skin?', a:'Yes! It is fragrance free and gentle enough for every day.'},
+    SAMPLE_COMMENTS[1]!,
+    {u:'nina', q:'Can I use the serum with retinol?', a:'Yes. Put the serum on first, then your retinol at night.'},
+    SAMPLE_COMMENTS[3]!,
+    {u:'jules_', q:'How long does one jar last?', a:'About two months if you use it morning and night.'},
+  ],
+  sim: [["Good for sensitive skin?", "Is it fragrance free?"], ["How many days to ship?"], ["Serum with retinol ok?"], ["Any discount today?", "Is there a bundle?"], ["How long will it last?"]],
+  qp: ["p8", "", "p9", "", "p8"],
+};
+const QA_TECH: QaSeed = {
+  c: [
+    {u:'amelia_k', q:'How long does the battery last?', a:'Up to 40 hours on one charge, and 10 minutes of charging gives you 4 more.'},
+    SAMPLE_COMMENTS[1]!,
+    {u:'nina', q:'Do the earbuds work with Android?', a:'Yes, they pair with any phone over Bluetooth.'},
+    SAMPLE_COMMENTS[3]!,
+    {u:'jules_', q:'Is there a warranty?', a:'Every item comes with a one-year warranty.'},
+  ],
+  sim: [["Battery life?", "How many hours per charge?"], ["How many days to ship?"], ["Work with iPhone?", "Android ok?"], ["Any discount today?", "Is there a bundle?"], ["Warranty?"]],
+  qp: ["p5", "", "p6", "", ""],
+};
+const QA_HOME: QaSeed = {
+  c: SAMPLE_COMMENTS,
+  sim: [["Can it go in the dishwasher?", "Dishwasher ok?"], ["How many days to ship?"], ["Induction ok?", "Can I use it on induction?"], ["Any discount today?", "Is there a bundle?"], ["Real colour?"]],
+  qp: ["p1", "", "p2", "", "p1"],
+};
+/** 按商品清单里占多数的类别选一套示例问答（没有商品时用家居） */
+export function qaSeed(pids: readonly string[] = []): QaSeed {
+  const n: Record<string, number> = {};
+  pids.forEach((id) => { const t = PRODUCTS.find((p) => p.id === id)?.theme; if (t) n[t] = (n[t] || 0) + 1; });
+  const top = Object.keys(n).sort((a, b) => n[b]! - n[a]!)[0];
+  return top === "Beauty" ? QA_BEAUTY : top === "Electronics" ? QA_TECH : QA_HOME;
+}
+export const samplesOf = (pids?: readonly string[]) => qaSeed(pids).c;

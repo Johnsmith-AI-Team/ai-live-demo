@@ -32,7 +32,8 @@ function PlanCard() {
   const name = p === "new_self" ? "library.set.freeTrial" : p === "new_admin" ? "library.set.business" : "library.set.payg";
   const pct = Math.round((left / total) * 100);
   const df = (ms: number) => new Date(ms).toLocaleDateString(uiLocale(), { month: "short", day: "numeric" });
-  const renew = df(now() + 20 * 86400e3);
+  // 本周期从 5 天前起算：已用 283 分钟正好是这期间三场直播的时长（2h05m + 1h52m + 46 min），和历史页对得上
+  const renew = df(now() + 26 * 86400e3);
   // 明细：从最近的场次往前摊，凑满已用分钟数
   const ses: { d: (typeof st.drafts)[number]; s: (typeof st.drafts)[number]["sessions"][number] }[] = [];
   st.drafts.forEach((d) => (d.sessions || []).forEach((s) => ses.push({ d, s })));

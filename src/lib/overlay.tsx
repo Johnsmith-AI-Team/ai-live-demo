@@ -96,10 +96,11 @@ export function ToastRoot() {
 
 /* ---------- 浮动菜单 ---------- */
 export type MenuItem = "-" | { label: ReactNode; on: () => void; disabled?: boolean; why?: string; danger?: boolean };
-let menu: { anchor: DOMRect; items: MenuItem[] } | null = null;
+let menu: { anchor: DOMRect; items: MenuItem[]; start?: boolean; cls?: string } | null = null;
 const menuSubs = new Set<() => void>();
-export function openMenu(anchor: Element, items: MenuItem[]) {
-  menu = { anchor: anchor.getBoundingClientRect(), items };
+/** start：菜单左边和锚点左边对齐（侧栏里的菜单用），默认右对齐 */
+export function openMenu(anchor: Element, items: MenuItem[], opts: { start?: boolean; cls?: string } = {}) {
+  menu = { anchor: anchor.getBoundingClientRect(), items, ...opts };
   menuSubs.forEach((f) => f());
 }
 export function closeMenu() {
@@ -114,18 +115,21 @@ export function MenuRoot() {
   useLayoutEffect(() => {
     if (!mn || !ref.current) { setPos(null); return; }
     const r = mn.anchor, w = ref.current.offsetWidth, h = ref.current.offsetHeight;
-    setPos({ left: Math.min(window.innerWidth - w - 12, r.right - w), top: r.bottom + h + 8 > window.innerHeight ? r.top - h - 6 : r.bottom + 6 });
+    setPos({ left: mn.start ? Math.max(8, Math.min(window.innerWidth - w - 12, r.left)) : Math.min(window.innerWidth - w - 12, r.right - w), top: r.bottom + h + 8 > window.innerHeight ? r.top - h - 6 : r.bottom + 6 });
   }, [mn]);
   useEffect(() => {
     if (!mn) return;
     // 点菜单外面关掉（原型在 document 的 click 里处理）
     const off = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) closeMenu(); };
+    // Esc 只关菜单，不再往下传（避免同时关掉下面的弹窗或退出画室）
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); closeMenu(); } };
     const t = setTimeout(() => document.addEventListener("click", off), 0);
-    return () => { clearTimeout(t); document.removeEventListener("click", off); };
+    window.addEventListener("keydown", esc, true);
+    return () => { clearTimeout(t); document.removeEventListener("click", off); window.removeEventListener("keydown", esc, true); };
   }, [mn]);
   if (!mn) return null;
   return createPortal(
-    <div className="menu" ref={ref} style={pos ? { left: pos.left, top: pos.top } : { visibility: "hidden" }}>
+    <div className={`menu ${mn.cls || ""}`} ref={ref} style={pos ? { left: pos.left, top: pos.top } : { visibility: "hidden" }}>
       {mn.items.map((i, k) =>
         i === "-" ? <hr key={k} /> : (
           <button key={k} disabled={i.disabled} title={i.disabled ? i.why || "" : undefined} className={i.danger ? "btn danger" : ""} style={i.danger ? { color: "var(--danger)" } : undefined}
