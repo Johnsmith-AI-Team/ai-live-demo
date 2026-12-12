@@ -11,6 +11,7 @@ import type { Draft } from "../../lib/types";
 import { Shell } from "../shell/shell";
 import { fmtMD, LiveCell, moreMenu, nextText, nProd, PLAT_NAME, planned, SetupCell, ShopLine, startedAgo } from "./shared";
 import { Select } from "../../components/select";
+import { Pager, paged } from "../../components/pager";
 
 let listQuery = "", listPlatform = "all", listConfig = "all";
 const clearFilters = () => { listQuery = ""; listPlatform = "all"; listConfig = "all"; render(); };
@@ -35,6 +36,8 @@ export function LivePage() {
     .filter((d) => listConfig === "all" || (listConfig === "ready") === readiness(d).ready)
     .sort((a, b) => b.updated - a.updated);
   const filtered = !!listQuery || listPlatform !== "all" || listConfig !== "all";
+  const pg = paged("live", rows, [tab.id, listQuery, listPlatform, listConfig, st.listLayout].join("|"));
+  const foot = (solo?: boolean) => <Pager pg={pg} solo={solo} info={filtered ? ` · ${t("lists.pgOfAll", { total: st.drafts.length })}` : undefined} />;
   const timeCell = (d: Draft): string => {
     if (d.live === "live") return tx(startedAgo(d.liveStart!));
     if (d.live === "error") return shortT(failedAt(d));
@@ -61,8 +64,9 @@ export function LivePage() {
     );
   } else if (st.listLayout === "cards") {
     table = (
-      <div className="stack" style={{ gap: 12 }}>
-        {rows.map((d) => {
+      <div data-pg="live">
+      <div className="stack s2-cards" key={pg.page} style={{ gap: 12 }}>
+        {pg.rows.map((d) => {
           const r = readiness(d), hh = hostOf(d.host), v = voiceOf(d.voice);
           return (
             <div className="card s2-card" key={d.id} onClick={() => runAct(`qv:${d.id}`)}>
@@ -84,17 +88,19 @@ export function LivePage() {
           );
         })}
       </div>
+      {foot(true)}
+      </div>
     );
   } else {
     table = (
-      <div className="table-wrap">
+      <div className="table-wrap" data-pg="live">
         <table className="table flat s2-table">
           <thead><tr>
             <th>{t("lists.colContent")}</th><th style={{ width: 136 }}>{t("lists.colShopHost")}</th><th style={{ width: 96 }}>{t("lists.colSetup")}</th>
             <th style={{ width: 116 }}>{t("lists.colLive")}</th><th style={{ width: 150 }}>{t("lists.colTime")}</th><th style={{ textAlign: "right", paddingRight: 20 }}>{t("lists.colActions")}</th>
           </tr></thead>
-          <tbody>
-            {rows.map((d) => {
+          <tbody className="pg-b" key={pg.page}>
+            {pg.rows.map((d) => {
               const hh = hostOf(d.host), tc = timeCell(d);
               return (
                 <tr key={d.id} onClick={() => runAct(`qv:${d.id}`)}>
@@ -112,7 +118,7 @@ export function LivePage() {
             })}
           </tbody>
         </table>
-        <div className="table-foot"><span>{t("lists.rowsOf", { n: rows.length, total: st.drafts.length })}</span><div className="pager"><button aria-current="true">1</button></div></div>
+        {foot()}
       </div>
     );
   }

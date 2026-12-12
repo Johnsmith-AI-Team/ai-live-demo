@@ -66,8 +66,10 @@
     "demo_shown": "已显示演示控件 · Shift+D 收起",
     "demo_hidden": "已收起演示控件 · Shift+D 呼出",
     "oauth_safe": "销销不会看到你的密码，随时可以断开。",
-    "demo_hosts": "主播数量",
+    "demo_hosts": "列表数据量",
     "demo_hosts_few": "常规",
-    "demo_hosts_many": "很多"
+    "demo_hosts_many": "很多",
+    "demo_bulk_on": "已切到大量数据：多了 40 个直播内容和一批主播",
+    "demo_bulk_off": "已恢复常规数据"
   }
 }

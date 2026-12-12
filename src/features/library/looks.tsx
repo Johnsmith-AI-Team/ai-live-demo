@@ -3,6 +3,7 @@
 /* Avatars：Looks / Voices（原型 pages.js pageLooks / pageVoices / trainAvatarModal，Step 8「Use in a live」带主播进创建） */
 import { useEffect } from "react";
 import { Icon } from "../../components/icon";
+import { Pager, paged } from "../../components/pager";
 import { registerAction, runAct } from "../../lib/actions";
 import { HOSTS, SCRIPTS, VOICES } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
@@ -153,6 +154,7 @@ export function VoicesPage() {
   useApp();
   const { t, label } = useTx();
   const playing = usePlaying();
+  const vpg = paged("voices", VOICES as typeof VOICES);
   return (
     <Shell active="avatars" sub="voices">
       <div className="page">
@@ -161,10 +163,10 @@ export function VoicesPage() {
           <button className="btn primary lg" onClick={() => runAct("cloneVoice")}><Icon n="mic" />{t("library.voices.createCustom")}</button>
         </div>
         <Tabs on="voices" />
-        <div className="table-wrap"><table className="table">
+        <div className="table-wrap" data-pg="voices"><table className="table">
           <thead><tr><th style={{ width: 60 }} /><th>{t("library.voices.voice")}</th><th>{t("library.voices.accent")}</th><th>{t("library.voices.tone")}</th><th>{t("library.voices.gender")}</th><th>{t("library.voices.type")}</th><th /></tr></thead>
-          <tbody>
-            {VOICES.map((v) => (
+          <tbody className="pg-b" key={vpg.page}>
+            {vpg.rows.map((v) => (
               <tr style={{ cursor: "default" }} key={v.id}>
                 <td><button className={`play ${playing === v.id ? "on" : ""}`} onClick={() => playVoice(v.id)} aria-label={t("library.voices.play", { name: label(v.name) })}><Icon n={playing === v.id ? "pause" : "play"} /></button></td>
                 <td><b>{label(v.name)}</b></td>
@@ -176,7 +178,7 @@ export function VoicesPage() {
               </tr>
             ))}
           </tbody>
-        </table></div>
+        </table><Pager pg={vpg} /></div>
       </div>
     </Shell>
   );

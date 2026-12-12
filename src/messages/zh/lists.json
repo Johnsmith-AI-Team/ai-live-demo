@@ -152,7 +152,10 @@
       "most": "观众最多",
       "bestConv": "转化率最高"
     },
-    "durMin": "{n} 分钟"
+    "durMin": "{n} 分钟",
+    "range": "第 {a}–{b} 场，共 {total} 场",
+    "salesSum": "销售额 {sales}",
+    "allN": "共 {total} 场"
   },
   "st": {
     "ready": "已就绪",
@@ -182,5 +185,6 @@
     "connect": "去连接店铺",
     "ok": "复制",
     "done": "已复制到 {shop}"
-  }
+  },
+  "pgOfAll": "从 {total} 个里筛出"
 }

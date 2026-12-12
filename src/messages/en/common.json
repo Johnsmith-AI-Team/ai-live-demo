@@ -62,5 +62,14 @@
   "next": "Next",
   "time": "Time",
   "done": "Done",
-  "pickTime": "Pick a time"
+  "pickTime": "Pick a time",
+  "pg": {
+    "range": "{a}–{b} of {total}",
+    "perPage": "{n} / page",
+    "size": "Rows per page",
+    "nav": "Pagination",
+    "prev": "Previous page",
+    "next": "Next page",
+    "all": "{total, plural, one {# item} other {# items}}"
+  }
 }

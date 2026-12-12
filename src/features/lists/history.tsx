@@ -10,6 +10,7 @@ import type { Draft, Session } from "../../lib/types";
 import { Shell } from "../shell/shell";
 import { hmoreMenu, money0, Removed } from "./shared";
 import { Select } from "../../components/select";
+import { Pager, paged } from "../../components/pager";
 
 let histPeriod = 30, histQuery = "", histPlatform = "all", histResult = "all", histSort = "newest";
 type Row = Session & { d: Draft; key: string };
@@ -54,21 +55,22 @@ export function HistoryPage() {
   rows.sort(sorters[histSort]);
   const filtered = !!histQuery || histPlatform !== "all" || histResult !== "all";
   const clear = () => { histQuery = ""; histPlatform = "all"; histResult = "all"; render(); };
+  const pg = paged("hist", rows, [histPeriod, histQuery, histPlatform, histResult, histSort].join("|"));
 
   const table = !all.length ? (
     <div className="table-wrap"><div className="empty"><Icon n="clock" /><h3 className="h-sec">{t("lists.h.noSessions")}</h3><p className="muted">{t("lists.h.appearAfter")}</p><button className="btn primary" onClick={() => runAct("create")}><Icon n="plus" />{t("lists.create")}</button></div></div>
   ) : !rows.length ? (
     <div className="table-wrap"><div className="empty"><Icon n="search" /><h3 className="h-sec">{t("lists.h.noMatch")}</h3><p className="muted">{t("lists.h.tryAnother")}</p>{filtered ? <button className="btn" onClick={clear}>{t("lists.clearFilters")}</button> : null}</div></div>
   ) : (
-    <div className="table-wrap">
+    <div className="table-wrap" data-pg="hist">
       <table className="table flat hist-t">
         <thead><tr>
           <th>{t("lists.colContent")}</th><th style={{ width: 92 }}>{t("lists.platform")}</th><th style={{ width: 136 }}>{t("lists.h.date")}</th>
           <th className="r" style={{ width: 80 }}>{t("lists.h.duration")}</th><th className="r" style={{ width: 96 }}>{t("lists.h.peak")}</th><th className="r" style={{ width: 76 }}>{t("lists.h.orders")}</th>
           <th className="r" style={{ width: 100 }}>{t("lists.h.sales")}</th><th style={{ width: 112 }}>{t("lists.h.result")}</th><th style={{ width: 52, textAlign: "right" }} />
         </tr></thead>
-        <tbody>
-          {rows.map((s) => { const hh = hostOf(s.host); return (
+        <tbody className="pg-b" key={pg.page}>
+          {pg.rows.map((s) => { const hh = hostOf(s.host); return (
             <tr key={s.key} onClick={() => runAct(`report:${s.key}`)}>
               <td><div className="name"><div className="thumb-xs">{hh && hh.img ? <img src={hh.img} alt="" /> : null}</div><b className="ellipsis" style={{ maxWidth: 240 }} title={s.d.name}>{s.d.name}</b></div></td>
               <td>{s.platform}</td>
@@ -83,7 +85,7 @@ export function HistoryPage() {
           ); })}
         </tbody>
       </table>
-      <div className="table-foot"><span>{t(rows.length === 1 ? "lists.h.foot1" : "lists.h.footN", { n: rows.length, sales: money0(rows.reduce((a, s) => a + s.sales, 0)) })}</span><div className="pager"><button aria-current="true">1</button></div></div>
+      <Pager pg={pg} rangeKey="lists.h.range" allKey="lists.h.allN" info={` · ${t("lists.h.salesSum", { sales: money0(rows.reduce((a, s) => a + s.sales, 0)) })}`} />
     </div>
   );
 

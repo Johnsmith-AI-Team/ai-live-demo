@@ -8,7 +8,7 @@ import { m, useLang, useTx } from "../../lib/i18n";
 import { closeOverlay, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { demoSections } from "../../lib/slots";
-import { QUOTA_DEFAULT, render, resetTo, S, save, useApp } from "../../lib/store";
+import { bulkDrafts, QUOTA_DEFAULT, render, resetTo, S, save, useApp } from "../../lib/store";
 import type { Persona, Runtime } from "../../lib/types";
 import { LangSwitch } from "./shell";
 
@@ -17,7 +17,7 @@ const PERSONAS: Persona[] = ["new_self", "new_admin", "returning"];
 export function setPersona(p: Persona) {
   const many = S.manyHosts;
   resetTo(p);
-  if (many) { S.manyHosts = true; save(); }
+  if (many) { bulk(true); save(); }
   closeOverlay(true);
   go("#/home");
   render();
@@ -36,9 +36,15 @@ function setAnalytics(on: boolean) {
   S.officialAnalytics = on; save(); render();
   toast(m(on ? "demo.v15.demo_analytics_on" : "demo.v15.demo_analytics_off"));
 }
+/** 数据很多：主播多一批，直播内容多 40 个（带往期场次）；关掉时整批删掉 */
+function bulk(on: boolean) {
+  S.manyHosts = on;
+  S.drafts = S.drafts.filter((d) => !d.bulk);
+  if (on) S.drafts.push(...bulkDrafts());
+}
 function setMany(on: boolean) {
-  S.manyHosts = on; save(); render();
-  toast(m(on ? "demo.v15.demo_hosts_many" : "demo.v15.demo_hosts_few"));
+  bulk(on); save(); render();
+  toast(m(on ? "demo.v15.demo_bulk_on" : "demo.v15.demo_bulk_off"));
 }
 registerAction("v15Persona", (p) => setPersona(p as Persona));
 registerAction("v15Runtime", (r) => setRuntime(r as Runtime));

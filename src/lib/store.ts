@@ -229,6 +229,31 @@ function seedCore(kind: "new" | "returning"): AppState {
 }
 import { SESSION_SPECS } from "./seed-sessions";
 
+/** 演示「数据很多」：多出 40 个直播内容（待配置、已定时、已结束带往期场次），看列表分页。带 bulk 标记，关掉时整批删掉 */
+const OCC = ["Weekend", "Payday", "Flash sale", "Holiday", "Spring", "Mid-year", "11.11", "12.12", "Back to school", "Summer"];
+const THM: [string, string][] = [["Kitchen", "kitchen"], ["Desk audio", "tech"], ["Skincare", "beauty"], ["Gift sets", "holiday"], ["Headphones", "flash"], ["Bath & spa", "spa"], ["Ceramics", "kitchen"], ["Tea time", "kitchen"]];
+export function bulkDrafts(): Draft[] {
+  const h = 3600e3, day = 24 * h, t = now();
+  const at = (dd: number, hr: number) => { const x = new Date(t - dd * day); x.setHours(hr, 0, 0, 0); return x.getTime(); };
+  return Array.from({ length: 40 }, (_, i) => {
+    const [thm, pre] = THM[i % THM.length]!, pf: Platform = i % 3 === 0 ? "TikTok" : "Shopee";
+    const name = i === 7 ? "Mid-year mega sale · Ceramic dinnerware, linen and kitchen tools bundle" : `${OCC[(i * 3) % OCC.length]} · ${thm}`;
+    const d = applyPreset(blankDraft({ name }), byId(PRESETS, pre)!);
+    Object.assign(d, { platform: pf, shop: SHOP_OPTIONS[pf][0]!.shop, region: SHOP_OPTIONS[pf][0]!.region, sample: false, bulk: true, created: t - (i + 2) * 9 * h, updated: t - (i + 1) * 7 * h });
+    const kind = i % 5;
+    if (kind === 0) {
+      const x = new Date(t + (1 + (i % 9)) * day); x.setHours(i % 2 ? 20 : 19, 0, 0, 0);
+      Object.assign(d, { live: "scheduled", timing: "schedule", timingSet: true, time: localISO(x.getTime()), reviewed: true });
+    } else if (kind === 1 || kind === 2) {
+      const n = 1 + (i % 3), ends = ["Completed", "Completed", "Ended early", "Completed", "Interrupted"];
+      d.live = "ended"; d.reviewed = true;
+      d.sessions = Array.from({ length: n }, (_, j) => mkSession(d, at(3 + i * 2 + j * 5, 19 + (j % 3)), 45 + ((i * 7 + j * 11) % 90), 600 + ((i * 131 + j * 57) % 2200), 0.18 + ((i + j) % 5) * 0.03, ends[(i + j) % ends.length]!)).sort((a, b) => b.start - a.start);
+    }
+    d.products.forEach((id) => { if (!d.scripts[id]) d.scripts[id] = Object.assign({ enabled: true, weight: 60, loops: 2 }, SCRIPTS[id as keyof typeof SCRIPTS]); });
+    return d;
+  });
+}
+
 function pointNotifications(st: AppState) {
   const by = (n: string) => st.drafts.find((d) => d.name.startsWith(n));
   (st.notifications || []).forEach((n) => {

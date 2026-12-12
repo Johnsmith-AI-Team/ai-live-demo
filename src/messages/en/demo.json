@@ -66,8 +66,10 @@
     "demo_shown": "Demo controls on · Shift+D to hide",
     "demo_hidden": "Demo controls hidden · Shift+D to show",
     "oauth_safe": "Xiaoxiao never sees your password. You can disconnect any time.",
-    "demo_hosts": "Avatars",
+    "demo_hosts": "Data volume",
     "demo_hosts_few": "Default",
-    "demo_hosts_many": "Many"
+    "demo_hosts_many": "Lots",
+    "demo_bulk_on": "Lots of data: 40 more live content items and more avatars",
+    "demo_bulk_off": "Back to default data"
   }
 }

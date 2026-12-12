@@ -62,5 +62,14 @@
   "next": "下一个",
   "time": "时间",
   "done": "完成",
-  "pickTime": "选择时间"
+  "pickTime": "选择时间",
+  "pg": {
+    "range": "第 {a}–{b} 条，共 {total} 条",
+    "perPage": "每页 {n} 条",
+    "size": "每页条数",
+    "nav": "分页",
+    "prev": "上一页",
+    "next": "下一页",
+    "all": "共 {total} 条"
+  }
 }

@@ -152,7 +152,10 @@
       "most": "Most viewers",
       "bestConv": "Best conversion"
     },
-    "durMin": "{n} min"
+    "durMin": "{n} min",
+    "range": "{a}–{b} of {total, plural, one {# session} other {# sessions}}",
+    "salesSum": "{sales} in sales",
+    "allN": "{total, plural, one {# session} other {# sessions}}"
   },
   "st": {
     "ready": "Ready",
@@ -182,5 +185,6 @@
     "connect": "Connect a shop",
     "ok": "Copy",
     "done": "Copied to {shop}"
-  }
+  },
+  "pgOfAll": "filtered from {total}"
 }

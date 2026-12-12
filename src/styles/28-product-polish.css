@@ -375,10 +375,6 @@ html:not(.demo-on) .v15-demo-x {
     var(--subtle);
 }
 
-/* 只有一页时不显示分页 */
-.table-foot .pager:has(> button:only-child) {
-  display: none;
-}
 
 
 /* 日历：直播中=红，已排期=蓝灰，和全站状态一致 */
@@ -3028,4 +3024,141 @@ html.xsb-on ::-webkit-scrollbar {
 
 html.xsb-drag body {
   user-select: none;
+}
+
+/* ---------- 列表分页（components/pager.tsx） ---------- */
+.pg {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 10px 12px 10px 18px;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.pg.pg-solo {
+  padding: 14px 4px 0;
+  border-top: 0;
+}
+
+.pg-info {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pg-x {
+  color: var(--faint);
+}
+
+.select.csel.pg-size {
+  width: auto;
+  height: 32px;
+  padding-left: 10px;
+  border-color: transparent;
+  background-color: transparent;
+  font-size: 12.5px;
+  color: var(--fg-2);
+}
+
+.select.csel.pg-size:hover,
+.select.csel.pg-size[aria-expanded="true"] {
+  border-color: var(--border);
+  background-color: rgb(255 255 255);
+}
+
+.pager.pg-nav {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.pager.pg-nav button {
+  display: grid;
+  place-items: center;
+  width: auto;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--fg-2);
+  cursor: pointer;
+  transition: background-color .15s, color .15s, transform .15s;
+}
+
+.pager.pg-nav button:hover:not(:disabled, [aria-current="page"]) {
+  background: var(--subtle);
+  color: var(--fg);
+}
+
+.pager.pg-nav button:active:not(:disabled) {
+  transform: scale(.94);
+}
+
+.pager.pg-nav button[aria-current="page"] {
+  background: var(--black);
+  font-weight: 600;
+  color: rgb(255 255 255);
+  cursor: default;
+}
+
+.pager.pg-nav button:disabled {
+  opacity: .3;
+  cursor: default;
+}
+
+.pager.pg-nav .pg-arr {
+  padding: 0;
+}
+
+.pager.pg-nav .ico {
+  width: 15px;
+  height: 15px;
+}
+
+.pg-gap {
+  min-width: 22px;
+  text-align: center;
+  color: var(--faint);
+  user-select: none;
+}
+
+/* 翻页时新一页轻轻浮上来 */
+tbody.pg-b > tr,
+.s2-cards > .s2-card {
+  animation: pg-in .3s cubic-bezier(.2, .7, .2, 1) both;
+}
+
+tbody.pg-b > tr:nth-child(n + 2),
+.s2-cards > .s2-card:nth-child(n + 2) {
+  animation-delay: .02s;
+}
+
+tbody.pg-b > tr:nth-child(n + 4),
+.s2-cards > .s2-card:nth-child(n + 4) {
+  animation-delay: .04s;
+}
+
+tbody.pg-b > tr:nth-child(n + 7),
+.s2-cards > .s2-card:nth-child(n + 7) {
+  animation-delay: .06s;
+}
+
+@keyframes pg-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  tbody.pg-b > tr,
+  .s2-cards > .s2-card {
+    animation: none;
+  }
 }

@@ -4,6 +4,7 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "../../components/icon";
+import { Pager, paged } from "../../components/pager";
 import { registerAction, runAct } from "../../lib/actions";
 import { PRODUCTS } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
@@ -15,10 +16,11 @@ import { openConnect } from "../shell/overlays";
 import { Shell } from "../shell/shell";
 import { DropPick, ProdImg } from "./common";
 
-const P8 = { sel: new Set<string>() };
+const P8 = { sel: new Set<string>(), vis: [] as string[] };
 const all = () => PRODUCTS as Product[];
 registerAction("s8Sel", (id) => { if (P8.sel.has(id)) P8.sel.delete(id); else P8.sel.add(id); render(); });
-registerAction("s8All", () => { if (P8.sel.size === all().length) P8.sel.clear(); else all().forEach((p) => P8.sel.add(p.id)); render(); });
+// 表头勾选框只管当前这一页
+registerAction("s8All", () => { const v = P8.vis; if (v.every((id) => P8.sel.has(id))) v.forEach((id) => P8.sel.delete(id)); else v.forEach((id) => P8.sel.add(id)); render(); });
 registerAction("s8Clear", () => { P8.sel.clear(); render(); });
 registerAction("s8New", () => { const l = [...P8.sel]; if (!l.length) return; P8.sel.clear(); openCreate({ products: l }); });
 
@@ -46,6 +48,9 @@ export function ProductsPage() {
   const { t, label } = useTx();
   const shopConn = st.conn.Shopee || st.conn.TikTok;
   const list = all(), n = P8.sel.size;
+  const pg = paged("prods", list);
+  P8.vis = pg.rows.map((p) => p.id);
+  const onPage = P8.vis.filter((id) => P8.sel.has(id)).length;
   return (
     <Shell active="products">
       <div className="page">
@@ -64,13 +69,13 @@ export function ProductsPage() {
               <button className="btn" onClick={() => openConnect("TikTok", () => render())}>{t("library.products.connectX", { p: "TikTok Shop" })}</button>
             </div>
           </div></div>
-        ) : <div className="table-wrap"><table className="table">
+        ) : <div className="table-wrap" data-pg="prods"><table className="table">
           <thead><tr>
-            <th className="s8-ck"><button className={`s8-cb ${n === list.length ? "on" : n ? "part" : ""}`} onClick={() => runAct("s8All")} aria-label={t("library.products.selectAll")} /></th>
+            <th className="s8-ck"><button className={`s8-cb ${onPage && onPage === P8.vis.length ? "on" : onPage ? "part" : ""}`} onClick={() => runAct("s8All")} aria-label={t("library.products.selectAll")} /></th>
             <th>{t("library.products.product")}</th><th>{t("library.products.sku")}</th><th>{t("library.products.category")}</th><th>{t("library.products.price")}</th><th>{t("library.products.stock")}</th><th>{t("library.products.script")}</th>
           </tr></thead>
-          <tbody>
-            {list.map((p) => { const on = P8.sel.has(p.id); return (
+          <tbody className="pg-b" key={pg.page}>
+            {pg.rows.map((p) => { const on = P8.sel.has(p.id); return (
               <tr key={p.id} className={`s8-pr ${on ? "on" : ""}`} onClick={() => runAct(`s8Sel:${p.id}`)}>
                 <td className="s8-ck"><span className={`s8-cb ${on ? "on" : ""}`} /></td>
                 <td><div className="name"><ProdImg p={p} /><div><b>{p.name}</b><span className="sub">{p.variant}</span></div></div></td>
@@ -82,7 +87,7 @@ export function ProductsPage() {
               </tr>
             ); })}
           </tbody>
-        </table></div>}
+        </table><Pager pg={pg} info={n ? ` · ${t("library.products.selected", { n })}` : undefined} /></div>}
       </div>
       {shopConn && <SelBar />}
     </Shell>
