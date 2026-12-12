@@ -137,5 +137,6 @@
   "noClipHost": "没有可播的片段",
   "inOrderFill": "多段按顺序排满整段讲解",
   "clipsBound": "已绑 {n}/{m}",
-  "findEl": "搜索"
+  "findEl": "搜索",
+  "ovVideo": "视频 · {d}"
 }

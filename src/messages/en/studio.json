@@ -137,5 +137,6 @@
   "noClipHost": "No clip to play",
   "inOrderFill": "Clips play in order across the script",
   "clipsBound": "{n}/{m} linked",
-  "findEl": "Search"
+  "findEl": "Search",
+  "ovVideo": "Video · {d}"
 }

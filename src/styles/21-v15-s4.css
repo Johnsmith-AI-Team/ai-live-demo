@@ -140,9 +140,6 @@
 .s4-center .s4-stage{height:min(calc(100vh - 164px),780px)}
 .s4-stage.s4-swap{animation:s4swap .38s var(--s4-ease)}
 .s4-stage.s4-fade .s4-bg{animation:s4fade .45s var(--s4-ease)}
-.s4-cta{position:absolute;left:50%;bottom:9%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:8px 8px 8px 16px;border-radius:99px;background:rgb(255 255 255 / 96%);box-shadow:0 12px 32px rgb(0 0 0 / 16%);font-size:13px;font-weight:600;white-space:nowrap;animation:s4pop .4s var(--s4-spring) .08s both}
-.s4-cta span{display:inline-flex;align-items:center;gap:6px}
-.s4-cta .ico{width:15px;height:15px}
 .s4-empty{display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--muted)}
 .s4-ctx{height:38px;display:flex;align-items:center;gap:8px;flex:none}
 .s4-chip{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px 0 6px;border-radius:99px;background:var(--surface);box-shadow:0 1px 2px rgb(0 0 0 / 6%),0 0 0 1px var(--border);font-size:13px;max-width:360px}
@@ -281,7 +278,6 @@ body:has(.s4-studio) .v15-demo-wrap{bottom:14px;right:316px}
 @keyframes s4swap{from{opacity:.0;transform:translateY(10px) scale(.975)}to{opacity:1;transform:none}}
 @keyframes s4fade{from{opacity:0}to{opacity:1}}
 @keyframes s4fadeup{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@keyframes s4pop{from{opacity:0;transform:translate(-50%,10px) scale(.94)}to{opacity:1;transform:translate(-50%,0)}}
 @keyframes s4sel{from{transform:scale(1.06);opacity:0}to{transform:none;opacity:1}}
 @keyframes s4h{from{transform:scale(0)}to{transform:none}}
 @keyframes s4flip{from{transform:scale(.6) rotate(-20deg);opacity:.2}to{transform:none;opacity:1}}
