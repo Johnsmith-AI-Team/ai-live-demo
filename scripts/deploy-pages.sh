@@ -5,7 +5,7 @@
 #   bash scripts/deploy-pages.sh --site-only # 只更新页面，不推源码到 main
 #
 # 源码推到所有远程仓库（origin 是 GitHub，gitlab 是公司 git.johnsmith.cn），页面只推 origin 的 gh-pages。
-# 默认推到 main；某个远程要推别的分支：git config remote.<远程>.deployBranch <分支>（公司 GitLab 现在是 prototype）。
+# 默认推到 main；某个远程要推别的分支：git config remote.<远程>.deployBranch <分支>。
 # 打包好的页面也可以推一份到别的远程：git config remote.<远程>.siteBranch <分支>（公司 GitLab 是 site，拉下来直接打开 index.html）。
 #
 # 只发布已经提交的内容：在临时目录里按提交重新打包，不动本目录的 out/、dist/，没提交的改动不会上线。
