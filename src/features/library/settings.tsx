@@ -10,8 +10,10 @@ import { m, setLang, uiLocale, useLang, useTx } from "../../lib/i18n";
 import { toast } from "../../lib/overlay";
 import { now, render, S, save, useApp } from "../../lib/store";
 import { Shell } from "../shell/shell";
+import { demoUI, setDemoUI } from "../shell/demo";
+import { Sw } from "../sections/ui";
 
-const S8 = { tab: "plan" as "plan" | "words" | "lang" };
+const S8 = { tab: "plan" as "plan" | "words" | "lang" | "demo" };
 registerAction("s8Tab", (k) => { S8.tab = k as typeof S8.tab; render(); });
 registerAction("s8Lang", (l) => setLang(l as "en" | "zh"));
 registerAction("s8Rm", (enc) => { const w = decodeURIComponent(enc); S.allow = (S.allow || []).filter((x) => x !== w); save(); render(); toast(m("library.set.removed")); });
@@ -122,16 +124,29 @@ function LangCard() {
   );
 }
 
+/** 演示控制：评审用，默认收起；和 Shift+D、?demo 是同一个开关 */
+function DemoCard() {
+  useApp();
+  const { t } = useTx();
+  const on = demoUI();
+  return (
+    <div className="card pad s8-dm">
+      <div className="grow"><b className="h-card">{t("library.set.demoT")}</b><p className="small muted s8-sub">{t("library.set.demoSub")}</p></div>
+      <Sw on={on} onClick={() => setDemoUI(!on)} label={t("library.set.demoT")} />
+    </div>
+  );
+}
+
 export function SettingsPage() {
   useApp();
   const { t } = useTx();
-  const tabs = [["plan", "library.set.tabPlan", "gauge"], ["words", "library.set.tabWords", "shield"], ["lang", "library.set.tabLang", "globe"]] as const;
+  const tabs = [["plan", "library.set.tabPlan", "gauge"], ["words", "library.set.tabWords", "shield"], ["lang", "library.set.tabLang", "globe"], ["demo", "library.set.tabDemo", "play"]] as const;
   return (
     <Shell active="settings">
       <div className="page s8-set pg-narrow">
         <div className="page-head"><div><h1 className="h-page">{t("shell.nav.settings")}</h1></div></div>
         <div className="s8-tabs">{tabs.map(([k, n, ic]) => <button key={k} className={S8.tab === k ? "on" : ""} onClick={() => runAct(`s8Tab:${k}`)}><Icon n={ic} />{t(n)}</button>)}</div>
-        <div className="s8-body" key={S8.tab}>{S8.tab === "words" ? <WordsCard /> : S8.tab === "lang" ? <LangCard /> : <PlanCard />}</div>
+        <div className="s8-body" key={S8.tab}>{S8.tab === "words" ? <WordsCard /> : S8.tab === "lang" ? <LangCard /> : S8.tab === "demo" ? <DemoCard /> : <PlanCard />}</div>
       </div>
     </Shell>
   );

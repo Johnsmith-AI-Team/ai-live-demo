@@ -129,7 +129,10 @@
     "added": "已加入白名单",
     "removed": "已移出白名单",
     "uiLang": "界面语言",
-    "liveLang": "直播语言在每场里单独设置"
+    "liveLang": "直播语言在每场里单独设置",
+    "tabDemo": "演示",
+    "demoT": "演示控制",
+    "demoSub": "右下角显示演示面板，切换新老用户、Web / 桌面端、额度等状态。快捷键 Shift+D。"
   },
   "up": {
     "remove": "移除文件"

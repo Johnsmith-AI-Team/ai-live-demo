@@ -35,7 +35,9 @@
     "liveBadge": "{n} 场直播",
     "liveNow": "{n} 场正在直播",
     "expiring": "Shopee 授权 3 天后过期",
-    "language": "语言"
+    "language": "语言",
+    "account": "账号与设置",
+    "planTip": "查看套餐与用量"
   },
   "toast": {
     "help": "正在打开帮助中心…"

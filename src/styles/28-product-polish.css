@@ -29,10 +29,6 @@ html:not(.demo-on) .v15-demo-x {
   display: none !important;
 }
 
-html:not(.demo-on) .v15-side-meta .v15-meta-row:last-child {
-  justify-content: flex-end;
-}
-
 /* ---------- 2. 状态徽标 ---------- */
 
 /* 编辑页顶栏：已排期 / 直播中 */
@@ -2601,4 +2597,92 @@ html:not(.demo-on) .v15-demo-only {
   .s3-rateN {
     animation: none;
   }
+}
+
+/* 第八轮：左下整理——额度卡可点进套餐与用量，账号行点开菜单（设置、语言、帮助） */
+a.v15-side-meta {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+a.v15-side-meta:hover {
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+
+.v15-q-l {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--fg-2);
+}
+
+.v15-q-n {
+  font-size: 11.5px;
+  font-weight: 650;
+  color: var(--fg);
+}
+
+.v15-side-meta.low .v15-q-l,
+.v15-side-meta.low .v15-q-n {
+  color: var(--danger);
+}
+
+.nv-foot .nv-me {
+  position: relative;
+  gap: 4px;
+  padding: 4px 0 0;
+  margin-top: 2px;
+}
+
+.nv-acct {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 44px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.nv-acct:hover,
+.nv-acct.on,
+.nv-acct[aria-expanded="true"] {
+  background: var(--subtle);
+}
+
+.nv1.nv-c .nv-acct {
+  flex: none;
+  width: 40px;
+  padding: 0 4px;
+}
+
+.nv-me-dot.rb {
+  top: 10px;
+  left: 31px;
+  background: rgb(231 50 59);
+}
+
+.menu.mn-acct .mn-ck {
+  margin-left: auto;
+  color: var(--fg);
+}
+
+.menu.mn-acct .mn-ind {
+  width: 16px;
+  flex: none;
+}
+
+.s8-dm {
+  display: flex;
+  align-items: center;
+  gap: 20px;
 }

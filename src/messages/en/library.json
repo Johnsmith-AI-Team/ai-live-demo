@@ -129,7 +129,10 @@
     "added": "Added to allowed words",
     "removed": "Removed from allowed words",
     "uiLang": "Interface language",
-    "liveLang": "Live language is set in each live"
+    "liveLang": "Live language is set in each live",
+    "tabDemo": "Demo",
+    "demoT": "Demo controls",
+    "demoSub": "Shows the demo panel at the bottom right to switch user type, web or desktop, quota and more. Shortcut: Shift+D."
   },
   "up": {
     "remove": "Remove file"

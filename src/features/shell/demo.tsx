@@ -90,12 +90,15 @@ export function DemoBar() {
 
 /* ---------- 演示控件默认收起 ----------
    客户看到的界面里不出现演示用的东西（右下角演示面板、侧栏运行环境切换、「二期」标签）。
-   评审时按 Shift+D，或网址带 ?demo，呼出；再按一次收起。状态记在本机。 */
+   评审时在 设置 › 演示 打开，或按 Shift+D、网址带 ?demo 呼出；再按一次收起。状态记在本机。 */
 const DEMO_KEY = "xx.demoUI";
 function applyDemo(on: boolean) {
   document.documentElement.classList.toggle("demo-on", on);
   try { localStorage.setItem(DEMO_KEY, on ? "1" : "0"); } catch { /* 无痕模式 */ }
 }
+/** 设置 › 演示 里的开关用：读当前状态、打开或收起（和 Shift+D 同一份状态） */
+export const demoUI = () => typeof document !== "undefined" && document.documentElement.classList.contains("demo-on");
+export function setDemoUI(on: boolean) { applyDemo(on); render(); toast(m(on ? "demo.v15.demo_shown" : "demo.v15.demo_hidden")); }
 if (typeof window !== "undefined") {
   const q = new URLSearchParams(location.search);
   let on = false;
@@ -107,9 +110,7 @@ if (typeof window !== "undefined") {
     const a = document.activeElement as HTMLElement | null;
     if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
     e.preventDefault();
-    const next = !document.documentElement.classList.contains("demo-on");
-    applyDemo(next);
-    toast(m(next ? "demo.v15.demo_shown" : "demo.v15.demo_hidden"));
+    setDemoUI(!document.documentElement.classList.contains("demo-on"));
   });
 }
 

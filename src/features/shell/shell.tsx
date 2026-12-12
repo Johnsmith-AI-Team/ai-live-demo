@@ -1,7 +1,8 @@
 "use client";
 
-/* 外壳：左侧导航（展开 248px / 收起成 56px 图标栏，按当前页只展开所在分组），左下额度、运行环境、语言、平台授权、设置、通知。
-   对应原型 nav.js + Step 0（额度 / 环境 / 语言 / 铃铛）+ Step 1（品牌名、平台授权挪到左下）。 */
+/* 外壳：左侧导航（展开 248px / 收起成 56px 图标栏，按当前页只展开所在分组），平台授权回到主导航；
+   左下只留额度卡（点开看套餐与用量）和账号行（点头像出菜单：设置、语言、帮助）+ 通知铃铛。
+   运行环境切换只在演示面板里。对应原型 nav.js + Step 0 / Step 1，第八轮整理左下。 */
 import { type ReactNode, useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
@@ -15,13 +16,14 @@ import { openNotifications } from "./notifications";
 
 type NavChild = { id: string; href: string };
 type NavItem = { id: string; icon: string; href?: string; children?: NavChild[] };
-// 原型 pages.js 的 NAV，经 Step 1 调整：Live 下为 Live content / Calendar / History；平台授权挪到左下
+// 原型 pages.js 的 NAV，经 Step 1 调整：Live 下为 Live content / Calendar / History；平台授权放在主导航最后
 const NAV: NavItem[] = [
   { id: "home", icon: "home", href: "#/home" },
   { id: "live", icon: "video", children: [{ id: "content", href: "#/live" }, { id: "calendar", href: "#/calendar" }, { id: "history", href: "#/history" }] },
   { id: "avatars", icon: "user", children: [{ id: "looks", href: "#/avatars/looks" }, { id: "voices", href: "#/avatars/voices" }] },
   { id: "products", icon: "box", href: "#/products" },
   { id: "kb", icon: "book", children: [{ id: "brand", href: "#/kb/brand" }, { id: "pk", href: "#/kb/pk" }, { id: "faq", href: "#/kb/faq" }, { id: "gk", href: "#/kb/gk" }] },
+  { id: "connections", icon: "link", href: "#/connections" },
 ];
 
 // 手动开合过的分组；换页后重置，默认只展开当前所在分组
@@ -65,6 +67,7 @@ export function Shell({ active, sub, children }: { active: string; sub?: string 
   const low = st.quotaMins <= 0;
   const pct = Math.min(100, Math.round((st.quotaMins / (st.quotaTotal || 60)) * 100));
   const connWarn = st.persona === "returning" && !!st.conn.Shopee && !st.shopeeRefreshed;
+  if (connWarn) badges.connections = { full: <span className="nb-warn" title={t("shell.nav.expiring")} />, dot: "connections", tip: t("shell.nav.expiring") };
   const collapseLbl = t(st.navCollapsed ? "shell.nav.expand" : "shell.nav.collapse");
 
   return (
@@ -114,40 +117,22 @@ export function Shell({ active, sub, children }: { active: string; sub?: string 
           })}
         </nav>
         <div className="nv-foot">
-          <div className={`v15-side-meta ${low ? "low" : ""}`}>
+          <a className={`v15-side-meta ${low ? "low" : ""}`} href="#/settings" onClick={() => runAct("s8Tab:plan")} title={t("shell.nav.planTip")}>
             <div className="v15-meta-row">
-              <span className="small" style={{ fontSize: "11.5px", fontWeight: 600, color: low ? "var(--danger)" : "var(--fg-2)" }}>{t(st.persona === "new_self" ? "demo.v15.quota_trial" : "demo.v15.quota_plan")}</span>
-              <span className="num" style={{ fontSize: "11.5px", fontWeight: 650, color: low ? "var(--danger)" : "var(--fg)" }}>{low ? t("demo.v15.quota_empty") : t("demo.v15.quota_left", { n: st.quotaMins })}</span>
+              <span className="v15-q-l">{t(st.persona === "new_self" ? "demo.v15.quota_trial" : "demo.v15.quota_plan")}</span>
+              <span className="v15-q-n num">{low ? t("demo.v15.quota_empty") : t("demo.v15.quota_left", { n: st.quotaMins })}</span>
             </div>
             <div className="v15-qbar"><i style={{ width: `${pct}%` }} /></div>
-            <div className="v15-meta-row" style={{ marginTop: 2 }}>
-              <button className={`v15-env-chip ${st.runtime === "electron" ? "electron" : ""}`} onClick={() => runAct("v15ToggleRuntime")} title={t(st.runtime === "electron" ? "demo.v15.env_electronTip" : "demo.v15.env_webTip")}>
-                <Icon n={st.runtime === "electron" ? "laptop" : "globe"} /><span>{t("demo.v15.env_" + st.runtime)}</span>
-              </button>
-              <LangSwitch lang={lang} label={t("shell.nav.language")} />
-            </div>
-          </div>
-          <div className="nv-ri">
-            <a className={`nav-item ${active === "connections" ? "active" : ""}`} href="#/connections" aria-label={lbl("connections")}>
-              <Icon n="link" /><span className="nv-lbl">{lbl("connections")}</span>
-              <span className="nv-badge">{connWarn && <span className="nb-warn" title={t("shell.nav.expiring")} />}</span>{connWarn && <span className="rb connections" />}
-            </a>
-            <div className="nv-fly"><div className="nv-fly-h"><b>{lbl("connections")}</b></div></div>
-          </div>
-          <div className="nv-ri">
-            <a className={`nav-item ${active === "settings" ? "active" : ""}`} href="#/settings" aria-label={lbl("settings")}><Icon n="settings" /><span className="nv-lbl">{lbl("settings")}</span></a>
-            <div className="nv-fly"><div className="nv-fly-h"><b>{lbl("settings")}</b></div></div>
-          </div>
-          <div className="nv-ri">
-            <a className="nav-item" aria-label={t("shell.nav.helpAria")} onClick={(e) => helpMenu(e.currentTarget)}><Icon n="help" /><span className="nv-lbl">{lbl("help")}</span></a>
-            <div className="nv-fly"><div className="nv-fly-h"><b>{lbl("help")}</b></div></div>
-          </div>
+          </a>
           <div className="nv-me">
-            <div className="av" title="Alex Lin">AL</div>
-            <div className="nv-txt"><b>Alex Lin</b><span>{t("shell.nav.owner")}</span></div>
+            <button className={`nv-acct ${active === "settings" ? "on" : ""}`} aria-haspopup="menu" aria-label={t("shell.nav.account")} onClick={(e) => acctMenu(e.currentTarget, lang)}>
+              <span className="av" title="Alex Lin">AL</span>
+              <span className="nv-txt"><b>Alex Lin</b><span>{t("shell.nav.owner")}</span></span>
+            </button>
             <button className="btn sm icon ghost nv-hide v15-bell-btn" aria-label={t("shell.nav.notifications")} onClick={openNotifications}>
               <Icon n="bell" />{unread ? <span className="v15-bell-count num">{unread}</span> : null}
             </button>
+            {unread ? <span className="rb nv-me-dot" /> : null}
           </div>
         </div>
       </aside>
@@ -178,15 +163,21 @@ function wsMenu(el: Element, brand: string, mark: string) {
     { label: <><Icon n="link" />{<T k="shell.ws.connections" />}</>, on: () => go("#/connections") },
   ], { start: true, cls: "mn-side" });
 }
-function helpMenu(el: Element) {
+/** 账号菜单（左下头像）：设置、界面语言、帮助；收起侧栏时这里是设置和帮助的唯一入口 */
+function acctMenu(el: Element, lang: string) {
   const t = (k: string) => m("shell." + k);
+  const ck = (on: boolean) => (on ? <Icon n="check" cls="mn-ck" /> : null);
   openMenu(el, [
-    { label: <><Icon n="search" /><span className="grow">{<T k="shell.help.search" />}</span><kbd>{`${modKey()} K`}</kbd></>, on: () => openSearch() },
+    { label: <><Icon n="settings" />{<T k="shell.nav.settings" />}</>, on: () => go("#/settings") },
+    { label: <><Icon n="bell" />{<T k="shell.nav.notifications" />}</>, on: () => openNotifications() },
+    "-",
+    { label: <><Icon n="globe" /><span className="grow" data-no-i18n="1">English</span>{ck(lang === "en")}</>, on: () => setLang("en"), on2: lang === "en" },
+    { label: <><span className="mn-ind" /><span className="grow" data-no-i18n="1">中文</span>{ck(lang === "zh")}</>, on: () => setLang("zh"), on2: lang === "zh" },
+    "-",
     { label: <><Icon n="book" />{<T k="shell.help.center" />}</>, on: () => toast(t("toast.help")) },
     { label: <><Icon n="keyboard" />{<T k="shell.help.shortcuts" />}</>, on: () => openModal(() => <Shortcuts />, "sm mn-keys") },
-    "-",
     { label: <><Icon n="chat" />{<T k="shell.help.contact" />}</>, on: () => toast(t("help.contactToast")) },
-  ], { start: true, cls: "mn-side" });
+  ], { start: true, cls: "mn-side mn-acct" });
 }
 function Shortcuts() {
   const { t } = useTx();

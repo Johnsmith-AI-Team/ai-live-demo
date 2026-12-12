@@ -35,7 +35,9 @@
     "liveBadge": "{n} live",
     "liveNow": "{n} live now",
     "expiring": "Shopee session expires in 3 days",
-    "language": "Language"
+    "language": "Language",
+    "account": "Account and settings",
+    "planTip": "See plan and usage"
   },
   "toast": {
     "help": "Opening the help center…"
