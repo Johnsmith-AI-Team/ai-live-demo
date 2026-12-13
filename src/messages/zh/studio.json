@@ -11,7 +11,6 @@
   "hidden": "不显示",
   "banner": "横幅",
   "addOverlay": "添加贴片",
-  "perProduct": "商品画面",
   "qaVisuals": "问答画面",
   "breakIns": "插播",
   "transitions": "转场",
@@ -200,5 +199,9 @@
   "pickOther": "换一段",
   "howAsk": "你指定的：以后有人这么问，所有直播都播这段",
   "howWhat": "按问题挑的：「{what}」",
-  "howKeep": "没有更贴的片段，接着播当前画面"
+  "howKeep": "没有更贴的片段，接着播当前画面",
+  "ppCta": "给单个商品定制画面",
+  "ppN": "{n} 件商品有专属画面",
+  "ppNone": "讲到某件商品时，换成它自己的画面",
+  "qaSub": "回答问题时换上的画面"
 }

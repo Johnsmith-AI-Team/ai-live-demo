@@ -41,7 +41,8 @@
     "prodN": "{n} products",
     "pickFirst": "Pick products first",
     "sampleScripts": "Sample scripts · rewritten when you swap products",
-    "scriptsRd": "{rd} of {en} confirmed"
+    "scriptsRd": "{rd} of {en} confirmed",
+    "visN": "{n} custom"
   },
   "pa": {
     "starting": "Starting…",

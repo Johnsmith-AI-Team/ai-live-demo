@@ -8,7 +8,8 @@ import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
 import { INTERACTION_MODES, samplesOf } from "../../lib/data";
 import { labelKey, useTx } from "../../lib/i18n";
-import { fmtTime, prodOf, SECS, secState, voiceOf } from "../../lib/model";
+import { customVis, fmtTime, prodOf, SECS, secState, voiceOf } from "../../lib/model";
+import { runAct } from "../../lib/actions";
 import { byId, hostOf, hostPic, onBeforeRender, sceneOf, useApp } from "../../lib/store";
 import { onStopAudio, stopAudio } from "../library/audio";
 import type { Draft } from "../../lib/types";
@@ -72,6 +73,17 @@ function runPreview(d: Draft, empty: string) {
   };
   step();
 }
+/** 会议议题 3.2：哪几件商品有专属画面，点了直接进画室那件商品 */
+function VisLine({ d }: { d: Draft }) {
+  const { t } = useTx();
+  const cv = customVis(d);
+  if (!cv.length) return <button className="link rv-vis none" onClick={() => runAct("s4Open:product")}>{t("launch.rv.perProdNone")}</button>;
+  return (
+    <button className="link rv-vis" onClick={() => runAct("s4Open:product:" + cv[0])}>
+      <span className="rv-vt">{cv.slice(0, 3).map((p) => <PImg key={p} p={prodOf(p)} />)}</span>{t("launch.rv.perProdN", { n: cv.length })}
+    </button>
+  );
+}
 function RoomCard({ d }: { d: Draft }) {
   const { t, label } = useTx();
   useRp();
@@ -81,7 +93,7 @@ function RoomCard({ d }: { d: Draft }) {
       <div className="between"><b className="h-card">{label("Room & visuals")}</b><a className="link small" href={`#/builder/${d.id}/visuals`}>{t("launch.rv.edit")}</a></div>
       <div className="rv2ph"><Phone d={d} id="phone" pid={RP.pid} caption={RP.cap} comment={RP.comment} /></div>
       <div className="phone-ctrl"><button className={RP.on ? "play on" : "play"} aria-label={t("launch.rv.playPreview")} onClick={() => runPreview(d, t("launch.rv.noLines"))}><Icon n={RP.on ? "pause" : "play"} /></button><div className="progress"><i id="pbar" style={RP.pct != null ? { width: RP.pct + "%" } : undefined} /></div></div>
-      <Dl rows={[[t("launch.rv.room"), sc ? label(sc.name) : t("launch.rv.roomDef")], [t("launch.rv.format"), t("launch.rv.mobile")]]} />
+      <Dl rows={[[t("launch.rv.room"), sc ? label(sc.name) : t("launch.rv.roomDef")], [t("launch.rv.perProd"), <VisLine key="v" d={d} />], [t("launch.rv.format"), t("launch.rv.mobile")]]} />
     </div>
   );
 }

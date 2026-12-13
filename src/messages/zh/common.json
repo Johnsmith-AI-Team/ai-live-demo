@@ -41,7 +41,8 @@
     "prodN": "{n} 个商品",
     "pickFirst": "先选商品",
     "sampleScripts": "示例话术 · 换成店铺商品后重写",
-    "scriptsRd": "{rd}/{en} 条已确认"
+    "scriptsRd": "{rd}/{en} 条已确认",
+    "visN": "{n} 件定制"
   },
   "pa": {
     "starting": "正在开播……",

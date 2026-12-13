@@ -144,7 +144,10 @@
     "goFix": "Fix",
     "strategy": "Presenting",
     "trainWait": "Your custom host is training · {n}%",
-    "trainWaitSub": "Everything else is set. Go live once it's done; we'll let you know."
+    "trainWaitSub": "Everything else is set. Go live once it's done; we'll let you know.",
+    "perProd": "Product visuals",
+    "perProdN": "{n} custom",
+    "perProdNone": "All general · Customise"
   },
   "pv": {
     "title": "Preview",

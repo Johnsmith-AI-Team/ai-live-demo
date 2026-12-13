@@ -144,7 +144,10 @@
     "goFix": "去修改",
     "strategy": "讲解策略",
     "trainWait": "复刻主播训练中 {n}%",
-    "trainWaitSub": "别的都配好了，练好就能开播，到时会通知你"
+    "trainWaitSub": "别的都配好了，练好就能开播，到时会通知你",
+    "perProd": "单品画面",
+    "perProdN": "{n} 件专属",
+    "perProdNone": "都用通用 · 去定制"
   },
   "pv": {
     "title": "预览",

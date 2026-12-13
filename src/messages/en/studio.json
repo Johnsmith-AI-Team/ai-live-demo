@@ -11,7 +11,6 @@
   "hidden": "Hidden",
   "banner": "Banner",
   "addOverlay": "Add overlay",
-  "perProduct": "Product visuals",
   "qaVisuals": "Q&A visuals",
   "breakIns": "Break-ins",
   "transitions": "Transitions",
@@ -200,5 +199,9 @@
   "pickOther": "Change",
   "howAsk": "Picked by you. This question plays this clip in every live.",
   "howWhat": "Picked by the question: “{what}”",
-  "howKeep": "No closer clip. Keeps the current footage."
+  "howKeep": "No closer clip. Keeps the current footage.",
+  "ppCta": "Per-product look",
+  "ppN": "{n} customised",
+  "ppNone": "Its own look while it’s on",
+  "qaSub": "What shows while answering a question"
 }

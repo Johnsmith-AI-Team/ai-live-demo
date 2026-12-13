@@ -1,0 +1,70 @@
+/* 第 42 轮（会议议题 3）：画室入口说结果、改完回显、情境入口、视图减法 */
+@keyframes se-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes se-pop{0%{opacity:0;transform:scale(.6)}70%{opacity:1;transform:scale(1.06)}100%{transform:scale(1)}}
+@keyframes se-wand{0%,100%{transform:rotate(0)}30%{transform:rotate(-14deg) scale(1.08)}60%{transform:rotate(8deg)}}
+
+/* 画面节：给单个商品定制画面 */
+.s4-pp{position:relative;display:flex;align-items:center;gap:11px;width:100%;margin:0 0 8px;padding:11px 12px;border:1px solid var(--border);border-radius:12px;background:linear-gradient(135deg,rgb(244 246 255),var(--surface) 62%);text-align:left;overflow:hidden;transition:border-color .2s,box-shadow .25s,transform .2s var(--s4-ease)}
+.s4-pp::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgb(255 255 255 / 70%) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s var(--s4-ease);pointer-events:none}
+.s4-pp:hover:not(:disabled){border-color:rgb(61 90 254 / 35%);box-shadow:0 6px 18px rgb(61 90 254 / 10%);transform:translateY(-1px)}
+.s4-pp:hover:not(:disabled)::after{transform:translateX(120%)}
+.s4-pp:active:not(:disabled){transform:scale(.985)}
+.s4-pp:disabled{opacity:.55}
+.s4-pp.on{border-color:rgb(61 90 254 / 28%)}
+.s4-ppi{flex:none;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--s5-acc);color:rgb(255 255 255);box-shadow:0 4px 10px rgb(61 90 254 / 28%)}
+.s4-ppi .ico{width:16px;height:16px}
+.s4-pp:hover:not(:disabled) .s4-ppi .ico{animation:se-wand .6s var(--s4-ease)}
+.s4-pp .grow{min-width:0}
+.s4-pp b{display:block;font-size:13px;font-weight:650;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s4-pp i{display:block;margin-top:1px;font-style:normal;font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.s4-pp.on i{color:var(--s5-acc);font-weight:600}
+.s4-pp>.ico:last-child{flex:none;width:13px;height:13px;color:var(--faint);transition:transform .2s var(--s4-ease)}
+.s4-pp:hover>.ico:last-child{transform:translateX(2px)}
+.s4-ppt{flex:none;display:flex;align-items:center}
+.s4-ppt .s4-ppim{width:26px;height:26px;border-radius:8px;box-shadow:0 0 0 2px var(--surface);animation:se-pop .42s var(--s4-ease) both}
+.s4-ppt .s4-ppim+.s4-ppim{margin-left:-8px}
+.s4-ppt .i1{animation-delay:.06s}.s4-ppt .i2{animation-delay:.12s}
+.s4-ppt em{margin-left:4px;font-style:normal;font-size:11px;font-weight:650;color:var(--muted)}
+
+/* 画室顶部：「更多」里的视角名字换的时候淡入 */
+.s4-mv{display:inline-block;animation:se-in .24s var(--s4-ease) both}
+
+/* 话术列表、预览商品列表：有专属画面的标记 */
+.s5-vmk{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:1px 6px;border-radius:99px;background:rgb(61 90 254 / 9%);color:var(--s5-acc);font-style:normal;font-size:11px;font-weight:650;vertical-align:middle}
+.s5-vmk .ico{width:11px;height:11px}
+.s6-pi .s5-vmk{margin:0 4px 0 0;padding:2px 4px}
+
+/* 预览：当前商品的画面 */
+.s6-ctl{width:min(540px,100%)}
+.s6-vis{flex:none;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px 0 9px;border-radius:99px;background:var(--subtle);color:var(--fg-2);font-size:12px;font-weight:600;white-space:nowrap;transition:background .18s,color .18s,transform .15s var(--s5-ease)}
+.s6-vis .ico{width:13px;height:13px}
+.s6-vis em{font-style:normal;padding:0 6px;border-radius:99px;background:var(--surface);color:var(--muted);font-size:11px}
+.s6-vis.on em{background:rgb(61 90 254 / 10%);color:var(--s5-acc)}
+.s6-vis>.ico:last-child{width:11px;height:11px;opacity:.55;transition:transform .2s var(--s5-ease)}
+.s6-vis:hover{background:var(--surface);color:var(--fg);box-shadow:0 0 0 1px var(--border)}
+.s6-vis:hover>.ico:last-child{transform:translateX(2px);opacity:.9}
+.s6-vis:active{transform:scale(.97)}
+
+/* 汇总页画面卡：哪几件有专属画面 */
+.rv-vis{display:inline-flex;align-items:center;gap:8px;font-weight:550;text-align:left}
+.rv-vis.none{color:var(--muted);font-weight:500}
+.rv-vt{display:inline-flex}
+.rv-vt>*{width:22px;height:22px;border-radius:6px;box-shadow:0 0 0 2px var(--surface);animation:se-pop .4s var(--s4-ease) both}
+.rv-vt>*+*{margin-left:-6px}
+.rv-vt>*:nth-child(2){animation-delay:.06s}.rv-vt>*:nth-child(3){animation-delay:.12s}
+
+/* 复盘：讲这件商品时的表现旁边 */
+.rvis{display:flex;align-items:center;gap:7px;width:100%;margin-top:12px;padding:9px 10px;border:1px dashed var(--border-strong);border-radius:10px;color:var(--fg-2);font-size:12.5px;font-weight:600;text-align:left;transition:border-color .18s,background .18s,color .18s}
+.rvis .ico{width:14px;height:14px}
+.rvis span{flex:1}
+.rvis>.ico:last-child{width:12px;height:12px;opacity:.55;transition:transform .2s var(--s5-ease)}
+.rvis:hover{border-style:solid;border-color:rgb(61 90 254 / 35%);background:rgb(61 90 254 / 4%);color:var(--s5-acc)}
+.rvis:hover>.ico:last-child{transform:translateX(2px);opacity:1}
+.rvis.on{border-style:solid;color:var(--s5-acc)}
+
+@media (prefers-reduced-motion:reduce){.s4-pp::after,.s4-ppt .s4-ppim,.s4-mv,.rv-vt>*,.s4-pp:hover .s4-ppi .ico{animation:none;transition:none}}
+button.rv-vis,button.rv-vis:hover{text-decoration:none}
+.rv-vis{white-space:nowrap;transition:color .15s}
+.rv-vis:hover{color:var(--s5-acc)}
+.rv-vis::after{content:"›";margin-left:-2px;color:var(--faint);transition:transform .2s var(--s5-ease)}
+.rv-vis:hover::after{transform:translateX(2px);color:var(--s5-acc)}

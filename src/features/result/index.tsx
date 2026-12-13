@@ -6,10 +6,10 @@
 import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
-import { registerAction } from "../../lib/actions";
+import { registerAction, runAct } from "../../lib/actions";
 import { INTERACTION_MODES, samplesOf } from "../../lib/data";
 import { m as msg, uiLocale, useTx } from "../../lib/i18n";
-import { flagged, fmtTime, money, prodOf, voiceOf } from "../../lib/model";
+import { customVis, flagged, fmtTime, money, prodOf, voiceOf } from "../../lib/model";
 import { closeOverlay, openMenu, openModal, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { anyDraft, byId, hostOf, isGone, now, render, S, save, sceneOf, useApp, useVersion } from "../../lib/store";
@@ -485,6 +485,7 @@ function ProductsTab({ m, snap }: { m: Model; snap: Snap }) {
   const { d } = m;
   const onScreen = (pid: string) => m.seg.filter((x) => x.pid === pid).reduce((a, x) => a + x.b - x.a, 0);
   const open = R.open || m.bySales[0]!.pid;
+  const isLiveD = d.live === "live" || d.live === "preparing";
   const parts = [["open", "open"], ["points", "points"], ["use", "use"]] as const;
   return (
     <>
@@ -511,7 +512,9 @@ function ProductsTab({ m, snap }: { m: Model; snap: Snap }) {
                   <div className="rscr-s"><b>{r("pt.while")}</b>
                     <div className="rkv"><span>{r("metric.viewers")}</span><b>{r("pt.vsAvg", { v: `${vd >= 0 ? "+" : "−"}${pct(Math.abs(vd))}` })}</b><span>{r("fp.onScreen")}</span><b>{r("pt.onS", { n: onScreen(p.pid), k: segs.length })}</b><span>{r("pt.c2o")}</span><b>{pct(conv)}</b></div>
                     {changed && stillIn ? <><button className="btn sm" onClick={(e) => { e.stopPropagation(); resUseScript(p.pid); }}><Icon n="copy" />{r("pt.useAgain")}</button><p className="small muted" style={{ marginTop: 8 }}>{r("pt.replaces")}</p></>
-                      : stillIn ? <a className="btn sm" href={`#/builder/${d.id}/products`}><Icon n="edit" />{r("pt.edit")}</a> : <span className="small muted">{r("pt.gone")}</span>}</div>
+                      : stillIn ? <a className="btn sm" href={`#/builder/${d.id}/scripts`} onClick={(e) => e.stopPropagation()}><Icon n="edit" />{r("pt.edit")}</a> : <span className="small muted">{r("pt.gone")}</span>}
+                    {/* 会议议题 3.3：复盘时觉得这件商品画面不够，直接去给它定制（下一场用） */}
+                    {stillIn && !isLiveD ? <button className={`rvis ${customVis(d).includes(p.pid) ? "on" : ""}`} onClick={(e) => { e.stopPropagation(); runAct("s4Open:product:" + p.pid); }}><Icon n="layers" /><span>{r(customVis(d).includes(p.pid) ? "pt.visOn" : "pt.visCta")}</span><Icon n="chev" /></button> : null}</div>
                 </div></td></tr>
               ) : null}
             </Fragment>

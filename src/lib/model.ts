@@ -343,12 +343,14 @@ function secStateBase(d: Draft, id: string): SecSt {
   }
   const st = stepState(d, id);
   const val: Msg = id === "avatar" ? (d.host ? [lb(hostOf(d.host)!.name), " · ", voiceOf(d.voice) ? lb(voiceOf(d.voice)!.name) : m("common.sec.noVoice")] : m("common.sec.chooseAvatar"))
-    : id === "visuals" ? (d.scene ? (sceneOf(d.scene) ? lb(sceneOf(d.scene)!.name) : m("common.sec.room")) : m("common.sec.pickRoom"))
+    : id === "visuals" ? (d.scene ? [sceneOf(d.scene) ? lb(sceneOf(d.scene)!.name) : m("common.sec.room"), ...(customVis(d).length ? [" · ", m("common.sec.visN", { n: customVis(d).length })] : [])] : m("common.sec.pickRoom"))
     : (d.interaction ? lb(byId(INTERACTION_MODES, d.interaction)!.name) : m("common.st.chooseReplies"));
   if (!st.done) return { st: st.wait ? "wait" : st.attn ? "warn" : "todo", val: st.wait ? [lb(hostOf(d.host)!.name), " · ", st.msg!] : st.msg || val };
   if (fromSetup && !conf) return { st: "pre", val };
   return { st: "ok", val };
 }
+/** 有专属画面的商品（会议议题 3.2：画面卡、话术步、预览、复盘都用它回显） */
+export const customVis = (d: Draft) => { const v = (d.vis as { product?: Record<string, unknown> } | undefined)?.product || {}; return d.products.filter((p) => !!v[p]); };
 export function secState(d: Draft, id: string): SecSt {
   let st = secStateBase(d, id);
   // Step 3：改了平台或语言后要重检的节

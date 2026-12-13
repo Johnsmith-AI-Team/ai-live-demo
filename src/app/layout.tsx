@@ -28,6 +28,7 @@ import "../styles/33-break-ins.css";
 import "../styles/34-plan-time.css";
 import "../styles/35-split-scripts.css";
 import "../styles/36-knowledge-basis.css";
+import "../styles/37-studio-entry.css";
 
 export const metadata: Metadata = { title: "Johnsmith.ai · v1.5" };
 

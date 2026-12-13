@@ -248,7 +248,9 @@
     "replaces": "Replaces the current script in the live content.",
     "edit": "Edit in live content",
     "gone": "This product is no longer in the live content.",
-    "note": "Scripts are shown as they were during this live. “Changed since” means the live content now has a different version."
+    "note": "Scripts are shown as they were during this live. “Changed since” means the live content now has a different version.",
+    "visCta": "Custom visuals for it",
+    "visOn": "Edit its custom visuals"
   },
   "changedSince": "Changed since",
   "sameNow": "Same as now",

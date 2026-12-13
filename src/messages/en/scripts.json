@@ -385,5 +385,6 @@
     "newD": "This script was written from the old info.",
     "rewrite": "Rewrite from new info",
     "thinAi": "This product has little info, so AI can only work from the name and specs."
-  }
+  },
+  "visCustomTip": "This product has custom visuals"
 }

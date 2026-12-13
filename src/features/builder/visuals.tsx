@@ -9,7 +9,7 @@ import { type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode,
 import { Icon } from "../../components/icon";
 import { registerAction, runAct } from "../../lib/actions";
 import { m, useTx } from "../../lib/i18n";
-import { type Clip, clipAt, clipSlots, clipsOfEl, clipUsable, cloneOn, dropClipLink, generalClip, idleClips, prodOf, qaPick, type Slot, textOf, whatOf } from "../../lib/model";
+import { type Clip, clipAt, clipSlots, clipsOfEl, clipUsable, cloneOn, customVis, dropClipLink, generalClip, idleClips, prodOf, qaPick, type Slot, textOf, whatOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openMenu, openModal, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { hostOf, render, repaint, save, useVersion } from "../../lib/store";
@@ -160,7 +160,7 @@ export function VisualsSection({ d }: { d: BD }) {
   const pos = cardPos(G);
   // 画布上可以直接选中贴片、拖动位置、拉角缩放；更细的（图层、属性、按元素）进画布编辑
   const selId = G.some((L) => L.id === S4.sel) ? S4.sel : null, pp = useChanged(selId);
-  const nP = Object.keys(v.product).filter((p) => d.products.includes(p)).length, nQ = Object.keys(v.qa).length, nT = v.trans.items.filter((x) => x.on && assetOf(x.id)).length;
+  const cv = customVis(d), nP = cv.length, nQ = Object.keys(v.qa).length, nT = v.trans.items.filter((x) => x.on && assetOf(x.id)).length;
   const nB = cloneOn(d) ? d.products.filter((pid) => clipsOfEl(d, "p:" + pid).length).length : -1;
   const row = (view: string, ic: string, name: string, val: ReactNode) => (
     <button key={name} className="s4-mr" onClick={() => openStudio(view)}><span className="s4-mi"><Icon n={ic} /></span><span className="grow">{t(name)}</span><b>{val}</b><Icon n="chev" /></button>
@@ -211,10 +211,16 @@ export function VisualsSection({ d }: { d: BD }) {
             )}
           </div>
           <div className="s4-more">
+            {/* 会议议题 3.1：按钮说结果——给单个商品定制画面；3.2：定制过的商品直接露出来 */}
+            <button className={`s4-pp ${nP ? "on" : ""}`} onClick={() => openStudio("product" + (cv[0] ? ":" + cv[0] : ""))} disabled={!d.products.length}>
+              <span className="s4-ppi"><Icon n="wand" /></span>
+              <span className="grow"><b>{t("studio.ppCta")}</b><i>{nP ? t("studio.ppN", { n: nP }) : t("studio.ppNone")}</i></span>
+              {nP ? <span className="s4-ppt">{cv.slice(0, 3).map((p, i) => <ProdImg key={p} p={prodOf(p)!} cls={`s4-ppim i${i}`} />)}{nP > 3 ? <em className="num">{`+${nP - 3}`}</em> : null}</span> : null}
+              <Icon n="chev" />
+            </button>
             {nB >= 0 ? row("product", "video", "studio.hostClips", t("studio.clipsBound", { n: nB, m: d.products.length })) : null}
-            {row("product", "box", "studio.perProduct", nP ? t("studio.nCustom", { n: nP }) : "—")}
-            {row("qa", "chat", "studio.qaVisuals", nQ ? t("studio.nCustom", { n: nQ }) : "—")}
             {row("break", "sparkle", "studio.breakIns", t("studio.brkOnN", { n: BREAKS.filter((b) => stratOf(d).brk[b.id]?.on).length }))}
+            {row("qa", "chat", "studio.qaVisuals", nQ ? t("studio.nCustom", { n: nQ }) : "—")}
             {row("product", "film", "studio.transitions", t("studio.nVideos", { n: nT }))}
           </div>
         </aside>
@@ -326,22 +332,24 @@ export function Studio({ d }: { d: BD }) {
   const pop = holdPop ? popRef.current : pp.changed;
   popRef.current = pop;
   useEffect(() => { holdPop = false; });
-  // 互动不常用，收进最后一格「更多」；在互动视角时这一格显示「互动」
-  const views = [["general", "general", "layers"], ["product", "products", "box"], ["qa", "qa", "chat"], ["break", "breakIns", "sparkle"], ["guide", "guides", "radio"]] as const;
-  const vi = views.findIndex((x) => x[0] === S4.view);
+  // 会议议题 3.4：单品、插播常驻；问答、主动互动不常用，收进最后一格「更多」，在这两个视角时这一格显示它的名字
+  const views = [["general", "general", "layers"], ["product", "products", "box"], ["break", "breakIns", "sparkle"], ["more", "more", "more"]] as const;
+  const MORE = [["qa", "qa", "chat", "qaSub"], ["guide", "guides", "radio", "guidesSub"]] as const;
+  const inMore = MORE.find((x) => x[0] === S4.view);
+  const vi = inMore ? 3 : views.findIndex((x) => x[0] === S4.view);
   const goView = (k: string) => { S4.view = k; S4.sel = null; S4.round = 0; S4.q = ""; render(); };
-  const moreMenu = (el: Element) => openMenu(el, [{ on2: S4.view === "guide", on: () => goView("guide"),
-    label: <span className="s4-mm"><span className="s4-ii"><Icon n="radio" /></span><span className="grow"><b>{t("studio.guides")}</b><i>{t("studio.guidesSub")}</i></span>{S4.view === "guide" ? <Icon n="check" /> : null}</span> }], { cls: "s4-moremenu" });
+  const moreMenu = (el: Element) => openMenu(el, MORE.map(([k, n, ic, sub]) => ({ on2: S4.view === k, on: () => goView(k),
+    label: <span className="s4-mm"><span className="s4-ii"><Icon n={ic} /></span><span className="grow"><b>{t("studio." + n)}</b><i>{t("studio." + sub)}</i></span>{S4.view === k ? <Icon n="check" /> : null}</span> })), { cls: "s4-moremenu" });
   const rootRef = useRef<HTMLDivElement>(null);
   return (
     <div ref={rootRef} className={`s4-studio ${isEnter && !reduce() ? "s4-enter" : ""} ${prod && S4.dock ? "dock-open" : ""}`}>
       <header className="s4-top">
         <button className="btn icon ghost" onClick={exitStudio} aria-label={t("studio.close")} title="Esc"><Icon n="close" /></button>
         <div className="s4-tt"><b>{t("studio.title")}</b><span>{d.name}</span></div>
-        <div className="s4-views" data-ind="views" style={{ "--n": 5, "--i": vi } as CSSProperties}>
+        <div className="s4-views" data-ind="views" style={{ "--n": 4, "--i": vi } as CSSProperties}>
           <i className="s4-ind" />
-          {views.map(([k, n, ic]) => k === "guide"
-            ? <button key={k} aria-pressed={k === S4.view} aria-haspopup="menu" onClick={(e) => moreMenu(e.currentTarget)}><Icon n={k === S4.view ? ic : "more"} /><span>{t(k === S4.view ? "studio." + n : "studio.more")}</span><Icon n="chevd" /></button>
+          {views.map(([k, n, ic]) => k === "more"
+            ? <button key={k} aria-pressed={!!inMore} aria-haspopup="menu" onClick={(e) => moreMenu(e.currentTarget)}><Icon n={inMore ? inMore[2] : "more"} /><span key={inMore ? inMore[0] : "more"} className="s4-mv">{t("studio." + (inMore ? inMore[1] : n))}</span><Icon n="chevd" /></button>
             : <button key={k} aria-pressed={k === S4.view} onClick={() => goView(k)}><Icon n={ic} /><span>{t("studio." + n)}</span></button>)}
         </div>
         <div className="s4-tr">

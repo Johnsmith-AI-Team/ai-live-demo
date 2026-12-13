@@ -7,7 +7,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../../components/icon";
 import { SCRIPTS } from "../../lib/data";
 import { useTx } from "../../lib/i18n";
-import { flagged, money, plain, prodOf, scriptText, textOf, unconfirmed, voiceOf } from "../../lib/model";
+import { customVis, flagged, money, plain, prodOf, scriptText, textOf, unconfirmed, voiceOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openMenu, toast } from "../../lib/overlay";
 import { m } from "../../lib/i18n";
 import { go, route } from "../../lib/router";
@@ -318,9 +318,10 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
     toast(m("scripts.confirmedOne", { name: p.name }), { label: m("scripts.confirmUndo"), on: () => { d.scripts[was]!.ready = false; UI.sel = was; save(d); render(); } });
   };
   const confirmAll = () => { let n = 0; unconfirmed(d).forEach((x) => { if (!probs(d, x).length) { d.scripts[x]!.ready = true; n++; } }); save(d); render(); toast(m("scripts.confirmedN", { n })); };
+  const cvs = customVis(d);
   const item = (x: string) => {
     const q = prodOf(x)!;
-    return <button key={x} className={`sl ${x === pid ? "on" : ""}`} onClick={() => { UI.sel = x; render(); }}><span className="pnum num">{d.products.indexOf(x) + 1}</span><Thumb p={q} /><span className="grow"><b data-no-i18n="1">{q.name}</b><span><ChipFor d={d} pid={x} /></span></span></button>;
+    return <button key={x} className={`sl ${x === pid ? "on" : ""}`} onClick={() => { UI.sel = x; render(); }}><span className="pnum num">{d.products.indexOf(x) + 1}</span><Thumb p={q} /><span className="grow"><b data-no-i18n="1">{q.name}</b><span><ChipFor d={d} pid={x} />{cvs.includes(x) ? <i className="s5-vmk" title={t("scripts.visCustomTip")}><Icon n="layers" />{t("scripts.custom")}</i> : null}</span></span></button>;
   };
   const text = textOf(s), words = plain(text).split(/\s+/).filter(Boolean).length;
   const fl = flagged(plain(text));

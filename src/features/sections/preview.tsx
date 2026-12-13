@@ -6,7 +6,8 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, useSyncExternal
 import { Icon } from "../../components/icon";
 import { INTERACTION_MODES, samplesOf } from "../../lib/data";
 import { useTx } from "../../lib/i18n";
-import { prodOf, voiceOf } from "../../lib/model";
+import { customVis, prodOf, voiceOf } from "../../lib/model";
+import { runAct } from "../../lib/actions";
 import { closeOverlay, currentOverlay, onClose, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go, route, useRoute } from "../../lib/router";
 import { registerRoot } from "../../lib/slots";
@@ -116,7 +117,7 @@ function Pv() {
   useVersion();
   const { t, label } = useTx();
   const d = cur(); if (!d) return null;
-  const q = pvQueue(d), i = Math.max(0, q.indexOf(PV.pid || "")), L = PV.pid ? pvLines(d, PV.pid) : [];
+  const q = pvQueue(d), i = Math.max(0, q.indexOf(PV.pid || "")), L = PV.pid ? pvLines(d, PV.pid) : [], cvs = customVis(d);
   const bar = (L.length ? Math.min(100, (PV.li / L.length) * 100) : 0) + "%";
   // 原型切模式、切页签是 openModal 整块重画：画面缩放等入场动画会重播，用 key 换新节点
   return (
@@ -134,6 +135,8 @@ function Pv() {
           <div className={`s6-ctl ${PV.mode === "qr" ? "hide" : ""}`}>
             <button className={`s6-play ${PV.playing ? "on" : ""}`} aria-label={t("launch.pv.play")} onClick={() => (PV.playing ? pvStop() : pvPlay())}><Icon n={PV.playing ? "pause" : "play"} /></button>
             <div className="grow"><b data-no-i18n="1">{PV.pid ? `${pname(PV.pid)} · ${i + 1}/${q.length}` : "—"}</b><div className="s6-bar"><i style={{ width: bar }} /></div></div>
+            {/* 会议议题 3.3：看着预览觉得这件商品的画面不对，直接去定制 */}
+            {PV.pid ? <button className={`s6-vis ${cvs.includes(PV.pid) ? "on" : ""}`} onClick={() => { pvStop(); closeOverlay(); runAct("s4Open:product:" + PV.pid); }}><Icon n="layers" />{t("scripts.visT")}<em>{t(cvs.includes(PV.pid) ? "scripts.custom" : "scripts.visGeneral")}</em><Icon n="chev" /></button> : null}
             <label className="row small s6-sa"><Sw on={PV.safe} label={t("launch.pv.safe")} onClick={() => { PV.safe = !PV.safe; repaint(); }} />{t("launch.pv.safe")}</label>
           </div>
         </section>
@@ -150,7 +153,7 @@ function SidePv({ d }: { d: Draft }) {
   const { t, label } = useTx();
   // 语速滑块只刷新自己（原型就地改 DOM），不整页重绘，正在说的句子不打断
   const [, bumpRate] = useState(0);
-  const v = voiceOf(d.voice), q = pvQueue(d);
+  const v = voiceOf(d.voice), q = pvQueue(d), cv = customVis(d);
   const listen = () => { const L = q.length ? pvLines(d, PV.pid && q.includes(PV.pid) ? PV.pid : q[0]!) : []; speak(L[0] || "Hi everyone, welcome to the live."); };
   const pick = (pid: string) => {
     PV.pid = pid; PV.li = 0; PV.cap = null;
@@ -165,7 +168,7 @@ function SidePv({ d }: { d: Draft }) {
       </div>
       <div className="s6-plh small muted">{t("launch.pv.products")}</div>
       <div className="s6-pl">{d.products.map((pid) => { const ok = q.includes(pid); return (
-        <button key={pid} className={`s6-pi ${PV.pid === pid ? "on" : ""} ${ok ? "" : "na"}`} onClick={() => pick(pid)}><PImg p={prodOf(pid)} cls="s5-pi sm" /><span className="grow ellipsis" data-no-i18n="1">{pname(pid)}</span>{ok ? <Icon n="play" /> : <span className="small muted">{label("No script")}</span>}</button>
+        <button key={pid} className={`s6-pi ${PV.pid === pid ? "on" : ""} ${ok ? "" : "na"}`} onClick={() => pick(pid)}><PImg p={prodOf(pid)} cls="s5-pi sm" /><span className="grow ellipsis" data-no-i18n="1">{pname(pid)}</span>{cv.includes(pid) ? <i className="s5-vmk" title={t("scripts.visCustomTip")}><Icon n="layers" /></i> : null}{ok ? <Icon n="play" /> : <span className="small muted">{label("No script")}</span>}</button>
       ); })}</div>
     </>
   );
