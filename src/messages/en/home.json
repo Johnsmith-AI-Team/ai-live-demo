@@ -71,7 +71,6 @@
     "recreate": "Recreate a past stream",
     "assetsFirst": "Set up host & voice first",
     "chooseTemplate": "Choose a template",
-    "browseTemplates": "Browse templates",
     "finishContent": "Finish your live content",
     "progress": "{done} of {total} set up · Next: {next}",
     "previewRoom": "Preview your live room",
@@ -88,6 +87,7 @@
     "done": "Done",
     "reqOpens": "Opening the video requirements…",
     "moreTpl": "More templates",
+    "moreN": "{n} more",
     "trainingN": "Training {n}%",
     "waitTrain": "wait for your host to finish training",
     "readySoon": "Preview once training is done. We'll let you know."

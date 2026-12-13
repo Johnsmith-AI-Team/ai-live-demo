@@ -926,31 +926,47 @@
   color: var(--muted);
 }
 
+/* 更多模板：其余模板的竖屏小卡叠成一摞，悬停散开 */
 .hg-tpl.more .hg-tpl-i {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: 1.5px dashed var(--border-strong);
-  background: rgb(250 250 248);
-  box-shadow: none;
-  color: var(--fg-2);
+  display: grid;
+  place-items: center;
+  background: linear-gradient(160deg, rgb(248 247 243) 0%, rgb(240 238 232) 100%);
 }
 
-.hg-tpl.more .hg-tpl-i .ico {
-  width: 20px;
-  height: 20px;
+.hg-fan {
+  position: relative;
+  height: 72%;
+  aspect-ratio: 9 / 16;
 }
 
-.hg-tpl.more .hg-tpl-i b {
-  font-size: 13px;
-}
-
-.hg-tpl.more:hover .hg-tpl-i {
-  border-color: var(--fg-2);
+.hg-fan-c {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 9px;
   background: rgb(255 255 255);
+  box-shadow: 0 0 0 2px rgb(255 255 255), 0 8px 18px rgb(17 17 16 / 16%);
+  transform: translateX(calc(var(--i) * 46%)) translateY(calc(var(--i) * var(--i) * 6%)) rotate(calc(var(--i) * 9deg));
+  transition: transform .5s cubic-bezier(.2, .8, .2, 1), box-shadow .3s;
 }
+
+.hg-fan-c:nth-child(2) { z-index: 1; }
+
+/* 竖屏画面下半截是台面，只露上面三分之二：主播在中间 */
+.hg-fan-c .room {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 150%;
+}
+
+.hg-tpl.more:hover .hg-fan-c {
+  transform: translateX(calc(var(--i) * 74%)) translateY(calc(var(--i) * var(--i) * 4% - 3%)) rotate(calc(var(--i) * 13deg));
+  box-shadow: 0 0 0 2px rgb(255 255 255), 0 14px 26px rgb(17 17 16 / 20%);
+}
+
+.hg-tpl.more:hover .hg-tpl-i { transform: none; }
 
 .hg-empty {
   display: flex;
@@ -1738,6 +1754,8 @@
   .hg-tpl {
     animation: none;
   }
+
+  .hg-fan-c { transition: none; }
 }
 
 /* ---------- 互动和问答：宽屏铺开、问答回复、商品多选 ---------- */

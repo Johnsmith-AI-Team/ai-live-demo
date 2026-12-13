@@ -71,7 +71,6 @@
     "recreate": "复刻往期直播",
     "assetsFirst": "先设置主播和声音",
     "chooseTemplate": "选一个模板",
-    "browseTemplates": "浏览模板",
     "finishContent": "把直播内容配完",
     "progress": "已配好 {done}/{total} · 下一步：{next}",
     "previewRoom": "预览你的直播间",
@@ -88,6 +87,7 @@
     "done": "完成",
     "reqOpens": "正在打开素材要求…",
     "moreTpl": "更多模板",
+    "moreN": "还有 {n} 个",
     "trainingN": "训练中 {n}%",
     "waitTrain": "等复刻主播练好",
     "readySoon": "练好就能预览开播，到时会通知你"

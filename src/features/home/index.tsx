@@ -273,10 +273,11 @@ function ReturningHome() {
 const firstDraft = () => S.drafts.filter((d) => d.live !== "live" && d.live !== "ended").sort((a, b) => b.updated - a.updated)[0];
 
 const GOAL_IC: Record<string, string> = { quick: "video", clone: "copy", assets: "user" };
-/** 新手第一步：直接挑一个热门模板 */
+/** 新手第一步：直接挑一个热门模板；最后一格是其余模板叠成一摞，悬停散开，点开看全部 */
+const TOP = ["kitchen", "tech", "beauty"];
 function Tpls() {
   const { t, label } = useTx();
-  const l = ["kitchen", "tech", "beauty"].map((id) => byId(PRESETS, id)!);
+  const l = TOP.map((id) => byId(PRESETS, id)!), rest = PRESETS.filter((p) => !TOP.includes(p.id));
   return (
     <div className="hg-tpls">
       {l.map((p, i) => (
@@ -285,7 +286,10 @@ function Tpls() {
           <span className="hg-tpl-t"><b>{label(p.name)}</b><span>{label(p.theme)}</span></span>
         </button>
       ))}
-      <button className="hg-tpl more" style={{ ["--k" as string]: 3 }} onClick={act("create")}><span className="hg-tpl-i"><Icon n="layers" /><b>{t("home.g.moreTpl")}</b></span></button>
+      <button className="hg-tpl more" style={{ ["--k" as string]: 3 }} onClick={act("create")}>
+        <span className="hg-tpl-i"><span className="hg-fan" aria-hidden="true">{rest.slice(0, 3).map((p, i) => <span key={p.id} className="hg-fan-c" style={{ ["--i" as string]: i - 1 }}><Room id={p.scene} fmt="p" host={p.host} /></span>)}</span></span>
+        <span className="hg-tpl-t"><b>{t("home.g.moreTpl")}</b><span>{t("home.g.moreN", { n: rest.length })}</span></span>
+      </button>
     </div>
   );
 }
@@ -299,7 +303,7 @@ function GuideCard() {
     ? { id: "quick", t: t("home.g.continueFirst"), s: r!.ready ? t("home.g.readyToGo", { name: d.name }) : t("home.g.itemsLeft", { name: d.name, n: r!.total - r!.done }) }
     : { id: "quick", t: t("home.g.startFirst"), s: t("home.g.startFirstSub") };
   const goals = [g1, { id: "clone", t: t("home.g.recreate"), s: "" }, { id: "assets", t: t("home.g.assetsFirst"), s: "" }];
-  type Task = { t: string; s?: ReactNode; dyn?: boolean; done: boolean; act: string; btn: string; wait?: number };
+  type Task = { t: string; s?: ReactNode; dyn?: boolean; done: boolean; act: string; btn?: string; wait?: number };
   const next = d && r!.first ? tx(r!.first.st.msg) : "";
   const trained = !!st.trainStarted || st.kind === "returning";
   // 复刻：用复刻主播的那一场；除了等训练，别的都配好了就算「训练期间继续配置」完成
@@ -308,7 +312,8 @@ function GuideCard() {
   const tp = (hostOf("you") as { progress?: number } | undefined)?.progress ?? 0;
   const tasksBy: Record<string, Task[]> = {
     quick: [
-      { t: t("home.g.chooseTemplate"), done: !!d, act: "create", btn: t("home.g.browseTemplates") },
+      // 模板直接摊在这一步里（最后一格「更多模板」看全部），右边不再放按钮
+      { t: t("home.g.chooseTemplate"), done: !!d, act: "create" },
       { t: t("home.g.finishContent"), dyn: !!d, s: d ? t("home.g.progress", { done: r!.done, total: r!.total, next }) : "", done: !!(d && r!.ready), act: d ? `go:#/builder/${d.id}/${firstStep(d)}` : "create", btn: t("common.pa.continueSetup") },
       { t: t("home.g.previewRoom"), done: !!(d && d.reviewed), act: d ? `go:#/builder/${d.id}/review` : "create", btn: t("home.g.preview") },
       st.persona === "new_admin"
@@ -358,7 +363,7 @@ function GuideCard() {
                 {i === cur && goal === "quick" && i === 0 ? <Tpls /> : null}
               </div>
               {i === cur && x.wait !== undefined ? <span className="hg-wait" data-train=""><i className="hg-wb"><i style={{ width: `${x.wait}%` }} /></i><span className="num">{t("home.g.trainingN", { n: x.wait })}</span></span>
-                : i === cur ? <button className={`btn ${goal === "quick" || (goal === "clone" && i > 1) ? "primary" : ""}`} onClick={() => run(x.act)}>{x.btn}</button> : x.done ? <span className="small muted hg-ok">{t("home.g.done")}</span> : null}
+                : i === cur && x.btn ? <button className={`btn ${goal === "quick" || (goal === "clone" && i > 1) ? "primary" : ""}`} onClick={() => run(x.act)}>{x.btn}</button> : x.done ? <span className="small muted hg-ok">{t("home.g.done")}</span> : null}
             </div>
           ))}
         </div>
