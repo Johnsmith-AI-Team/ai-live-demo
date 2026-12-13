@@ -47,7 +47,7 @@ export const freshScript = (pid: string): Script => Object.assign({ enabled: tru
 /** links：绑定到的直播元素，p:商品 / b:插播；一个片段可绑多处，一个元素也可绑多段。pid 是第一个绑定的商品，给旧代码读。
     主动互动（g:）不换画面、不绑片段：嘴上回应，画面接着播当前商品。
     问答不直接绑（会议 6.4）：片段写清「拍的是什么」（what），被问到时按问题挑；手动指定过的问法记在 asks 上，跨场生效 */
-export type Clip = { id: string; name: string; dur: string; st: "ready" | "review" | "failed" | "notcloned" | "uploading" | "training"; pid: string | null; mb: number; general?: boolean; why?: string; links?: string[]; pg?: number; auto?: boolean; tr?: boolean; what?: string; asks?: string[] };
+export type Clip = { id: string; name: string; dur: string; st: "ready" | "review" | "failed" | "notcloned" | "uploading" | "training"; pid: string | null; mb: number; general?: boolean; why?: string; links?: string[]; pg?: number; auto?: boolean; tr?: boolean; what?: string; asks?: string[]; main?: boolean };
 const CUTS = ["Closeup", "Pour", "Detail", "Hands_On", "Unbox", "Angle"];
 export const isClone = (h: { kind?: string } | undefined) => !!h && (h.kind === "Clone" || h.kind === "Custom");
 /** 这场用的是复刻主播：训练中也算，片段可以先绑；开播要等主播练好（见开播检查） */
@@ -172,8 +172,24 @@ export const clipsOfEl = (d: Draft, key: string): Clip[] => {
   return clipsFor(d.host!).filter((c) => c.st !== "notcloned" && linksOf(c).includes(key));
 };
 export const clipOfP = (d: Draft, pid: string) => clipsOfEl(d, "p:" + pid)[0];
-/** 没绑片段时播的通用片段 */
-export const generalClip = (d: Draft) => (cloneOn(d) ? clipsFor(d.host!).find((c) => c.general && clipUsable(c)) : undefined);
+/* 训练视频（会议 6.9）：本身就是一段不拿商品的画面，默认当通用片段用；片段库里设了别的通用片段就用那段 */
+type Vid = { n: string; d: number };
+const MAINS = new Map<string, Clip>();
+export function mainClip(hid: string): Clip {
+  const st = S as unknown as { trainVids?: Record<string, Vid[]>; trainClips?: Vid[]; mainVid?: Record<string, string> };
+  const v = st.trainVids?.[hid] || (hid === "you" && st.trainClips?.length ? st.trainClips : null);
+  const name = v?.[0]?.n || (st.mainVid?.[hid] || "").split(" · ")[0] || (hid === "alex" ? "Alex_Live_1202_full.mp4" : `${hostOf(hid)?.name.replace(/\W+/g, "_") || "Host"}_Training.mp4`);
+  const tot = v ? Math.round(v.reduce((a, x) => a + x.d, 0)) : 0;
+  const dur = tot ? `${Math.floor(tot / 60)}:${String(tot % 60).padStart(2, "0")}` : (st.mainVid?.[hid] || "").split(" · ")[1] || (hid === "alex" ? "8:42" : "3:20");
+  let c = MAINS.get(hid);
+  if (!c) { c = { id: "main", name, dur, st: "ready", pid: null, mb: 0, main: true, what: "Training video, no product" }; MAINS.set(hid, c); }
+  c.name = name; c.dur = dur;
+  return c;
+}
+/** 设成通用的那段（没设就是空，播训练视频） */
+export const setGeneral = (hid: string) => clipsFor(hid).find((c) => c.general && clipUsable(c));
+/** 没绑片段时播的通用片段：设了就用那段，没设就用训练视频 */
+export const generalClip = (d: Draft) => (cloneOn(d) ? setGeneral(d.host!) || mainClip(d.host!) : undefined);
 /** 没绑片段时播什么：排好的段落（商品、插播）播通用片段；临时插进来的回应（问答、互动）接着播当前商品的片段，
     当前商品也没有片段再播通用片段。curPid 是这时正在讲的商品（问答取它关联的第一个商品，没有就取第一个商品） */
 export function idleClips(d: Draft, key: string, curPid?: string | null): Clip[] {

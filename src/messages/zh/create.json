@@ -66,5 +66,6 @@
   "trainingN": "训练中 {n}%",
   "cloneHint": "现在就能配置，开播要等它练好",
   "cloneReady": "已就绪",
-  "toastClone": "已用复刻主播创建"
+  "toastClone": "已用复刻主播创建",
+  "toastCloneN": "已用复刻主播创建，{n} 件有片段的商品已选好"
 }

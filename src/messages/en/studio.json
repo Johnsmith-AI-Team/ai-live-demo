@@ -128,7 +128,8 @@
     "askHint": "This question will play this clip in every live",
     "autoHint": "Picks from the product’s clips by what they show",
     "askSaved": "Saved. This question now plays {name}",
-    "askCleared": "Back to picking by the question"
+    "askCleared": "Back to picking by the question",
+    "allLives": "This changes the host’s clips, for every live"
   },
   "guides": "Prompts",
   "noQa": "No Q&A yet",

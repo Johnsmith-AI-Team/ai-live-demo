@@ -12,6 +12,7 @@ import { hostsAll, myVoicePct, ownHosts, render, S, save, useApp } from "../../l
 import { go } from "../../lib/router";
 import { openCreate } from "../create";
 import { PAIR } from "../builder/data";
+import { clipsFor, isClone } from "../../lib/model";
 import { Shell } from "../shell/shell";
 import { playVoice, stopAudio, usePlaying } from "./audio";
 import "./voices-data";
@@ -125,6 +126,8 @@ export function LooksPage() {
                   {/* 训练中的复刻主播也能先用：配置可以先做，开播等它练好 */}
                   <button className="btn sm" disabled={!h.img && h.kind !== "Custom"} onClick={() => runAct(`useHost:${h.id}`)}>{t("library.looks.useInLive")}</button>
                 </div>
+                {/* 自己的主播：片段库在这里管（会议 6.8），配置页的「画面」卡打开的是同一个库 */}
+                {isClone(h) ? <button className="btn sm ghost lib-clips" onClick={() => runAct(`openClips:${h.id}`)}><Icon n="film" />{t("library.looks.clips")}<i className="num">{clipsFor(h.id).length}</i></button> : null}
               </div>
             </div>
           ))}

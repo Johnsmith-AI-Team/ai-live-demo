@@ -16,7 +16,8 @@
     "upload1to10": "Upload one or more clips, 3+ minutes in total",
     "takesHours": "Takes a few hours to a day",
     "pvVoice": "Paired voice",
-    "pvFit": "Works best for"
+    "pvFit": "Works best for",
+    "clips": "Clip library"
   },
   "train": {
     "title": "Train a custom host",
@@ -71,7 +72,9 @@
     "bgAuto": "Detected from your videos",
     "bgMan": "Changed by you",
     "toGreen": "It’s green screen",
-    "toReal": "It’s a real setting"
+    "toReal": "It’s a real setting",
+    "holdT": "Some videos show a product in hand",
+    "holdS": "The training video is the default general clip. Add a hands-free clip after training."
   },
   "voices": {
     "title": "Voices",

@@ -28,6 +28,8 @@ const TR = { list: [] as Clip[], n: 0, dc: 0, hov: "", timer: 0 as unknown as Re
 /** 示例里只有棚拍那段是绿幕；真拖进来的视频原型认不出，按实景算 */
 const bgOfName = (name: string) => (/studio|green/i.test(name) ? "green" : "real");
 /** 整位主播的背景：每段都是绿幕才能换场景，混了实景就跟着视频走；用户改过以用户的为准 */
+/** 训练视频默认就是通用片段（会议 6.9）：检查到手里拿着东西（开箱、试用这类），提示补一段空手的 */
+const holds = (name: string) => /unbox|hold|haul|demo|try|product/i.test(name);
 const detBg = () => { const u = used(); return u.length && u.every((c) => c.bg === "green") ? "green" : "real"; };
 const finalBg = () => TR.bg || detBg();
 
@@ -177,6 +179,12 @@ function BgBar() {
           <span className="grow"><b key={bg}>{t("library.train.bgIs." + bg)}</b><i>{t(man ? "library.train.bgMan" : "library.train.bgAuto")}</i></span>
           <button className="btn xs ghost" onClick={() => { const o = bg === "green" ? "real" : "green"; TR.bg = o === detBg() ? null : o; repaint(); }}>{t(bg === "green" ? "library.train.toReal" : "library.train.toGreen")}</button>
         </div>
+        {used().some((c) => holds(c.name)) ? (
+          <div className="tr-bgr tr-hold">
+            <span className="tr-bgi"><Icon n="box" /></span>
+            <span className="grow"><b>{t("library.train.holdT")}</b><i>{t("library.train.holdS")}</i></span>
+          </div>
+        ) : null}
       </div>
     </div>
   );

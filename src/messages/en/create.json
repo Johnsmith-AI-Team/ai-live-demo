@@ -66,5 +66,6 @@
   "trainingN": "Training {n}%",
   "cloneHint": "Set things up now. Going live waits until training is done.",
   "cloneReady": "Ready",
-  "toastClone": "Created with your custom host"
+  "toastClone": "Created with your custom host",
+  "toastCloneN": "Created with your host. {n} products with clips are already added."
 }

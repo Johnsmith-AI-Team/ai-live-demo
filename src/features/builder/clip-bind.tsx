@@ -25,9 +25,11 @@ export function elName(d: Draft, key: string, t: (k: string) => string, label: (
   return label(BREAKS.find((x) => x.id === id)?.name || "");
 }
 
-const CB = { key: "", sel: [] as string[], q: "", pv: "" as string, sug: [] as string[], top: [] as string[] };
-export function openClipBind(key: string) {
-  const d = cur(); if (!d || !d.host) return;
+const CB = { key: "", sel: [] as string[], q: "", pv: "" as string, sug: [] as string[], top: [] as string[], d: null as Draft | null, back: null as (() => void) | null };
+/** ctx：从片段库打开时带上草稿（主播页没有直播）和关掉后回到片段库 */
+export function openClipBind(key: string, ctx?: { d?: Draft; back?: () => void }) {
+  const d = ctx?.d || cur(); if (!d || !d.host) return;
+  CB.d = ctx?.d || null; CB.back = ctx?.back || null;
   if (key.startsWith("q:")) {
     const qa = qaOf(d).find((x) => x.id === key.slice(2)); if (!qa) return;
     const mine = askedClip(d, qa.q), auto = qaAuto(d, key).c, pid = qa.prods?.[0];
@@ -67,8 +69,9 @@ function Preview({ d, c }: { d: Draft; c: Clip | undefined }) {
 function ClipBind() {
   useVersion();
   const { t, label } = useTx();
-  const d = cur(); if (!d) return null;
+  const d = CB.d || cur(); if (!d) return null;
   const all = pool(d), q = CB.q.trim().toLowerCase();
+  const done = () => { closeOverlay(); const b = CB.back; CB.back = null; CB.d = null; if (b) b(); };
   const rk = (c: Clip) => (CB.top.includes(c.id) ? 0 : c.st === "ready" ? 1 : clipUsable(c) ? 2 : 3);
   const list = all.filter((c) => !q || c.name.toLowerCase().includes(q)).sort((a, b) => rk(a) - rk(b));
   // 不绑时播什么：问答接着播当前商品（它关联的第一个商品）的片段，商品、插播播通用片段
@@ -82,17 +85,17 @@ function ClipBind() {
     if (reply) {
       if (qa) setAsk(d, qa.q, CB.sel[0] || null);
       const c = all.find((x) => x.id === CB.sel[0]);
-      save(d); closeOverlay(); render(); toast(c ? m("studio.cb.askSaved", { name: nm(c) }) : m("studio.cb.askCleared"));
+      save(d); done(); render(); toast(c ? m("studio.cb.askSaved", { name: nm(c) }) : m("studio.cb.askCleared"));
       return;
     }
-    setClipLinks(d, CB.key, CB.sel); save(d); closeOverlay(); render();
+    setClipLinks(d, CB.key, CB.sel); save(d); done(); render();
     toast(CB.sel.length ? m("studio.cb.saved", { n: CB.sel.length }) : m("studio.cb.useGeneral"));
   };
   // 问答：每段写上属于哪件商品、拍的是什么，方便挑
   const meta = (c: Clip) => { const p = linksOf(c).find((k) => k.startsWith("p:")); return [p ? prodOf(p.slice(2))?.name || "" : "", whatOf(c)].filter(Boolean).join(" · "); };
   return (
     <>
-      <div className="modal-h"><div style={{ minWidth: 0 }}><h2 style={{ fontSize: 18 }}>{t(reply ? "studio.cb.qTitle" : "studio.cb.title")}</h2><p className="small muted ellipsis" data-no-i18n="1" style={{ marginTop: 4 }}>{elName(d, CB.key, t, label)}</p></div>
+      <div className="modal-h"><div style={{ minWidth: 0 }}><h2 style={{ fontSize: 18 }}>{t(reply ? "studio.cb.qTitle" : "studio.cb.title")}</h2><p className="small muted ellipsis" data-no-i18n="1" style={{ marginTop: 4 }}>{elName(d, CB.key, t, label)}</p>{reply ? null : <p className="small muted cb-all"><Icon n="info" />{t("studio.cb.allLives")}</p>}</div>
         <button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div>
       <div className="modal-b cb-b">
         <Preview key={pv ? pv.id : "none"} d={d} c={pv} />
@@ -125,10 +128,10 @@ function ClipBind() {
       </div>
       <div className="modal-f">
         <span className="small muted grow">{reply ? t(CB.sel.length ? "studio.cb.askHint" : "studio.cb.autoHint") : CB.sel.length > 1 ? t("studio.cb.selN", { n: CB.sel.length }) : CB.sel.length ? t("studio.cb.sel1") : gen ? t("studio.cb.selNone", { name: gen.name.replace(/\.(mp4|mov)$/i, "") }) : t("studio.cb.selNoneX")}</span>
-        <button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button>
+        <button className="btn" onClick={done}>{t("common.cancel")}</button>
         <button className="btn primary" onClick={ok}>{t("common.done")}</button>
       </div>
     </>
   );
 }
-registerAction("clipBind", openClipBind);
+registerAction("clipBind", (k) => openClipBind(k));

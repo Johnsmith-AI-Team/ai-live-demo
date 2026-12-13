@@ -19,6 +19,7 @@ import { openConnect } from "../shell/overlays";
 import { HOSTIMG, Room, SCENES2 } from "./room";
 import { Select } from "../../components/select";
 import { setTips } from "../builder/tips";
+import { clipProds } from "../builder/data";
 
 export { HOSTIMG, Room, SCENES2 } from "./room";
 
@@ -477,6 +478,13 @@ function crCreate() {
     d.host = clone; d.voice = cloneVoice(clone); d.voiceManual = false;
     d.confirmed = Object.assign({}, d.confirmed, { avatar: true });
     if (it && it.kind !== "past") msg = m("create.toastClone");
+    // 会议 6.10：同一套配置，只是默认值不同——有片段的商品先选上（从往期带入、指定了商品的不动）
+    const own = [...clipProds(clone)].filter((id) => prodOf(id));
+    if (own.length && (!d.products.length || d.sample) && !(prods && prods.length) && (!it || it.kind !== "past")) {
+      d.products = []; d.sample = false; d.scripts = {};
+      own.slice(0, 8).forEach((id) => { d.products.push(id); draftScript(d, id); });
+      msg = m("create.toastCloneN", { n: Math.min(8, own.length) });
+    }
   }
   S.drafts.unshift(d);
   save(d);
