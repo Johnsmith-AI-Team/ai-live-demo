@@ -10,13 +10,13 @@ import { registerAction } from "../../lib/actions";
 import { registerRoot } from "../../lib/slots";
 import { samplesOf } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
-import { B2LABEL, fmtClock, fmtTime, openSt, prodOf, secState } from "../../lib/model";
+import { B2LABEL, flagged, fmtClock, fmtTime, openSt, prodOf, scriptText, secState } from "../../lib/model";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { draftOf, now, onAfterSave, onBeforeRender, onSaveState, render, S, save, saveState, useApp, useVersion } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { HOSTIMG, Room } from "../create/room";
-import { InteractSection, LaunchSection, openChecks, openGoLive, openPreview, PlatformSection, ProductsSection, ReviewSection } from "../sections";
+import { InteractSection, LaunchSection, openChecks, openGoLive, openPreview, PlatformSection, ProductsSection, ReviewSection, ScriptsSection } from "../sections";
 import { AvatarSection, avatarStats } from "./avatar";
 import { A, b2first, b3goLabel, type BD, CONTENT, cur, goLabel, isLive, rv2Ready, rv3Def, SECS5, UI } from "./data";
 import { openPf } from "./platform";
@@ -87,10 +87,15 @@ function Vis({ d, id }: { d: Draft; id: string }) {
       </div>
     );
   }
+  if (id === "scripts") {
+    // 话术：像一页稿子，有敏感词的那行标出来
+    const fl = d.products.some((p) => d.scripts[p]?.enabled && flagged(scriptText(d.scripts[p])).length);
+    return <div className={`tv sc ${d.products.length ? "" : "none"}`}>{d.products.length ? <><i /><i className={fl ? "f" : ""} /><i /><i /></> : <Icon n="edit" />}</div>;
+  }
   const c = samplesOf(d.products)[0]!;
   return <div className="tv qa"><span>{c.q}</span><span className="a">{d.interaction && d.interaction !== "off" ? c.a : t("builder.rail.repliesOff")}</span></div>;
 }
-const SEC_IC: Record<string, string> = { platform: "calendar", products: "box", avatar: "user", visuals: "layers", interact: "chat" };
+const SEC_IC: Record<string, string> = { platform: "calendar", products: "box", scripts: "edit", avatar: "user", visuals: "layers", interact: "chat" };
 
 function PlatCard({ d, live }: { d: BD; live: boolean }) {
   const { t, label } = useTx();
@@ -124,13 +129,13 @@ function Rail({ d, active, control }: { d: BD; active: string; control?: boolean
     return (
       <aside className="r4 col b2r rl" aria-label={t("builder.rail.title")}>
         <button className="rl-tgl" onClick={() => { UI.col = false; render(); }} aria-label={t("builder.rail.showTitle")} title={t("builder.rail.showTitle")}><Icon n="panel" /></button>
-        <div className="rl-ring" title={t("builder.rail.ready", { n: ready })}>
+        <div className="rl-ring" title={t("builder.rail.ready", { n: ready, total: list.length })}>
           <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true">
             <circle cx="20" cy="20" r={r} className="bg" />
-            {preN ? <circle cx="20" cy="20" r={r} className="pre" strokeDasharray={`${(c * ready) / 4} ${c}`} transform="rotate(-90 20 20)" /> : null}
-            <circle cx="20" cy="20" r={r} className={`fg ${okN === 4 ? "full" : ""}`} strokeDasharray={`${(c * okN) / 4} ${c}`} transform="rotate(-90 20 20)" />
+            {preN ? <circle cx="20" cy="20" r={r} className="pre" strokeDasharray={`${(c * ready) / list.length} ${c}`} transform="rotate(-90 20 20)" /> : null}
+            <circle cx="20" cy="20" r={r} className={`fg ${okN === list.length ? "full" : ""}`} strokeDasharray={`${(c * okN) / list.length} ${c}`} transform="rotate(-90 20 20)" />
           </svg>
-          <b className="num">{`${ready}/4`}</b>
+          <b className="num">{`${ready}/${list.length}`}</b>
         </div>
         <nav className="rl-nav">
           {all.map((s) => (
@@ -159,8 +164,8 @@ function Rail({ d, active, control }: { d: BD; active: string; control?: boolean
           <span className="nth s7-cxi"><Icon n="radio" /></span><span className="grow s3-sched"><b>{t("builder.rail.control")}</b><i>{ctlSt}</i></span>
         </button>
       )}
-      <div className="nsum"><span>{t("builder.rail.ready", { n: ready })}</span><span className="muted small">{[preN ? t("builder.rail.toConfirm", { n: preN }) : "", warnN ? t("builder.rail.toFix", { n: warnN }) : ""].filter(Boolean).join(" · ") || t("builder.rail.anyOrder")}</span></div>
-      <div className="bar2"><i className="pre" style={{ width: `${(ready / 4) * 100}%` }} /><i style={{ width: `${(okN / 4) * 100}%` }} /></div>
+      <div className="nsum"><span>{t("builder.rail.ready", { n: ready, total: list.length })}</span><span className="muted small">{[preN ? t("builder.rail.toConfirm", { n: preN }) : "", warnN ? t("builder.rail.toFix", { n: warnN }) : ""].filter(Boolean).join(" · ") || t("builder.rail.anyOrder")}</span></div>
+      <div className="bar2"><i className="pre" style={{ width: `${(ready / list.length) * 100}%` }} /><i style={{ width: `${(okN / list.length) * 100}%` }} /></div>
       <div className="n3l b3list">
         {list.map((s) => (
           <button key={s.id} className={`n1 n3p ${on(s.id) ? "on" : ""} ${next && next.id === s.id ? "s3-next" : ""}`} onClick={() => goSec(s.id)}>
@@ -285,7 +290,8 @@ export function BuilderPage({ id, sec, view }: { id: string; sec: string; view?:
   if (!d) return <div className="page"><div className="empty"><h3 className="h-sec">{t("builder.gone")}</h3><a className="btn" href="#/live">{t("builder.backToLive")}</a></div></div>;
   rv3Def(d);
   let s = sec, v = view;
-  if (s === "script") { s = "products"; v = "scripts"; }
+  // 会议议题 1：话术单独一节；旧链接 products/scripts、script 都落到话术节
+  if (s === "script" || (s === "products" && (v === "scripts" || v === "script"))) { s = "scripts"; v = undefined; }
   if (s === "visuals" && view === "studio") return <Studio d={d} />;
   if (!SECS5.some((x) => x.id === s) && s !== "review" && s !== "launch") s = b2first(d);
   if ((s === "review" || s === "launch") && !rv2Ready(d) && d.live !== "scheduled") s = b2first(d);
@@ -295,7 +301,7 @@ export function BuilderPage({ id, sec, view }: { id: string; sec: string; view?:
     return <BuilderFrame d={d} active={s}><main className="m4"><Sec d={d} view={v} /></main></BuilderFrame>;
   }
   const body = s === "avatar" ? <AvatarSection d={d} st={avatarStats(d)} /> : s === "visuals" ? <VisualsSection d={d} />
-    : s === "products" ? <ProductsSection d={d} view={v} /> : s === "interact" ? <InteractSection d={d} view={v} /> : <PlatformSection d={d} view={v} />;
+    : s === "products" ? <ProductsSection d={d} view={v} /> : s === "scripts" ? <ScriptsSection d={d} view={v} /> : s === "interact" ? <InteractSection d={d} view={v} /> : <PlatformSection d={d} view={v} />;
   return (
     <BuilderFrame d={d} active={s}>
       <main className="m4">

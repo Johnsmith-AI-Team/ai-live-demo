@@ -281,7 +281,10 @@ function skuOk() {
 export const clipMenu = (pid: string) => openClipBind("p:" + pid);
 type MmRow = { pid: string; cid: string; sc: number; on: boolean; had: boolean };
 let MM: { rows: MmRow[]; say: boolean; first: boolean } | null = null;
-export function openMatch() {
+let mmBack: (() => void) | undefined;
+/** 批量匹配片段；从片段库打开时传 back，关掉回到片段库 */
+export function openMatch(back?: () => void) {
+  mmBack = back;
   const d = cur()!, cl = clipsFor(d.host!).filter((c) => clipUsable(c) && !c.general);
   const taken = new Set<string>();
   MM = { say: false, first: true, rows: d.products.map((pid) => {
@@ -308,11 +311,11 @@ function Match() {
   const ok = () => {
     const l = clipsFor(d.host!); let k = 0;
     MM!.rows.filter((r) => r.on && r.cid && !r.had).forEach((r) => { addClipLink(l.find((c) => c.id === r.cid)!, "p:" + r.pid); k++; if (MM!.say) { setText(d.scripts[r.pid]!, clipSay(r.pid)); d.scripts[r.pid]!.ready = false; } });
-    save(d); closeOverlay(); render(); toast(m("scripts.mm.linkedN", { n: k }));
+    save(d); closeOverlay(); render(); if (mmBack) mmBack(); toast(m("scripts.mm.linkedN", { n: k }));
   };
   return (
     <>
-      <div className="modal-h"><div><h2 style={{ fontSize: 18 }}>{t("scripts.mm.title")}</h2><p className="small muted" style={{ marginTop: 4 }}>{t("scripts.mm.sub")}</p></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
+      <div className="modal-h"><div><h2 style={{ fontSize: 18 }}>{t("scripts.mm.title")}</h2><p className="small muted" style={{ marginTop: 4 }}>{t("scripts.mm.sub")}</p></div><CloseX onClick={() => { closeOverlay(); mmBack?.(); }} label={t("common.close")} /></div>
       <div className="modal-b s5-mmb"><div className="s5-mmh"><span /><span>{t("scripts.colProduct")}</span><span>{t("scripts.mm.suggested")}</span><span>{t("scripts.mm.match")}</span></div>
         <div className={`s5-mml ${MM.first ? "stag" : ""}`}>{MM.rows.map((r, i) => { const p = prodOf(r.pid)!; return (
           <div key={r.pid} className={`s5-mmr ${r.had ? "had" : ""}`} style={{ ["--k" as string]: i }}>
@@ -325,7 +328,7 @@ function Match() {
           </div>
         ); })}</div></div>
       <div className="modal-f"><label className="row small s5-say" style={{ gap: 8, marginRight: "auto" }}><Sw on={MM.say} label={t("scripts.mm.say")} onClick={() => { MM!.say = !MM!.say; redrawOverlay(); }} />{t("scripts.mm.say")}</label>
-        <button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" disabled={!n} onClick={ok}>{t("scripts.mm.linkN", { n })}</button></div>
+        <button className="btn" onClick={() => { closeOverlay(); mmBack?.(); }}>{t("common.cancel")}</button><button className="btn primary" disabled={!n} onClick={ok}>{t("scripts.mm.linkN", { n })}</button></div>
     </>
   );
 }

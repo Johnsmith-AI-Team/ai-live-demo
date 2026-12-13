@@ -7,10 +7,10 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../../components/icon";
 import { SCRIPTS } from "../../lib/data";
 import { useTx } from "../../lib/i18n";
-import { flagged, money, plain, prodOf, scriptReady, scriptText, textOf, unconfirmed, voiceOf } from "../../lib/model";
+import { flagged, money, plain, prodOf, scriptText, textOf, unconfirmed, voiceOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openMenu, toast } from "../../lib/overlay";
 import { m } from "../../lib/i18n";
-import { route } from "../../lib/router";
+import { go, route } from "../../lib/router";
 import { onBeforeRender, render, repaint, S, save, useApp } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { openConnect } from "../shell/overlays";
@@ -19,8 +19,8 @@ import { openClipBind } from "../builder/clip-bind";
 import { clipsOfEl } from "../../lib/model";
 import { ClipCell } from "../builder/art";
 import { clipOfP, cloneOn, cur, draftScript, isLocal, P5, probs, removedProds, setText, SRC_LABEL, UI } from "./core";
-import { openAi, openBatchAi, openComp, openFind, openKnow, openMatch, openPick, openStrat, openTimeline, pauseEd, sayEd, sayNew, tokenMenu, flagMenu } from "./product-overlays";
-import { Chip, Head, PImg, Sw, Tabs4, Thumb } from "./ui";
+import { openAi, openBatchAi, openComp, openFind, openKnow, openPick, openStrat, openTimeline, pauseEd, sayEd, sayNew, tokenMenu, flagMenu } from "./product-overlays";
+import { Chip, Head, PImg, Sw, Thumb } from "./ui";
 
 type T = ReturnType<typeof useTx>;
 
@@ -50,36 +50,39 @@ function usePaneAnim(key: string) {
   }, [key]);
 }
 
-export function ProductsSection({ d, view }: { d: Draft; view?: string }) {
+/* 会议议题 1：「卖什么、什么顺序」和「主播说什么」是两个决定，拆成「商品」「话术」两节，各管各的 */
+export function ProductsSection({ d }: { d: Draft; view?: string }) {
+  useApp();
+  const tx = useTx(), { t } = tx;
+  usePaneAnim("products");
+  return (
+    <>
+      <Head title={tx.label("Products")} desc="">
+        <button className="btn primary" onClick={() => openPick()}><Icon n="plus" />{t("scripts.addProducts")}</button>
+      </Head>
+      <div className="s5-pane" data-t="products"><ProductsTab d={d} tx={tx} /></div>
+    </>
+  );
+}
+export function ScriptsSection({ d }: { d: Draft; view?: string }) {
   useApp();
   const tx = useTx(), { t } = tx;
   const once = useRef(false);
   if (!once.current) {
     once.current = true;
-    // 话术有问题（敏感词、没写、商品页变了）时，从「去修改」进来直接停在话术页签，并选中那个商品
+    // 进来先停在第一条有问题的（敏感词、没写、商品页变了）；从商品步点「检查话术」进来的保留它选的那条
     const bad = d.products.find((p) => probs(d, p).some((x) => x !== "Clip failed"));
-    if (view === "scripts" || view === "script") UI.tab = "scripts";
-    else if (view === "list") UI.tab = "products";
-    else if (bad && !view) { UI.tab = "scripts"; UI.sel = bad; }
+    if (bad && !UI.fresh.includes(UI.sel || "")) UI.sel = bad;
   }
-  // 还没有商品时话术页没有内容，始终停在商品页
-  if (!d.products.length) UI.tab = "products";
-  if (UI.tab === "scripts" && UI.fresh.length) UI.fresh = [];
-  const tab = UI.tab;
-  const en = d.products.filter((p) => d.scripts[p] && d.scripts[p]!.enabled);
-  const rd = en.filter((p) => scriptReady(d.scripts[p]) && !probs(d, p).length).length;
-  usePaneAnim(tab);
+  if (UI.fresh.length) UI.fresh = [];
+  usePaneAnim("scripts");
   return (
     <>
-      <Head title={tx.label("Products & scripts")} desc="">
-        {tab === "products" ? (
-          <button className="btn primary" onClick={() => openPick()}><Icon n="plus" />{t("scripts.addProducts")}</button>
-        ) : (
-          <><button className="btn" onClick={() => openStrat()}><Icon n="settings" />{t("scripts.strategy")}</button><button className="btn" onClick={() => openBatchAi()}><Icon n="sparkle" />{t("scripts.writeAiAll")}</button></>
-        )}
+      <Head title={tx.label("Scripts")} desc="">
+        {d.products.length ? <><button className="btn" onClick={() => openStrat()}><Icon n="settings" />{t("scripts.strategy")}</button><button className="btn" onClick={() => openBatchAi()}><Icon n="sparkle" />{t("scripts.writeAiAll")}</button>
+          <button className="btn icon" aria-label={t("scripts.more")} onClick={(e) => openMenu(e.currentTarget, [{ label: <span className="s5-mi"><Icon n="search" /><span>{t("scripts.fr.title")}</span></span>, on: () => openFind() }])}><Icon n="more" /></button></> : null}
       </Head>
-      <Tabs4 tabs={[["products", t("scripts.tabProducts"), d.products.length], ["scripts", t("scripts.tabScripts"), `${rd}/${en.length}`]]} on={tab} onPick={(k) => { UI.tab = k as typeof UI.tab; render(); }} />
-      <div key={tab} className="s5-pane" data-t={tab}>{tab === "products" ? <ProductsTab d={d} tx={tx} /> : <ScriptsTab d={d} tx={tx} />}</div>
+      <div className="s5-pane" data-t="scripts"><ScriptsTab d={d} tx={tx} /></div>
     </>
   );
 }
@@ -131,23 +134,22 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
   if (P5.did !== d.id) { P5.did = d.id; P5.q = ""; P5.f = "all"; P5.sel = []; }
   if (!d.products.length) return <EmptyProducts d={d} t={t} />;
   const clone = cloneOn(d);
-  const vis = ((d.vis as { product?: Record<string, unknown> } | undefined)?.product) || {};
+  // 会议议题 1.2：商品步只回答「卖什么、什么顺序」；话术、画面的列和筛选挪去话术步，复刻主播只读显示有没有真人讲解
   const fl: Record<string, (p: string) => boolean> = {
     all: () => true,
-    noscript: (p) => !plain(textOf(d.scripts[p])),
-    flag: (p) => !!d.scripts[p] && !!flagged(scriptText(d.scripts[p])).length,
     noclip: (p) => !clipOfP(d, p),
-    vis: (p) => !!vis[p],
+    oos: (p) => prodOf(p)?.stock === 0 || removedProds().includes(p),
   };
   const cnt = (k: string) => d.products.filter(fl[k]!).length;
-  if (!clone && P5.f === "noclip") P5.f = "all";
+  if (!fl[P5.f] || (!clone && P5.f === "noclip") || (P5.f === "oos" && !cnt("oos"))) P5.f = "all";
   const q = P5.q.toLowerCase();
   const fresh = UI.fresh.filter((x) => d.products.includes(x));
   const list = d.products.filter((pid) => { const p = prodOf(pid)!; return fl[P5.f]!(pid) && (!q || p.name.toLowerCase().includes(q) || (p.sku || "").toLowerCase().includes(q)); });
   P5.sel = P5.sel.filter((x) => d.products.includes(x));
-  const chips: Array<[string, string]> = [["all", "chipAll"], ["noscript", "chipNoScript"], ["flag", "chipFlagged"], ...(clone ? ([["noclip", "chipNoClip"]] as Array<[string, string]>) : []), ["vis", "chipVisuals"]];
+  const chips: Array<[string, string]> = [["all", "chipAll"], ...(clone ? ([["noclip", "chipNoLive"]] as Array<[string, string]>) : []), ...(cnt("oos") ? ([["oos", "chipOos"]] as Array<[string, string]>) : [])];
   const nSel = P5.sel.length;
-  const cols = clone ? "s5-g clone" : "s5-g";
+  const cols = clone ? "s5-g s5-gp clone" : "s5-g s5-gp";
+  const rm1 = (pid: string) => { d.products = d.products.filter((x) => x !== pid); save(d); render(); toast(m("scripts.removedN", { n: 1 })); };
   const allOn = !!list.length && list.every((p) => P5.sel.includes(p));
   const selAll = () => { const all = list.every((x) => P5.sel.includes(x)); P5.sel = all ? P5.sel.filter((x) => !list.includes(x)) : [...new Set([...P5.sel, ...list])]; render(); };
   const rmSel = () => { const n = P5.sel.length; d.products = d.products.filter((p) => !P5.sel.includes(p)); P5.sel = []; save(d); render(); toast(m("scripts.removedN", { n })); };
@@ -157,19 +159,18 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
       {fresh.length ? (
         <div className="notice s5-fresh"><Icon n="sparkle" /><div className="grow"><b>{t("scripts.fresh.t", { n: fresh.length })}</b>{t("scripts.fresh.d")}</div>
           <button className="btn sm ghost" onClick={() => { UI.fresh = []; repaint(); }}>{t("scripts.fresh.later")}</button>
-          <button className="btn sm primary" onClick={() => { UI.fresh = []; b2script(fresh[0]!); }}>{t("scripts.fresh.go")}<Icon n="chev" /></button></div>
+          <button className="btn sm primary" onClick={() => b2script(fresh[0]!)}>{t("scripts.fresh.go")}<Icon n="chev" /></button></div>
       ) : null}
       <div className="s5-tools">
         <div className="search s5-q"><Icon n="search" /><input className="input" placeholder={t("scripts.searchProducts")} value={P5.q} onChange={(e) => { P5.q = e.target.value; render(); }} /></div>
-        <div className="s5-fcs">{chips.map(([k, n]) => <button key={k} className={`s5-fc ${P5.f === k ? "on" : ""}`} onClick={() => { P5.f = k; render(); }}>{t("scripts." + n)}<i className="num">{cnt(k)}</i></button>)}</div>
+        {chips.length > 1 ? <div className="s5-fcs">{chips.map(([k, n]) => <button key={k} className={`s5-fc ${P5.f === k ? "on" : ""}`} onClick={() => { P5.f = k; render(); }}>{t("scripts." + n)}<i className="num">{cnt(k)}</i></button>)}</div> : null}
         <div className="grow" />
         {nSel ? <button className="btn sm ghost danger" onClick={rmSel}><Icon n="trash" />{t("scripts.removeN", { n: nSel })}</button> : (
-          <>{clone ? <button className="btn sm" onClick={() => openMatch()}><Icon n="link" />{t("scripts.matchClips")}</button> : null}
-            <button className="btn sm icon ghost" aria-label={t("scripts.more")} onClick={(e) => openMenu(e.currentTarget, [{ label: <span className="s5-mi"><Icon n="search" /><span>{t("scripts.fr.title")}</span></span>, on: () => openFind() }, "-", { label: t("scripts.clearRepick"), on: () => openPick(true) }])}><Icon n="more" /></button></>
+          <button className="btn sm icon ghost" aria-label={t("scripts.more")} onClick={(e) => openMenu(e.currentTarget, [{ label: t("scripts.clearRepick"), on: () => openPick(true) }])}><Icon n="more" /></button>
         )}
       </div>
       <div className="card s5-tbl">
-        <div className={`${cols} s5-hd`}><span className={`s5-cb ${allOn ? "on" : ""}`} onClick={selAll}><Icon n="check" /></span><span>#</span><span /><span>{t("scripts.colProduct")}</span><span>{t("scripts.colScript")}</span>{clone ? <span>{t("scripts.colClip")}</span> : null}<span>{t("scripts.colVisuals")}</span><span /></div>
+        <div className={`${cols} s5-hd`}><span className={`s5-cb ${allOn ? "on" : ""}`} onClick={selAll}><Icon n="check" /></span><span>#</span><span /><span>{t("scripts.colProduct")}</span>{clone ? <span>{t("scripts.colLive")}</span> : null}<span /></div>
         <div className="s5-rows">
           {list.length ? list.map((pid) => {
             const p = prodOf(pid)!, i = d.products.indexOf(pid), on = P5.sel.includes(pid);
@@ -177,12 +178,10 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
               <div key={pid} className={`${cols} s5-r ${on ? "on" : ""}`} style={{ ["--k" as string]: Math.min(i, 12) }} onClick={(e) => { if ((e.target as Element).closest("button,.s5-cb")) return; openKnow(pid); }}>
                 <span className={`s5-cb ${on ? "on" : ""}`} onClick={() => { P5.sel = on ? P5.sel.filter((x) => x !== pid) : [...P5.sel, pid]; render(); }}><Icon n="check" /></span>
                 <span className="pnum num">{i + 1}</span><PImg p={p} cls="s5-pi" />
-                <span className="s5-pn"><b className="ellipsis" data-no-i18n="1">{p.name}</b><span className="small muted"><span className="num">{p.price ? money(p.price) : "—"}</span>{p.sku ? <> · <span data-no-i18n="1">{p.sku}</span></> : null}{d.sample ? ` · ${t("scripts.sampleTag")}` : ""}{isLocal(p) ? <em className="s5-src">{label(SRC_LABEL[String(p.local)])}</em> : null}</span>{removedProds().includes(pid) ? <span className="s5-gone"><Icon n="alert" />{t("scripts.goneTag")}<button className="link small" onClick={() => { d.products = d.products.filter((x) => x !== pid); save(d); render(); toast(m("scripts.removedN", { n: 1 })); }}>{t("scripts.goneRm")}</button></span> : null}</span>
-                <span><button className="linkish" onClick={() => b2script(pid)}><ChipFor d={d} pid={pid} /></button></span>
-                {clone ? (
-                  <span><ClipCell d={d} cs={clipsOfEl(d, "p:" + pid)} pid={pid} on={() => openClipBind("p:" + pid)} /></span>
-                ) : null}
-                <span><button className={`s5-vb ${vis[pid] ? "on" : ""}`} onClick={() => runAct("s4Open:product:" + pid)}>{vis[pid] ? <span className="s5-vd">{t("scripts.custom")}</span> : <span>{t("scripts.visGeneral")}</span>}<Icon n="chev" /></button></span>
+                <span className="s5-pn"><b className="ellipsis" data-no-i18n="1">{p.name}</b><span className="small muted"><span className="num">{p.price ? money(p.price) : "—"}</span>{p.sku ? <> · <span data-no-i18n="1">{p.sku}</span></> : null}{d.sample ? ` · ${t("scripts.sampleTag")}` : ""}{isLocal(p) ? <em className="s5-src">{label(SRC_LABEL[String(p.local)])}</em> : null}</span>{removedProds().includes(pid) ? <span className="s5-gone"><Icon n="alert" />{t("scripts.goneTag")}<button className="link small" onClick={() => rm1(pid)}>{t("scripts.goneRm")}</button></span>
+                  : p.stock === 0 ? <span className="s5-gone s5-oos"><Icon n="alert" />{t("scripts.oosTag")}<button className="link small" onClick={() => rm1(pid)}>{t("scripts.goneRm")}</button></span> : null}</span>
+                {/* 复刻主播：只读，点开是片段库里这件商品那一组（片段在主播身上管，会议 6.x） */}
+                {clone ? <span><ClipCell d={d} cs={clipsOfEl(d, "p:" + pid)} pid={pid} cls="ro" on={() => runAct("openClipsAt:" + pid)} /></span> : null}
                 <span className="s5-mv">
                   <button className="btn xs icon ghost" disabled={i === 0} onClick={() => moveProd(d, i, -1)} aria-label={t("scripts.moveUp")}><Icon n="chev" /></button>
                   <button className="btn xs icon ghost" disabled={i === d.products.length - 1} onClick={() => moveProd(d, i, 1)} aria-label={t("scripts.moveDown")}><Icon n="chev" /></button>
@@ -198,7 +197,7 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
 export function moveProd(d: Draft, i: number, dir: number) {
   const j = i + dir; [d.products[i], d.products[j]] = [d.products[j]!, d.products[i]!]; save(d); render();
 }
-export function b2script(pid: string) { UI.sel = pid; UI.tab = "scripts"; render(); }
+export function b2script(pid: string) { const d = cur(); UI.sel = pid; if (d) go(`#/builder/${d.id}/scripts`); else render(); }
 
 /* ---------- 话术页签 ---------- */
 const TK = /⟦(p|s|c):([^⟧]*)⟧/g;
@@ -294,7 +293,7 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
   const { t, label } = tx;
   const [, force] = useState(0); void force;
   if (!d.products.length) {
-    return <div className="card"><div className="empty"><Icon n="box" /><p className="muted">{t("scripts.needProduct")}</p><button className="btn primary" onClick={() => { UI.tab = "products"; render(); openPick(); }}><Icon n="plus" />{t("scripts.addProducts")}</button></div></div>;
+    return <div className="card"><div className="empty"><Icon n="box" /><p className="muted">{t("scripts.needProduct")}</p><button className="btn primary" onClick={() => { go(`#/builder/${d.id}/products`); setTimeout(() => openPick(), 60); }}><Icon n="plus" />{t("scripts.addProducts")}</button></div></div>;
   }
   if (!UI.sel || !d.products.includes(UI.sel)) UI.sel = d.products[0]!;
   const pid = UI.sel, p = prodOf(pid)!;
@@ -326,6 +325,7 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
   const fl = flagged(plain(text));
   const c = clipOfP(d, pid);
   const changed = (s as { changed?: string }).changed;
+  const pvis = !!((d.vis as { product?: Record<string, unknown> } | undefined)?.product || {})[pid];
   return (
     <>
       {u.length || bad.length ? (
@@ -359,6 +359,8 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
             <button className="s5-tbb" onClick={() => insertTk("⟦p:1.0⟧")}><Icon n="pause" />{t("scripts.addPause")}</button>
             <button className="s5-tbb" onClick={() => sayNew()}><Icon n="mic" />{t("scripts.pronunciation")}</button>
             <button className="s5-tbb" onClick={(e) => closeUpMenu(d, pid, e.currentTarget, t)}><Icon n="video" />{t("scripts.closeUp")}</button>
+            {/* 会议议题 1.3：这件商品讲解时的画面，从商品表挪到这里，和近景标记放一起 */}
+            <button className={`s5-tbb s5-tvis ${pvis ? "on" : ""}`} onClick={() => { if (ED.dirty) { ED.dirty = false; commitEd(); } runAct("s4Open:product:" + pid); }}><Icon n="layers" />{t("scripts.visT")}<em>{pvis ? t("scripts.custom") : t("scripts.visGeneral")}</em><Icon n="chev" /></button>
             <i className="s5-sep" />
             <button className="s5-tbb" onClick={() => openAi(pid)}><Icon n="sparkle" />{t("scripts.writeAi")}</button>
             <div className="grow" />

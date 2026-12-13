@@ -267,7 +267,11 @@
     "b_tt_stream": "Add key",
     "pTt_desk": "Desktop app ready",
     "pTt_sign": "TikTok sign-in is valid",
-    "pTt_stream": "Streaming is set up"
+    "pTt_stream": "Streaming is set up",
+    "oos1": "1 product out of stock",
+    "oosN": "{n} products out of stock",
+    "b_oosRm": "Remove from live",
+    "pStock": "All products in stock"
   },
   "buy": {
     "added": "{n} min added",

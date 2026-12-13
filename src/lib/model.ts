@@ -291,16 +291,18 @@ export const defEnd = () => (S.quotaMins >= 120 ? "120" : S.quotaMins >= 60 ? "6
 /** 指定时间关播：autoEnd 存 "at:2026-12-13T21:00"，不是就返回 null */
 export const endAtOf = (e: string | undefined | null) => { if (!e || !e.startsWith("at:")) return null; const x = new Date(e.slice(3)).getTime(); return isNaN(x) ? null : x; };
 
-/* ---------- 编辑页 5 节（builder2 的 SECS；Step 3 把第一节改名为「定时和开播设置」并挪到最后，内容 4 节在前） ---------- */
+/* ---------- 编辑页 6 节（builder2 的 SECS；Step 3 把第一节改名为「定时和开播设置」并挪到最后；会议议题 1 把商品和话术拆开，内容 5 节在前） ---------- */
 export const SECS = [
   { id: "avatar", name: "Avatar & voice", ic: "user", short: "Avatar" },
   { id: "visuals", name: "Room & visuals", ic: "layers", short: "Room" },
-  { id: "products", name: "Products & scripts", ic: "box", short: "Products" },
+  // 会议议题 1：「卖什么」和「主播说什么」是两个决定，拆成两节
+  { id: "products", name: "Products", ic: "box", short: "Products" },
+  { id: "scripts", name: "Scripts", ic: "edit", short: "Scripts" },
   { id: "interact", name: "Interactions & Q&A", ic: "chat", short: "Q&A" },
   { id: "platform", name: "Schedule & live settings", ic: "calendar", short: "Schedule" },
 ] as const;
 export type SecId = (typeof SECS)[number]["id"];
-export const CONTENT: SecId[] = ["avatar", "visuals", "products", "interact"];
+export const CONTENT: SecId[] = ["avatar", "visuals", "products", "scripts", "interact"];
 /** wait：复刻主播还在训练，配置上没什么要改的，只是开播要等它练好 */
 export const B2LABEL = { ok: "Done", warn: "Fix", pre: "Check", todo: "To do", wait: "Training" } as const;
 /** 要用户动手的节（训练中的不算） */
@@ -319,18 +321,25 @@ function secStateBase(d: Draft, id: string): SecSt {
     return { st: "ok", val: when };
   }
   if (id === "products") {
-    const ps = stepState(d, "products"), n = d.products.length;
-    const en = d.products.filter((p) => d.scripts[p] && d.scripts[p]!.enabled);
-    const rd = en.filter((p) => scriptReady(d.scripts[p])).length;
-    const fl = en.filter((p) => flagged(scriptText(d.scripts[p])).length).length;
+    const n = d.products.length;
     if (!n) return { st: "todo", val: m("common.sec.addProducts") };
     // 商品库里移出了的商品还挂在这场：要重新确认
     const gone = d.products.filter((p) => ((S as { kb?: { gone?: string[] } }).kb?.gone || []).includes(p)).length;
     if (gone) return { st: "warn", val: m("common.sec.prodGone", { n: gone }) };
-    const val = m(n > 1 ? "common.sec.productsN" : "common.sec.products1", { n, rd, en: en.length });
-    if (d.sample || fl) return { st: "warn", val: d.sample ? m("common.sec.sample") : m(fl > 1 ? "common.sec.flaggedN" : "common.sec.flagged1", { n: fl }) };
-    if (!ps.done || rd < en.length || !en.length) return { st: "todo", val };
-    return { st: "ok", val };
+    if (d.sample) return { st: "warn", val: m("common.sec.sample") };
+    return { st: "ok", val: m(n > 1 ? "common.sec.prodN" : "common.sec.prod1", { n }) };
+  }
+  if (id === "scripts") {
+    if (!d.products.length) return { st: "todo", val: m("common.sec.pickFirst") };
+    const en = d.products.filter((p) => d.scripts[p] && d.scripts[p]!.enabled);
+    const rd = en.filter((p) => scriptReady(d.scripts[p])).length;
+    const fl = en.filter((p) => flagged(scriptText(d.scripts[p])).length).length;
+    // 示例商品的话术只是示意：换成店铺商品后重写，这里不催
+    if (d.sample) return { st: "pre", val: m("common.sec.sampleScripts") };
+    if (!en.length) return { st: "todo", val: m("common.st.turnOnScript") };
+    if (fl) return { st: "warn", val: m(fl > 1 ? "common.sec.flaggedN" : "common.sec.flagged1", { n: fl }) };
+    const val = m("common.sec.scriptsRd", { rd, en: en.length });
+    return { st: rd < en.length ? "todo" : "ok", val };
   }
   const st = stepState(d, id);
   const val: Msg = id === "avatar" ? (d.host ? [lb(hostOf(d.host)!.name), " · ", voiceOf(d.voice) ? lb(voiceOf(d.voice)!.name) : m("common.sec.noVoice")] : m("common.sec.chooseAvatar"))
@@ -345,18 +354,18 @@ export function secState(d: Draft, id: string): SecSt {
   // Step 3：改了平台或语言后要重检的节
   const why = (d.recheck as Record<string, string> | undefined)?.[id];
   if (why && (st.st === "ok" || st.st === "pre")) st = { st: "pre", val: lb(why) };
-  // Step 5：有问题的话术让「商品与话术」显示需处理
-  if (id !== "products" || !d.products.length || d.sample) return st;
+  // Step 5：有问题的话术让「话术」显示需处理
+  if (id !== "scripts" || !d.products.length || d.sample) return st;
   const bad = d.products.filter((p) => probs(d, p).length).length;
   if (bad) return { st: "warn", val: m(bad === 1 ? "common.sec.needFix1" : "common.sec.needFixN", { n: bad }) };
   const u = unconfirmed(d).length;
   if (u) return { st: "todo", val: m(u === 1 ? "common.sec.toConfirm1" : "common.sec.toConfirmN", { n: u }) };
   return st;
 }
-/** 配置进度：4 节内容（Step 3 口径） */
+/** 配置进度：5 节内容（Step 3 口径，会议议题 1 把商品和话术拆开） */
 export function setupProg(d: Draft) {
   const l = CONTENT.map((id) => secState(d, id));
-  return { done: l.filter((x) => x.st === "ok" || x.st === "pre" || x.st === "wait").length, total: 4, warn: l.some((x) => x.st === "warn") };
+  return { done: l.filter((x) => x.st === "ok" || x.st === "pre" || x.st === "wait").length, total: CONTENT.length, warn: l.some((x) => x.st === "warn") };
 }
 export function readiness(d: Draft) {
   const p = setupProg(d);

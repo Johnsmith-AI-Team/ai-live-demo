@@ -27,7 +27,7 @@
     "hideTitle": "收起清单",
     "show": "展开步骤",
     "showTitle": "展开清单",
-    "ready": "已配好 {n}/4",
+    "ready": "已配好 {n}/{total}",
     "anyOrder": "顺序不限",
     "next": "下一步",
     "noPlatform": "还没选平台",

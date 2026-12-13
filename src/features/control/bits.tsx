@@ -55,5 +55,5 @@ export function Phone({ d, pid: pidIn, live, id, comment, caption: capIn }: { d:
 export const rawStyle = (css: string) => ({ ref: (el: HTMLElement | null) => { if (el && el.getAttribute("style") !== css) el.setAttribute("style", css); } });
 
 /** 进编辑页时落到的第一节（builder2 的 b2first，清单顺序 主播 → 画面 → 商品 → 互动 → 定时） */
-const ORDER = ["avatar", "visuals", "products", "interact", "platform"] as const;
+const ORDER = ["avatar", "visuals", "products", "scripts", "interact", "platform"] as const;
 export const b2first = (d: Draft) => ORDER.find((x) => openSt(secState(d, x).st)) || "review";

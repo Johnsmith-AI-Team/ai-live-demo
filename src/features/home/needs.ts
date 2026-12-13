@@ -27,7 +27,7 @@ export function homeNeeds(): NeedRow[] {
     S.drafts.filter(missed).forEach((d) =>
       out.push({ ic: "clock", tone: "warn", t: m("home.needs.missed", { name: d.name }), s: m("lists.missedAt", { time: fmtTime(d.planTime) }), ...(readiness(d).ready ? { b: m("lists.pl.goNow"), act: `go:#/builder/${d.id}/launch` } : { b: m("common.pa.continueSetup"), act: `go:#/builder/${d.id}/${firstStep(d)}` }) }));
     S.drafts.filter((d) => d.products.some((id) => d.scripts[id] && flagged(scriptText(d.scripts[id])).length)).forEach((d) =>
-      out.push({ ic: "edit", tone: "warn", t: m("home.needs.flagged", { name: d.name }), s: m("home.needs.fixBefore"), b: m("home.needs.fixScript"), act: `go:#/builder/${d.id}/products` }));
+      out.push({ ic: "edit", tone: "warn", t: m("home.needs.flagged", { name: d.name }), s: m("home.needs.fixBefore"), b: m("home.needs.fixScript"), act: `go:#/builder/${d.id}/scripts` }));
     if (S.kind === "returning" && S.conn.Shopee && !S.shopeeRefreshed) out.push({ ic: "store", tone: "warn", t: m("shell.nav.expiring"), s: m("home.needs.shopeeNeedsIt"), b: m("home.needs.renew"), act: "go:#/connections" });
   }
   (S.notifications || []).filter((n) => !n.read && n.type === "avatar_ready" && n.id !== "n_trial").forEach((n) => {

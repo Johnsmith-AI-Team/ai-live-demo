@@ -29,7 +29,7 @@ const need = (d: Draft) => endMins(d) ?? 120;
 /** 已定时的场次改成立即开播：检查通过、真正开播时才取消预约，中途退出预约不变 */
 const GO = { now: "" };
 const isSched = (d: Draft) => d.platform === "Shopee" && d.timing === "schedule" && GO.now !== d.id;
-const STEP_ICON: Record<string, string> = { platform: "store", products: "box", avatar: "user", visuals: "layers", script: "edit", interact: "chat", review: "eye", launch: "video" };
+const STEP_ICON: Record<string, string> = { platform: "store", products: "box", scripts: "edit", avatar: "user", visuals: "layers", script: "edit", interact: "chat", review: "eye", launch: "video" };
 const PAIR: Record<string, string> = { mia: "samantha", jordan: "daniel", sofia: "karen", you: "samantha" };
 const ovCls = () => currentOverlay()?.cls || "";
 
@@ -54,7 +54,7 @@ function runChecks(d: Draft) {
   const fo = flagOnly(d);
   // 店铺没连时只列一条「未连接」，不再把开播设置这一节重复算一次
   const unconn = !!d.platform && !S.conn[d.platform];
-  secs.forEach((s) => { if (s.id === "products" && fo) return; if (s.id === "platform" && unconn) return; B.push({ ic: STEP_ICON[s.id] || "edit", tl: s.name, sRaw: "@sec:" + s.id, act: () => secGo(s.id), b: "open" }); });
+  secs.forEach((s) => { if (s.id === "scripts" && fo) return; if (s.id === "platform" && unconn) return; B.push({ ic: STEP_ICON[s.id] || "edit", tl: s.name, sRaw: "@sec:" + s.id, act: () => secGo(s.id), b: "open" }); });
   if (!B.length) P.push({ k: "pAllSecs" });
   if (d.platform && !S.conn[d.platform]) B.push({ ic: "store", t: "notConn", tv: { pf: PLAT_LABEL(d.platform) }, s: "connAgain", act: () => openConnect(d.platform!, () => openChecks(true)), b: "connect" });
   else if (d.platform) P.push({ k: "pConnected", v: { shop: d.shop || PLAT_LABEL(d.platform) } });
@@ -62,8 +62,12 @@ function runChecks(d: Draft) {
   if (other) B.push({ ic: "video", t: "shopLive", sRaw: other.name, s: "oneShop", act: () => go(`#/control/${other.id}`), b: "openCtl" });
   else P.push({ k: "pNoOther" });
   const pres = pvQueue(d);
-  if (!pres.length && !secs.find((s) => s.id === "products")) B.push({ ic: "box", t: "noPresent", s: "addScript", act: () => secGo("products"), b: "open" });
+  if (!pres.length && !secs.find((s) => s.id === "products" || s.id === "scripts")) B.push({ ic: "box", t: "noPresent", s: "addScript", act: () => secGo("products"), b: "open" });
   else if (pres.length) P.push({ k: "pReady", v: { n: pres.length } });
+  // 会议议题 1.4：没库存的商品不拦开播，只提醒，能直接从这场移出
+  const oos = d.products.filter((p) => prodOf(p)?.stock === 0);
+  if (oos.length) W.push({ ic: "box", t: oos.length > 1 ? "oosN" : "oos1", tv: { n: oos.length }, sRaw: oos.map((p) => prodOf(p)!.name).join(", "), act: () => { d.products = d.products.filter((p) => !oos.includes(p)); save(d); refresh(); toast(m("scripts.removedN", { n: oos.length })); }, b: "oosRm" });
+  else if (d.products.length) P.push({ k: "pStock" });
   const h = hostOf(d.host), v = voiceOf(d.voice);
   if (h && h.status !== "Ready") B.push({ ic: "clock", t: "training", sm: m("launch.ck.trainingSub", { name: lb(h.name), n: (h as { progress?: number }).progress ?? 0 }), act: () => secGo("avatar"), b: "open", act2: () => { swapToPublic(d); refresh(); }, b2: "usePublic" }); else if (h) P.push({ k: "pAvatar" });
   // Shopee 授权快过期：定时开播的时间在过期之后，到点会开不了

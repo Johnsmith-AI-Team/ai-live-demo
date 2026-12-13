@@ -25,8 +25,6 @@
     "whenReady": "Go live when ready",
     "pickTime": "Pick a start time",
     "addProducts": "Add products",
-    "products1": "{n} product · {rd} of {en} scripts ready",
-    "productsN": "{n} products · {rd} of {en} scripts ready",
     "sample": "Sample products · replace them",
     "flagged1": "{n} script with flagged words",
     "flaggedN": "{n} scripts with flagged words",
@@ -38,7 +36,12 @@
     "needFixN": "{n} scripts need a fix",
     "toConfirm1": "1 script to confirm",
     "toConfirmN": "{n} scripts to confirm",
-    "prodGone": "{n} removed from your product library. Check again."
+    "prodGone": "{n} removed from your product library. Check again.",
+    "prod1": "{n} product",
+    "prodN": "{n} products",
+    "pickFirst": "Pick products first",
+    "sampleScripts": "Sample scripts · rewritten when you swap products",
+    "scriptsRd": "{rd} of {en} confirmed"
   },
   "pa": {
     "starting": "Starting…",

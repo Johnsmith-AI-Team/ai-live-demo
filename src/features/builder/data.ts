@@ -37,9 +37,9 @@ export type BD = Draft & {
 export const cur = () => draftOf(route()[1]) as BD | undefined;
 
 /* ---------- 节的顺序：builder7 定稿为 主播 → 画面 → 商品 → 互动 → 排期 ---------- */
-const ORDER = ["avatar", "visuals", "products", "interact", "platform"] as const;
+const ORDER = ["avatar", "visuals", "products", "scripts", "interact", "platform"] as const;
 export const SECS5 = ORDER.map((id) => SECS.find((s) => s.id === id)!);
-export const CONTENT = ["avatar", "visuals", "products", "interact"] as const;
+export const CONTENT = ["avatar", "visuals", "products", "scripts", "interact"] as const;
 export const b2first = (d: Draft) => (SECS5.find((s) => openSt(secState(d, s.id).st)) || { id: "review" }).id;
 /** 都配好了就能进「预览开播」；只剩主播在训练也算，开播那一步再拦 */
 export const rv2Ready = (d: Draft) => SECS5.every((s) => !openSt(secState(d, s.id).st));

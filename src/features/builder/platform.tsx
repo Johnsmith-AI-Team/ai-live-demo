@@ -68,7 +68,7 @@ function pickLang(d: BD, l: string) {
   const v = voiceOf(d.voice) as { name: string; lang?: string } | undefined, aff: Msg[] = [], ids: string[] = [];
   if (v && v.lang !== d.liveLang) { aff.push(m("builder.pf.affVoice", { name: { l: v.name }, lang: { l: v.lang || "English" } })); ids.push("avatar"); }
   const n = d.products.filter((p) => d.scripts[p]).length;
-  if (n) { aff.push(m("builder.pf.affScripts", { n })); ids.push("products"); }
+  if (n) { aff.push(m("builder.pf.affScripts", { n })); ids.push("scripts"); }
   if (d.interaction && d.interaction !== "off") { aff.push(m("builder.pf.affQa")); ids.push("interact"); }
   markRecheck(d, ids, "Live language changed · check it");
   pfNote = aff; pfRedraw(d);

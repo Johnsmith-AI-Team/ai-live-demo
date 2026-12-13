@@ -26,6 +26,7 @@ import "../styles/31-kb.css";
 import "../styles/32-host-caps.css";
 import "../styles/33-break-ins.css";
 import "../styles/34-plan-time.css";
+import "../styles/35-split-scripts.css";
 
 export const metadata: Metadata = { title: "Johnsmith.ai · v1.5" };
 

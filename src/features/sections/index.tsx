@@ -6,21 +6,21 @@ import { useSyncExternalStore } from "react";
 import { registerAction, runAct } from "../../lib/actions";
 import { m } from "../../lib/i18n";
 import { toast } from "../../lib/overlay";
-import { useRoute } from "../../lib/router";
+import { go, useRoute } from "../../lib/router";
 import { registerRoot } from "../../lib/slots";
 import { draftOf, onBeforeRender, render, S, save } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { cur, defStart, draftScript, restoreLocal, UI } from "./core";
 import { InteractSection, openGen, openImp } from "./interact";
 import { PlatformSection, openEnds } from "./platform";
-import { b2script, connectFor, moveProd, ProductsSection } from "./products";
+import { b2script, connectFor, moveProd, ProductsSection, ScriptsSection } from "./products";
 import { openBatchAi, openComp, openMatch, openPick, openStrat, openTimeline } from "./product-overlays";
 import { cancelSchedule, openAdvisor, openBuy, openChecks, openGoLive, openNowInstead, startLive } from "./golive";
 import { openPreview } from "./preview";
 import { LaunchSection, ReviewSection } from "./review";
 
 export type SectionProps = { d: Draft; view?: string };
-export { PlatformSection, ProductsSection, InteractSection, ReviewSection, LaunchSection };
+export { PlatformSection, ProductsSection, ScriptsSection, InteractSection, ReviewSection, LaunchSection };
 export { openPreview, openGoLive, openChecks, startLive, openNowInstead, cancelSchedule, openEnds, connectFor };
 /** 原型 S5X.draftScript：商品页带入新建时复用 */
 export { draftScript };
@@ -42,12 +42,13 @@ registerAction("s5Pick", () => openPick());
 registerAction("s5AiAll", () => openBatchAi());
 registerAction("s5Comp", () => openComp());
 registerAction("s5Strat", () => openStrat());
-registerAction("s5Match", () => openMatch());
+registerAction("s5Match", (a) => openMatch(a === "clips" ? () => runAct("s3Clips") : undefined));
 registerAction("s5Timeline", () => openTimeline());
 registerAction("b2add", () => openPick());
 registerAction("b2script", (pid) => b2script(pid));
 registerAction("scriptSel", (pid) => { UI.sel = pid; render(); });
-registerAction("b2tab", (a) => { const [k, v] = a.split(":"); if (k === "products") { UI.tab = v === "scripts" ? "scripts" : "products"; render(); } });
+// 旧的页签动作：商品、话术已拆成两节，按节跳转
+registerAction("b2tab", (a) => { const [k, v] = a.split(":"); const d = cur(); if (k === "products" && d) go(`#/builder/${d.id}/${v === "scripts" ? "scripts" : "products"}`); });
 registerAction("connectFor", (id) => { const d = draftOf(id); if (d) connectFor(d); });
 registerAction("moveProd", (a) => { const d = cur(); if (!d) return; const [i, dir] = a.split(":").map(Number); moveProd(d, i!, dir!); });
 registerAction("s7Ends", withDraft(openEnds));
@@ -67,7 +68,7 @@ function Harness() {
   if (!on || r[0] !== "builder") return null;
   const d = draftOf(r[1]); if (!d) return null;
   const sec = r[2] || "platform";
-  const C = sec === "platform" ? PlatformSection : sec === "products" ? ProductsSection : sec === "interact" ? InteractSection : sec === "review" || sec === "launch" ? ReviewSection : null;
+  const C = sec === "platform" ? PlatformSection : sec === "products" ? ProductsSection : sec === "scripts" ? ScriptsSection : sec === "interact" ? InteractSection : sec === "review" || sec === "launch" ? ReviewSection : null;
   if (!C) return null;
   return <div style={{ position: "fixed", inset: 0, zIndex: 5, overflow: "auto", background: "rgb(255 255 255)" }}><main className="m4"><div className="in4"><C d={d} view={r[3]} /></div></main></div>;
 }

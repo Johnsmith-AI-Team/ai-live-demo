@@ -45,7 +45,7 @@ function QuickView({ id }: { id: string }) {
           <div className="notice danger"><Icon n="alert" /><div className="grow"><b>{t("lists.st.attn")}</b>{d.error ? tx(whyMsg(d.error)) : ""}</div>{d.error === SETUP_LATE ? <button className="btn sm" onClick={() => go(`#/builder/${d.id}/${firstStep(d)}`)}>{t("common.pa.continueSetup")}</button> : <button className="btn sm" onClick={() => go(`#/builder/${d.id}/platform`)}>{t("lists.reconnect")}</button>}</div>
         ) : null}
         {fl ? (
-          <div className="notice warn"><Icon n="edit" /><div className="grow">{tx(m(fl > 1 ? "common.sec.flaggedN" : "common.sec.flagged1", { n: fl }))}</div><button className="btn sm" onClick={() => go(`#/builder/${d.id}/products`)}>{t("lists.fixScript")}</button></div>
+          <div className="notice warn"><Icon n="edit" /><div className="grow">{tx(m(fl > 1 ? "common.sec.flaggedN" : "common.sec.flagged1", { n: fl }))}</div><button className="btn sm" onClick={() => go(`#/builder/${d.id}/scripts`)}>{t("lists.fixScript")}</button></div>
         ) : null}
         {d.live === "scheduled" && d.time ? (
           <div className="notice"><Icon n="calendar" /><div className="grow"><b>{t("lists.starts", { time: fmtTime(d.time) })}</b></div><button className="btn sm ghost" onClick={() => runAct(`unsched:${d.id}:qv`)}>{t("lists.cancelSchedule")}</button></div>

@@ -32,7 +32,7 @@ export const SCENES = [
 export const PRODUCTS = [
   {id:'p1', img:'assets/prod-p1.jpg', name:'Stoneware mug', variant:'Oat glaze · 350 ml', price:24, stock:312, icon:'mug', theme:'Home & living', sku:'JH-1042'},
   {id:'p2', img:'assets/prod-p2.jpg', name:'Pour-over kettle', variant:'Matte black · 0.9 L', price:58, stock:86, icon:'kettle', theme:'Home & living', sku:'JH-1107'},
-  {id:'p3', img:'assets/prod-p3.jpg', name:'Linen tea towels', variant:'Set of 3 · Natural', price:19, stock:540, icon:'towel', theme:'Home & living', sku:'JH-1220'},
+  {id:'p3', img:'assets/prod-p3.jpg', name:'Linen tea towels', variant:'Set of 3 · Natural', price:19, stock:0, icon:'towel', theme:'Home & living', sku:'JH-1220'},
   {id:'p4', img:'assets/prod-p4.jpg', name:'Ceramic bowl set', variant:'4 pieces · Sand', price:42, stock:128, icon:'bowl', theme:'Home & living', sku:'JH-1301'},
   {id:'p5', img:'assets/prod-p5.jpg', name:'Studio headphones', variant:'Noise cancelling · Black', price:89, stock:204, icon:'headphones', theme:'Electronics', sku:'JE-2010'},
   {id:'p6', img:'assets/prod-p6.jpg', name:'Wireless earbuds', variant:'Charging case · White', price:49, stock:410, icon:'earbuds', theme:'Electronics', sku:'JE-2044'},

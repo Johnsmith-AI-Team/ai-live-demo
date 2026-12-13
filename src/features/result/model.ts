@@ -60,7 +60,7 @@ export function resChanges(d: Draft, snap: Snap): Change[] {
   if (snap.interaction !== d.interaction) ch.push({ sec: "interact", k: "Replies", was: byId(INTERACTION_MODES, snap.interaction)?.name, now: byId(INTERACTION_MODES, d.interaction)?.name || "Not set" });
   const add = d.products.filter((p) => !snap.products.includes(p)), rm = snap.products.filter((p) => !d.products.includes(p));
   if (add.length || rm.length) ch.push({ sec: "products", k: "Products", was: `${snap.products.length} products`, now: [add.length ? `${add.length} added` : "", rm.length ? `${rm.length} removed` : ""].filter(Boolean).join(", ") });
-  snap.products.filter((p) => d.products.includes(p)).forEach((p) => { const a = snap.scripts[p], b = d.scripts[p] || { open: undefined, points: undefined, use: undefined }; if (a && (a.open !== b.open || a.points !== b.points || a.use !== b.use)) ch.push({ sec: "products", k: "Script", pid: p, was: prodOf(p)?.name, now: "Edited since" }); });
+  snap.products.filter((p) => d.products.includes(p)).forEach((p) => { const a = snap.scripts[p], b = d.scripts[p] || { open: undefined, points: undefined, use: undefined }; if (a && (a.open !== b.open || a.points !== b.points || a.use !== b.use)) ch.push({ sec: "scripts", k: "Script", pid: p, was: prodOf(p)?.name, now: "Edited since" }); });
   return ch;
 }
 

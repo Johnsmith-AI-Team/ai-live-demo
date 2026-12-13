@@ -2,8 +2,6 @@
   "addProducts": "添加商品",
   "strategy": "讲解策略",
   "writeAi": "AI 帮写",
-  "tabProducts": "商品",
-  "tabScripts": "话术",
   "sample": {
     "replaceT": "替换示例商品",
     "replaceD": "店铺已连接，选择要卖的商品。",
@@ -19,9 +17,6 @@
   "prevBack": "再次选中的商品，会带回 {from} 的话术。",
   "noProducts": "还没有商品",
   "chipAll": "全部商品",
-  "chipNoScript": "无话术",
-  "chipFlagged": "敏感词",
-  "chipNoClip": "无片段",
   "chipVisuals": "专属画面",
   "searchProducts": "搜索商品",
   "removeN": "移除 {n} 个",
@@ -32,7 +27,6 @@
   "colProduct": "商品",
   "colScript": "话术",
   "colClip": "主播片段",
-  "colVisuals": "画面",
   "sampleTag": "示例",
   "generalClips": "会播通用片段",
   "custom": "专属",
@@ -374,5 +368,10 @@
   "confirmNext": "确认，下一条",
   "confirmedOne": "已确认 {name}",
   "confirmUndo": "撤销",
-  "confirmedTag": "已确认"
+  "confirmedTag": "已确认",
+  "colLive": "真人讲解",
+  "chipNoLive": "没有真人讲解",
+  "chipOos": "没库存",
+  "oosTag": "没库存",
+  "visT": "画面"
 }

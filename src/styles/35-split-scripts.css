@@ -1,0 +1,33 @@
+/* 第 40 轮（会议议题 1）：商品、话术拆成两节——商品表只留卖什么和顺序，复刻主播只读真人讲解，话术编辑器带上单品画面 */
+@keyframes sp-at{0%{box-shadow:0 0 0 0 rgb(61 90 254 / 0%)}25%{box-shadow:0 0 0 3px rgb(61 90 254 / 32%)}100%{box-shadow:0 0 0 0 rgb(61 90 254 / 0%)}}
+
+/* 商品表：勾选、序号、图、商品、（真人讲解）、上下移 */
+.s5-g.s5-gp{grid-template-columns:22px 22px 40px minmax(0,1fr) 64px}
+.s5-g.s5-gp.clone{grid-template-columns:22px 22px 40px minmax(0,1fr) 220px 64px}
+.s5-gp .s5-ck.ro{opacity:.92;transition:opacity .15s,transform .15s var(--s5-ease)}
+.s5-gp .s5-ck.ro:hover{opacity:1}
+.s5-gp .s5-ck.ro:active{transform:scale(.98)}
+/* 只读：没片段时不画「+」，只留一个虚线小框 */
+.s5-gp .s5-ck.ro .clip-th.add{border-style:dashed;background:transparent}
+.s5-gp .s5-ck.ro .clip-th.add>.ico{opacity:0}
+
+/* 话术编辑器工具栏里的单品画面；多了一个按钮，窄屏时按钮不折字，整排换行 */
+.s5-sc .s5-tb{flex-wrap:wrap;row-gap:2px}
+.s5-sc .s5-tbb{white-space:nowrap;flex:none}
+.s5-tvis em{font-style:normal;margin-left:2px;padding:1px 7px;border-radius:99px;background:var(--subtle);color:var(--muted);font-size:11.5px;font-weight:600;transition:background .2s,color .2s}
+.s5-tvis.on em{background:rgb(61 90 254 / 10%);color:var(--s5-acc)}
+.s5-tvis>.ico:last-child{width:12px;height:12px;opacity:.55;transition:transform .2s var(--s5-ease),opacity .15s}
+.s5-tvis:hover>.ico:last-child{transform:translateX(2px);opacity:.9}
+
+/* 片段库：从商品表点进来那一组闪一下 */
+.s3-pg.at{border-radius:14px;animation:bi-grp .42s var(--bi-ease) both,sp-at 1.6s .45s ease-out 1}
+
+/* 左侧清单：话术缩略，像一页稿子 */
+.tv.sc{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:9px 10px;background:linear-gradient(180deg,rgb(250 250 252),rgb(241 242 246))}
+.tv.sc i{display:block;height:3px;border-radius:2px;background:rgb(30 32 40 / 16%)}
+.tv.sc i:nth-child(1){width:86%}.tv.sc i:nth-child(2){width:100%}.tv.sc i:nth-child(3){width:72%}.tv.sc i:nth-child(4){width:54%}
+.tv.sc i.f{background:var(--warn);opacity:.75}
+.tv.sc.none{align-items:center}
+.nth .tv.sc{gap:2.5px;padding:5px 6px}.nth .tv.sc i{height:2px}
+
+@media (prefers-reduced-motion:reduce){.s3-pg.at{animation:none;box-shadow:0 0 0 2px rgb(61 90 254 / 30%)}}

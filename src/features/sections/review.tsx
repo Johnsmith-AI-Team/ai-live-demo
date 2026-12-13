@@ -97,7 +97,7 @@ export function ReviewSection({ d }: { d: Draft; view?: string }) {
   const sched = d.live === "scheduled";
   const when = d.platform === "TikTok" || d.timing !== "schedule" ? t("launch.rv.whenPress") : fmtTime(d.time);
   const bad = SECS.filter((s) => { const x = secState(d, s.id).st; return x === "warn" || x === "todo"; });
-  const ps = secState(d, "products");
+  const ps = secState(d, "scripts");
   const ck = d.ck as { sig: number; at: number; w: number } | undefined;
   const ok = !!ck && ck.sig === ckSig(d);
   const mins = ok ? Math.floor((Date.now() - ck!.at) / 60000) : 0;
@@ -148,7 +148,7 @@ export function ReviewSection({ d }: { d: Draft; view?: string }) {
         <div className="b3stack">
           <Card d={d} sec="products" title={label("Products & scripts")}>
             <div className="rv2th">{d.products.slice(0, 8).map((id) => <span key={id} className="rv2t"><PImg p={prodOf(id)} /></span>)}{d.products.length > 8 ? <span className="rv2t more">{`+${d.products.length - 8}`}</span> : null}</div>
-            <Dl rows={[[t("launch.rv.products"), t("launch.rv.inOrder", { n: d.products.length })], [t("launch.rv.strategy"), stratLine(d, t)], [t("launch.rv.scripts"), ps.st !== "ok" ? t("launch.rv.scriptsOnVal", { n: en.length, val: tx(ps.val) }) : t("launch.rv.scriptsOn", { n: en.length })]]} />
+            <Dl rows={[[t("launch.rv.products"), t("launch.rv.inOrder", { n: d.products.length })], [t("launch.rv.strategy"), stratLine(d, t)], [t("launch.rv.scripts"), <a key="s" className="link" href={`#/builder/${d.id}/scripts`}>{ps.st !== "ok" ? t("launch.rv.scriptsOnVal", { n: en.length, val: tx(ps.val) }) : t("launch.rv.scriptsOn", { n: en.length })}</a>]]} />
           </Card>
           <Card d={d} sec="avatar" title={label("Avatar & voice")}>
             <div className="rv2av">{h && hostPic(h.id) ? <img src={hostPic(h.id)!} alt="" /> : null}<Dl rows={[[t("launch.rv.avatar"), h ? label(h.name) : "—"], [t("launch.rv.voice"), v ? label(v.name) : "—"], [t("launch.rv.style"), h ? label(h.style) : "—"]]} /></div>

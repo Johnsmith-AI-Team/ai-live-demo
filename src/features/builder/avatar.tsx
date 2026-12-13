@@ -342,7 +342,7 @@ registerAction("voice", (id) => play(id, "act"));
 /* ---------- 片段库（75% 宽抽屉） ----------
    一段片段的过程：上传中 → 待训练 →（提交训练）训练中 → 审核中 → 已就绪；训练失败写原因，可重新训练。
    原型里没有真上传和训练：进度按时间模拟，刷新后照样接着走。 */
-const C = { f: "all", v: 0, pv: "", opt: false, hid: "" };
+const C = { f: "all", v: 0, pv: "", opt: false, hid: "", at: "" };
 /** 片段库对应的主播：从「主播」页打开时是那位主播，从配置页打开时是这场的主播 */
 const libHost = () => hostOf(C.hid || cur()?.host || "");
 /** 从「主播」页打开时没有直播：用一份只用来画画面的草稿（场景按主播背景） */
@@ -408,7 +408,7 @@ function ClipsDrawer() {
   ) : null;
   let gi = 0;
   const grp = (k: string, head: ReactNode, items: ReactNode[], empty?: ReactNode) => (
-    <section key={k} className="s3-pg" style={{ "--gi": gi++ } as CSSProperties}>
+    <section key={k} className={`s3-pg ${C.at && k === "p" + C.at ? "at" : ""}`} data-pg={k} style={{ "--gi": gi++ } as CSSProperties}>
       <div className="s3-gh">{head}</div>
       {items.length ? <div className="s3-cgrid">{items}</div> : empty}
     </section>
@@ -420,6 +420,8 @@ function ClipsDrawer() {
         <div className="s3-cbar">
           <div className="s3-cap"><span className="small">{t("builder.clips.cap", { n: l.length, gb: used.toFixed(1) })}</span><div className="bar2"><i style={{ width: `${Math.min(100, (used / 5) * 100)}%` }} /></div></div>
           <span className="grow" />
+          {/* 会议议题 1.2：「批量匹配片段」从商品表挪到这里，片段在主播身上管 */}
+          {live.length ? <button className="btn" onClick={() => runAct("s5Match:clips")}><Icon n="link" />{t("scripts.matchClips")}</button> : null}
           <button className="btn primary" onClick={() => upload()}><Icon n="upload" />{t("builder.clips.upload")}</button>
         </div>
       </div>
@@ -594,9 +596,15 @@ const elLabel = (d: BD, k: string, t: (k: string) => string) => {
   return `${t("builder.clips.k" + ty)}`;
 };
 
-function openClips(hid?: string) {
+function openClips(hid?: string, at?: string) {
   const id = hid || cur()?.host || ""; if (!isClone(hostOf(id))) { closeOverlay(); return; }
-  C.hid = hid || ""; C.f = "all"; C.pv = ""; openDrawer(() => <ClipsDrawer />);
+  C.hid = hid || ""; C.f = "all"; C.pv = ""; C.at = at || ""; openDrawer(() => <ClipsDrawer />);
+  // 从商品表点进来：滚到这件商品那一组并闪一下
+  if (at) setTimeout(() => {
+    const el = document.querySelector(`.s3-pg[data-pg="p${at}"]`);
+    el?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    setTimeout(() => { C.at = ""; }, 2400);
+  }, 320);
 }
 /** 提交训练：按当前训练设置，进入训练中 */
 function train(ids: string[]) {
@@ -649,3 +657,4 @@ function replaceMain() {
 }
 registerAction("s3Clips", () => openClips());
 registerAction("openClips", (hid) => openClips(hid || undefined));
+registerAction("openClipsAt", (pid) => openClips(undefined, pid));

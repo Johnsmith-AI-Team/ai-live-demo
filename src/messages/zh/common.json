@@ -25,8 +25,6 @@
     "whenReady": "准备好就开播",
     "pickTime": "选择开播时间",
     "addProducts": "添加商品",
-    "products1": "{n} 个商品 · {rd}/{en} 条话术已就绪",
-    "productsN": "{n} 个商品 · {rd}/{en} 条话术已就绪",
     "sample": "示例商品 · 需要替换",
     "flagged1": "{n} 条话术有敏感词",
     "flaggedN": "{n} 条话术有敏感词",
@@ -38,7 +36,12 @@
     "needFixN": "{n} 条话术要先处理",
     "toConfirm1": "1 条话术待确认",
     "toConfirmN": "{n} 条话术待确认",
-    "prodGone": "{n} 个商品已移出商品库，要重新确认"
+    "prodGone": "{n} 个商品已移出商品库，要重新确认",
+    "prod1": "{n} 个商品",
+    "prodN": "{n} 个商品",
+    "pickFirst": "先选商品",
+    "sampleScripts": "示例话术 · 换成店铺商品后重写",
+    "scriptsRd": "{rd}/{en} 条已确认"
   },
   "pa": {
     "starting": "正在开播……",

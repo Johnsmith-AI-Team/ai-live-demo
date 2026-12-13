@@ -2,8 +2,6 @@
   "addProducts": "Add products",
   "strategy": "Strategy",
   "writeAi": "Write with AI",
-  "tabProducts": "Products",
-  "tabScripts": "Scripts",
   "sample": {
     "replaceT": "Replace the sample products",
     "replaceD": "Your shop is connected. Pick the products you want to sell.",
@@ -19,9 +17,6 @@
   "prevBack": "Scripts from {from} come back for any product you pick again.",
   "noProducts": "No products yet",
   "chipAll": "All products",
-  "chipNoScript": "No script",
-  "chipFlagged": "Flagged",
-  "chipNoClip": "No clip",
   "chipVisuals": "Custom visuals",
   "searchProducts": "Search products",
   "removeN": "Remove {n}",
@@ -32,7 +27,6 @@
   "colProduct": "Product",
   "colScript": "Script",
   "colClip": "Host clip",
-  "colVisuals": "Visuals",
   "sampleTag": "Sample",
   "generalClips": "Plays the general clip",
   "custom": "Custom",
@@ -374,5 +368,10 @@
   "confirmNext": "Confirm & next",
   "confirmedOne": "Confirmed {name}",
   "confirmUndo": "Undo",
-  "confirmedTag": "Confirmed"
+  "confirmedTag": "Confirmed",
+  "colLive": "Host footage",
+  "chipNoLive": "No host footage",
+  "chipOos": "Out of stock",
+  "oosTag": "Out of stock",
+  "visT": "Visuals"
 }

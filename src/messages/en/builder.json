@@ -27,7 +27,7 @@
     "hideTitle": "Hide the checklist",
     "show": "Show steps",
     "showTitle": "Show the checklist",
-    "ready": "{n} of 4 set up",
+    "ready": "{n} of {total} set up",
     "anyOrder": "Any order",
     "next": "Next",
     "noPlatform": "No platform yet",

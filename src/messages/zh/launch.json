@@ -267,7 +267,11 @@
     "b_tt_stream": "去填写",
     "pTt_desk": "桌面端已就绪",
     "pTt_sign": "TikTok 登录有效",
-    "pTt_stream": "推流已设置好"
+    "pTt_stream": "推流已设置好",
+    "oos1": "1 件商品没库存",
+    "oosN": "{n} 件商品没库存",
+    "b_oosRm": "移出这场",
+    "pStock": "商品都有库存"
   },
   "buy": {
     "added": "已充值 {n} 分钟",
