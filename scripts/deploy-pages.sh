@@ -30,8 +30,9 @@ REMOTE=$(git remote get-url origin 2>/dev/null || true)
 [ -d "$MONO/packages/ts" ] || { echo "找不到 $MONO/packages/ts，请在大仓库的 tools/ 下运行"; exit 1; }
 [ -d node_modules ] || { echo "还没装依赖，先运行 pnpm install"; exit 1; }
 # 临时目录里的 git 也用本仓库的 SSH 设置（公司 GitLab 要用单独的密钥）
-SSHCMD=$(git config --get core.sshCommand || true)
-if [ -n "$SSHCMD" ]; then export GIT_SSH_COMMAND="$SSHCMD"; fi
+# 网络不好时别一直挂着：连不上 20 秒放弃，传输中断 2 分钟放弃
+SSHCMD=$(git config --get core.sshCommand || echo ssh)
+export GIT_SSH_COMMAND="$SSHCMD -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=8"
 
 SHA=$(git rev-parse --short "$REF^{commit}")
 SUBJ=$(git log -1 --format=%s "$SHA")
@@ -69,11 +70,25 @@ echo "▸ 页面推到 origin 的 gh-pages"
 (
   cd "$OUT"
   git init -q -b gh-pages
-  # 接在已有的页面提交后面、不强推，拉过页面分支的人 git pull 就能更新
-  if git fetch -q "$REMOTE" gh-pages 2>/dev/null; then git reset -q --soft FETCH_HEAD; fi
+  # 接在已有的页面提交后面、不强推，拉过页面分支的人 git pull 就能更新。
+  # 只拉最新一个提交，先从国内的公司 GitLab 拉（GitHub 经常很慢），对不上再从 GitHub 拉；拉不到就停下，不新建分支。
+  if ! LS=$(git ls-remote "$REMOTE" refs/heads/gh-pages); then echo "  连不上 GitHub，稍后再试"; exit 1; fi
+  PARENT=${LS%%$'\t'*}
+  if [ -n "$PARENT" ]; then
+    GOT=""
+    for R in $(git -C "$ROOT" remote); do
+      SB=$(git -C "$ROOT" config --get "remote.$R.siteBranch" || true)
+      [ -n "$SB" ] || continue
+      if git fetch -q --depth=1 "$(git -C "$ROOT" remote get-url "$R")" "$SB" 2>/dev/null && [ "$(git rev-parse FETCH_HEAD)" = "$PARENT" ]; then GOT=1; break; fi
+    done
+    if [ -z "$GOT" ]; then
+      git fetch -q --depth=1 "$REMOTE" gh-pages || { echo "  拉不到现有的页面分支（网络不好？），这次先停下，稍后再试"; exit 1; }
+    fi
+    git reset -q --soft FETCH_HEAD
+  fi
   git add -A
   git -c commit.gpgsign=false commit -q --allow-empty -m "deploy: $SHA $SUBJ"
-  git push -q "$REMOTE" HEAD:refs/heads/gh-pages
+  git push -q "$REMOTE" HEAD:refs/heads/gh-pages || { echo "  页面没推到 GitHub（网络不好，或刚好有人也在发布），稍后再试"; exit 1; }
   for R in $(git -C "$ROOT" remote); do
     SB=$(git -C "$ROOT" config --get "remote.$R.siteBranch" || true)
     [ -n "$SB" ] || continue
