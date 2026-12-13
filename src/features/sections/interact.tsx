@@ -15,7 +15,7 @@ import { cur, reduceM } from "./core";
 import { CloseX, Head, PImg, Sw } from "./ui";
 import { ClipCell } from "../builder/art";
 import { ProdPick } from "./prod-pick";
-import { kb, kScore } from "../library/kb-data";
+import { downloadCsv, kb, kScore } from "../library/kb-data";
 
 /* ---------- 本场问答数据（与中控台的自动回复共用 d.qa / d.rules） ---------- */
 /** a = 回复（主播在直播里说的话）；pub = 公屏回复（评论区里的文字，选填） */
@@ -242,13 +242,17 @@ function Gen() {
     <>
       <div className="modal-h"><div><h2 style={{ fontSize: 18 }}>{t("scripts.ia.gen")}</h2><p className="small muted" style={{ marginTop: 4 }}>{t("scripts.ia.genSub")}</p></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
       <div className="modal-b">{GEN.st === 1 ? <><div className="s6-gen"><span className="s5-spin" />{t("scripts.ia.genRun")}</div>{[0, 1, 2, 3].map((i) => <i key={i} className="s6-sk" />)}</> : (
-        <div key={GEN.draw} className="s6-gl2 stag">{GEN.rows.map((r, i) => <div key={i} className="s6-gi" style={{ ["--k" as string]: i }}><span className={`s5-cb ${r.on ? "on" : ""}`} onClick={() => { r.on = !r.on; GEN.draw = (GEN.draw || 0) + 1; redrawOverlay(); }}><Icon n="check" /></span><PImg p={prodOf(r.pid)} cls="s5-pi sm" /><div className="grow"><b data-no-i18n="1">{r.q}</b><span data-no-i18n="1">{r.a}</span></div></div>)}</div>
+        <div key={GEN.draw} className="s6-gl2 stag">{GEN.rows.map((r, i) => <div key={i} className={`s6-gi pick ${r.on ? "on" : ""}`} style={{ ["--k" as string]: i }} {...rowPick(r.on, () => { r.on = !r.on; GEN.draw = (GEN.draw || 0) + 1; redrawOverlay(); })}><span className={`s5-cb ${r.on ? "on" : ""}`}><Icon n="check" /></span><PImg p={prodOf(r.pid)} cls="s5-pi sm" /><div className="grow"><b data-no-i18n="1">{r.q}</b><span data-no-i18n="1">{r.a}</span></div></div>)}</div>
       )}</div>
       <div className="modal-f"><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" disabled={!(GEN.st === 2 && n)} onClick={() => addQa(GEN.rows.filter((r) => r.on), "ai")}>{t("scripts.ia.addQ", { n })}</button></div>
     </>
   );
 }
 const IMP = { src: "lib", sel: [] as number[], xl: 0, anim: false, n: 0 };
+/** 整行都能点：鼠标点、空格和回车都切换勾选 */
+const rowPick = (on: boolean, flip: () => void) => ({ role: "checkbox", "aria-checked": on, tabIndex: 0, onClick: flip, onKeyDown: (e: { key: string; preventDefault: () => void }) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); flip(); } } });
+/** 问答导入模板：问题、相似问法（多个用 | 分开）、回复 */
+const qaTemplate = () => downloadCsv("qa-import-template.csv", [["question", "other_ways", "reply"], ["Is the glaze food safe?", "Safe for food? | Is it lead-free?", "Yes, all our glazes are lead-free and food safe."]]);
 export function openImp() { Object.assign(IMP, { src: "lib", sel: [], xl: 0, anim: false }); openModal(() => <Imp />, "s6-impm"); }
 function Imp() {
   useVersion();
@@ -258,11 +262,14 @@ function Imp() {
   if (!d) return null;
   const have = qaOf(d).map((e) => e.q);
   const n = IMP.src === "lib" ? IMP.sel.length : IMP.xl === 2 ? XLQ.filter((r) => !r.err).length : 0;
-  const lib = <div className="s6-gl2">{LIB.map((r, i) => { const had = have.includes(r.q); return (
-    <div key={i} className={`s6-gi ${had ? "had" : ""}`}><span className={`s5-cb ${had || IMP.sel.includes(i) ? "on" : ""} ${had ? "dis" : ""}`} onClick={() => { if (had) return; IMP.sel = IMP.sel.includes(i) ? IMP.sel.filter((x) => x !== i) : [...IMP.sel, i]; redrawOverlay(); }}><Icon n="check" /></span>
+  const can = LIB.map((r, i) => (have.includes(r.q) ? -1 : i)).filter((i) => i >= 0), all = can.length > 0 && can.every((i) => IMP.sel.includes(i));
+  const lib = <div className="s6-gl2">
+    {can.length ? <div className={`s6-all ${all ? "on" : ""}`} {...rowPick(all, () => { IMP.sel = all ? [] : can.slice(); redrawOverlay(); })}><span className={`s5-cb ${all ? "on" : IMP.sel.length ? "some" : ""}`}><Icon n="check" /></span><b>{t("scripts.ia.allN", { n: can.length })}</b>{IMP.sel.length ? <span className="small muted">{t("scripts.ia.selN", { n: IMP.sel.length })}</span> : null}</div> : null}
+    {LIB.map((r, i) => { const had = have.includes(r.q), on = IMP.sel.includes(i); return (
+    <div key={i} className={`s6-gi ${had ? "had" : "pick"} ${on ? "on" : ""}`} {...(had ? {} : rowPick(on, () => { IMP.sel = on ? IMP.sel.filter((x) => x !== i) : [...IMP.sel, i]; redrawOverlay(); }))}><span className={`s5-cb ${had || on ? "on" : ""} ${had ? "dis" : ""}`}><Icon n="check" /></span>
       <div className="grow"><b data-no-i18n="1">{r.q}</b><span data-no-i18n="1">{r.a}</span></div>{had ? <span className="small muted">{t("scripts.ia.added")}</span> : null}</div>
   ); })}</div>;
-  const xl = IMP.xl === 0 ? <button className="s5-drop s6-drop" onClick={() => { IMP.xl = 1; redrawOverlay(); setTimeout(() => { IMP.xl = 2; redrawOverlay(); }, reduceM() ? 30 : 900); }}><Icon n="upload" /><b>{t("scripts.ia.dropXl")}</b><span className="small muted">{t("scripts.ia.cols")}</span></button>
+  const xl = IMP.xl === 0 ? <><button className="s5-drop s6-drop" onClick={() => { IMP.xl = 1; redrawOverlay(); setTimeout(() => { IMP.xl = 2; redrawOverlay(); }, reduceM() ? 30 : 900); }}><Icon n="upload" /><b>{t("scripts.ia.dropXl")}</b><span className="small muted">{t("scripts.ia.cols")}</span></button><p className="small muted s6-tpl">{t("scripts.ia.tplHint")}<button className="link small" onClick={() => { qaTemplate(); toast(m("library.imp.tplToast")); }}><Icon n="download" />{t("library.imp.tpl")}</button></p></>
     : IMP.xl === 1 ? <div className="s5-parse"><span className="s5-spin" />{t("scripts.ia.readingFile")}</div>
     : <div className="s6-xt"><div className="s6-xh"><span>{t("scripts.ia.question")}</span><span>{t("scripts.ia.otherWays")}</span><span>{t("scripts.ia.reply")}</span><span /></div>
       {XLQ.map((r, i) => <div key={i} className={`s6-xr ${r.err ? "err" : ""}`} data-no-i18n="1"><span>{r.q}</span><span>{r.sim || "—"}</span><span>{r.a || "—"}</span><span>{r.err ? <i className="s6-xe"><Icon n="alert" />{t("scripts.ia.missingReply")}</i> : <Icon n="check" />}</span></div>)}</div>;

@@ -338,7 +338,10 @@
     "kPk": "商品知识 {n}/{total}",
     "kGk": "通用知识 {n} 篇",
     "kBrand": "品牌资料",
-    "kBrandNo": "品牌资料未填"
+    "kBrandNo": "品牌资料未填",
+    "allN": "全选 · {n} 条",
+    "selN": "已选 {n} 条",
+    "tplHint": "还没有表格？"
   },
   "readyMark": "✓ 已就绪",
   "fr": {

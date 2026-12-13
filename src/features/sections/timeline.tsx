@@ -15,6 +15,7 @@ import type { Script } from "../../lib/types";
 import { KIND_IC, ProdImg, vis } from "../builder/art";
 import { type BD, cur, type Layer } from "../builder/data";
 import { setText } from "./core";
+import { qaOf } from "./interact";
 
 /* ---------- 1. 话术拆成单元：词、发音词、停顿、近景、换行；每个词按 2.6 词/秒 × 语速算时长 ---------- */
 const RATE = 2.6, CU_DEF = 4;
@@ -77,6 +78,52 @@ function layersOf(d: BD, pid: string, round: number): Layer[] {
   return e ? (e.rounds[Math.min(round, e.rounds.length - 1)] || e.rounds[0]!).layers : v.general.layers;
 }
 
+/* ---------- 2b. 时间轴讲的是谁：商品（pid）、问答（q:id）、主动互动（g:id）、插播（b:id） ----------
+   商品直接改话术；问答、互动、插播的原文保持干净（中控回复、公屏都用它），时间轴里加的停顿和近景另存一份，原文改了就作废 */
+export const G_LINES: Record<string, string> = {
+  welcome: "Hi there, welcome in! Today's deals are live, so take a look around.",
+  follow: "Thanks for the follow! You'll be the first to hear about our next live.",
+  like: "Thank you for the likes! Keep them coming and I'll keep the deals coming.",
+  cart: "Great pick! Check out soon, this one sells fast.",
+  detail: "Good eye! Ask me anything about it and I'll show you up close.",
+};
+export const B_LINES: Record<string, string> = {
+  flash: "Flash deal! For the next ten minutes, everything in your cart is fifteen percent off.",
+  follow: "Enjoying the show? Tap follow so you never miss our next live.",
+  restock: "Good news, it's back in stock! Grab yours before it sells out again.",
+};
+type VisX = ReturnType<typeof vis> & { gl?: Record<string, string>; tlText?: Record<string, string>; brk: Record<string, { dur: number; layers: Layer[]; line?: string }> };
+/** 互动、插播主播说的话（画室右栏可改） */
+export const lineOf = (d: BD, key: string) => {
+  const v = vis(d) as VisX, id = key.slice(2);
+  if (key.startsWith("g:")) return (v.gl && v.gl[id]) ?? G_LINES[id] ?? "";
+  if (key.startsWith("b:")) return v.brk[id]?.line ?? B_LINES[id] ?? "";
+  return "";
+};
+export const setLine = (d: BD, key: string, x: string) => {
+  const v = vis(d) as VisX, id = key.slice(2);
+  if (key.startsWith("g:")) v.gl = { ...v.gl, [id]: x };
+  if (key.startsWith("b:") && v.brk[id]) v.brk[id]!.line = x;
+};
+const norm = (s: string) => s.replace(TKR, " ").replace(/\s+/g, " ").trim();
+type Subj = { text: string; set: (x: string) => void; layers: Layer[]; el: string; prodId: string; min: number };
+function subj(d: BD, key: string, round: number): Subj {
+  const v = vis(d) as VisX, first = d.products[0] || "";
+  if (!/^[qgb]:/.test(key)) {
+    const s = d.scripts[key] as Script | undefined;
+    return { text: textOf(s), set: (x) => { if (s) setText(s, x); }, layers: layersOf(d, key, round), el: "p:" + key, prodId: key, min: 0 };
+  }
+  const id = key.slice(2);
+  let base = "", layers: Layer[] = v.general.layers, prodId = first, min = 0;
+  if (key.startsWith("q:")) { const q = qaOf(d).find((x) => x.id === id); base = q?.a || ""; layers = (v.qa[id] || v.general).layers; prodId = q?.prods?.[0] || first; }
+  if (key.startsWith("g:")) { base = lineOf(d, key); layers = ((v.gd || {})[id] || v.general).layers; }
+  if (key.startsWith("b:")) { base = lineOf(d, key); layers = v.brk[id]?.layers || []; min = v.brk[id]?.dur || 0; }
+  const own = v.tlText && v.tlText[key];
+  return { text: own && norm(own) === norm(base) ? own : base, set: (x) => { v.tlText = { ...v.tlText, [key]: x }; }, layers, el: key, prodId, min };
+}
+/** 元素在时间轴上的总长（画室各视角的主播片段按这个排） */
+export function tlTotal(d: BD, key: string) { applyRate(d); const S = subj(d, key, 0); return Math.max(layout(parse(S.text)).total, S.min); }
+
 /* ---------- 3. 编辑状态：画室商品视角底部的时间轴（和画布共用一个播放头） ---------- */
 type Sel = { k: "seg"; id: string; i: number } | { k: "p"; ui: number } | { k: "c"; ui: number } | { k: "b"; i: number } | null;
 type Snap = { text: string; segs: string };
@@ -108,7 +155,7 @@ export function openTimeline(pid?: string) {
 
 /* 播放：按真实时间推进播放头，约 30 帧通知一次 */
 let raf = 0, last = 0, lastB = 0;
-const totalOf = (d: BD) => { applyRate(d); return layout(parse(textOf(d.scripts[TL.pid]))).total; };
+const totalOf = (d: BD) => tlTotal(d, TL.pid);
 function step(now: number) {
   const d = cur();
   if (!d || !TL.playing) { raf = 0; return; }
@@ -134,27 +181,27 @@ type TFn = (k: string, v?: Record<string, string | number>) => string;
 function model(d: BD, t: TFn) {
   applyRate(d);
   const pid = TL.pid, round = TL.round;
-  const s = d.scripts[pid] as Script | undefined;
-  const us = TL.draft || parse(textOf(s));
-  const L = layout(us), total = L.total;
+  const sj = subj(d, pid, round);
+  const us = TL.draft || parse(sj.text);
+  const L = layout(us), total = Math.max(L.total, sj.min);
   const v = vis(d) as ReturnType<typeof vis> & VisTl;
   const key = tlKey(pid, round);
-  const all = layersOf(d, pid, round), layers = all.filter((x) => !x.hidden);
+  const all = sj.layers, layers = all.filter((x) => !x.hidden);
   const segsOf = (id: string): number[][] => ((v.tl && v.tl[key] && v.tl[key]![id]) || [[0, total]]).map(([a, b]) => [Math.min(a!, total), Math.min(b!, total)]).filter(([a, b]) => b! - a! > 0.05);
   const setSegs = (id: string, sg: number[][]) => { v.tl = v.tl || {}; v.tl[key] = v.tl[key] || {}; v.tl[key]![id] = sg.map(([a, b]) => [+a!.toFixed(2), +b!.toFixed(2)]).sort((x, y) => x[0]! - y[0]!); };
   if (TL.t > total) TL.t = total;
 
   /* 撤销重做：记录话术原文 + 本商品的分段 */
-  const snap = (): Snap => ({ text: textOf(d.scripts[pid]), segs: JSON.stringify((v.tl && v.tl[key]) || null) });
+  const snap = (): Snap => ({ text: subj(d, pid, round).text, segs: JSON.stringify((v.tl && v.tl[key]) || null) });
   const restore = (x: Snap) => {
-    if (s) setText(s, x.text);
+    sj.set(x.text);
     v.tl = v.tl || {}; const sg = JSON.parse(x.segs); if (sg) v.tl[key] = sg; else delete v.tl[key];
     TL.sel = null; save(d); tlBump();
   };
   const begin = () => { TLH.last = "tl"; TL.hist.push(snap()); if (TL.hist.length > 80) TL.hist.shift(); TL.fut = []; };
   const undo = () => { const x = TL.hist.pop(); if (!x) return; TL.fut.push(snap()); restore(x); };
   const redo = () => { const x = TL.fut.pop(); if (!x) return; TL.hist.push(snap()); restore(x); };
-  const writeUnits = (nu: U[]) => { if (s) setText(s, serialize(nu)); TL.draft = null; save(d); };
+  const writeUnits = (nu: U[]) => { sj.set(serialize(nu)); TL.draft = null; save(d); };
   const pick = (x: Sel) => { TL.sel = x; TLH.onSel(); tlBump(); };
   const seek = (sec: number) => { TL.t = Math.max(0, Math.min(total, sec)); tlBump(); };
 
@@ -162,7 +209,7 @@ function model(d: BD, t: TFn) {
   const sel = TL.sel;
   const addPause = () => { begin(); const at = nearestSlot(L, us.length, TL.t); const nu = us.slice(); nu.splice(at, 0, { k: "p", v: 1 }); writeUnits(nu); pick({ k: "p", ui: at }); };
   const addCu = (kind: string) => { begin(); const at = nearestSlot(L, us.length, TL.t); const nu = us.slice(); nu.splice(at, 0, { k: "c", v: kind, dur: CU_DEF }); writeUnits(nu); pick({ k: "c", ui: at }); };
-  const clip = clipOfP(d, pid);
+  const clip = clipOfP(d, sj.prodId);
   const cuOpts: Array<[string, string]> = [...(clip ? ([[clip.name.replace(/\.mp4$/, ""), clip.name.replace(/\.mp4$/, "")]] as Array<[string, string]>) : []), ...CU_KINDS.map(([k, n]) => [k, t(n)] as [string, string])];
   const cuName = (k: string) => (cuOpts.find((o) => o[0] === k) || [k, k])[1];
   const canSplit = !!sel && sel.k === "seg" && (() => { const g = segsOf(sel.id)[sel.i]; return !!g && TL.t > g[0]! + 0.1 && TL.t < g[1]! - 0.1; })();
@@ -192,11 +239,11 @@ function model(d: BD, t: TFn) {
   const inPause = L.pauses.find((p) => now >= p.t0 && now < p.t0 + p.v);
   const cuNow = L.cus.find((c) => now >= c.t0 && now < c.t0 + c.dur);
   // 复刻主播：绑定的片段按时长等比排满整段讲解，没绑就播通用片段
-  const clone = cloneOn(d), own = clone ? clipsOfEl(d, "p:" + pid).filter((c) => c.st === "ready") : [], gc = generalClip(d);
+  const clone = cloneOn(d), own = clone ? clipsOfEl(d, sj.el).filter((c) => c.st === "ready") : [], gc = generalClip(d);
   const hslots = clone ? clipSlots(own.length ? own : gc ? [gc] : [], total) : [], hNow = clipAt(hslots, now);
   const showL = all.map((x) => (x.hidden || segsOf(x.id).some(([a, b]) => now >= a! && now < b!) ? x : { ...x, hidden: true }));
   const wIdx = blk ? Math.min(blk.b - blk.a, Math.floor((now - blk.t0) / WD)) : -1;
-  return { pid, round, us, L, total, layers, segsOf, setSegs, begin, undo, redo, writeUnits, sel, pick, seek, addPause, addCu, cuOpts, cuName, canSplit, split, del, addSeg, now, blk, inPause, cuNow, clone, hslots, hNow, showL, wIdx, p: prodOf(pid) };
+  return { pid, round, us, L, total, layers, segsOf, setSegs, begin, undo, redo, writeUnits, sel, pick, seek, addPause, addCu, cuOpts, cuName, canSplit, split, del, addSeg, now, blk, inPause, cuNow, clone, hslots, hNow, showL, wIdx, p: prodOf(sj.prodId) };
 }
 const idT: TFn = (k) => k;
 /** 画室画布要的：播放头这一刻显示哪些贴片、播哪段主播片段 */

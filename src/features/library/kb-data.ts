@@ -183,11 +183,13 @@ export function importSheet() {
 export const hasUpd = (id: string) => (!!kb().synced || !!kb().impUpd?.includes(id)) && !!CHANGED[id];
 /** 下载导入模板（真的生成一个 CSV） */
 export function downloadTemplate() {
-  const rows = [["name", "sku", "price", "stock", "image_url", "variant"], ["Stoneware mug", "JH-1042", "24", "312", "https://example.com/mug.jpg", "Oat glaze · 350 ml"]];
+  downloadCsv("product-import-template.csv", [["name", "sku", "price", "stock", "image_url", "variant"], ["Stoneware mug", "JH-1042", "24", "312", "https://example.com/mug.jpg", "Oat glaze · 350 ml"]]);
+}
+export function downloadCsv(name: string, rows: string[][]) {
   const csv = "\ufeff" + rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(",")).join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  a.download = "product-import-template.csv";
+  a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }

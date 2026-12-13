@@ -170,6 +170,8 @@ export function stepState(d: Draft, id: string): StepSt {
 
 /** 默认自动关播：按剩余时长给，新客试播 60 分钟时第一场默认 1 小时，不会一开播就提示时长不够 */
 export const defEnd = () => (S.quotaMins >= 120 ? "120" : S.quotaMins >= 60 ? "60" : "30");
+/** 指定时间关播：autoEnd 存 "at:2026-12-13T21:00"，不是就返回 null */
+export const endAtOf = (e: string | undefined | null) => { if (!e || !e.startsWith("at:")) return null; const x = new Date(e.slice(3)).getTime(); return isNaN(x) ? null : x; };
 
 /* ---------- 编辑页 5 节（builder2 的 SECS；Step 3 把第一节改名为「定时和开播设置」并挪到最后，内容 4 节在前） ---------- */
 export const SECS = [

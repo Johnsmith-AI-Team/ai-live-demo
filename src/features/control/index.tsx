@@ -9,7 +9,7 @@ import { stratOf } from "../sections/product-overlays";
 import { registerAction, runAct } from "../../lib/actions";
 import { INTERACTION_MODES } from "../../lib/data";
 import { m, uiLocale, useTx } from "../../lib/i18n";
-import { defEnd, liveIdOf, money, prodOf } from "../../lib/model";
+import { defEnd, endAtOf, liveIdOf, money, prodOf } from "../../lib/model";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { registerDemoSection } from "../../lib/slots";
@@ -33,7 +33,7 @@ export const elapsed = (d: Draft) => { const s = Math.max(0, Math.floor((now() -
 export const hm = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" });
 export const hms = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit", second: "2-digit" });
 const endsOf = (d: Draft) => (d.autoEnd as string) || defEnd();
-const endsAt = (d: Draft) => (/^\d+$/.test(endsOf(d)) ? (d.liveStart || now()) + Number(endsOf(d)) * 60e3 : null);
+const endsAt = (d: Draft) => endAtOf(endsOf(d)) ?? (/^\d+$/.test(endsOf(d)) ? (d.liveStart || now()) + Number(endsOf(d)) * 60e3 : null);
 const TZS: [string, string][] = [["Singapore", "Asia/Singapore"], ["Malaysia", "Asia/Kuala_Lumpur"], ["Philippines", "Asia/Manila"], ["Taiwan", "Asia/Taipei"], ["Thailand", "Asia/Bangkok"], ["Vietnam", "Asia/Ho_Chi_Minh"], ["Indonesia", "Asia/Jakarta"], ["Brazil", "America/Sao_Paulo"], ["United Kingdom", "Europe/London"], ["US", "America/Los_Angeles"], ["United States", "America/Los_Angeles"]];
 const inTz = (t: string, d: Draft) => new Date(t).toLocaleString(uiLocale(), { timeZone: (TZS.find((z) => `${d.region || ""} ${d.shop || ""}`.includes(z[0])) || TZS[0]!)[1], weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 

@@ -92,7 +92,9 @@
     "bagLess": "Show less",
     "whenTitle": "When to go live",
     "nowSub": "Starts about a minute after you click Go live and checks pass.",
-    "clash": "“{name}” on the same shop is set for {time}. A shop can only run one live at a time."
+    "clash": "“{name}” on the same shop is set for {time}. A shop can only run one live at a time.",
+    "endAtPick": "At a set time",
+    "endAtEarly": "Pick a time at least 10 minutes after the live starts"
   },
   "rv": {
     "reviewSchedule": "Review & schedule",
@@ -253,7 +255,9 @@
     "tempWait": "Waiting for your advisor…",
     "tempSent": "Sent to your advisor. It’s added once they confirm.",
     "tempAdded": "Your advisor added {n} min",
-    "tempHint": "Your setup is saved. Request {n} min of extra time — once your advisor confirms, you can go live. It’s settled at your next renewal."
+    "tempHint": "Your setup is saved. Request {n} min of extra time — once your advisor confirms, you can go live. It’s settled at your next renewal.",
+    "endPast": "The end time has passed",
+    "endPastSub": "It’s set to end at {time}, so the live would end right away"
   },
   "buy": {
     "added": "{n} min added",

@@ -7,7 +7,7 @@ import { Fragment } from "react";
 import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
 import { m, uiLocale, useTx } from "../../lib/i18n";
-import { bagCount, bagExtra, clashOf, defEnd, fmtTime, liveIdOf, prodOf } from "../../lib/model";
+import { bagCount, bagExtra, clashOf, defEnd, endAtOf, fmtTime, liveIdOf, prodOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { localISO, now, onBeforeRender, render, repaint, S, save, useApp, useVersion } from "../../lib/store";
 import type { Draft } from "../../lib/types";
@@ -41,11 +41,21 @@ export const S7 = { adv: false, show: false, keyErr: false, endPick: "" };
 const BX = { open: false, all: false, ids: "", k: 0, res: null as null | { ok: number; dup: number; miss: string[] } };
 const planned = (d: Draft) => d.platform === "TikTok" && !!d.planTime && d.live !== "live" && d.live !== "error";
 
+/** 什么时候开播：定时就是定的时间，否则按现在算 */
+const startOf = (d: Draft) => (d.timing === "schedule" && d.time ? new Date(d.time).getTime() : d.liveStart || now());
+/** 选「指定时间」时先给一个：开播后 2 小时，取整到 15 分钟 */
+const atDefault = (d: Draft) => { const q = 15 * 60e3; return "at:" + localISO(Math.ceil((startOf(d) + 2 * 3600e3) / q) * q); };
 export function EndsField({ d }: { d: Draft }) {
   const { t } = useTx();
+  const e = endsOf(d), at = endAtOf(e), from = startOf(d), early = at !== null && at < from + 10 * 60e3;
   return (
-    <div className="field"><label>{t("launch.pf.ends")}</label>
-      <Select value={endsOf(d)} onChange={(v) => { d.autoEnd = v; save(d); repaint(); }} options={ENDS.map(([k, n]) => ({ v: k, l: t("launch.pf." + n) }))} /></div>
+    <div className="field s7-endf"><label>{t("launch.pf.ends")}</label>
+      <div className={`s7-endr ${at !== null ? "at" : ""}`}>
+        <Select value={at !== null ? "at" : e} onChange={(v) => { d.autoEnd = v === "at" ? (at !== null ? e : atDefault(d)) : v; save(d); repaint(); }} options={[...ENDS.map(([k, n]) => ({ v: k, l: t("launch.pf." + n) })), { v: "at", l: t("launch.pf.endAtPick") }]} />
+        {at !== null ? <DateTimeField className={early ? "bad" : ""} value={e.slice(3)} min={localISO(from + 10 * 60e3)} onChange={(v) => { d.autoEnd = "at:" + v; save(d); repaint(); }} /> : null}
+      </div>
+      {early ? <span className="s7-endw"><Icon n="alert" />{t("launch.pf.endAtEarly")}</span> : null}
+    </div>
   );
 }
 export function StreamFields({ d }: { d: Draft }) {
@@ -236,6 +246,7 @@ export function endsText(d: Draft, t: ReturnType<typeof useTx>["t"]) {
   const e = endsOf(d);
   if (e === "never") return t("launch.pf.noAutoEnd");
   if (e === "all3") return t("launch.pf.endAll3");
+  const at = endAtOf(e); if (at !== null) return t("launch.pf.endsAt", { time: fmtTime(at) });
   return t("launch.pf.endsAt", { time: hm((d.liveStart || now()) + Number(e) * 60e3) });
 }
 /** 中控台也用（原型 s7Ends） */
@@ -251,7 +262,10 @@ function EndsM() {
         // 直播中：已经过了的时间点不能再选
         const at = /^\d+$/.test(k) && d.liveStart ? d.liveStart + Number(k) * 60e3 : null, past = at !== null && at <= now() + 60e3;
         return <button key={k} className="option s7-eo" role="radio" disabled={past} aria-checked={S7.endPick === k} onClick={() => { S7.endPick = k; repaint(); }}><span className="radio" /><b className="grow">{t("launch.pf." + n)}</b>{at !== null ? <span className="small muted num">{past ? t("launch.pf.passed") : hm(at)}</span> : null}</button>;
-      })}</div>
+      })}
+        <button className="option s7-eo" role="radio" aria-checked={endAtOf(S7.endPick) !== null} onClick={() => { if (endAtOf(S7.endPick) === null) S7.endPick = endAtOf(endsOf(d)) !== null && endAtOf(endsOf(d))! > now() + 5 * 60e3 ? endsOf(d) : atDefault(d); repaint(); }}><span className="radio" /><b className="grow">{t("launch.pf.endAtPick")}</b></button>
+        {endAtOf(S7.endPick) !== null ? <div className="s7-eoat"><DateTimeField value={S7.endPick!.slice(3)} min={localISO(now() + 5 * 60e3)} onChange={(v) => { S7.endPick = "at:" + v; repaint(); }} /></div> : null}
+      </div>
       <div className="modal-f"><span className="grow" /><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" onClick={() => { d.autoEnd = S7.endPick || endsOf(d); save(d); closeOverlay(); render(); toast(m("launch.pf.endChanged")); }}>{t("launch.pf.save")}</button></div>
     </>
   );

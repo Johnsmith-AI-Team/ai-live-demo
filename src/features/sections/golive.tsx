@@ -8,7 +8,7 @@ import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
 import { m, type Msg, useTx } from "../../lib/i18n";
 import { endMins } from "../shell/clock";
-import { flagged, fmtTime, plain, prodOf, SECS, secState, scriptText, textOf, voiceOf } from "../../lib/model";
+import { endAtOf, flagged, fmtTime, plain, prodOf, SECS, secState, scriptText, textOf, voiceOf } from "../../lib/model";
 import { closeMenu, closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { hostOf, now, render, requestTemp, S, save, shopeeExpAt, TEMP_MINS, topUp, useVersion } from "../../lib/store";
@@ -75,7 +75,10 @@ function runChecks(d: Draft) {
   if (left <= 0) B.unshift({ kind: "quota" }); else if (left < nd) W.push({ kind: "quota" }); else P.push({ k: "pTime", v: { n: nd, left } });
   // TikTok 长时间直播可能被平台结束：只在超过 2 小时或不自动关播时提醒
   const em = endMins(d);
-  if (d.platform === "TikTok" && (em === null || em > 120)) { const e = (ENDS.find(([k]) => k === ((d.autoEnd as string) || "")) || ENDS.find(([k]) => k === "never")!)[1]; W.push({ ic: "clock", t: "ttLong", sm: m("launch.ck.ttLongSub", { end: m("launch.pf." + e) }) }); }
+  const endAt = endAtOf(d.autoEnd as string);
+  if (d.platform === "TikTok" && (em === null || em > 120)) { const e = (ENDS.find(([k]) => k === ((d.autoEnd as string) || "")) || ENDS.find(([k]) => k === "never")!)[1]; W.push({ ic: "clock", t: "ttLong", sm: m("launch.ck.ttLongSub", { end: endAt !== null ? m("launch.pf.endsAt", { time: fmtTime(endAt) }) : m("launch.pf." + e) }) }); }
+  // 指定的关播时间已经过了（或者早于定时开播）：开起来马上就会关
+  if (endAt !== null && endAt < (isSched(d) && d.time ? new Date(d.time).getTime() : now()) + 5 * 60e3) B.push({ ic: "clock", t: "endPast", sm: m("launch.ck.endPastSub", { time: fmtTime(endAt) }), act: () => secGo("platform"), b: "open" });
   const qa = qaOf(d).length; P.push(d.interaction === "off" ? { k: "pRepliesOff" } : { k: "pAnswers", v: { n: qa } });
   return { B, W, P };
 }

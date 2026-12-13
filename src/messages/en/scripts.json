@@ -338,7 +338,10 @@
     "kPk": "Product info {n}/{total}",
     "kGk": "{n} shop policies",
     "kBrand": "Brand profile",
-    "kBrandNo": "No brand profile yet"
+    "kBrandNo": "No brand profile yet",
+    "allN": "Select all · {n}",
+    "selN": "{n} selected",
+    "tplHint": "No spreadsheet yet?"
   },
   "readyMark": "✓ Ready",
   "fr": {

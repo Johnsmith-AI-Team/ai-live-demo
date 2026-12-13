@@ -2246,3 +2246,186 @@ body:has(.s4-studio) .v15-demo-wrap {
     font-size: 13.5px;
   }
 }
+
+/* 画室左栏拖过分隔条：清单定高，图层占剩下的；没拖过时图层也铺满到底 */
+.s4-left .s4-lyr {
+  flex: 1 1 auto;
+}
+
+.s4-left.sized .s4-els {
+  flex-grow: 0;
+  flex-shrink: 0;
+}
+
+.s4-left.sized .s4-lyr {
+  flex: 1 1 0;
+  max-height: none;
+}
+
+/* 沿用通用画面：中间改成竖排的小卡片，不超出手机画面，也不被安全区标签压住 */
+.s4-ctaw {
+  z-index: 90;
+}
+
+.s4-cta {
+  flex-direction: column;
+  gap: 10px;
+  max-width: 82%;
+  padding: 16px 18px 14px;
+  border-radius: 18px;
+  white-space: normal;
+  text-align: center;
+}
+
+.s4-cta .s4-ctai {
+  width: 36px;
+  height: 36px;
+}
+
+.s4-cta .s4-ctat {
+  padding: 0;
+  color: var(--fg-2);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.s4-cta .s4-ctab {
+  height: 36px;
+  padding: 0 18px;
+  white-space: nowrap;
+}
+
+/* 关播：选「指定时间」时右边多一个日期时间 */
+.s7-endr {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.s7-endr > .csel {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.s7-endr.at > .csel:first-child {
+  flex: 0 0 136px;
+}
+
+.s7-endr .dtf {
+  animation: cal-ck-in .28s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.s7-endr .dtf.bad {
+  border-color: var(--warn-bd);
+}
+
+.s7-endw {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  color: var(--warn);
+  font-size: 12.5px;
+}
+
+.s7-endw .ico {
+  width: 14px;
+  height: 14px;
+}
+
+.s7-eoat {
+  padding: 0 4px 4px 34px;
+  animation: cal-ck-in .28s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .s7-endr .dtf,
+  .s7-eoat {
+    animation: none;
+  }
+}
+
+/* 导入问答、按商品生成：整行都能点，顶部全选 */
+.s6-gi.pick {
+  cursor: pointer;
+  user-select: none;
+}
+
+.s6-gi.pick:active {
+  transform: scale(.995);
+}
+
+.s6-gi.pick.on {
+  border-color: var(--border-strong);
+  background: var(--subtle);
+}
+
+.s6-gi.pick:focus-visible,
+.s6-all:focus-visible {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+
+.s6-all {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 12px 8px;
+  font-size: 13px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.s6-all .small {
+  margin-left: auto;
+}
+
+.s5-cb.some {
+  position: relative;
+  border-color: var(--black);
+}
+
+.s5-cb.some::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--black);
+}
+
+.s6-tpl {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 10px;
+}
+
+.s6-tpl .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.s6-tpl .link .ico {
+  width: 13px;
+  height: 13px;
+}
+
+/* 时间轴展开、画面变小：卡片去掉图标，收紧一点 */
+.s4-studio.dock-open .s4-cta {
+  gap: 8px;
+  padding: 12px 12px 10px;
+  border-radius: 16px;
+}
+
+.s4-studio.dock-open .s4-cta .s4-ctai {
+  display: none;
+}
+
+.s4-studio.dock-open .s4-cta .s4-ctab {
+  height: 32px;
+  padding: 0 14px;
+  font-size: 12.5px;
+}

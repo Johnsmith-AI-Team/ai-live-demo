@@ -18,7 +18,7 @@ import { ArtEl, assetOf, BREAKS, CARD_POS, clone, customFrom, KIND_IC, ProdImg, 
 import { SecHead } from "./avatar";
 import { type BD, cur, type Layer } from "./data";
 import { openLib } from "./library";
-import { PlayBar, speechOf, type Strip, TL, TlCap, TlDock, TlFx, TLH, tlBump, tlFrame, TlInsp, tlKeys, tlStart, tlStop, tlSync, useTlPick } from "../sections/timeline";
+import { lineOf, PlayBar, setLine, speechOf, type Strip, TL, TlCap, TlDock, TlFx, TLH, tlBump, tlFrame, TlInsp, tlKeys, tlStart, tlStop, tlSync, tlTotal, useTlPick } from "../sections/timeline";
 import { GUIDES, qaOf } from "../sections/interact";
 import type { Draft } from "../../lib/types";
 import { openClipBind } from "./clip-bind";
@@ -43,9 +43,8 @@ export function elKey(d: BD) {
 export function elTotal(d: BD) {
   const k = elKey(d);
   if (k.startsWith("p:")) return Math.max(4, speechOf(d, textOf(d.scripts[k.slice(2)])).total);
-  if (k.startsWith("q:")) return Math.max(3, speechOf(d, qaOf(d).find((x) => "q:" + x.id === k)?.a || "").total);
-  if (k.startsWith("g:")) return 6;
-  if (k.startsWith("b:")) return (vis(d).brk[k.slice(2)] || { dur: 15 }).dur;
+  if (k.startsWith("q:") || k.startsWith("g:")) return Math.max(3, tlTotal(d, k));
+  if (k.startsWith("b:")) return Math.max((vis(d).brk[k.slice(2)] || { dur: 15 }).dur, tlTotal(d, k));
   const g = generalClip(d); return g ? Math.max(6, Number(g.dur.split(":")[1]) || 9) : 10;
 }
 /** 这个元素实际播的片段：绑了就按顺序排满，没绑就播通用片段 */
@@ -221,7 +220,7 @@ function seekClip(t: number) { CL.t = t; bump(); }
 function startPlay() {
   S4.play = true; if (playT) clearInterval(playT); if (clipT) clearInterval(clipT); frame = 0;
   const d0 = cur();
-  if (S4.view === "product") tlStart();
+  if (tlView()) tlStart();
   else if (d0 && cloneOn(d0)) clipT = setInterval(() => { const d = cur(); if (!d || route()[3] !== "studio") return stopPlay(); CL.t += 0.1; if (CL.t >= elTotal(d)) CL.t = 0; bump(); }, 100);
   playT = setInterval(() => {
     const d = cur(); if (!d || route()[3] !== "studio") return stopPlay();
@@ -247,13 +246,16 @@ Object.assign(TLH, {
   layerSel: () => !!S4.sel,
 });
 
+/** 商品、问答、互动、插播都有时间轴；默认画面只有播放条 */
+const tlView = () => S4.view !== "general";
+const tlKeyOf = (c: Ctx) => (S4.view === "product" ? c.pid || "" : S4.view === "qa" ? "q:" + S4.qid : S4.view === "guide" ? "g:" + S4.gid : "b:" + S4.bid);
 export function Studio({ d }: { d: BD }) {
   const { t, label } = useTx();
   useIndSlide();
   const playing = usePlaying();
   fresh(d);
-  const c = ctx(d), prod = S4.view === "product" && !!c.pid && !c.none;
-  if (prod) tlSync(c.pid!, S4.round);
+  const c = ctx(d), prod = tlView() && !c.none && !!tlKeyOf(c) && (S4.view !== "product" || !!c.pid);
+  if (prod) tlSync(tlKeyOf(c), S4.view === "product" ? S4.round : 0);
   if (!c.custom || !c.layers.find((L) => L.id === S4.sel)) S4.sel = null;
   const enter = useRef(true);
   const isEnter = enter.current;
@@ -358,7 +360,7 @@ function CtxChip({ d, c }: { d: BD; c: Ctx }) {
   }
   if (S4.view === "qa") { const q = QAS(d).find((x) => x.id === S4.qid)!; return <span className="s4-chip"><Icon n="chat" /><b className="ellipsis">{q.q}</b></span>; }
   if (S4.view === "guide") return <span className="s4-chip"><Icon n="radio" /><b>{t("scripts.ia.g_" + S4.gid)}</b></span>;
-  if (S4.view === "break") { const b = BREAKS.find((x) => x.id === S4.bid)!; return <span className="s4-chip"><Icon n="sparkle" /><b>{label(b.name)}</b><i className="num">{`${c.b!.dur} s`}</i></span>; }
+  if (S4.view === "break") { const b = BREAKS.find((x) => x.id === S4.bid)!; return <span className="s4-chip"><Icon n="sparkle" /><b>{label(b.name)}</b><i className="num">{`${Math.ceil(Math.max(c.b!.dur, tlTotal(d, "b:" + S4.bid)))} s`}</i></span>; }
   void d;
   return <span className="s4-chip"><Icon n="layers" /><b>{t("studio.generalWhole")}</b></span>;
 }
@@ -413,18 +415,18 @@ function Left({ d, c }: { d: BD; c: Ctx }) {
       <div className="s4-sec"><div className="s4-sh"><b>{t("studio.breakIns")}</b></div>
         {BREAKS.map((b) => (
           <button key={b.id} className={`s4-it ${b.id === S4.bid ? "on" : ""}`} onClick={() => { S4.bid = b.id; S4.sel = null; render(); }}>
-            <span className="s4-ii"><Icon n="sparkle" /></span><span className="grow"><b>{label(b.name)}</b><i><span className="num">{`${(v.brk[b.id] || { dur: b.id === "follow" ? 8 : 15 }).dur} s`}</span>{cs("b:" + b.id)}</i></span>
+            <span className="s4-ii"><Icon n="sparkle" /></span><span className="grow"><b>{label(b.name)}</b><i><span className="num">{`${Math.ceil(Math.max((v.brk[b.id] || { dur: b.id === "follow" ? 8 : 15 }).dur, tlTotal(d, "b:" + b.id)))} s`}</span>{cs("b:" + b.id)}</i></span>
           </button>
         ))}
       </div>
     );
   }
   return (
-    <aside className={`s4-left ${list ? "" : "solo"}`}>
-      {list ? <div className="s4-els">{list}</div> : null}
+    <aside className={`s4-left ${list ? "" : "solo"} ${list && c.custom && S4.lh ? "sized" : ""}`}>
+      {list ? <div className="s4-els" style={c.custom && S4.lh ? { flexBasis: S4.lh } : undefined}>{list}</div> : null}
       {list && c.custom ? <div className="s4-split" role="separator" aria-orientation="horizontal" aria-label={t("studio.layers")} onPointerDown={splitDrag} onDoubleClick={() => { S4.lh = 0; render(); }} /> : null}
       {c.custom && (
-        <div className="s4-sec s4-lyr" style={list && S4.lh ? { height: S4.lh, maxHeight: "none" } : undefined}>
+        <div className="s4-sec s4-lyr">
           <div className="s4-sh"><b>{t("studio.layers")}</b><button className="btn xs ghost" onClick={(e) => addMenu(e.currentTarget, t)}><Icon n="plus" />{t("studio.add")}</button></div>
           <div className="s4-ll">
             {c.layers.slice().reverse().map((L) => (
@@ -445,14 +447,14 @@ function Left({ d, c }: { d: BD; c: Ctx }) {
   );
 }
 
-/** 拖动元素清单和图层之间的分隔条 */
+/** 拖动元素清单和图层之间的分隔条：上面的清单跟着手变高变矮，图层占剩下的（S4.lh 记的是清单高度） */
 function splitDrag(e: RPointerEvent<HTMLDivElement>) {
   if (e.button !== 0) return;
   e.preventDefault();
-  const aside = e.currentTarget.parentElement!, pane = aside.querySelector<HTMLElement>(".s4-lyr"); if (!pane) return;
-  const H = aside.getBoundingClientRect().height, h0 = pane.getBoundingClientRect().height, y0 = e.clientY;
-  aside.classList.add("resizing");
-  const mv = (ev: PointerEvent) => { const h = Math.round(Math.max(110, Math.min(H - 140, h0 - (ev.clientY - y0)))); pane.style.height = h + "px"; pane.style.maxHeight = "none"; S4.lh = h; };
+  const aside = e.currentTarget.parentElement!, els = aside.querySelector<HTMLElement>(".s4-els"); if (!els) return;
+  const H = aside.getBoundingClientRect().height, h0 = els.getBoundingClientRect().height, y0 = e.clientY;
+  aside.classList.add("resizing", "sized");
+  const mv = (ev: PointerEvent) => { const h = Math.round(Math.max(96, Math.min(H - 120, h0 + (ev.clientY - y0)))); els.style.flexBasis = h + "px"; S4.lh = h; };
   const up = () => { window.removeEventListener("pointermove", mv); window.removeEventListener("pointerup", up); aside.classList.remove("resizing"); render(); };
   window.addEventListener("pointermove", mv); window.addEventListener("pointerup", up);
 }
@@ -475,7 +477,7 @@ function Sld({ d, k, label, min, max, step, val, set, dis }: { d: BD; k: string;
 export function Right({ d, c }: { d: BD; c: Ctx }) {
   const { t, label } = useTx();
   const tsel = useTlPick(() => TL.sel);
-  if (tsel && S4.view === "product") return <aside className="s4-right"><TlInsp d={d} /></aside>;
+  if (tsel && tlView()) return <aside className="s4-right"><TlInsp d={d} /></aside>;
   const L = selLayer(d);
   const snap = () => { inSnap = JSON.stringify(d.vis); };
   let body: ReactNode = null;
@@ -584,12 +586,36 @@ export function Right({ d, c }: { d: BD; c: Ctx }) {
         </div>
       </>
     );
-  } else if (S4.view === "qa" || S4.view === "guide") {
+  } else if (S4.view === "qa") {
     body = c.custom ? <div className="s4-sec"><button className="btn s4-wide" onClick={restore}><Icon n="refresh" />{t("studio.useGeneral")}</button></div> : null;
+  } else if (S4.view === "guide") {
+    body = (
+      <>
+        {c.custom ? <div className="s4-sec"><button className="btn s4-wide" onClick={restore}><Icon n="refresh" />{t("studio.useGeneral")}</button></div> : null}
+        <LineBox d={d} k={"g:" + S4.gid} snap={snap} />
+      </>
+    );
   } else if (S4.view === "break") {
-    body = <div className="s4-sec"><div className="s4-sh"><b>{t("studio.duration")}</b></div><Seg k="bdur" opts={[["8", "8 s"], ["15", "15 s"], ["30", "30 s"]]} val={String(c.b!.dur)} on={(n) => { c.b!.dur = Number(n); save(d); render(); }} /></div>;
+    body = (
+      <>
+        <div className="s4-sec"><div className="s4-sh"><b>{t("studio.duration")}</b></div><Seg k="bdur" opts={[["8", "8 s"], ["15", "15 s"], ["30", "30 s"]]} val={String(c.b!.dur)} on={(n) => { c.b!.dur = Number(n); save(d); render(); }} /></div>
+        <LineBox d={d} k={"b:" + S4.bid} snap={snap} />
+      </>
+    );
   }
   return <aside className="s4-right">{!L && cloneOn(d) && !c.none ? <ClipBlock d={d} /> : null}{body}</aside>;
+}
+
+/** 互动、插播：主播说的话，改完时间轴跟着变 */
+function LineBox({ d, k, snap }: { d: BD; k: string; snap: () => void }) {
+  const { t } = useTx();
+  const v = lineOf(d, k);
+  return (
+    <div className="s4-sec">
+      <div className="s4-sh"><b>{t("studio.hostSays")}</b><span className="num small muted">{`${tlTotal(d, k).toFixed(1)} s`}</span></div>
+      <textarea key={k} className="input s4-ta" rows={3} data-no-i18n="1" value={v} onFocus={snap} onBlur={() => commit(d)} onChange={(e) => { setLine(d, k, e.target.value); tlBump(); repaint(); }} />
+    </div>
+  );
 }
 
 /* ================= 动作 ================= */
@@ -606,7 +632,7 @@ function exitStudio() {
 function ClipBlock({ d }: { d: BD }) {
   const { t } = useTx();
   const k = elKey(d), g = generalClip(d), own = k ? clipsOfEl(d, k) : [];
-  const prod = S4.view === "product";
+  const prod = tlView();
   usePlayFrame();
   const tnow = useTlPick(() => (prod ? tlFrame(d).clip?.c.id || "" : ""));
   const { slots } = slotsOf(d), now = prod ? slots.find((x) => x.c.id === tnow)?.c : clipAt(slots, CL.t)?.c;
@@ -847,7 +873,7 @@ function onKey(e: KeyboardEvent) {
   if (tg && (tg.tagName === "INPUT" || tg.tagName === "TEXTAREA" || tg.tagName === "SELECT" || tg.isContentEditable)) return;
   const d = cur(); if (!d) return;
   if (ws) return wsKey(e, d);
-  if (S4.view === "product" && document.querySelector(".s4-dock") && tlKeys(e, d)) return;
+  if (tlView() && document.querySelector(".s4-dock") && tlKeys(e, d)) return;
   if (e.key === " " && !(tg && tg.tagName === "BUTTON")) { e.preventDefault(); return togglePlay(); }
   const L = selLayer(d), mod = e.metaKey || e.ctrlKey;
   if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); return undo(); }
