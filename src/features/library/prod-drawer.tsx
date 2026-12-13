@@ -12,7 +12,7 @@ import { openCreate } from "../create";
 import { CHANGED, know, type Know } from "../sections/core";
 import { CloseX } from "../sections/ui";
 import { ProdImg } from "./common";
-import { fillOf, KFIELDS, kb, platformId, usedIn } from "./kb-data";
+import { fillOf, hasUpd, KFIELDS, kb, platformId, usedIn } from "./kb-data";
 import { AutoTa, Ring, SavedPill, Skel, typeOut, undoToast, useSaved } from "./kb-ui";
 
 type F = (typeof KFIELDS)[number];
@@ -106,7 +106,7 @@ function ProdDrawer({ pid }: { pid: string }) {
     const g = kb().gone; g.push(pid); save(); closeOverlay(); render();
     undoToast(m("kb.pd.removed", { name: p.name }), () => { kb().gone = kb().gone.filter((x) => x !== pid); save(); render(); });
   };
-  const chg = kb().synced ? CHANGED[pid] : undefined;
+  const chg = hasUpd(pid) ? CHANGED[pid] : undefined;
   return (
     <div className="kn-pd">
       <div className="drawer-h kn-pd-h">

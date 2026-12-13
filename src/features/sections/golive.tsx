@@ -11,7 +11,7 @@ import { endMins } from "../shell/clock";
 import { flagged, fmtTime, plain, prodOf, SECS, secState, scriptText, textOf, voiceOf } from "../../lib/model";
 import { closeMenu, closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
-import { hostOf, now, QUOTA_DEFAULT, render, S, save, shopeeExpAt, topUp, useVersion } from "../../lib/store";
+import { hostOf, now, render, requestTemp, S, save, shopeeExpAt, TEMP_MINS, topUp, useVersion } from "../../lib/store";
 import { swapToPublic } from "../builder/avatar";
 import type { Draft } from "../../lib/types";
 import { openConnect, openDesktopHandoff } from "../shell/overlays";
@@ -114,7 +114,7 @@ function QuotaCard({ warn }: { warn: boolean }) {
       <div className="s6-qhd"><span className="s6-qi"><Icon n="clock" /></span><div className="grow"><b>{t(warn ? "launch.ck.notEnough" : trial ? "launch.ck.trialUsed" : "launch.ck.noTime")}</b><span className="small muted">{t(warn ? "launch.ck.stops" : "launch.ck.saved")}</span></div></div>
       <div className="s6-qg"><div><span>{t("launch.ck.needs")}</span><b className="num">{`~${nd} min`}</b></div><div><span>{t("launch.ck.have")}</span><b className="num">{`${left} min`}</b></div><div className="sh"><span>{t("launch.ck.short")}</span><b className="num">{`${short} min`}</b></div></div>
       <div className="s6-qbar"><i style={{ ["--w" as string]: Math.max(2, (left / nd) * 100) + "%" }} /></div>
-      <div className="s6-qa">{admin ? <button className="btn sm primary" onClick={advisor}><Icon n="chat" />{t("launch.ck.renew")}</button> : (
+      <div className="s6-qa">{admin ? <><TempBtn sm /><button className="btn sm" onClick={advisor}><Icon n="chat" />{t("launch.ck.renew")}</button></> : (
         <><button className="btn sm primary" onClick={openBuy}><Icon n="plus" />{t("launch.ck.addTime")}</button><button className="btn sm" onClick={advisor}>{t(trial ? "launch.ck.askTrial" : "launch.ck.contact")}</button></>
       )}</div>
     </div>
@@ -194,8 +194,12 @@ function Buy() {
   const pay = () => {
     BUY.st = 1; redrawOverlay();
     setTimeout(() => {
-      topUp(k.m); S.quotaTotal = (S.quotaTotal || 0) + k.m; save(); BUY.st = 2; render();
-      setTimeout(() => { if (ovCls().includes("s6-buym")) { if (cur()) openChecks(true); else closeOverlay(); } }, reduceM() ? 300 : 1300);
+      topUp(k.m, { kind: "buy", price: k.p }); S.quotaTotal = (S.quotaTotal || 0) + k.m; save(); BUY.st = 2; render();
+      setTimeout(() => {
+        if (!ovCls().includes("s6-buym")) return;
+        const f = quotaRetry; quotaRetry = null;
+        if (f) { closeOverlay(); f(); } else if (cur()) openChecks(true); else closeOverlay();
+      }, reduceM() ? 300 : 1300);
     }, reduceM() ? 100 : 1100);
   };
   return (
@@ -211,6 +215,13 @@ function Buy() {
     </>
   );
 }
+/** 顾问开户的客户：申请临时加时（不付款补满的入口去掉了） */
+function TempBtn({ sm, then }: { sm?: boolean; then?: () => void }) {
+  const { t } = useTx();
+  const wait = !!S.tempReq;
+  return <button className={`btn ${sm ? "sm " : ""}primary`} disabled={wait} onClick={() => { if (requestTemp(() => { toast(m("launch.ck.tempAdded", { n: TEMP_MINS })); then?.(); })) { toast(m("launch.ck.tempSent")); render(); } }}>{wait ? <><span className="s5-spin" />{t("launch.ck.tempWait")}</> : <><Icon n="clock" />{t("launch.ck.askTemp", { n: TEMP_MINS })}</>}</button>;
+}
+export { TempBtn };
 export function openAdvisor() { advisor(); }
 function advisor() { openModal(() => <Advisor />, "sm s6-advm"); }
 function Advisor() {
@@ -221,7 +232,7 @@ function Advisor() {
 /* ================= 开播决策 ================= */
 let quotaRetry: (() => void) | null = null;
 export function startLive(d: Draft) {
-  if (S.quotaMins <= 0) { quotaRetry = () => startLive(d); openModal(() => <NoQuota />, "sm"); return; }
+  if (S.quotaMins <= 0) { quotaRetry = () => startLive(d); openModal(() => <NoQuota />, "sm s6-nqm"); return; }
   if (d.platform === "TikTok" && S.runtime === "web") { openDesktopHandoff("tiktok_live", () => startLive(d)); return; }
   if (isSched(d)) { schedule(d); return; }
   if (GO.now === d.id) { d.timing = "now"; d.timingSet = true; d.live = "none"; GO.now = ""; save(d); }
@@ -229,14 +240,18 @@ export function startLive(d: Draft) {
   runAct(`s7Begin:${d.id}`);
 }
 function NoQuota() {
+  useVersion();
   const { t } = useTx();
-  const trial = S.persona === "new_self";
-  const top = () => { topUp(QUOTA_DEFAULT[S.persona] || 60); save(); closeOverlay(); render(); toast(m("launch.buy.addedDemo")); const f = quotaRetry; quotaRetry = null; if (f) f(); };
+  const trial = S.persona === "new_self" && !S.paid, admin = S.persona === "new_admin";
+  const retry = () => { closeOverlay(); const f = quotaRetry; quotaRetry = null; if (f) f(); };
   return (
     <>
       <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t(trial ? "launch.ck.trialUsed" : "launch.ck.noTime")}</h2></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
-      <div className="modal-b"><p className="small muted">{t("launch.ck.saved")}</p></div>
-      <div className="modal-f"><button className="btn" onClick={() => closeOverlay()}>{t("launch.buy.notNow")}</button><button className="btn primary" onClick={top}>{t("launch.ck.addTime")}</button></div>
+      <div className="modal-b"><p className="small muted">{admin ? t("launch.ck.tempHint", { n: TEMP_MINS }) : t("launch.ck.saved")}</p></div>
+      <div className="modal-f">
+        {admin ? <><button className="btn" onClick={advisor}><Icon n="chat" />{t("launch.ck.contact")}</button><TempBtn then={() => { if (ovCls().includes("s6-nqm")) retry(); }} /></>
+          : <><button className="btn" onClick={() => closeOverlay()}>{t("launch.buy.notNow")}</button><button className="btn primary" onClick={openBuy}><Icon n="plus" />{t("launch.ck.addTime")}</button></>}
+      </div>
     </>
   );
 }

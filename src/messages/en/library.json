@@ -136,7 +136,40 @@
     "liveLang": "Live language is set in each live",
     "tabDemo": "Demo",
     "demoT": "Demo controls",
-    "demoSub": "Shows the demo panel at the bottom right to switch user type, web or desktop, quota and more. Shortcut: Shift+D."
+    "demoSub": "Shows the demo panel at the bottom right to switch user type, web or desktop, quota and more. Shortcut: Shift+D.",
+    "topups": "Top-ups",
+    "what": "Item",
+    "amount": "Amount",
+    "owe": "{n} min over-run settled",
+    "tk": {
+      "buy": "Time pack",
+      "advisor": "Set up by your advisor",
+      "temp": "Extra time from advisor",
+      "trial": "Free trial"
+    },
+    "tabAcct": "Account",
+    "acct": {
+      "profile": "Profile",
+      "name": "Name",
+      "email": "Sign-in email",
+      "verified": "Verified",
+      "role": "Role",
+      "saved": "Saved",
+      "security": "Security",
+      "login": "How you sign in",
+      "loginSub": "Email code. We send a 6-digit code to your email each time — no password to remember.",
+      "twoFa": "Two-step verification",
+      "twoFaSub": "Confirm with an authenticator app when you sign in on a new device.",
+      "twoFaOn": "Two-step verification on",
+      "twoFaOff": "Two-step verification off",
+      "devices": "Signed-in devices",
+      "thisOne": "This device",
+      "ago_2d": "2 days ago",
+      "ago_9d": "9 days ago",
+      "signOut": "Sign out",
+      "signOutOthers": "Sign out everywhere else",
+      "signedOut": "Signed out of {n} device(s)"
+    }
   },
   "up": {
     "remove": "Remove file"
@@ -161,6 +194,7 @@
     "tplToast": "Template downloaded",
     "go": "Import",
     "goN": "Import {n} products",
-    "done": "Importing {n} products · they’ll show up here in a minute"
+    "done": "Importing {n} products · they’ll show up here in a minute",
+    "doneN": "{n} products added, {k} updated"
   }
 }

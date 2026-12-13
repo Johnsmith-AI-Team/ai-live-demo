@@ -112,7 +112,21 @@
     "alreadySched": "已定在 {time} 开播，要改时间在这里改。",
     "startSet": "开播时间已设为 {time}，在这里确认预约。",
     "choosePlatform": "先选平台。Shopee 可以预约，TikTok Shop 只能手动开播。",
-    "plannedSaved": "计划时间已保存，到时需要你手动开播。"
+    "plannedSaved": "计划时间已保存，到时需要你手动开播。",
+    "nOnDay": "{n} 场",
+    "planMore": "再排一场",
+    "schedTitle": "定时开播",
+    "ckPast": "开播时间至少要在 10 分钟后",
+    "ckConn": "Shopee 店铺还没连接",
+    "ckConnB": "去连接",
+    "ckSetup": "还有 {n} 节没配好，先看「{sec}」",
+    "ckSetupB": "去配置",
+    "ckHost": "{name} 还在训练，练好后才能定时",
+    "ckExp": "Shopee 授权会在开播前过期",
+    "refreshed": "授权已刷新",
+    "ckOk": "检查都通过了",
+    "schedOk": "确认定时",
+    "schedAnyway": "仍然定时"
   },
   "h": {
     "d7": "7 天",
@@ -188,7 +202,8 @@
     "noShop": "还没有其他已连接的店铺",
     "connect": "去连接店铺",
     "ok": "复制",
-    "done": "已复制到 {shop}"
+    "done": "已复制到 {shop}",
+    "open": "打开"
   },
   "pgOfAll": "从 {total} 个里筛出",
   "colStatus": "状态",

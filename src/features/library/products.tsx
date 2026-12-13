@@ -16,7 +16,7 @@ import { CHANGED } from "../sections/core";
 import { openConnect } from "../shell/overlays";
 import { Shell } from "../shell/shell";
 import { DropPick, ProdImg } from "./common";
-import { addLinked, addManual, kb, kMiss, libProds, LINK_PROD, usedIn } from "./kb-data";
+import { addLinked, addManual, downloadTemplate, hasUpd, importSheet, kb, kMiss, libProds, LINK_PROD, SHEET, usedIn } from "./kb-data";
 import { Ring, shake, Skel, stag } from "./kb-ui";
 import { openProd, srcKey } from "./prod-drawer";
 
@@ -164,7 +164,7 @@ export function ProductsPage() {
                 </tr></thead>
                 <tbody className="pg-b" key={`${pg.page}|${P8.f}`}>
                   {pg.rows.map((p, i) => {
-                    const on = P8.sel.has(p.id), miss = kMiss(p.id).length, lv = usedIn(p.id).length, chg = !!kb().synced && !!CHANGED[p.id];
+                    const on = P8.sel.has(p.id), miss = kMiss(p.id).length, lv = usedIn(p.id).length, chg = hasUpd(p.id);
                     return (
                       <tr key={p.id} className={`s8-pr kn-r ${on ? "on" : ""} ${P8.fresh === p.id ? "fresh" : ""}`} style={stag(i)} onClick={() => openProd(p.id)}>
                         <td className="s8-ck" onClick={(e) => { e.stopPropagation(); runAct(`s8Sel:${p.id}`); }}><span className={`s8-cb ${on ? "on" : ""}`} /></td>
@@ -204,10 +204,10 @@ function ImportModal() {
         <button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button>
       </div>
       <div className="modal-b stack" style={{ gap: 14 }}>
-        <DropPick file={pickedSheet ? "spring_catalog.xlsx" : null} meta={t("library.imp.found", { n: 24, k: 3 })} icon="layers" drop={t("library.imp.drop")} fmt={t("library.imp.fmt")} onPick={() => { pickedSheet = true; render(); }} onClear={() => { pickedSheet = false; render(); }} />
-        <p className="small muted">{t("library.imp.cols")}<button className="link small" style={{ marginLeft: 6 }} onClick={() => toast(m("library.imp.tplToast"))}>{t("library.imp.tpl")}</button></p>
+        <DropPick file={pickedSheet ? "spring_catalog.xlsx" : null} meta={t("library.imp.found", { n: SHEET.length, k: 2 })} icon="layers" drop={t("library.imp.drop")} fmt={t("library.imp.fmt")} onPick={() => { pickedSheet = true; render(); }} onClear={() => { pickedSheet = false; render(); }} />
+        <p className="small muted">{t("library.imp.cols")}<button className="link small" style={{ marginLeft: 6 }} onClick={() => { downloadTemplate(); toast(m("library.imp.tplToast")); }}>{t("library.imp.tpl")}</button></p>
       </div>
-      <div className="modal-f"><span /><button className="btn primary" disabled={!pickedSheet} onClick={() => { closeOverlay(); pickedSheet = false; toast(m("library.imp.done", { n: 24 })); }}>{pickedSheet ? t("library.imp.goN", { n: 24 }) : t("library.imp.go")}</button></div>
+      <div className="modal-f"><span /><button className="btn primary" disabled={!pickedSheet} onClick={() => { closeOverlay(); pickedSheet = false; const r = importSheet(); P8.q = ""; if (r.add) P8.f = "local"; render(); toast(m("library.imp.doneN", { n: r.add, k: r.upd })); }}>{pickedSheet ? t("library.imp.goN", { n: SHEET.length }) : t("library.imp.go")}</button></div>
     </>
   );
 }

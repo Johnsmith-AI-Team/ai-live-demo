@@ -15,7 +15,7 @@ import { undoToast } from "../library/kb-ui";
 import type { Draft, Platform } from "../../lib/types";
 import { Select } from "../../components/select";
 import { qaOf } from "../sections/interact";
-import { openConfirm } from "../shell/overlays";
+import { openConfirm, openConnect } from "../shell/overlays";
 
 export const PLAT_NAME = (p: string | null | undefined) => (p === "TikTok" ? "TikTok Shop" : p || "");
 /** TikTok 只能记计划时间、到点手动开播 */
@@ -110,7 +110,7 @@ export function dupDraft(id: string) {
   const d = draftOf(id); if (!d) return;
   const c = JSON.parse(JSON.stringify(d)) as Draft;
   Object.assign(c, { id: "d" + Math.random().toString(36).slice(2, 8), name: (d.name + " (copy)").slice(0, 40), live: "none", sessions: [], created: now(), updated: now(), time: "" });
-  S.drafts.unshift(c); save(); closeMenu(); render(); toast(m("lists.duplicated"));
+  S.drafts.unshift(c); save(); closeMenu(); render(); toast(m("lists.duplicated"), { label: m("lists.cl.open"), on: () => runAct("qv:" + c.id) });
   if (c.planTime) { delete c.planTime; save(c); }
 }
 /* 复制到其他店铺（老版本「克隆直播」）：选目标店铺、确认名称；商品、话术、问答、画面都带过去，开播时间和记录不带 */
@@ -143,7 +143,7 @@ function CloneView({ id }: { id: string }) {
     delete c.planTime; delete (c as Draft & { error?: unknown }).error;
     if (prods.length) c.recheck = { ...(c.recheck || {}), products: "Shop changed · check it" };
     S.drafts.unshift(c); save(); closeOverlay(); render();
-    toast(m("lists.cl.done", { shop: pick.shop }));
+    toast(m("lists.cl.done", { shop: pick.shop }), { label: m("lists.cl.open"), on: () => runAct("qv:" + c.id) });
   };
   return (
     <>
@@ -161,7 +161,7 @@ function CloneView({ id }: { id: string }) {
             </div>
           </>
         ) : (
-          <div className="cl-empty"><span className="s8-kb-ic"><Icon n="store" /></span><b>{t("lists.cl.noShop")}</b><button className="btn" onClick={() => { closeOverlay(); go("#/connections"); }}><Icon n="link" />{t("lists.cl.connect")}</button></div>
+          <div className="cl-empty"><span className="s8-kb-ic"><Icon n="store" /></span><b>{t("lists.cl.noShop")}</b><button className="btn" onClick={() => openConnect((d.platform || "Shopee") as Platform, () => openClone(d.id))}><Icon n="link" />{t("lists.cl.connect")}</button></div>
         )}
       </div>
       {opts.length ? <div className="modal-f"><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" disabled={!pick} onClick={ok}><Icon n="dup" />{t("lists.cl.ok")}</button></div> : null}
@@ -169,7 +169,10 @@ function CloneView({ id }: { id: string }) {
   );
 }
 export function openClone(id: string) { closeMenu(); openModal(() => <CloneView id={id} />, "cl-modal"); }
-function delDraft(id: string) {
+/** 从速览里点的（参数带 :qv）：确认框点取消回到速览 */
+const backQv = (arg: string) => { const [id, from] = arg.split(":"); return { id: id!, back: from === "qv" ? () => runAct("qv:" + id) : undefined }; };
+function delDraft(arg: string) {
+  const { id, back } = backQv(arg);
   const d = draftOf(id); if (!d) return;
   closeMenu();
   openConfirm("del", { name: d.name }, () => {
@@ -179,12 +182,13 @@ function delDraft(id: string) {
     if ((d.sessions || []).length) goneDrafts().push(d);
     save(); closeMenu(); render();
     undoToast(m("lists.deletedName", { name: d.name }), () => { S.gone = goneDrafts().filter((x) => x.id !== id); S.drafts.splice(at, 0, d); save(); render(); });
-  });
+  }, back);
 }
-function unschedDraft(id: string) {
+function unschedDraft(arg: string) {
+  const { id, back } = backQv(arg);
   const d = draftOf(id); if (!d) return;
   closeMenu();
-  openConfirm("unsched", { name: d.name }, () => { d.live = "none"; d.timing = "now"; d.time = ""; delete d.schedSnap; save(d); closeMenu(); closeOverlay(); render(); toast(m("lists.schedCancelled")); });
+  openConfirm("unsched", { name: d.name }, () => { d.live = "none"; d.timing = "now"; d.time = ""; delete d.schedSnap; save(d); closeMenu(); closeOverlay(); render(); toast(m("lists.schedCancelled")); if (back) back(); }, back);
 }
 const whyNoDel = (busy: boolean) => m(busy ? "lists.cantDelLive" : "lists.cancelFirst");
 /** 列表行「…」菜单（result.js 版本） */

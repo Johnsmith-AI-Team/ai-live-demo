@@ -7,7 +7,7 @@ import { Fragment } from "react";
 import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
 import { m, uiLocale, useTx } from "../../lib/i18n";
-import { bagCount, bagExtra, defEnd, fmtTime, liveIdOf, prodOf } from "../../lib/model";
+import { bagCount, bagExtra, clashOf, defEnd, fmtTime, liveIdOf, prodOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { localISO, now, onBeforeRender, render, repaint, S, save, useApp, useVersion } from "../../lib/store";
 import type { Draft } from "../../lib/types";
@@ -131,6 +131,7 @@ export function PlatformSection({ d }: { d: Draft; view?: string }) {
             {sched ? <div className="field"><label htmlFor="when">{t("launch.pf.starts")}</label><DateTimeField id="when" min={localISO(now() + 10 * 60e3)} value={d.time || ""} onChange={(v) => { d.time = v; save(d); repaint(); }} /></div> : null}
             <EndsField d={d} />
           </div>
+          {sched && clashOf(d, d.time) ? <div className="notice warn pf-clash"><Icon n="alert" /><div>{t("launch.pf.clash", { name: clashOf(d, d.time)!.name, time: fmtTime(clashOf(d, d.time)!.time) })}</div></div> : null}
           {sched ? (
             <>
               <p className="small muted" style={{ marginTop: 10 }}>{t("launch.pf.startsOwn")}</p>

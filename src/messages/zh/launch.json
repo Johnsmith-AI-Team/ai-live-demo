@@ -91,7 +91,8 @@
     "bagDup": "{n} 个已在购物袋",
     "bagLess": "收起",
     "whenTitle": "开播时间",
-    "nowSub": "点「立即开播」后，检查通过就开始，大约 1 分钟。"
+    "nowSub": "点「立即开播」后，检查通过就开始，大约 1 分钟。",
+    "clash": "同一店铺的「{name}」也定在 {time}，同一时间只能开一场。"
   },
   "rv": {
     "reviewSchedule": "检查和定时",
@@ -141,7 +142,8 @@
     "changeTime": "改时间",
     "noLines": "添加一个带话术的商品，就能预览主播。",
     "promptsOff": "已关闭",
-    "goFix": "去修改"
+    "goFix": "去修改",
+    "strategy": "讲解策略"
   },
   "pv": {
     "title": "预览",
@@ -246,7 +248,12 @@
     "authExp": "Shopee 授权会在开播前过期",
     "authExpSub": "{time} 过期，刷新后定时直播才能照常开播",
     "b_refresh": "刷新授权",
-    "pAuth": "店铺授权有效"
+    "pAuth": "店铺授权有效",
+    "askTemp": "申请临时加时 {n} 分钟",
+    "tempWait": "等顾问确认…",
+    "tempSent": "已发给顾问，确认后自动加上",
+    "tempAdded": "顾问已确认，加了 {n} 分钟",
+    "tempHint": "配置都已保存。可以先申请临时加时 {n} 分钟，顾问确认后就能开播，下次续套餐时一起结算。"
   },
   "buy": {
     "added": "已充值 {n} 分钟",

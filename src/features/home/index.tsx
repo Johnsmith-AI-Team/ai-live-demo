@@ -10,7 +10,7 @@ import { PRESETS } from "../../lib/data";
 import { registerAction, runAct } from "../../lib/actions";
 import { m, uiLocale, useTx } from "../../lib/i18n";
 import { failedAt, firstStep, readiness, voiceOf } from "../../lib/model";
-import { toast } from "../../lib/overlay";
+import { closeOverlay, openModal, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { byId, hostOf, now, render, S, save, useApp } from "../../lib/store";
 import type { Draft, Session } from "../../lib/types";
@@ -263,7 +263,7 @@ function ReturningHome() {
         <div className="hc-grid"><div className="stack">{week}{res}</div><div className="stack">{needsCard}{quick}</div></div>
         <div className="hc-foot">
           <span className="row"><Icon n="user" />{t("home.footAvatars")}</span><a className="link" href="#/avatars/looks">{t("home.manage")}</a><span className="grow" />
-          <a className="link" href="#/connections">{t("home.prepareShop")}</a><a className="link" onClick={() => toast(t("home.reqToast"))}>{t("home.avatarReq")}</a><a className="link" onClick={() => toast(t("home.guideToast"))}>{t("home.gsGuide")}</a>
+          <a className="link" href="#/connections">{t("home.prepareShop")}</a><a className="link" onClick={() => runAct("homeReq")}>{t("home.avatarReq")}</a><a className="link" onClick={() => toast(t("home.guideToast"))}>{t("home.gsGuide")}</a>
         </div>
       </div>
     </Shell>
@@ -302,6 +302,7 @@ function GuideCard() {
   const goals = [g1, { id: "clone", t: t("home.g.recreate"), s: "" }, { id: "assets", t: t("home.g.assetsFirst"), s: "" }];
   type Task = { t: string; s?: ReactNode; dyn?: boolean; done: boolean; act: string; btn: string };
   const next = d && r!.first ? tx(r!.first.st.msg) : "";
+  const trained = !!st.trainStarted || st.kind === "returning";
   const tasksBy: Record<string, Task[]> = {
     quick: [
       { t: t("home.g.chooseTemplate"), done: !!d, act: "create", btn: t("home.g.browseTemplates") },
@@ -312,21 +313,21 @@ function GuideCard() {
         : { t: t("home.g.goLiveTrial"), done: !!st.firstLive, act: d ? `go:#/builder/${d.id}/launch` : "create", btn: t("common.pa.goLive") },
     ],
     clone: [
-      { t: t("home.g.checkReq"), done: false, act: "toast:req", btn: t("home.g.start") },
-      { t: t("home.g.uploadPast"), done: false, act: "go:#/avatars/looks", btn: t("home.g.start") },
-      { t: t("home.g.keepSetting"), done: false, act: "create", btn: t("home.g.start") },
-      { t: t("home.g.previewAvatar"), done: false, act: "create", btn: t("home.g.start") },
+      { t: t("home.g.checkReq"), done: !!st.seenReq || trained, act: "homeReq", btn: t("home.g.start") },
+      { t: t("home.g.uploadPast"), done: trained, act: "trainAvatar", btn: t("home.g.start") },
+      { t: t("home.g.keepSetting"), done: trained && !!d, act: d ? `go:#/builder/${d.id}/${firstStep(d)}` : "create", btn: t("home.g.start") },
+      { t: t("home.g.previewAvatar"), done: !!st.trainDone && st.drafts.some((x) => x.host === "you"), act: st.trainDone ? "useHost:you" : "go:#/avatars/looks", btn: t("home.g.start") },
     ],
     assets: [
-      { t: t("home.g.chooseAvatar"), done: false, act: "go:#/avatars/looks", btn: t("home.g.start") },
-      { t: t("home.g.chooseVoice"), done: false, act: "go:#/avatars/voices", btn: t("home.g.start") },
+      { t: t("home.g.chooseAvatar"), done: st.drafts.some((x) => !!x.host), act: "go:#/avatars/looks", btn: t("home.g.start") },
+      { t: t("home.g.chooseVoice"), done: st.drafts.some((x) => !!x.voice) || !!(st.favVoices as string[] | undefined)?.length, act: "go:#/avatars/voices", btn: t("home.g.start") },
       { t: t("home.g.useInLive"), done: !!d, act: "create", btn: t("home.g.start") },
     ],
   };
   const goal = goals.some((g) => g.id === st.goal) ? st.goal : "quick";
   const tasks = tasksBy[goal]!;
   const cur = tasks.findIndex((x) => !x.done);
-  const run = (a: string) => (a === "toast:req" ? toast(t("home.g.reqOpens")) : runAct(a));
+  const run = (a: string) => runAct(a);
   const doneN = tasks.filter((x) => x.done).length;
   return (
     <section className="card s1-guide hg">
@@ -435,3 +436,17 @@ export function HomePage() {
   const st = useApp();
   return st.firstLive ? <ReturningHome /> : <NewHome />;
 }
+
+/* 复刻主播的视频要求 */
+function ReqModal() {
+  const { t } = useTx();
+  const up = () => { closeOverlay(); runAct("trainAvatar"); };
+  return (
+    <>
+      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("home.req.title")}</h2><p className="small muted" style={{ marginTop: 4 }}>{t("home.req.sub")}</p></div><button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div>
+      <div className="modal-b"><ul className="hg-req">{(["l1", "l2", "l3", "l4"] as const).map((k, i) => <li key={k} style={{ ["--i" as string]: i }}><Icon n="check" /><span>{t("home.req." + k)}</span></li>)}</ul></div>
+      <div className="modal-f"><span className="grow" /><button className="btn" onClick={() => closeOverlay()}>{t("home.req.later")}</button><button className="btn primary" onClick={up}><Icon n="upload" />{t("home.req.up")}</button></div>
+    </>
+  );
+}
+registerAction("homeReq", () => { S.seenReq = true; save(); render(); openModal(() => <ReqModal />, "sm"); });

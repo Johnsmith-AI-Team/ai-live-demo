@@ -26,7 +26,11 @@
     "opening": "Opening…",
     "open": "Open the desktop app",
     "downloadToast": "Downloading the installer…",
-    "switched": "You’re in the desktop app now, right where you left off"
+    "switched": "You’re in the desktop app now, right where you left off",
+    "missTitle": "Desktop app didn’t open?",
+    "missSub": "It may not be installed yet. Download it, then choose “Installed, try again” to pick up where you left off.",
+    "missDl": "Downloading the installer. Once it’s installed, choose “Installed, try again”.",
+    "retry": "Installed, try again"
   },
   "close": "Close",
   "cancel": "Cancel",
@@ -38,5 +42,6 @@
   "relogged": "Signed in to TikTok again",
   "reloginBack": "Come back here. Your next lives will start as usual.",
   "ntGone": "This live’s content was deleted",
-  "trainDone": "Your custom host is ready to go live"
+  "trainDone": "Your custom host is ready to go live",
+  "backTo": "Back"
 }

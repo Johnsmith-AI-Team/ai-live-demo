@@ -25,21 +25,23 @@ const isLive = (d: Draft) => d.live === "live" || d.live === "preparing";
 const lockedPr = () => { const d = cur(); if (d && isLive(d)) { toast(m("launch.lock.pr")); return true; } return false; };
 
 /* ================= 选品弹窗 ================= */
-const PK = { src: "quick", basket: [] as string[], ids: "", idRes: null as null | { ok: string[]; miss: string[] }, link: "", linkSt: 0, xl: 0, past: null as string | null, q: "", lastSrc: null as string | null, seen: new Set<string>() };
+const PK = { replace: false, src: "quick", basket: [] as string[], ids: "", idRes: null as null | { ok: string[]; miss: string[] }, link: "", linkSt: 0, xl: 0, past: null as string | null, q: "", lastSrc: null as string | null, seen: new Set<string>() };
 const SRCS: Array<[string, string, string, number]> = [["quick", "quick", "plus", 0], ["manual", "manual", "edit", 0], ["excel", "excel", "upload", 0], ["shop", "shop", "store", 1], ["ids", "ids", "search", 1], ["link", "link", "link", 1], ["past", "past", "clock", 1]];
 const XL = [{ name: "Stoneware mug 350 ml", sku: "JH-1042", price: 24 }, { name: "Bamboo bread board", sku: "JH-1560", price: 31 }, { name: "Linen apron · Sage", sku: "JH-1225", price: 34 }, { name: "Glass carafe", sku: "JH-1571", price: 0, err: "Price is missing" }];
 const shopOk = (d: Draft) => !!(d.platform && S.conn[d.platform]);
 const val = (k: string) => (document.querySelector<HTMLInputElement>(`[data-s5f="${k}"]`) || { value: "" }).value || "";
 const shake = (k: string) => { const n = document.querySelector<HTMLInputElement>(`[data-s5f="${k}"]`); if (!n) return; n.focus(); n.classList.add("s5-shake"); setTimeout(() => n.classList.remove("s5-shake"), 400); };
 
-export function openPick() {
+/** 换一批：示例商品，或者「清空重选」——确认前原来的商品都不动 */
+const rep = (d: Draft) => !!d.sample || PK.replace;
+export function openPick(replace = false) {
   if (lockedPr()) return;
   const d = cur(); if (!d) return;
-  Object.assign(PK, { basket: [], seen: new Set(), lastSrc: null, idRes: null, linkSt: 0, xl: 0, past: null, q: "", src: shopOk(d) ? "shop" : "quick" });
+  Object.assign(PK, { replace, basket: [], seen: new Set(), lastSrc: null, idRes: null, linkSt: 0, xl: 0, past: null, q: "", src: shopOk(d) ? "shop" : "quick" });
   openModal(() => <Pick />, "s5-pkm");
 }
 const pkDraw = () => redrawOverlay();
-function tog(id: string) { const d = cur()!; if (!d.sample && d.products.includes(id)) return; PK.basket = PK.basket.includes(id) ? PK.basket.filter((x) => x !== id) : [...PK.basket, id]; pkDraw(); }
+function tog(id: string) { const d = cur()!; if (!rep(d) && d.products.includes(id)) return; PK.basket = PK.basket.includes(id) ? PK.basket.filter((x) => x !== id) : [...PK.basket, id]; pkDraw(); }
 
 function Pick() {
   useVersion();
@@ -50,7 +52,7 @@ function Pick() {
   useEffect(() => { PK.lastSrc = PK.src; PK.seen = new Set(PK.basket); });
   if (!d) return null;
   const ok = shopOk(d), src = SRCS.find((x) => x[0] === PK.src)!;
-  const inB = (id: string) => PK.basket.includes(id) || (!d.sample && d.products.includes(id));
+  const inB = (id: string) => PK.basket.includes(id) || (!rep(d) && d.products.includes(id));
   const prow = (p: Product, extra: React.ReactNode = null) => (
     <div key={p.id} className={`s5-pr ${inB(p.id) ? "on" : ""}`} onClick={() => tog(p.id)}>
       <span className={`s5-cb ${inB(p.id) ? "on" : ""} ${d.products.includes(p.id) ? "dis" : ""}`}><Icon n="check" /></span><PImg p={p} cls="s5-pi" />
@@ -59,7 +61,7 @@ function Pick() {
     </div>
   );
   const allBar = (ids: string[]) => {
-    const can = ids.filter((id) => d.sample || !d.products.includes(id)), on = can.length > 0 && can.every((id) => PK.basket.includes(id));
+    const can = ids.filter((id) => rep(d) || !d.products.includes(id)), on = can.length > 0 && can.every((id) => PK.basket.includes(id));
     if (!can.length) return null;
     return (
       <div className="s5-allb" onClick={() => { PK.basket = on ? PK.basket.filter((x) => !can.includes(x)) : [...PK.basket, ...can.filter((x) => !PK.basket.includes(x))]; pkDraw(); }}>
@@ -163,7 +165,7 @@ function Pick() {
   const n = PK.basket.length;
   return (
     <>
-      <div className="modal-h"><h2 style={{ fontSize: 19 }}>{t("scripts.addProducts")}</h2><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
+      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t(PK.replace ? "scripts.repickTitle" : "scripts.addProducts")}</h2>{PK.replace ? <p className="small muted" style={{ marginTop: 4 }}>{t("scripts.repickSub", { n: d.products.length })}</p> : null}</div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
       <div className="s5-pk">
         <nav className="s5-nav"><span className="s5-ng">{t("scripts.pk.noShop")}</span>{nav(0)}<span className="s5-ng">{t("scripts.pk.fromShop")}</span>{nav(1)}</nav>
         <section className={`s5-pm ${anim ? "anim" : ""}`} data-src={PK.src}>{body}</section>
@@ -172,7 +174,7 @@ function Pick() {
             <div key={id} className={`s5-bi ${seen.has(id) ? "" : "new"}`}><PImg p={p} cls="s5-pi sm" /><span className="grow"><b className="ellipsis" data-no-i18n="1">{p.name}</b><i>{label(isLocal(p) ? SRC_LABEL[String(p.local)] : "Shop products")}</i></span><button className="s5-x" onClick={() => tog(id)} aria-label={t("scripts.remove")}><Icon n="close" /></button></div>
           ); }) : <p className="small muted">{t("scripts.pk.nothing")}</p>}</div></aside>
       </div>
-      <div className="modal-f"><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" disabled={!n} onClick={pickDoneGo}>{n === 1 ? t("scripts.pk.add1") : t("scripts.pk.addN", { n })}</button></div>
+      <div className="modal-f"><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" disabled={!n} onClick={pickDoneGo}>{PK.replace ? t("scripts.pk.swapN", { n }) : n === 1 ? t("scripts.pk.add1") : t("scripts.pk.addN", { n })}</button></div>
     </>
   );
 }
@@ -203,11 +205,11 @@ function findIds() {
   const d = cur()!, ok: string[] = [], miss: string[] = [];
   tt.split(/[\s,]+/).filter(Boolean).forEach((x) => { const p = shopProds().find((q) => q.sku.toLowerCase() === x.toLowerCase() || q.id === x.toLowerCase()); if (p) ok.push(p.id); else miss.push(x); });
   PK.idRes = { ok: [...new Set(ok)], miss };
-  ok.forEach((id) => { if (!PK.basket.includes(id) && (d.sample || !d.products.includes(id))) PK.basket.push(id); });
+  ok.forEach((id) => { if (!PK.basket.includes(id) && (rep(d) || !d.products.includes(id))) PK.basket.push(id); });
   pkDraw();
 }
 function readLink() { PK.link = val("link") || "https://shopee.sg/product/juniper-teapot"; PK.linkSt = 1; pkDraw(); setTimeout(() => { PK.linkSt = 2; pkDraw(); }, reduceM() ? 30 : 1000); }
-function pastAll(pl: Draft) { if (lockedPr()) return; const d = cur()!; pl.products.forEach((id) => { if (!PK.basket.includes(id) && (d.sample || !d.products.includes(id))) PK.basket.push(id); }); pkDraw(); }
+function pastAll(pl: Draft) { if (lockedPr()) return; const d = cur()!; pl.products.forEach((id) => { if (!PK.basket.includes(id) && (rep(d) || !d.products.includes(id))) PK.basket.push(id); }); pkDraw(); }
 function auth() {
   const d = cur()!, back = PK.src, keep = { ...PK, basket: [...PK.basket] };
   openConnect(d.platform || "Shopee", (pf, o) => {
@@ -219,7 +221,7 @@ function auth() {
 function pickDoneGo() { if (lockedPr()) return; if (shopOk(cur()!)) skuCheck(pickDone); else pickDone(); }
 function pickDone() {
   const d = cur()!, add = PK.basket.filter((id) => !d.products.includes(id));
-  if (d.sample) { d.products = []; d.sample = false; add.push(...PK.basket.filter((id) => !add.includes(id))); }
+  if (rep(d)) { if (PK.replace) { d.prevScripts = Object.assign({}, d.prevScripts, JSON.parse(JSON.stringify(d.scripts))); d.prevFrom = d.prevFrom || d.name; } d.products = []; d.sample = false; PK.replace = false; add.push(...PK.basket.filter((id) => !add.includes(id))); }
   add.forEach((id) => { d.products.push(id); const prev = d.prevScripts as Record<string, Script> | undefined; if (!d.scripts[id] || (prev && prev[id])) draftScript(d, id); });
   UI.fresh = [...UI.fresh, ...add.filter((id) => d.scripts[id])];
   PK.basket = []; save(d); closeOverlay(); UI.tab = "products"; render();
@@ -530,8 +532,8 @@ function Know({ pid }: { pid: string }) {
 }
 
 /* ================= 讲解策略抽屉 ================= */
-type Strat = { order: string; loops: string; deal: boolean; dealN: number; brand: boolean; brandN: number };
-const stratOf = (d: Draft) => (d.strategy = Object.assign({ order: "order", loops: "2", deal: true, dealN: 3, brand: false, brandN: 5 }, d.strategy as Strat)) as Strat;
+export type Strat = { order: string; loops: string; deal: boolean; dealN: number; brand: boolean; brandN: number };
+export const stratOf = (d: Draft) => (d.strategy = Object.assign({ order: "order", loops: "2", deal: true, dealN: 3, brand: false, brandN: 5 }, d.strategy as Strat)) as Strat;
 export function openStrat() { openDrawer(() => <StratD />); }
 function StratD() {
   useVersion();
@@ -622,22 +624,5 @@ export function tokenMenu(i: number, el: Element) {
   openMenu(el, [{ label: <MenuTx k="scripts.remove" />, danger: true, on: () => { tkAt(i)?.remove(); commitEd(); render(); } }]);
 }
 
-/* ================= 清空重选 ================= */
-export function openClear() { openModal(() => <ClearM />, "sm"); }
-function ClearM() {
-  const { t } = useTx();
-  const d = cur(); if (!d) return null;
-  const ok = () => {
-    d.prevScripts = Object.assign({}, d.prevScripts, JSON.parse(JSON.stringify(d.scripts)));
-    d.prevFrom = d.prevFrom || d.name; d.products = []; save(d); closeOverlay(); render(); openPick();
-  };
-  return (
-    <>
-      <div className="modal-h"><h2 style={{ fontSize: 18 }}>{t("scripts.clear.title", { n: d.products.length })}</h2></div>
-      <div className="modal-b"><p className="small muted">{t("scripts.clear.sub")}</p></div>
-      <div className="modal-f"><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" onClick={ok}>{t("scripts.clear.ok")}</button></div>
-    </>
-  );
-}
 
 export { unconfirmed };

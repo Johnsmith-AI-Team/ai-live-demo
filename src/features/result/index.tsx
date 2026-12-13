@@ -13,7 +13,7 @@ import { flagged, fmtTime, money, prodOf, voiceOf } from "../../lib/model";
 import { closeOverlay, openMenu, openModal, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { anyDraft, byId, hostOf, isGone, now, render, S, save, sceneOf, useApp, useVersion } from "../../lib/store";
-import type { Draft, Session } from "../../lib/types";
+import type { Draft, Platform, Session } from "../../lib/types";
 import { PF } from "../control/golive";
 import { hms } from "../control";
 import { b2first, money0, num, pct, ProdImg, rawStyle } from "../control/bits";
@@ -22,6 +22,7 @@ import { pullReview } from "../library/kb-data";
 import { Room } from "../create/room";
 import { setTips } from "../builder/tips";
 import { Shell } from "../shell/shell";
+import { openConnect, relogin } from "../shell/overlays";
 import { aiDraft, applySnap, type Change, LIGHT, type Model, type Q, resChanges, resModel, resQuestions, type Snap, snapOf } from "./model";
 
 /* ---------- 页面状态（原型模块变量） ---------- */
@@ -260,7 +261,7 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
     </div>
   );
   const fail = s.end === "Interrupted"
-    ? <div className="notice danger rnotice"><Icon n="alert" /><div><b>{r("stoppedAt", { n: Math.round(s.mins * 0.62) })}</b>{r("expired", { pf: String(s.platform) })}<div className="row" style={{ marginTop: 10 }}><a className="btn sm" href="#/connections">{r("reconnect", { pf: String(s.platform) })}</a></div></div></div>
+    ? <div className="notice danger rnotice"><Icon n="alert" /><div><b>{r("stoppedAt", { n: Math.round(s.mins * 0.62) })}</b>{r("expired", { pf: String(s.platform) })}<div className="row" style={{ marginTop: 10 }}><button className="btn sm" onClick={() => (s.platform === "TikTok" ? relogin(() => render()) : openConnect((s.platform || "Shopee") as Platform, () => render()))}>{r("reconnect", { pf: String(s.platform) })}</button></div></div></div>
     : s.end === "Ended early" ? <div className="notice warn rnotice"><Icon n="info" /><div><b>{r("endedEarly", { n: Math.max(5, Math.round(s.mins * 0.4)) })}</b>{r("endedFrom")}</div></div> : null;
 
   // 保底指标

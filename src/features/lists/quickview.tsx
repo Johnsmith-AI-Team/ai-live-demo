@@ -48,7 +48,7 @@ function QuickView({ id }: { id: string }) {
           <div className="notice warn"><Icon n="edit" /><div className="grow">{tx(m(fl > 1 ? "common.sec.flaggedN" : "common.sec.flagged1", { n: fl }))}</div><button className="btn sm" onClick={() => go(`#/builder/${d.id}/products`)}>{t("lists.fixScript")}</button></div>
         ) : null}
         {d.live === "scheduled" && d.time ? (
-          <div className="notice"><Icon n="calendar" /><div className="grow"><b>{t("lists.starts", { time: fmtTime(d.time) })}</b></div><button className="btn sm ghost" onClick={() => runAct(`unsched:${d.id}`)}>{t("lists.cancelSchedule")}</button></div>
+          <div className="notice"><Icon n="calendar" /><div className="grow"><b>{t("lists.starts", { time: fmtTime(d.time) })}</b></div><button className="btn sm ghost" onClick={() => runAct(`unsched:${d.id}:qv`)}>{t("lists.cancelSchedule")}</button></div>
         ) : null}
         {planned(d) ? (
           <div className="notice"><Icon n="calendar" /><div className="grow"><b>{t("lists.plannedAt", { time: fmtTime(d.planTime) })}</b><span className="small muted" style={{ display: "block" }}>{t("lists.goYourself")}</span></div><button className="btn sm ghost" onClick={() => runAct(`s2Unplan:${d.id}`)}>{t("lists.clearPlanned")}</button></div>
@@ -74,7 +74,7 @@ function QuickView({ id }: { id: string }) {
       </div>
       <div className="drawer-f">
         <button className="btn sm ghost" onClick={() => dupDraft(d.id)}><Icon n="copy" />{t("lists.duplicate")}</button>
-        <button className="btn sm ghost danger" onClick={() => runAct(`del:${d.id}`)} disabled={delOff} title={delOff ? tx(whyNoDel(busy)) : undefined}><Icon n="trash" />{t("lists.delete")}</button>
+        <button className="btn sm ghost danger" onClick={() => runAct(`del:${d.id}:qv`)} disabled={delOff} title={delOff ? tx(whyNoDel(busy)) : undefined}><Icon n="trash" />{t("lists.delete")}</button>
         <span className="grow" />
         {isContinue ? null : <button className="btn" onClick={() => go(`#/builder/${d.id}/${b2first(d)}`)}>{t("lists.openBuilder")}</button>}
         <button className={`btn ${a.strong ? "primary" : ""}`} onClick={() => runAct(a.act)}>{tx(a.label)}</button>

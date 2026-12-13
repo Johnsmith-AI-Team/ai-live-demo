@@ -199,6 +199,9 @@ function secStateBase(d: Draft, id: string): SecSt {
     const rd = en.filter((p) => scriptReady(d.scripts[p])).length;
     const fl = en.filter((p) => flagged(scriptText(d.scripts[p])).length).length;
     if (!n) return { st: "todo", val: m("common.sec.addProducts") };
+    // 商品库里移出了的商品还挂在这场：要重新确认
+    const gone = d.products.filter((p) => ((S as { kb?: { gone?: string[] } }).kb?.gone || []).includes(p)).length;
+    if (gone) return { st: "warn", val: m("common.sec.prodGone", { n: gone }) };
     const val = m(n > 1 ? "common.sec.productsN" : "common.sec.products1", { n, rd, en: en.length });
     if (d.sample || fl) return { st: "warn", val: d.sample ? m("common.sec.sample") : m(fl > 1 ? "common.sec.flaggedN" : "common.sec.flagged1", { n: fl }) };
     if (!ps.done || rd < en.length || !en.length) return { st: "todo", val };
@@ -281,3 +284,10 @@ export const bagCount = (d: Draft) => d.products.length + bagExtra(d).length;
 export const shopsOf = (pf: Platform): ShopOption[] => [...(SHOP_OPTIONS[pf] as ShopOption[]), ...((S.extraShops || {})[pf] || [])];
 /** 还能新关联的店铺 */
 export const newShopsOf = (pf: Platform): ShopOption[] => (MORE_SHOPS[pf] as ShopOption[]).filter((o) => !shopsOf(pf).some((x) => x.shop === o.shop));
+
+/** 同一平台同一店铺、前后两小时内已定时的其他场次（同店同时只能开一场） */
+export function clashOf(d: Draft, time: string | null | undefined) {
+  if (!time || !d.platform) return undefined;
+  const t0 = new Date(time).getTime();
+  return S.drafts.find((x) => x.id !== d.id && x.live === "scheduled" && !!x.time && x.platform === d.platform && (x.shop || "") === (d.shop || "") && Math.abs(new Date(x.time).getTime() - t0) < 2 * 3600e3);
+}

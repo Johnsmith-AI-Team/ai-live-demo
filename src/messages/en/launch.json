@@ -91,7 +91,8 @@
     "bagDup": "{n} already in the bag",
     "bagLess": "Show less",
     "whenTitle": "When to go live",
-    "nowSub": "Starts about a minute after you click Go live and checks pass."
+    "nowSub": "Starts about a minute after you click Go live and checks pass.",
+    "clash": "“{name}” on the same shop is set for {time}. A shop can only run one live at a time."
   },
   "rv": {
     "reviewSchedule": "Review & schedule",
@@ -141,7 +142,8 @@
     "changeTime": "Change time",
     "noLines": "Add a product with a script to preview the host.",
     "promptsOff": "Off",
-    "goFix": "Fix"
+    "goFix": "Fix",
+    "strategy": "Presenting"
   },
   "pv": {
     "title": "Preview",
@@ -246,7 +248,12 @@
     "authExp": "Shopee access expires before the start",
     "authExpSub": "Expires {time}. Refresh it so the scheduled live can start.",
     "b_refresh": "Refresh access",
-    "pAuth": "Shop access is valid"
+    "pAuth": "Shop access is valid",
+    "askTemp": "Request {n} min extra",
+    "tempWait": "Waiting for your advisor…",
+    "tempSent": "Sent to your advisor. It’s added once they confirm.",
+    "tempAdded": "Your advisor added {n} min",
+    "tempHint": "Your setup is saved. Request {n} min of extra time — once your advisor confirms, you can go live. It’s settled at your next renewal."
   },
   "buy": {
     "added": "{n} min added",

@@ -136,7 +136,40 @@
     "liveLang": "直播语言在每场里单独设置",
     "tabDemo": "演示",
     "demoT": "演示控制",
-    "demoSub": "右下角显示演示面板，切换新老用户、Web / 桌面端、额度等状态。快捷键 Shift+D。"
+    "demoSub": "右下角显示演示面板，切换新老用户、Web / 桌面端、额度等状态。快捷键 Shift+D。",
+    "topups": "充值记录",
+    "what": "内容",
+    "amount": "金额",
+    "owe": "补扣超出的 {n} 分钟",
+    "tk": {
+      "buy": "购买时长包",
+      "advisor": "顾问开通",
+      "temp": "临时加时",
+      "trial": "免费试用"
+    },
+    "tabAcct": "账号",
+    "acct": {
+      "profile": "个人资料",
+      "name": "名字",
+      "email": "登录邮箱",
+      "verified": "已验证",
+      "role": "角色",
+      "saved": "已保存",
+      "security": "账号安全",
+      "login": "登录方式",
+      "loginSub": "邮箱验证码。每次登录发一个 6 位验证码到你的邮箱，不用记密码。",
+      "twoFa": "两步验证",
+      "twoFaSub": "在新设备登录时，再用验证器 App 确认一次。",
+      "twoFaOn": "已开启两步验证",
+      "twoFaOff": "已关闭两步验证",
+      "devices": "登录过的设备",
+      "thisOne": "当前设备",
+      "ago_2d": "2 天前",
+      "ago_9d": "9 天前",
+      "signOut": "退出",
+      "signOutOthers": "退出其他设备",
+      "signedOut": "已退出 {n} 台设备"
+    }
   },
   "up": {
     "remove": "移除文件"
@@ -161,6 +194,7 @@
     "tplToast": "模板已下载",
     "go": "导入",
     "goN": "导入 {n} 个商品",
-    "done": "正在导入 {n} 个商品 · 稍后会出现在这里"
+    "done": "正在导入 {n} 个商品 · 稍后会出现在这里",
+    "doneN": "已导入 {n} 个商品，更新了 {k} 个"
   }
 }

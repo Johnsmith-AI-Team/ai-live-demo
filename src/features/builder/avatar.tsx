@@ -9,7 +9,9 @@ import { HOSTS, VOICES } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
 import { type Clip, clipSecs, isClone, linksOf, prodOf, textOf, voiceOf } from "../../lib/model";
 import { closeOverlay, openDrawer, openMenu, openModal, toast } from "../../lib/overlay";
-import { hostOf, render, repaint, S, save, useVersion } from "../../lib/store";
+import { hostOf, render, repaint, retrainHost, retrainPct, S, save, useVersion } from "../../lib/store";
+import { DropPick } from "../library/common";
+import { undoToast } from "../library/kb-ui";
 import { playVoice, stopAudio, usePlaying } from "../library/audio";
 import { A, type BD, clipsOf, clipStats, cloneHosts, cur, type Host, isLive, LANGS, PAIR, publicHosts } from "./data";
 import { Select } from "../../components/select";
@@ -151,6 +153,8 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
   );
 }
 
+/** 收藏过的声音在选声音时排前面 */
+const fav = (id: string) => ((S.favVoices as string[] | undefined) || []).includes(id);
 function VoicePop({ d, h }: { d: BD; h: Host }) {
   const { t, label } = useTx();
   const lang = A.vlang || d.liveLang || "English";
@@ -158,7 +162,7 @@ function VoicePop({ d, h }: { d: BD; h: Host }) {
   const none = !list.length; if (none) list = (VOICES as Voice[]).slice();
   const pr = PAIR[h.id];
   list = list.filter((x) => !A.vq || x.name.toLowerCase().includes(A.vq.toLowerCase()))
-    .sort((a, b) => Number(b.id === pr) - Number(a.id === pr) || Number(a.gender !== h.gender) - Number(b.gender !== h.gender));
+    .sort((a, b) => Number(b.id === pr) - Number(a.id === pr) || Number(fav(b.id)) - Number(fav(a.id)) || Number(a.gender !== h.gender) - Number(b.gender !== h.gender));
   return (
     <div className="card b6-pop">
       <div className="b6-ph"><b>{t("builder.av.chooseVoice")}</b><span className="small muted">{t("builder.av.nVoices", { n: list.length })}</span><button className="btn icon sm" onClick={() => { A.vopen = false; render(); }} aria-label={t("common.close")}><Icon n="close" /></button></div>
@@ -171,7 +175,7 @@ function VoicePop({ d, h }: { d: BD; h: Host }) {
           <div key={x.id} className={`vrow b6-vr ${d.voice === x.id ? "on" : ""}`} onClick={() => pick(x.id)}>
             <VPlay id={x.id} k={"pop-" + x.id} cls="vplay" label={t("builder.av.playName", { name: label(x.name) })} />
             <b className="grow">{label(x.name)}<span className="small muted" style={{ fontWeight: 400 }}>{` · ${t(x.gender === "F" ? "builder.av.female" : "builder.av.male")}`}</span></b>
-            {x.id === pr ? <span className="ptag"><Icon n="link" />{t("builder.av.paired")}</span> : h.gender !== x.gender ? <span className="ptag b6-off">{t("builder.av.noMatchTag")}</span> : null}
+            {x.id === pr ? <span className="ptag"><Icon n="link" />{t("builder.av.paired")}</span> : fav(x.id) ? <span className="ptag b6-fav">{t("builder.av.favTag")}</span> : h.gender !== x.gender ? <span className="ptag b6-off">{t("builder.av.noMatchTag")}</span> : null}
             {d.voice === x.id && <span className="nm ok"><Icon n="check" /></span>}
           </div>
         ))}
@@ -317,7 +321,7 @@ function ClipsDrawer() {
           {shown.map((c) => <ClipCard key={c.id} d={d} c={c} />)}
         </div>
         {!shown.length && C.f !== "all" && C.f !== "notcloned" ? <p className="small muted">{t("builder.clips.none")}</p> : null}
-        <div className="s3-main"><div className="grow"><b>{t("builder.clips.main")}</b><span className="small muted">Alex_Live_1202_full.mp4 · 08:42</span></div><button className="btn sm ghost danger" onClick={replaceMain}>{t("builder.clips.replace")}</button></div>
+        <div className="s3-main" data-train=""><div className="grow"><b>{t("builder.clips.main")}</b><span className="small muted">{mainVid(h.id)}{h.status !== "Ready" && S.retrain && (S.retrain as Record<string, unknown>)[h.id] ? <span className="s3-rt">{" · " + t("builder.clips.retraining", { n: retrainPct(h.id) })}</span> : null}</span></div><button className="btn sm ghost danger" onClick={replaceMain}>{t("builder.clips.replace")}</button></div>
       </div>
       {pv ? <ClipPreview d={d} c={pv} list={shown.filter((x) => x.st !== "uploading")} /> : null}
     </div>
@@ -428,7 +432,11 @@ function clipOp(o: string, id: string) {
   if (o === "withdraw") { c.st = "notcloned"; delete c.pg; delete c.auto; toast(m("builder.clips.withdrawn")); }
   if (o === "retry") { c.st = "training"; c.pg = 0; c.auto = true; delete c.why; toast(m("builder.clips.retrying")); pump(); }
   if (o === "general") { c.general = !c.general; if (c.general) { c.pid = null; c.links = []; } }
-  if (o === "del") { l.splice(l.indexOf(c), 1); if (C.pv === id) C.pv = ""; toast(m("builder.clips.deleted")); }
+  if (o === "del") {
+    const at = l.indexOf(c); l.splice(at, 1); if (C.pv === id) C.pv = "";
+    if (c.st === "uploading") toast(m("builder.clips.deleted"));
+    else undoToast(m("builder.clips.deletedName", { name: c.name }), () => { l.splice(Math.min(at, l.length), 0, c); save(); redrawClips(); });
+  }
   save(); redrawClips();
 }
 /** 上传：没拖文件进来时按顺序起名（原型模拟） */
@@ -439,17 +447,32 @@ function upload(names?: string[]) {
   if (C.f !== "all" && C.f !== "notcloned") C.f = "all";
   save(); redrawClips(); pump();
 }
+/* 替换主视频：选好新视频才能确认；确认后主播进入训练中，已训练的片段按新视频重新训练 */
+const NEW_MAIN = "Alex_Live_1212_full.mp4 · 09:15";
+const mainVid = (id: string) => ((S.mainVid as Record<string, string> | undefined) || {})[id] || "Alex_Live_1202_full.mp4 · 08:42";
+const RP = { file: false };
 function ReplaceModal() {
   useVersion();
   const { t } = useTx();
   const d = cur(); const h = d && hostOf(d.host); if (!h) return null;
+  const n = clipsOf(h.id).filter((c) => c.st !== "notcloned" && c.st !== "uploading").length;
+  const ok = () => {
+    retrainHost(h.id);
+    clipsOf(h.id).forEach((c) => { if (c.st !== "notcloned" && c.st !== "uploading") { c.st = "training"; c.pg = 0; c.auto = true; delete c.why; } });
+    S.mainVid = { ...((S.mainVid as Record<string, string>) || {}), [h.id]: NEW_MAIN };
+    RP.file = false; save(); render(); pump(); openClips();
+    toast(m("builder.clips.rToast"));
+  };
   return (
     <>
       <div className="modal-h"><h2 style={{ fontSize: 18 }}>{t("builder.clips.rTitle")}</h2><button className="btn sm icon ghost" onClick={openClips} aria-label={t("common.close")}><Icon n="close" /></button></div>
-      <div className="modal-b"><div className="notice danger"><Icon n="alert" /><div>{t("builder.clips.rBody", { n: clipsOf(h.id).length })}</div></div></div>
-      <div className="modal-f"><button className="btn" onClick={openClips}>{t("common.cancel")}</button><button className="btn v15-danger-btn" onClick={() => { closeOverlay(); toast(m("builder.clips.rToast")); }}>{t("builder.clips.rOk")}</button></div>
+      <div className="modal-b stack" style={{ gap: 14 }}>
+        <DropPick file={RP.file ? NEW_MAIN.split(" · ")[0]! : null} meta={NEW_MAIN.split(" · ")[1]! + " · 1.2 GB"} icon="video" drop={t("builder.clips.rDrop")} fmt={t("builder.clips.rFmt")} onPick={() => { RP.file = true; render(); }} onClear={() => { RP.file = false; render(); }} />
+        <div className="notice warn"><Icon n="alert" /><div>{t("builder.clips.rBody", { n })}</div></div>
+      </div>
+      <div className="modal-f"><button className="btn" onClick={openClips}>{t("common.cancel")}</button><button className="btn v15-danger-btn" disabled={!RP.file} onClick={ok}>{t("builder.clips.rOk")}</button></div>
     </>
   );
 }
-const replaceMain = () => openModal(() => <ReplaceModal />, "sm");
+const replaceMain = () => { RP.file = false; openModal(() => <ReplaceModal />, "sm"); };
 registerAction("s3Clips", openClips);

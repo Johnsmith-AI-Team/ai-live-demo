@@ -327,11 +327,35 @@ export function chargeMins(mins: number) {
   S.quotaMins = Math.max(0, (S.quotaMins || 0) - mins);
   if (over) S.overMins = (S.overMins || 0) + over;
 }
-/** 充值：先补扣之前超出的分钟 */
-export function topUp(mins: number) {
+/** 充值记录：老用户、顾问开户各带几条历史 */
+export type TopUpRec = { at: number; mins: number; kind: "buy" | "temp" | "advisor" | "trial"; price?: number; owe?: number };
+export function topUps(): TopUpRec[] {
+  if (!S.topups) {
+    const d = (n: number) => now() - n * 86400e3;
+    S.topups = S.persona === "returning" ? [{ at: d(5), mins: 1000, kind: "buy", price: 89 }, { at: d(36), mins: 300, kind: "buy", price: 29 }]
+      : S.persona === "new_admin" ? [{ at: d(1), mins: 600, kind: "advisor" }] : [{ at: d(0), mins: 60, kind: "trial" }];
+  }
+  return S.topups as TopUpRec[];
+}
+/** 充值：先补扣之前超出的分钟（试用、临时加时不算「已付费」） */
+export function topUp(mins: number, rec: Omit<TopUpRec, "at" | "mins"> = { kind: "buy" }) {
   const owe = S.overMins || 0;
-  S.quotaMins = Math.max(0, Math.max(0, S.quotaMins) + mins - owe); S.overMins = 0; S.paid = true;
+  S.quotaMins = Math.max(0, Math.max(0, S.quotaMins) + mins - owe); S.overMins = 0;
+  if (rec.kind === "buy") S.paid = true;
+  topUps().unshift({ at: now(), mins, ...rec, ...(owe ? { owe } : {}) });
   return owe;
+}
+/** 顾问开户的客户：余额不够时申请临时加时，顾问确认后加 60 分钟（原型几秒后自动确认） */
+export const TEMP_MINS = 60;
+export function requestTemp(done?: () => void) {
+  if (S.tempReq) return false;
+  S.tempReq = now(); save();
+  setTimeout(() => {
+    S.tempReq = 0; topUp(TEMP_MINS, { kind: "temp" }); S.quotaTotal = (S.quotaTotal || 0) + TEMP_MINS;
+    (S.notifications ||= []).unshift({ id: "n_tmp" + Date.now().toString(36), type: "launch_ok", read: false, time: "Just now", titleEn: `Your advisor added ${TEMP_MINS} min`, titleZh: `顾问给你加了 ${TEMP_MINS} 分钟`, descEn: "Temporary live time. It’s settled with your next renewal.", descZh: "临时加时，下次续套餐时一起结算。", target: "#/settings" });
+    save(); render(); done?.();
+  }, 4000);
+  return true;
 }
 /** 直播中已经超出可用时长多少分钟 */
 export const liveOver = (d: Draft) => (d.live === "live" && d.liveStart ? Math.max(0, Math.floor((now() - d.liveStart) / 60e3) - Math.max(0, S.quotaMins)) : 0);
@@ -369,6 +393,35 @@ function syncTrain() {
   save();
   return true;
 }
+/* 替换主视频：复刻主播重新训练（约 80 秒），片段跟着重新训练 */
+export function retrainHost(id: string) {
+  const h = hostOf(id) as { img: string | null } | undefined; if (!h) return;
+  const r = ((S.retrain ||= {}) as Record<string, { t0: number; img: string | null }>);
+  r[id] = { t0: now(), img: r[id]?.img ?? h.img };
+  save();
+}
+export const retrainPct = (id: string) => { const x = (S.retrain as Record<string, { t0: number }> | undefined)?.[id]; return x ? Math.min(100, Math.floor(((now() - x.t0) / 1000) * 1.25)) : 100; };
+/** 改过的主播对象（模块里的常量）：演示里重置数据后要还原 */
+const RT_ORIG: Record<string, string | null> = {};
+function syncRetrain() {
+  const r = (S.retrain || {}) as Record<string, { t0: number; img: string | null }>;
+  Object.keys(RT_ORIG).forEach((id) => {
+    if (r[id]) return;
+    const h = hostOf(id) as { progress?: number; status: string; img: string | null } | undefined;
+    if (h) { h.status = "Ready"; h.progress = 100; h.img = RT_ORIG[id]!; }
+    delete RT_ORIG[id];
+  });
+  let fin = false;
+  Object.keys(r).forEach((id) => {
+    const h = hostOf(id) as { progress?: number; status: string; img: string | null; name: string } | undefined; if (!h) return;
+    const p = retrainPct(id);
+    if (p < 100) { if (!(id in RT_ORIG)) RT_ORIG[id] = r[id]!.img; h.status = "Training"; h.progress = p; h.img = null; return; }
+    h.status = "Ready"; h.progress = 100; h.img = r[id]!.img; delete r[id]; delete RT_ORIG[id]; fin = true;
+    (S.notifications ||= []).unshift({ id: "n_rt" + Date.now().toString(36), type: "avatar_ready", read: false, time: "Just now", titleEn: `${h.name} is retrained`, titleZh: `${h.name} 重新训练好了`, descEn: "Trained from the new main video. Clips are being retrained too.", descZh: "已按新的主视频训练完，片段也在跟着重新训练。", target: "#/avatars" });
+  });
+  if (fin) save();
+  return fin;
+}
 /* 复刻声音：提交样本后约 30 秒处理完，进声音列表，配置页能选到 */
 const MY_VOICE = { id: "myvoice", name: "My voice", gender: "F", accent: "English (US)", tone: "Warm", lang: "English", file: "assets/voice-0.mp3", synth: "Samantha" };
 export const myVoicePct = () => { const x = S.myVoice as { at: number } | undefined; return x ? Math.min(100, Math.floor((now() - x.at) / 300)) : 0; };
@@ -383,9 +436,10 @@ function syncVoice() {
   save();
   return true;
 }
-onBeforeRender(() => { if (syncTrain()) trainDoneHooks.forEach((f) => f()); syncVoice(); });
+onBeforeRender(() => { if (syncTrain()) trainDoneHooks.forEach((f) => f()); syncVoice(); syncRetrain(); });
 if (typeof window !== "undefined") {
   setInterval(() => {
+    if (S && S.retrain && Object.keys(S.retrain).length) { if (syncRetrain()) { render(); return; } if (document.querySelector("[data-train]")) repaint(); }
     if (S && S.myVoice && !(S.myVoice as { done?: boolean }).done) { if (syncVoice()) { render(); return; } if (document.querySelector("[data-train]")) repaint(); }
     if (!S || S.trainDone || (S.kind !== "returning" && !S.trainStarted)) return;
     if (syncTrain()) { render(); trainDoneHooks.forEach((f) => f()); return; }

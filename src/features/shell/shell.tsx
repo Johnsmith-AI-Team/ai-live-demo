@@ -76,7 +76,7 @@ export function Shell({ active, sub, children }: { active: string; sub?: string 
         <div className="nv-top">
           <div className="nv-ws" role="button" title={brand} onClick={(e) => wsMenu(e.currentTarget, brand, mark)}>
             <div className="brand-mark">{mark}</div>
-            <div className="nv-txt"><b data-no-i18n="1">{brand}</b><span>{t("shell.nav.brandWorkspace")}</span></div>
+            <div className="nv-txt"><b data-no-i18n="1">{brand}</b><span>{st.runtime === "electron" ? <span className="nv-rt"><Icon n="laptop" />{t("shell.nav.desktop")}</span> : t("shell.nav.brandWorkspace")}</span></div>
             <span className="nv-hide"><Icon n="chevd" /></span>
           </div>
           <button className="nv-col" onClick={toggleNav} aria-label={collapseLbl} title={t(st.navCollapsed ? "shell.nav.expandTitle" : "shell.nav.collapseTitle")}><Icon n="panel" /></button>
@@ -126,8 +126,8 @@ export function Shell({ active, sub, children }: { active: string; sub?: string 
           </a>
           <div className="nv-me">
             <button className={`nv-acct ${active === "settings" ? "on" : ""}`} aria-haspopup="menu" aria-label={t("shell.nav.account")} onClick={(e) => acctMenu(e.currentTarget, lang)}>
-              <span className="av" title="Alex Lin">AL</span>
-              <span className="nv-txt"><b>Alex Lin</b><span>{t("shell.nav.owner")}</span></span>
+              <span className="av" title={(st.myName as string) || "Alex Lin"}>AL</span>
+              <span className="nv-txt"><b data-no-i18n="1">{(st.myName as string) || "Alex Lin"}</b><span>{t("shell.nav.owner")}</span></span>
             </button>
             <button className="btn sm icon ghost nv-hide v15-bell-btn" aria-label={t("shell.nav.notifications")} onClick={openNotifications}>
               <Icon n="bell" />{unread ? <span className="v15-bell-count num">{unread}</span> : null}
@@ -157,9 +157,9 @@ const modKey = () => (isMac() ? "⌘" : "Ctrl");
 function T({ k }: { k: string }) { const { t } = useTx(); return <>{t(k)}</>; }
 function wsMenu(el: Element, brand: string, mark: string) {
   openMenu(el, [
-    { label: <span className="mn-ws"><span className="brand-mark">{mark}</span><span className="grow"><b data-no-i18n="1">{brand}</b><i>{<T k="shell.ws.only" />}</i></span><Icon n="check" /></span>, on: () => {} },
+    { label: <span className="mn-ws"><span className="brand-mark">{mark}</span><span className="grow"><b data-no-i18n="1">{brand}</b><i>{<T k="shell.nav.brandWorkspace" />}</i></span></span>, on: () => go("#/kb/brand") },
     "-",
-    { label: <><Icon n="settings" />{<T k="shell.ws.settings" />}</>, on: () => go("#/settings") },
+    { label: <><Icon n="book" />{<T k="shell.ws.brand" />}</>, on: () => go("#/kb/brand") },
     { label: <><Icon n="link" />{<T k="shell.ws.connections" />}</>, on: () => go("#/connections") },
   ], { start: true, cls: "mn-side" });
 }
@@ -174,7 +174,7 @@ function acctMenu(el: Element, lang: string) {
   const t = (k: string) => m("shell." + k);
   const ck = (on: boolean) => (on ? <Icon n="check" cls="mn-ck" /> : null);
   openMenu(el, [
-    { label: <span className="mn-me"><span className="av">AL</span><span className="grow"><b data-no-i18n="1">Alex Lin</b><i data-no-i18n="1">alex@juniperhome.co</i></span></span>, on: () => go("#/settings") },
+    { label: <span className="mn-me"><span className="av">AL</span><span className="grow"><b data-no-i18n="1">{(S.myName as string) || "Alex Lin"}</b><i data-no-i18n="1">alex@juniperhome.co</i></span></span>, on: () => { go("#/settings"); runAct("s8Tab:acct"); } },
     "-",
     { label: <><Icon n="settings" />{<T k="shell.nav.settings" />}</>, on: () => go("#/settings") },
     { label: <><Icon n="bell" />{<T k="shell.nav.notifications" />}</>, on: () => openNotifications() },

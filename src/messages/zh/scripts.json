@@ -124,7 +124,8 @@
     "addN": "添加 {n} 个商品",
     "added1": "已添加 1 个商品",
     "addedN": "已挂 {n} 个商品",
-    "selectAllN": "全选 · {n} 个"
+    "selectAllN": "全选 · {n} 个",
+    "swapN": "换成这 {n} 个"
   },
   "sku": {
     "title": "发现 SKU 相同的商品",
@@ -206,7 +207,10 @@
     "breakIns": "插播",
     "deal": "优惠插播",
     "brand": "品牌插播",
-    "every": "每 {n} 个商品"
+    "every": "每 {n} 个商品",
+    "loopsN": "{n} 轮",
+    "loopsEnd": "循环到关播",
+    "insEvery": "{what}（每 {n} 个商品）"
   },
   "tl": {
     "title": "话术时间轴",
@@ -360,5 +364,9 @@
   },
   "visGeneral": "通用",
   "clipMeta": "{n} 个片段 · {d}",
-  "writeAiAll": "批量 AI 帮写"
+  "writeAiAll": "批量 AI 帮写",
+  "goneTag": "已移出商品库",
+  "goneRm": "从这场移除",
+  "repickTitle": "重新选商品",
+  "repickSub": "确认后替换现在的 {n} 个商品，话术会保留；取消则不变。"
 }

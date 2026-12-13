@@ -135,5 +135,15 @@
     "moreNeeds": "{n} more",
     "less": "Show less"
   },
-  "minsLeft": "{n} min left"
+  "minsLeft": "{n} min left",
+  "req": {
+    "title": "Video requirements for a custom host",
+    "sub": "A past live or a video you record works. These help training go well.",
+    "l1": "5+ minutes, face clearly visible, even lighting",
+    "l2": "Just you on camera, mouth not covered",
+    "l3": "Talk naturally like a normal live. Gestures help.",
+    "l4": "MP4 or MOV, 1080p or higher, up to 2 GB",
+    "later": "Not now",
+    "up": "Upload a video"
+  }
 }

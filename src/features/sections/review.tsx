@@ -3,6 +3,7 @@
 /* 汇总 / 开播页（原型 builder4 rv2Page → builder5 卡片顺序 → v15-s6 检查卡「待重检」→ v15-polish 按各节实际状态出）
    只渲染内容区（标题 + 卡片）；底部按钮、未完成时回到第一个没完成的节由编辑页外壳负责 */
 import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
+import { stratOf } from "./product-overlays";
 import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
 import { INTERACTION_MODES, samplesOf } from "../../lib/data";
@@ -134,7 +135,7 @@ export function ReviewSection({ d }: { d: Draft; view?: string }) {
         <div className="b3stack">
           <Card d={d} sec="products" title={label("Products & scripts")}>
             <div className="rv2th">{d.products.slice(0, 8).map((id) => <span key={id} className="rv2t"><PImg p={prodOf(id)} /></span>)}{d.products.length > 8 ? <span className="rv2t more">{`+${d.products.length - 8}`}</span> : null}</div>
-            <Dl rows={[[t("launch.rv.products"), t("launch.rv.inOrder", { n: d.products.length })], [t("launch.rv.scripts"), ps.st !== "ok" ? t("launch.rv.scriptsOnVal", { n: en.length, val: tx(ps.val) }) : t("launch.rv.scriptsOn", { n: en.length })]]} />
+            <Dl rows={[[t("launch.rv.products"), t("launch.rv.inOrder", { n: d.products.length })], [t("launch.rv.strategy"), stratLine(d, t)], [t("launch.rv.scripts"), ps.st !== "ok" ? t("launch.rv.scriptsOnVal", { n: en.length, val: tx(ps.val) }) : t("launch.rv.scriptsOn", { n: en.length })]]} />
           </Card>
           <Card d={d} sec="avatar" title={label("Avatar & voice")}>
             <div className="rv2av">{h && h.img ? <img src={h.img} alt="" /> : null}<Dl rows={[[t("launch.rv.avatar"), h ? h.name : "—"], [t("launch.rv.voice"), v ? label(v.name) : "—"], [t("launch.rv.style"), h ? label(h.style) : "—"]]} /></div>
@@ -153,3 +154,12 @@ export function ReviewSection({ d }: { d: Draft; view?: string }) {
 }
 /** 原型里 review 与 launch 是同一页 */
 export const LaunchSection = ReviewSection;
+
+/** 讲解策略一句话：按顺序 · 2 轮 · 优惠插播（每 3 个商品） */
+export function stratLine(d: Draft, t: (k: string, v?: Record<string, string | number>) => string) {
+  const g = stratOf(d);
+  const o = t(g.order === "weighted" ? "scripts.st.weighted" : g.order === "random" ? "scripts.st.random" : "scripts.st.inOrder");
+  const l = g.loops === "end" ? t("scripts.st.loopsEnd") : t("scripts.st.loopsN", { n: g.loops });
+  const ins = [g.deal ? t("scripts.st.insEvery", { what: t("scripts.st.deal"), n: g.dealN }) : "", g.brand ? t("scripts.st.insEvery", { what: t("scripts.st.brand"), n: g.brandN }) : ""].filter(Boolean);
+  return [o, l, ...ins].join(" · ");
+}

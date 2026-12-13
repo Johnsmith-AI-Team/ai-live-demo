@@ -36,7 +36,8 @@
     "needFix1": "1 script needs a fix",
     "needFixN": "{n} scripts need a fix",
     "toConfirm1": "1 script to confirm",
-    "toConfirmN": "{n} scripts to confirm"
+    "toConfirmN": "{n} scripts to confirm",
+    "prodGone": "{n} removed from your product library. Check again."
   },
   "pa": {
     "starting": "Starting…",

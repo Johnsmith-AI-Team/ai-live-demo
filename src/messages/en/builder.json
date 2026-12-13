@@ -152,7 +152,8 @@
     "searchVoice": "Search voices",
     "noVoice": "No matching voices",
     "usePublic": "Use a stock host for now",
-    "switchedPublic": "Switched to {name}. Switch back once your custom host is ready."
+    "switchedPublic": "Switched to {name}. Switch back once your custom host is ready.",
+    "favTag": "Saved"
   },
   "clips": {
     "title": "Clips for {name}",
@@ -191,9 +192,9 @@
     "retrying": "Sent for training again",
     "deleted": "Deleted",
     "rTitle": "Replace the main video?",
-    "rBody": "The host retrains and all {n} clips go back to review.",
+    "rBody": "The host retrains from the new video (about a minute) and can’t go live meanwhile. {n} trained clips retrain too.",
     "rOk": "Replace and retrain",
-    "rToast": "Retraining started",
+    "rToast": "New video in. Retraining has started.",
     "linkedN": "Linked: {name} +{n}",
     "kp": "Product",
     "kq": "Q&A",
@@ -212,7 +213,11 @@
     "cancelTrain": "Cancel",
     "preview": "Preview",
     "readyN": "{n, plural, one {# clip is} other {# clips are}} ready to use live",
-    "sentN": "{n, plural, one {# clip} other {# clips}} sent for training"
+    "sentN": "{n, plural, one {# clip} other {# clips}} sent for training",
+    "rDrop": "Choose the new main video",
+    "rFmt": "MP4 · 5+ min · face clearly visible",
+    "retraining": "Retraining {n}%",
+    "deletedName": "Deleted “{name}”"
   },
   "tips": {
     "title": "From your last live",

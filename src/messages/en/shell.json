@@ -37,7 +37,8 @@
     "expiring": "Shopee session expires in 3 days",
     "language": "Language",
     "account": "Account and settings",
-    "planTip": "See plan and usage"
+    "planTip": "See plan and usage",
+    "desktop": "Desktop app"
   },
   "toast": {
     "help": "Opening the help center…"
@@ -45,7 +46,8 @@
   "ws": {
     "only": "Your only workspace",
     "settings": "Workspace settings",
-    "connections": "Platform connections"
+    "connections": "Platform connections",
+    "brand": "Brand profile"
   },
   "help": {
     "search": "Search",
@@ -68,7 +70,7 @@
     "moveFar": "Nudge further"
   },
   "cmdk": {
-    "ph": "Search lives, products, hosts or pages",
+    "ph": "Search lives, products, hosts, knowledge or pages",
     "recent": "Recent",
     "lives": "Live content",
     "pages": "Go to",
@@ -76,7 +78,9 @@
     "avatars": "Hosts",
     "none": "Nothing matches “{q}”",
     "move": "to move",
-    "open": "to open"
+    "open": "to open",
+    "kb": "Knowledge base",
+    "history": "Live history"
   },
   "signOut": "Sign out",
   "signedOutToast": "Signed out"

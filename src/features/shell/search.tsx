@@ -8,10 +8,11 @@ import { runAct } from "../../lib/actions";
 import { PRODUCTS } from "../../lib/data";
 import { removedProds } from "../sections/core";
 import { openProd } from "../library/prod-drawer";
-import { useTx } from "../../lib/i18n";
+import { kb } from "../library/kb-data";
+import { uiLocale, useTx } from "../../lib/i18n";
 import { money } from "../../lib/model";
 import { closeOverlay, currentOverlay, openModal } from "../../lib/overlay";
-import { go } from "../../lib/router";
+import { go, route } from "../../lib/router";
 import { hostOf, hostsAll, repaint, S, useVersion } from "../../lib/store";
 
 type Hit = { key: string; group: string; title: string; sub?: ReactNode; img?: string | null; icon?: string; right?: ReactNode; run: () => void };
@@ -48,9 +49,21 @@ function useHits(): Hit[] {
     run: leave(() => { go("#/products"); setTimeout(() => openProd(p.id), 260); }),
   }));
   const hosts: Hit[] = hostsAll().filter((h) => (h.kind !== "Clone" || S.kind === "returning") && has(h.name, h.style)).map((h) => ({
-    key: "h" + h.id, group: "avatars", title: h.name, img: h.img, sub: h.style, run: leave(() => go("#/avatars/looks")),
+    key: "h" + h.id, group: "avatars", title: h.name, img: h.img, sub: h.style, run: leave(() => { go("#/avatars/looks"); setTimeout(() => runAct("hostPreview:" + h.id), 260); }),
   }));
-  return [...lives, ...prods, ...hosts, ...pages];
+  // 知识库：通用问答、通用知识
+  const k = kb();
+  const know: Hit[] = [
+    ...k.faq.filter((f) => has(f.q, f.a, ...(f.sim || []))).slice(0, 3).map((f) => ({ key: "f" + f.id, group: "kb", title: f.q, icon: "chat", sub: f.a, run: leave(() => go("#/kb/faq")) })),
+    ...k.docs.filter((x) => has(x.t, x.body)).slice(0, 2).map((x) => ({ key: "g" + x.id, group: "kb", title: x.t, icon: "book", sub: x.body.slice(0, 80), run: leave(() => go("#/kb/gk")) })),
+  ];
+  // 直播记录：按名称找到的场次，点开复盘
+  const hist: Hit[] = S.drafts.flatMap((d) => (d.sessions || []).map((x, i) => ({ d, x, i }))).filter(({ d }) => has(d.name)).sort((a, b) => b.x.start - a.x.start).slice(0, 3).map(({ d, x, i }) => ({
+    key: "s" + d.id + i, group: "history", title: d.name, icon: "clock",
+    sub: new Date(x.start).toLocaleDateString(uiLocale(), { month: "short", day: "numeric" }), right: <span className="small muted num">{money(x.sales || 0)}</span>,
+    run: leave(() => go(`#/result/${d.id}/${i}`)),
+  }));
+  return [...lives, ...prods, ...hosts, ...know, ...hist, ...pages];
 }
 
 function Search() {
@@ -103,7 +116,7 @@ export function openSearch() {
 if (typeof document !== "undefined") {
   document.addEventListener("keydown", (e) => {
     if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "k" || e.shiftKey || e.altKey) return;
-    if (!document.querySelector(".shell")) return;
+    if (!document.querySelector(".shell") && !["builder", "control", "result"].includes(route()[0] || "")) return;
     e.preventDefault();
     const ov = currentOverlay();
     if (ov && document.querySelector(".modal.cmdk")) closeOverlay();

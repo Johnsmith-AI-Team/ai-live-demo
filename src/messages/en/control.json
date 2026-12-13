@@ -194,5 +194,8 @@
     "empty": "Type something first"
   },
   "overTitle": "Out of minutes. The live keeps going",
-  "overSub": "{n} min over. It’ll be charged on your next top-up"
+  "overSub": "{n} min over. It’ll be charged on your next top-up",
+  "roundOf": "Round {n} of {total}",
+  "nProds": "{n} products",
+  "roundN": "Round {n} started"
 }

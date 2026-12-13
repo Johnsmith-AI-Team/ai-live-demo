@@ -75,15 +75,16 @@ export function OverlayRoot() {
 
 /* ---------- 轻提示 ---------- */
 type ToastText = ReactNode | Exclude<Msg, string>;
-let toastMsg: { id: number; text: ToastText } | null = null;
+type ToastAct = { label: Msg; on: () => void };
+let toastMsg: { id: number; text: ToastText; act?: ToastAct } | null = null;
 const toastSubs = new Set<() => void>();
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
 /** 轻提示；传 Msg（m("ns.key") / lb("…")）会按当前语言翻译 */
-export function toast(text: ToastText) {
-  toastMsg = { id: Date.now() + Math.random(), text };
+export function toast(text: ToastText, act?: ToastAct) {
+  toastMsg = { id: Date.now() + Math.random(), text, act };
   toastSubs.forEach((f) => f());
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { toastMsg = null; toastSubs.forEach((f) => f()); }, 2600);
+  toastTimer = setTimeout(() => { toastMsg = null; toastSubs.forEach((f) => f()); }, act ? 5000 : 2600);
 }
 export function ToastRoot() {
   const t = useSyncExternalStore((f) => { toastSubs.add(f); return () => toastSubs.delete(f); }, () => toastMsg, () => null);
@@ -91,7 +92,8 @@ export function ToastRoot() {
   if (!t) return null;
   const x = t.text as unknown;
   const isMsg = Array.isArray(x) || (!!x && typeof x === "object" && ("k" in (x as object) || "l" in (x as object)));
-  return createPortal(<div className="toast" key={t.id}><Icon n="check" />{isMsg ? tx(x as Msg) : (x as ReactNode)}</div>, document.body);
+  const a = t.act;
+  return createPortal(<div className={`toast ${a ? "has-act" : ""}`} key={t.id}><Icon n="check" />{isMsg ? tx(x as Msg) : (x as ReactNode)}{a ? <button className="toast-a" onClick={() => { toastMsg = null; toastSubs.forEach((f) => f()); a.on(); }}>{tx(a.label)}</button> : null}</div>, document.body);
 }
 
 /* ---------- 浮动菜单（也用作自定义下拉框、日期时间面板） ---------- */

@@ -18,8 +18,8 @@ import { runAct } from "../../lib/actions";
 import { openClipBind } from "../builder/clip-bind";
 import { clipsOfEl } from "../../lib/model";
 import { ClipCell } from "../builder/art";
-import { clipOfP, cloneOn, cur, draftScript, isLocal, P5, probs, setText, SRC_LABEL, UI } from "./core";
-import { openAi, openBatchAi, openClear, openComp, openFind, openKnow, openMatch, openPick, openStrat, openTimeline, pauseEd, sayEd, sayNew, tokenMenu, flagMenu } from "./product-overlays";
+import { clipOfP, cloneOn, cur, draftScript, isLocal, P5, probs, removedProds, setText, SRC_LABEL, UI } from "./core";
+import { openAi, openBatchAi, openComp, openFind, openKnow, openMatch, openPick, openStrat, openTimeline, pauseEd, sayEd, sayNew, tokenMenu, flagMenu } from "./product-overlays";
 import { Chip, Head, PImg, Sw, Tabs4, Thumb } from "./ui";
 
 type T = ReturnType<typeof useTx>;
@@ -165,7 +165,7 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
         <div className="grow" />
         {nSel ? <button className="btn sm ghost danger" onClick={rmSel}><Icon n="trash" />{t("scripts.removeN", { n: nSel })}</button> : (
           <>{clone ? <button className="btn sm" onClick={() => openMatch()}><Icon n="link" />{t("scripts.matchClips")}</button> : null}
-            <button className="btn sm icon ghost" aria-label={t("scripts.more")} onClick={(e) => openMenu(e.currentTarget, [{ label: <span className="s5-mi"><Icon n="search" /><span>{t("scripts.fr.title")}</span></span>, on: () => openFind() }, "-", { label: t("scripts.clearRepick"), on: () => openClear() }])}><Icon n="more" /></button></>
+            <button className="btn sm icon ghost" aria-label={t("scripts.more")} onClick={(e) => openMenu(e.currentTarget, [{ label: <span className="s5-mi"><Icon n="search" /><span>{t("scripts.fr.title")}</span></span>, on: () => openFind() }, "-", { label: t("scripts.clearRepick"), on: () => openPick(true) }])}><Icon n="more" /></button></>
         )}
       </div>
       <div className="card s5-tbl">
@@ -177,7 +177,7 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
               <div key={pid} className={`${cols} s5-r ${on ? "on" : ""}`} style={{ ["--k" as string]: Math.min(i, 12) }} onClick={(e) => { if ((e.target as Element).closest("button,.s5-cb")) return; openKnow(pid); }}>
                 <span className={`s5-cb ${on ? "on" : ""}`} onClick={() => { P5.sel = on ? P5.sel.filter((x) => x !== pid) : [...P5.sel, pid]; render(); }}><Icon n="check" /></span>
                 <span className="pnum num">{i + 1}</span><PImg p={p} cls="s5-pi" />
-                <span className="s5-pn"><b className="ellipsis" data-no-i18n="1">{p.name}</b><span className="small muted"><span className="num">{p.price ? money(p.price) : "—"}</span>{p.sku ? <> · <span data-no-i18n="1">{p.sku}</span></> : null}{d.sample ? ` · ${t("scripts.sampleTag")}` : ""}{isLocal(p) ? <em className="s5-src">{label(SRC_LABEL[String(p.local)])}</em> : null}</span></span>
+                <span className="s5-pn"><b className="ellipsis" data-no-i18n="1">{p.name}</b><span className="small muted"><span className="num">{p.price ? money(p.price) : "—"}</span>{p.sku ? <> · <span data-no-i18n="1">{p.sku}</span></> : null}{d.sample ? ` · ${t("scripts.sampleTag")}` : ""}{isLocal(p) ? <em className="s5-src">{label(SRC_LABEL[String(p.local)])}</em> : null}</span>{removedProds().includes(pid) ? <span className="s5-gone"><Icon n="alert" />{t("scripts.goneTag")}<button className="link small" onClick={() => { d.products = d.products.filter((x) => x !== pid); save(d); render(); toast(m("scripts.removedN", { n: 1 })); }}>{t("scripts.goneRm")}</button></span> : null}</span>
                 <span><button className="linkish" onClick={() => b2script(pid)}><ChipFor d={d} pid={pid} /></button></span>
                 {clone ? (
                   <span><ClipCell d={d} cs={clipsOfEl(d, "p:" + pid)} pid={pid} on={() => openClipBind("p:" + pid)} /></span>

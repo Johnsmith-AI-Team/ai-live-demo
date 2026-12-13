@@ -2,9 +2,10 @@
 
 /* 中控台（#/control/<id>，原型 v15-s7.js「4. 中控台」）：和配置页同一套外壳；
    准备中 → 分步进度（失败时单步重试）；直播中 → 指标、手机画面、讲解顺序、弹幕流、系统与平台状态、自动关播；其余状态给一张说明卡。 */
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { Fragment, type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
+import { stratOf } from "../sections/product-overlays";
 import { registerAction, runAct } from "../../lib/actions";
 import { INTERACTION_MODES } from "../../lib/data";
 import { m, uiLocale, useTx } from "../../lib/i18n";
@@ -178,23 +179,27 @@ function LiveView({ d }: { d: Draft }) {
         <div className={`card pad s7-vw ${CTL.paused ? "paused" : ""}`}>
           <div className="s7-ph"><Phone d={d} pid={pid} live id="phone" comment={phoneC} />{CTL.paused ? <div className="s7-pz"><Icon n="pause" />{t("control.pausedTag")}</div> : null}</div>
           <div className="s7-np"><span className="eyebrow">{t(CTL.paused ? "control.pausedTag" : "control.nowPresenting")}</span><b className="ellipsis" data-no-i18n="1">{`${pad2(CTL.idx + 1)} · ${p.name}`}</b><span className="small muted">{money(p.price)}</span></div>
-          <div className="grid-2">
+          <div className="grid-2 s7-pn">
             <button className="btn" onClick={() => runAct("ctrlPause")}><Icon n={CTL.paused ? "play" : "pause"} />{t(CTL.paused ? "control.resume" : "control.pause")}</button>
             <button className="btn" onClick={() => runAct("ctrlNext")}>{t("control.next")}<Icon n="chev" /></button>
           </div>
         </div>
         <div className="s7-mid">
           <div className="card s7-ord">
-            <div className="s7-ch pad2"><b className="h-card">{t("control.order")}</b><span className="small muted">{t("control.orderMeta", { n: 1, k: q.length })}</span></div>
+            <div className="s7-ch pad2"><b className="h-card">{t("control.order")}</b><span className="small muted">{roundTxt(d, t)}</span></div>
             <div className="s7-ol">{q.map((x, i) => {
+              const ins = insAfter(d, i, q.length);
               const pp = prodOf(x)!, isNow = i === CTL.idx, stt = i < CTL.idx ? "presented" : isNow ? "now" : i === CTL.idx + 1 ? "upNext" : "later";
               return (
-                <div key={x} className={`s7-or ${isNow ? "now" : ""} ${i < CTL.idx ? "done" : ""}`}><span className="s7-on num">{pad2(i + 1)}</span><ProdImg p={pp} /><div className="grow"><b className="ellipsis" data-no-i18n="1">{pp.name}</b>{isNow ? null : <span>{t("control.st." + stt)}</span>}</div>
+                <Fragment key={x}>
+                <div className={`s7-or ${isNow ? "now" : ""} ${i < CTL.idx ? "done" : ""}`}><span className="s7-on num">{pad2(i + 1)}</span><ProdImg p={pp} /><div className="grow"><b className="ellipsis" data-no-i18n="1">{pp.name}</b>{isNow ? null : <span>{t("control.st." + stt)}</span>}</div>
                   <div className="s7-oa">
                     {isNow ? <span className="s7-onow"><i />{t("control.presentingNow")}</span> : <button className="btn xs" onClick={() => runAct(`s7Cur:${x}`)}>{t("control.presentNow")}</button>}
                     <button className={`btn xs s7-popb ${CT.pop && CT.pop.pid === x ? "on" : ""}`} disabled={bagOff} title={bagOff ? t("control.notInBag") : undefined} onClick={() => runAct(`s7Pop:${x}`)}><Icon n="bag" />{t("control.popShort")}</button>
                   </div>
                 </div>
+                {ins.length ? <div className="s7-ins">{ins.map((k) => <span key={k}><Icon n="sparkle" />{t("scripts.st." + k)}</span>)}</div> : null}
+                </Fragment>
               );
             })}</div>
           </div>
@@ -207,7 +212,7 @@ function LiveView({ d }: { d: Draft }) {
         <div className="s7-side">
           <div className="card pad s7-sys">
             <div className="s7-ch"><b className="h-card">{t("control.sys")}</b></div>
-            {kv(t("control.runSheet"), <span className="num">{`${t("control.round", { n: 1 })} · ${pad2(CTL.idx + 1)} / ${pad2(q.length)}`}</span>)}
+            {kv(t("control.runSheet"), <span className="num">{`${t("control.round", { n: CTL.round })} · ${pad2(CTL.idx + 1)} / ${pad2(q.length)}`}</span>)}
             {pf === "TikTok"
               ? kv(<>{t("control.heartbeat")}<i>{t("control.every5")}</i></>, <><span className="s7-hb" /><span data-s7hb="1">{ago(tk % 5)}</span></>, "ok")
               : kv(t("control.cloud"), <><span className="s7-hb" />{`${t("control.stable")} · 1080p`}</>, "ok")}
@@ -342,7 +347,7 @@ registerDemoSection("bottom", 10, DemoGoLive);
 
 /* ---------- actions（自动关播弹窗 s7Ends 与直播中锁定提示 s7Locked 由 sections / builder 登记） ---------- */
 registerAction("ctrlPause", () => { CTL.paused = !CTL.paused; render(); toast(m(CTL.paused ? "control.paused" : "control.resumed")); });
-registerAction("ctrlNext", () => { CTL.idx++; render(); });
+registerAction("ctrlNext", () => { const d = curDraft(); CTL.idx++; if (d && CTL.idx >= queueOf(d).length) { CTL.idx = 0; CTL.round++; toast(m("control.roundN", { n: CTL.round })); } render(); });
 registerAction("s7Cur", (pid) => { const d = curDraft(); if (!d) return; const i = queueOf(d).indexOf(pid); if (i < 0) return; CTL.idx = i; render(); toast(m("control.switching", { name: prodOf(pid)!.name })); });
 registerAction("s7Pop", (pid) => { CT.pop = { pid, at: now() }; render(); toast(m("control.poppedIn", { name: prodOf(pid)!.name })); });
 registerAction("s7View", () => { const d = curDraft(); if (d) toast(m("control.opens", { pf: PF(d) })); });
@@ -355,3 +360,19 @@ registerAction("s7EndGo", () => {
 registerAction("s7Fail", (f) => { S.s7fail = f === "1"; END.tried = false; save(); render(); });
 // 原型 streamOf 也给开播弹窗用
 export { streamOf };
+
+/** 讲解顺序标题：按顺序 · 第 1 / 2 轮 · 3 个商品 */
+function roundTxt(d: Draft, t: (k: string, v?: Record<string, string | number>) => string) {
+  const g = stratOf(d), k = queueOf(d).length;
+  const o = t(g.order === "weighted" ? "scripts.st.weighted" : g.order === "random" ? "scripts.st.random" : "scripts.st.inOrder");
+  const r = g.loops === "end" ? t("control.round", { n: CTL.round }) : t("control.roundOf", { n: Math.min(CTL.round, Number(g.loops)), total: g.loops });
+  return `${o} · ${r} · ${t("control.nProds", { n: k })}`;
+}
+/** 第 i 个商品讲完后要插播什么（每 n 个商品一次，最后一个之后不插） */
+function insAfter(d: Draft, i: number, len: number): Array<"deal" | "brand"> {
+  if (i >= len - 1) return [];
+  const g = stratOf(d), out: Array<"deal" | "brand"> = [];
+  if (g.deal && (i + 1) % g.dealN === 0) out.push("deal");
+  if (g.brand && (i + 1) % g.brandN === 0) out.push("brand");
+  return out;
+}

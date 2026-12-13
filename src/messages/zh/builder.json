@@ -152,7 +152,8 @@
     "searchVoice": "搜索声音",
     "noVoice": "没有匹配的声音",
     "usePublic": "先换成公共主播",
-    "switchedPublic": "已换成 {name}，复刻主播练好后可以再换回来"
+    "switchedPublic": "已换成 {name}，复刻主播练好后可以再换回来",
+    "favTag": "已收藏"
   },
   "clips": {
     "title": "{name} 的短片段",
@@ -191,9 +192,9 @@
     "retrying": "已重新提交训练",
     "deleted": "已删除",
     "rTitle": "替换主视频？",
-    "rBody": "主播会重新训练，{n} 个片段都要重新审核。",
+    "rBody": "主播会按新视频重新训练，大约 1 分钟，期间不能开播；{n} 个已训练的片段也会跟着重新训练。",
     "rOk": "替换并重新训练",
-    "rToast": "已开始重新训练",
+    "rToast": "已换成新视频，开始重新训练",
     "linkedN": "已关联：{name} +{n}",
     "kp": "商品",
     "kq": "问答",
@@ -212,7 +213,11 @@
     "cancelTrain": "取消训练",
     "preview": "预览",
     "readyN": "{n} 段片段已就绪，可以在直播里用了",
-    "sentN": "已提交训练 {n} 段"
+    "sentN": "已提交训练 {n} 段",
+    "rDrop": "选新的主视频",
+    "rFmt": "MP4 · 5 分钟以上 · 正脸清晰",
+    "retraining": "重新训练中 {n}%",
+    "deletedName": "已删除「{name}」"
   },
   "tips": {
     "title": "上一场的建议",

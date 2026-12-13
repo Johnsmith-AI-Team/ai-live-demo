@@ -1888,3 +1888,361 @@ body:has(.s4-studio) .v15-demo-wrap {
 .s6-cr .btn.primary + .btn {
   margin-left: 6px;
 }
+
+/* ---------- 第二十三轮：第二档收尾 ---------- */
+
+/* 中控讲解顺序：商品之间的插播 */
+.s7-ins {
+  display: flex;
+  gap: 8px;
+  padding: 4px 16px 4px 52px;
+}
+
+.s7-ins span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px;
+  border: 1px dashed var(--warn-bd);
+  border-radius: 999px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.s7-ins .ico {
+  width: 12px;
+  height: 12px;
+}
+
+/* 日历：还有 n 个、当天列表、弹窗里定时 */
+.cal-cell .cal-more {
+  align-self: flex-start;
+  padding: 0 2px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.cal-cell .cal-more:hover {
+  color: var(--fg);
+}
+
+.cal-dl {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cal-dl .cal-ev {
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.cal-ck {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cal-ckr {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 13px;
+  animation: cal-ck-in .32s cubic-bezier(.2, .8, .2, 1) both;
+  animation-delay: calc(var(--i, 0) * 50ms);
+}
+
+.cal-ckr .ico {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+.cal-ckr.b {
+  border-color: var(--danger-bd);
+  background: var(--danger-bg);
+}
+
+.cal-ckr.b > .ico {
+  color: var(--danger);
+}
+
+.cal-ckr.w {
+  border-color: var(--warn-bd);
+  background: var(--warn-bg);
+}
+
+.cal-ckr.w > .ico {
+  color: var(--warn);
+}
+
+.cal-ckr.ok {
+  border-color: var(--ok-bd);
+  background: var(--ok-bg);
+}
+
+.cal-ckr.ok > .ico {
+  color: var(--ok);
+}
+
+@keyframes cal-ck-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cal-ckr {
+    animation: none;
+  }
+}
+
+/* 配置页：定时冲突、移出商品库的商品 */
+.pf-clash {
+  margin-top: 12px;
+}
+
+.s5-gone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--warn);
+  font-size: 12px;
+}
+
+.s5-gone .ico {
+  width: 12px;
+  height: 12px;
+}
+
+.s5-gone .link {
+  margin-left: 4px;
+}
+
+/* 短片段：主视频重新训练中 */
+.s3-rt {
+  color: var(--warn);
+}
+
+/* 套餐与用量：充值记录，新的一行闪一下 */
+.s8-tops {
+  margin-top: 16px;
+}
+
+.s8-ut tr.s8-new td {
+  animation: s8-new 1.6s ease-out both;
+}
+
+@keyframes s8-new {
+  from {
+    background: var(--ok-bg);
+  }
+}
+
+/* 主播预览里的提醒（训练中 / 声音不匹配）：和计数徽标 .b6-n 同名，这里还原成正常提醒条 */
+.notice.b6-n {
+  align-items: center;
+  height: auto;
+  min-width: 0;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.notice.b6-n .btn {
+  flex: none;
+}
+
+/* 轻提示里的动作（复制完「打开」） */
+.toast.has-act {
+  pointer-events: auto;
+  padding-right: 8px;
+}
+
+.toast .toast-a {
+  height: 28px;
+  margin-left: 6px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 16%);
+  color: rgb(255 255 255);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color .15s;
+}
+
+.toast .toast-a:hover {
+  background: rgb(255 255 255 / 26%);
+}
+
+/* 侧栏：桌面客户端里标出来 */
+.nv-txt .nv-rt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nv-txt .nv-rt .ico {
+  width: 12px;
+  height: 12px;
+}
+
+/* 声音：已收藏 */
+.ptag.b6-fav {
+  color: var(--warn);
+}
+
+/* 桌面客户端没打开 */
+.s7-hom2 .grow {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* 首页：复刻主播的视频要求 */
+.hg-req {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hg-req li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  animation: cal-ck-in .32s cubic-bezier(.2, .8, .2, 1) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+.hg-req li .ico {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  color: var(--ok);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hg-req li {
+    animation: none;
+  }
+}
+
+/* 设置：账号 */
+.s8-acct + .s8-acct {
+  margin-top: 16px;
+}
+
+.s8-me {
+  display: flex;
+  gap: 20px;
+  margin-top: 16px;
+}
+
+.s8-me .av.lg {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--subtle-2);
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.s8-mf {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 16px;
+}
+
+.s8-mf .field:first-child {
+  grid-column: 1 / -1;
+  max-width: 320px;
+}
+
+.s8-ro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 13.5px;
+}
+
+.s8-sr {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.s8-sr:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.s8-sr.top {
+  align-items: flex-start;
+}
+
+.s8-sr .grow {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.s8-devs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 8px;
+}
+
+.s8-dev {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-size: 13px;
+}
+
+.s8-dev .ico {
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+
+/* 中控：暂停、下一品在窄屏英文下不挤 */
+.s7-vw .grid-2.s7-pn .btn {
+  gap: 6px;
+  white-space: nowrap;
+}
+
+@media (width <= 1360px) {
+  .s7-vw .grid-2.s7-pn .btn {
+    font-size: 13.5px;
+  }
+}

@@ -36,7 +36,8 @@
     "needFix1": "1 条话术要先处理",
     "needFixN": "{n} 条话术要先处理",
     "toConfirm1": "1 条话术待确认",
-    "toConfirmN": "{n} 条话术待确认"
+    "toConfirmN": "{n} 条话术待确认",
+    "prodGone": "{n} 个商品已移出商品库，要重新确认"
   },
   "pa": {
     "starting": "正在开播……",

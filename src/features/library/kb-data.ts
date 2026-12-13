@@ -5,7 +5,7 @@ import { PRODUCTS, SCRIPTS } from "../../lib/data";
 import { prodOf, type Product } from "../../lib/model";
 import { S, save } from "../../lib/store";
 import type { Draft } from "../../lib/types";
-import { know, newLocal, st, type Know } from "../sections/core";
+import { CHANGED, know, newLocal, st, type Know } from "../sections/core";
 import { resModel, resQuestions } from "../result/model";
 
 export type Brand = { line: string; story: string; keys: string[]; call: string; tone: string };
@@ -13,7 +13,7 @@ export type FaqSrc = "manual" | "review" | "excel" | "tpl";
 export type Faq = { id: string; q: string; sim: string[]; a: string; prods: string[]; auto: boolean; src: FaqSrc; from?: string; at: number };
 export type DocSrc = "upload" | "link" | "manual";
 export type Doc = { id: string; t: string; ic: string; body: string; src: DocSrc; ref?: string; on: boolean; at: number };
-type Kb = { brand: Brand; faq: Faq[]; docs: Doc[]; gone: string[]; seen: string[]; synced?: number };
+type Kb = { brand: Brand; faq: Faq[]; docs: Doc[]; gone: string[]; seen: string[]; synced?: number; impUpd?: string[] };
 
 const uid = (p: string) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const DAY = 86400e3;
@@ -155,3 +155,39 @@ export function opener(b: Brand, name: string) {
 }
 export const STORY = (name: string, keys: string[]) =>
   `${name || "We"} started with a simple idea: everyday things should feel good to use. ${keys.length ? `Everything we make is ${keys.slice(0, 2).map((k) => k.toLowerCase()).join(" and ")}, ` : "We work with small workshops, "}tested at home before it reaches you, and made to last for years.`;
+
+/* ---------- 表格导入：示例表 6 行，其中 2 行按 SKU 更新已有商品 ---------- */
+export const SHEET = [
+  { name: "Glazed dinner plate", variant: "Set of 2 · Sand", price: 32, sku: "JH-1730", icon: "bowl", stock: 120 },
+  { name: "Bamboo serving board", variant: "Large · 45 cm", price: 36, sku: "JH-1741", icon: "box", stock: 75 },
+  { name: "Glass storage jar", variant: "1.2 L · Cork lid", price: 18, sku: "JH-1752", icon: "jar", stock: 210 },
+  { name: "Linen napkins", variant: "Set of 4 · Oat", price: 22, sku: "JH-1763", icon: "towel", stock: 160 },
+  { name: "Stoneware mug", variant: "Oat glaze · 350 ml", price: 24, sku: "JH-1042", icon: "mug", stock: 280 },
+  { name: "Pour-over kettle", variant: "Matte black · 0.9 L", price: 56, sku: "JH-1107", icon: "kettle", stock: 92 },
+];
+export function importSheet() {
+  const all = PRODUCTS as Product[];
+  let add = 0, upd = 0;
+  SHEET.forEach((r) => {
+    const ex = all.find((p) => p.sku === r.sku);
+    if (ex) { if (!(kb().impUpd ||= []).includes(ex.id)) kb().impUpd!.push(ex.id); if (ex.price !== r.price || ex.stock !== r.stock) { ex.price = r.price; ex.stock = r.stock; CHANGED[ex.id] = "Updated from spreadsheet · $" + r.price + " · " + r.stock + " in stock"; } upd++; return; }
+    if (all.some((p) => String(p.local) === "excel" && p.name === r.name)) return;
+    const p = newLocal({ ...r, local: "excel" });
+    st().know = st().know || {}; st().know![p.id] = { points: "", specs: [r.variant, r.sku].join(" · "), faq: "", avoid: "" };
+    add++;
+  });
+  save();
+  return { add, upd };
+}
+/** 商品「有更新」：同步过店铺，或者表格导入时按 SKU 更新过 */
+export const hasUpd = (id: string) => (!!kb().synced || !!kb().impUpd?.includes(id)) && !!CHANGED[id];
+/** 下载导入模板（真的生成一个 CSV） */
+export function downloadTemplate() {
+  const rows = [["name", "sku", "price", "stock", "image_url", "variant"], ["Stoneware mug", "JH-1042", "24", "312", "https://example.com/mug.jpg", "Oat glaze · 350 ml"]];
+  const csv = "\ufeff" + rows.map((r) => r.map((c) => `"${c.replace(/"/g, '""')}"`).join(",")).join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = "product-import-template.csv";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}

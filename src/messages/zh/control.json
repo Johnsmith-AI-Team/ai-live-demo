@@ -194,5 +194,8 @@
     "empty": "先写一句"
   },
   "overTitle": "可用时长已用完，直播继续",
-  "overSub": "已超出 {n} 分钟，下次充值时补扣"
+  "overSub": "已超出 {n} 分钟，下次充值时补扣",
+  "roundOf": "第 {n} / {total} 轮",
+  "nProds": "{n} 个商品",
+  "roundN": "开始第 {n} 轮讲解"
 }

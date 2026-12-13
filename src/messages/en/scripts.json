@@ -124,7 +124,8 @@
     "addN": "Add {n} products",
     "added1": "Added 1 product",
     "addedN": "Added {n} products",
-    "selectAllN": "Select all · {n}"
+    "selectAllN": "Select all · {n}",
+    "swapN": "Replace with {n}"
   },
   "sku": {
     "title": "SKU matches found",
@@ -206,7 +207,10 @@
     "breakIns": "Break-ins",
     "deal": "Deal break-in",
     "brand": "Brand break-in",
-    "every": "Every {n} products"
+    "every": "Every {n} products",
+    "loopsN": "{n} rounds",
+    "loopsEnd": "Loops until the end",
+    "insEvery": "{what} every {n}"
   },
   "tl": {
     "title": "Script timeline",
@@ -360,5 +364,9 @@
   },
   "visGeneral": "General",
   "clipMeta": "{n} clips · {d}",
-  "writeAiAll": "AI write for all"
+  "writeAiAll": "AI write for all",
+  "goneTag": "Removed from library",
+  "goneRm": "Remove from this live",
+  "repickTitle": "Pick new products",
+  "repickSub": "Confirming replaces the current {n} products. Scripts are kept. Cancel to keep things as they are."
 }

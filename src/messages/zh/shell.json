@@ -37,7 +37,8 @@
     "expiring": "Shopee 授权 3 天后过期",
     "language": "语言",
     "account": "账号与设置",
-    "planTip": "查看套餐与用量"
+    "planTip": "查看套餐与用量",
+    "desktop": "桌面客户端"
   },
   "toast": {
     "help": "正在打开帮助中心…"
@@ -45,7 +46,8 @@
   "ws": {
     "only": "你唯一的工作区",
     "settings": "工作区设置",
-    "connections": "平台连接"
+    "connections": "平台连接",
+    "brand": "品牌资料"
   },
   "help": {
     "search": "搜索",
@@ -68,7 +70,7 @@
     "moveFar": "大步移动"
   },
   "cmdk": {
-    "ph": "搜索直播、商品、主播或页面",
+    "ph": "搜索直播、商品、主播、知识或页面",
     "recent": "最近",
     "lives": "直播内容",
     "pages": "前往",
@@ -76,7 +78,9 @@
     "avatars": "主播",
     "none": "没有找到和「{q}」相关的内容",
     "move": "选择",
-    "open": "打开"
+    "open": "打开",
+    "kb": "知识库",
+    "history": "直播记录"
   },
   "signOut": "退出登录",
   "signedOutToast": "已退出登录"

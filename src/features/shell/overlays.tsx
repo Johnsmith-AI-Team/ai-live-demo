@@ -18,7 +18,9 @@ import { Select } from "../../components/select";
 
 /* ---------- A 桌面客户端引导 ---------- */
 export type HandoffReason = "tiktok_live" | "tiktok_auth" | "obs";
-const HO: { cb: (() => void) | null; reason: HandoffReason; busy: boolean } = { cb: null, reason: "tiktok_live", busy: false };
+const HO: { cb: (() => void) | null; reason: HandoffReason; busy: boolean; miss: boolean; dl: boolean } = { cb: null, reason: "tiktok_live", busy: false, miss: false, dl: false };
+/** 装没装桌面客户端：老用户装过；新用户第一次切过去会打不开 */
+const installed = () => (typeof S.desktopInstalled === "boolean" ? S.desktopInstalled : S.persona === "returning");
 const cur = () => { const [a, b] = route(); return a === "builder" || a === "control" ? draftOf(b) : undefined; };
 
 function Handoff() {
@@ -34,34 +36,53 @@ function Handoff() {
           <div className={`s7-hoa ${HO.busy ? "go" : ""}`}><i /><i /><i /><i /><i /></div>
           <div className="s7-hot on"><span><Icon n="laptop" /></span><b>{t("overlays.ho.desktop")}</b><i>{t(HO.reason === "tiktok_auth" ? "overlays.ho.signIn" : "overlays.ho.stream")}</i></div>
         </div>
-        <p className="s7-hol"><b>{t("overlays.ho.saved")}</b>{` ${t("overlays.ho.finish")}`}</p>
-        <p className="small muted">{t("overlays.ho.why_" + HO.reason)}</p>
+        {HO.miss ? (
+          <div className="notice warn s7-hom2"><Icon n="alert" /><div className="grow"><b>{t("overlays.ho.missTitle")}</b><span className="small">{t(HO.dl ? "overlays.ho.missDl" : "overlays.ho.missSub")}</span></div></div>
+        ) : (
+          <>
+            <p className="s7-hol"><b>{t("overlays.ho.saved")}</b>{` ${t("overlays.ho.finish")}`}</p>
+            <p className="small muted">{t("overlays.ho.why_" + HO.reason)}</p>
+          </>
+        )}
         {d ? <div className="s7-hod"><Icon n="video" /><span>{t("overlays.ho.opensOn")}</span><b className="ellipsis" data-no-i18n="1">{d.name}</b></div> : null}
       </div>
       <div className="modal-f s7-hof">
-        <button className="btn ghost" onClick={() => toast(m("overlays.ho.downloadToast"))}><Icon n="download" />{t("overlays.ho.download")}</button>
-        <span className="grow" />
-        <button className="btn" onClick={() => closeOverlay()}>{t("overlays.ho.notNow")}</button>
-        <button className="btn primary" disabled={HO.busy} onClick={handoffGo}>{HO.busy ? <><span className="s7-spin" />{t("overlays.ho.opening")}</> : <><Icon n="external" />{t("overlays.ho.open")}</>}</button>
+        {HO.miss ? (
+          <>
+            <button className="btn ghost" onClick={() => closeOverlay()}>{t("overlays.ho.notNow")}</button>
+            <span className="grow" />
+            <button className={`btn ${HO.dl ? "" : "primary"}`} onClick={hoDownload}><Icon n="download" />{t("overlays.ho.download")}</button>
+            <button className={`btn ${HO.dl ? "primary" : ""}`} disabled={HO.busy} onClick={() => { S.desktopInstalled = true; save(); handoffGo(); }}>{HO.busy ? <><span className="s7-spin" />{t("overlays.ho.opening")}</> : t("overlays.ho.retry")}</button>
+          </>
+        ) : (
+          <>
+            <button className="btn ghost" onClick={hoDownload}><Icon n="download" />{t("overlays.ho.download")}</button>
+            <span className="grow" />
+            <button className="btn" onClick={() => closeOverlay()}>{t("overlays.ho.notNow")}</button>
+            <button className="btn primary" disabled={HO.busy} onClick={handoffGo}>{HO.busy ? <><span className="s7-spin" />{t("overlays.ho.opening")}</> : <><Icon n="external" />{t("overlays.ho.open")}</>}</button>
+          </>
+        )}
       </div>
     </>
   );
 }
+function hoDownload() { HO.dl = true; redrawOverlay(); toast(m("overlays.ho.downloadToast")); }
 function handoffGo() {
   if (HO.busy) return;
   HO.busy = true; redrawOverlay();
+  if (!installed()) { setTimeout(() => { HO.busy = false; HO.miss = true; redrawOverlay(); }, 1600); return; }
   setTimeout(() => {
-    HO.busy = false; S.runtime = "electron"; save(); closeOverlay(); render();
+    HO.busy = false; HO.miss = false; S.runtime = "electron"; save(); closeOverlay(); render();
     toast(m("overlays.ho.switched"));
     const cb = HO.cb; HO.cb = null; if (cb) cb();
   }, 1100);
 }
 /** 只能在桌面客户端做的一步（TikTok 开播 / 登录、本地 OBS）：引导切到客户端，切过去后执行 onSwitched */
 export function openDesktopHandoff(reason: HandoffReason, onSwitched?: () => void) {
-  HO.cb = onSwitched || null; HO.reason = reason || "tiktok_live"; HO.busy = false;
+  HO.cb = onSwitched || null; HO.reason = reason || "tiktok_live"; HO.busy = false; HO.miss = false; HO.dl = false;
   openModal(() => <Handoff />, "sm s7-hom");
 }
-registerAction("s7HoDl", () => toast(m("overlays.ho.downloadToast")));
+registerAction("s7HoDl", () => hoDownload());
 
 /* ---------- TikTok 登录过期：重新登录（网页端先交给桌面客户端），登录好了接着做 then ---------- */
 const RL: { busy: boolean; then: (() => void) | null } = { busy: false, then: null };
@@ -166,25 +187,26 @@ registerAction("connect", (p) => openConnect((p as Platform) || "Shopee", () => 
 
 /* ---------- D 危险操作二次确认 ---------- */
 export type ConfirmKind = "del" | "unsched" | "disc";
-function Confirm({ kind, params, onOk }: { kind: ConfirmKind; params: Record<string, string>; onOk: () => void }) {
+function Confirm({ kind, params, onOk, onCancel }: { kind: ConfirmKind; params: Record<string, string>; onOk: () => void; onCancel?: () => void }) {
   const { t } = useTx();
+  const cancel = () => { closeOverlay(); onCancel?.(); };
   return (
     <>
       <div className="modal-h">
         <div className="row"><span className="v15-notif-ico danger"><Icon n="alert" /></span><h2 style={{ fontSize: 17 }}>{t(`demo.v15.confirm_${kind}Title`, params)}</h2></div>
-        <button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("overlays.close")}><Icon n="close" /></button>
+        <button className="btn sm icon ghost" onClick={cancel} aria-label={t("overlays.close")}><Icon n="close" /></button>
       </div>
       <div className="modal-b"><p className="small" style={{ lineHeight: 1.6, color: "var(--fg-2)" }}>{t(`demo.v15.confirm_${kind}${params.list ? "Aff" : ""}Desc`, params)}</p></div>
       <div className="modal-f">
-        <button className="btn sm" onClick={() => closeOverlay()}>{t("demo.v15.btn_cancel")}</button>
+        <button className="btn sm" onClick={cancel}>{onCancel ? <><Icon n="back" />{t("overlays.backTo")}</> : t("demo.v15.btn_cancel")}</button>
         <button className="btn sm v15-danger-btn" onClick={() => { closeOverlay(); onOk(); }}>{t(`demo.v15.confirm_${kind}Btn`, params)}</button>
       </div>
     </>
   );
 }
 /** 二次确认。params：del / unsched 传 name；disc 传 platform、shop */
-export function openConfirm(kind: ConfirmKind, params: Record<string, string>, onOk: () => void) {
-  openModal(() => <Confirm kind={kind} params={params} onOk={onOk} />, "sm");
+export function openConfirm(kind: ConfirmKind, params: Record<string, string>, onOk: () => void, onCancel?: () => void) {
+  openModal(() => <Confirm kind={kind} params={params} onOk={onOk} onCancel={onCancel} />, "sm");
 }
 
 // 对照脚本用的调试入口

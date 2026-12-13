@@ -9,6 +9,7 @@ import { route } from "../../lib/router";
 import { render, save, useVersion } from "../../lib/store";
 import { ART, type Asset, assetOf, assets, clone, reduce, sticker, syncGeneral, Thumb, uid, vis } from "./art";
 import { cur, type Layer } from "./data";
+import { undoToast } from "../library/kb-ui";
 import { ctx, mut, S4, selLayer } from "./visuals";
 import { Select } from "../../components/select";
 
@@ -102,10 +103,18 @@ function pickItem(id: string) {
   const single = LIB.mode === "bg" || LIB.mode === "replace";
   LIB.sel = LIB.sel.includes(id) ? LIB.sel.filter((x) => x !== id) : single ? [id] : [...LIB.sel, id]; redrawOverlay();
 }
-function libDel() { const A = assets(), n = LIB.sel.length; A.items = A.items.filter((it) => !LIB.sel.includes(it.id)); LIB.sel = []; save(); redrawOverlay(); toast(m("studio.lib.nDeleted", { n })); }
+function libDel() {
+  const A = assets(), n = LIB.sel.length, before = A.items.slice();
+  A.items = A.items.filter((it) => !LIB.sel.includes(it.id)); LIB.sel = []; save(); redrawOverlay();
+  undoToast(m("studio.lib.nDeleted", { n }), () => { assets().items = before; save(); redrawOverlay(); });
+}
 function moveTo(g: string) { if (!g) return; const A = assets(), n = LIB.sel.length; A.items.forEach((it) => { if (LIB.sel.includes(it.id)) it.g = g; }); LIB.sel = []; save(); redrawOverlay(); toast(m("studio.lib.nMoved", { n })); }
 function gNew() { const A = assets(), g = { id: "g" + Date.now().toString(36), name: "New group" }; A.groups.push(g); LIB.edit = g.id; LIB.g = g.id; save(); redrawOverlay(); }
-function gDel(g: string) { const A = assets(); A.groups = A.groups.filter((x) => x.id !== g); A.items.forEach((it) => { if (it.g === g) it.g = ""; }); if (LIB.g === g) LIB.g = "all"; save(); redrawOverlay(); toast(m("studio.lib.gDeleted")); }
+function gDel(g: string) {
+  const A = assets(), groups = A.groups.slice(), inG = A.items.filter((it) => it.g === g).map((it) => it.id);
+  A.groups = A.groups.filter((x) => x.id !== g); A.items.forEach((it) => { if (it.g === g) it.g = ""; }); if (LIB.g === g) LIB.g = "all"; save(); redrawOverlay();
+  undoToast(m("studio.lib.gDeleted"), () => { const B = assets(); B.groups = groups; B.items.forEach((it) => { if (inG.includes(it.id)) it.g = g; }); save(); redrawOverlay(); });
+}
 function upload() {
   const A = assets(), g = LIB.g !== "all" && LIB.g ? LIB.g : "stk";
   const files: { name: string; ok?: 1; dup?: 1; why?: string }[] = g === "close" || g === "trans"
