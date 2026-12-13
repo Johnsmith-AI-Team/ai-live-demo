@@ -993,20 +993,14 @@ textarea.kn-ta.typing { caret-color: transparent; }
 }
 
 /* ---------- 品牌资料 ---------- */
-/* 宽屏下表单别拉太长；靠左和其他几页标题对齐，切页时不跳 */
-.kn-bw { max-width: 1180px; }
-
-.kn-brand {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) clamp(272px, 25vw, 340px);
-  gap: 20px;
-  align-items: start;
-}
+/* 一张卡从上往下填；宽屏下别拉太长，靠左和其他几页标题对齐，切页时不跳 */
+.kn-bw { max-width: 920px; }
 
 .kn-bf {
   display: grid;
   gap: 22px;
-  padding: 24px;
+  padding: 28px;
+  overflow: hidden;
   animation: kn-up .35s cubic-bezier(.2, .8, .2, 1) both;
 }
 
@@ -1026,27 +1020,38 @@ textarea.kn-ta.typing { caret-color: transparent; }
 
 .kn-lab .kn-ai { margin-left: auto; }
 
-/* 右栏：称呼和语气，两行两列的小方块 */
+/* 卡片底部：称呼和语气，标签在左、一排四块 */
 .kn-bv {
-  position: sticky;
-  top: 84px;
   display: grid;
-  gap: 22px;
-  padding: 24px;
-  animation: kn-up .38s .06s cubic-bezier(.2, .8, .2, 1) both;
+  gap: 14px;
+  margin: 4px -28px -28px;
+  padding: 22px 28px 26px;
+  border-top: 1px solid var(--border);
+  background: rgb(250 250 248);
 }
 
-.kn-bv .field > label { min-height: 26px; display: flex; align-items: center; }
+.kn-bv-r {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.kn-bv-r > label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--fg-2);
+}
 
 .kn-opts {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 
 .kn-opts button {
   position: relative;
-  height: 44px;
+  height: 42px;
   padding: 0 30px 0 14px;
   border: 1px solid var(--border);
   border-radius: 11px;
@@ -1086,16 +1091,18 @@ textarea.kn-ta.typing { caret-color: transparent; }
 
 .kn-opts button.on .ico { opacity: 1; transform: none; }
 
-/* 左栏窄了（小屏、英文）：名称和一句话上下排 */
+/* 卡片窄了：名称和一句话上下排，称呼和语气标签放上面 */
 .kn-bf { container-type: inline-size; }
 
-@container (width < 520px) {
+@container (width < 600px) {
   .kn-bf .kn-row2 { grid-template-columns: minmax(0, 1fr); }
+  .kn-bv-r { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .kn-opts { grid-template-columns: 1fr 1fr; }
 }
 
 /* AI 起草时占住文本框的位置，高度不跳 */
 .kn-ta-sk {
-  min-height: calc(5 * 1.55em + 22px);
+  min-height: calc(6 * 1.55em + 22px);
   padding: 12px 12px 0;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
