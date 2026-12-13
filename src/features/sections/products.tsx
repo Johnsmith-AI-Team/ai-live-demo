@@ -19,8 +19,9 @@ import { openClipBind } from "../builder/clip-bind";
 import { clipsOfEl } from "../../lib/model";
 import { ClipCell } from "../builder/art";
 import { clipOfP, cloneOn, cur, draftScript, isLocal, P5, probs, removedProds, setText, SRC_LABEL, UI } from "./core";
-import { openAi, openBatchAi, openComp, openFind, openKnow, openPick, openStrat, openTimeline, pauseEd, sayEd, sayNew, tokenMenu, flagMenu } from "./product-overlays";
+import { openAi, openBatchAi, openComp, openFind, openPick, openStrat, openTimeline, pauseEd, sayEd, sayNew, tokenMenu, flagMenu } from "./product-overlays";
 import { Chip, Head, PImg, Sw, Thumb } from "./ui";
+import { Basis } from "./basis";
 
 type T = ReturnType<typeof useTx>;
 
@@ -175,7 +176,7 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
           {list.length ? list.map((pid) => {
             const p = prodOf(pid)!, i = d.products.indexOf(pid), on = P5.sel.includes(pid);
             return (
-              <div key={pid} className={`${cols} s5-r ${on ? "on" : ""}`} style={{ ["--k" as string]: Math.min(i, 12) }} onClick={(e) => { if ((e.target as Element).closest("button,.s5-cb")) return; openKnow(pid); }}>
+              <div key={pid} className={`${cols} s5-r ${on ? "on" : ""}`} style={{ ["--k" as string]: Math.min(i, 12) }}>
                 <span className={`s5-cb ${on ? "on" : ""}`} onClick={() => { P5.sel = on ? P5.sel.filter((x) => x !== pid) : [...P5.sel, pid]; render(); }}><Icon n="check" /></span>
                 <span className="pnum num">{i + 1}</span><PImg p={p} cls="s5-pi" />
                 <span className="s5-pn"><b className="ellipsis" data-no-i18n="1">{p.name}</b><span className="small muted"><span className="num">{p.price ? money(p.price) : "—"}</span>{p.sku ? <> · <span data-no-i18n="1">{p.sku}</span></> : null}{d.sample ? ` · ${t("scripts.sampleTag")}` : ""}{isLocal(p) ? <em className="s5-src">{label(SRC_LABEL[String(p.local)])}</em> : null}</span>{removedProds().includes(pid) ? <span className="s5-gone"><Icon n="alert" />{t("scripts.goneTag")}<button className="link small" onClick={() => rm1(pid)}>{t("scripts.goneRm")}</button></span>
@@ -325,6 +326,7 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
   const fl = flagged(plain(text));
   const c = clipOfP(d, pid);
   const changed = (s as { changed?: string }).changed;
+  const kNew = !!(s as { kNew?: boolean }).kNew;
   const pvis = !!((d.vis as { product?: Record<string, unknown> } | undefined)?.product || {})[pid];
   return (
     <>
@@ -342,12 +344,17 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
         <div className="card pad s5-sc">
           <div className="between">
             <div className="row"><Thumb p={p} /><div><b className="h-card" data-no-i18n="1">{p.name}</b><div className="small muted">{words ? t("scripts.aboutSec", { n: Math.max(1, Math.round(words / 2.6)) }) : "—"}{c ? <> · <Icon n="video" /><span data-no-i18n="1">{c.name.replace(/\.(mp4|mov)$/i, "")}</span></> : null}</div></div></div>
-            <button className={`btn sm ${LS.on ? "on" : ""}`} onClick={() => listen(d, pid)}>{LS.on ? <Icon n="pause" /> : <><Icon n="volume" />{t("scripts.listen")}</>}</button>
+            <div className="row kb-hr"><Basis pid={pid} /><button className={`btn sm ${LS.on ? "on" : ""}`} onClick={() => listen(d, pid)}>{LS.on ? <Icon n="pause" /> : <><Icon n="volume" />{t("scripts.listen")}</>}</button></div>
           </div>
           {changed ? (
             <div className="notice warn s5-nt"><Icon n="info" /><div className="grow"><b>{label("Product page changed")}</b><span data-no-i18n="1">{changed}</span></div>
               <button className="btn sm" onClick={() => { delete (s as { changed?: string }).changed; save(d); render(); }}>{t("scripts.keepScript")}</button>
               <button className="btn sm primary" onClick={() => openAi(pid)}><Icon n="sparkle" />{t("scripts.updateAi")}</button></div>
+          ) : null}
+          {kNew && !changed ? (
+            <div className="notice s5-nt kb-new"><Icon n="book" /><div className="grow"><b>{t("scripts.kb.newT")}</b><span>{t("scripts.kb.newD")}</span></div>
+              <button className="btn sm" onClick={() => { delete (s as { kNew?: boolean }).kNew; save(d); render(); }}>{t("scripts.keepScript")}</button>
+              <button className="btn sm primary" onClick={() => openAi(pid)}><Icon n="sparkle" />{t("scripts.kb.rewrite")}</button></div>
           ) : null}
           {fl.length ? (
             <div className="notice warn s5-nt"><Icon n="alert" /><div className="grow"><b>{t("scripts.flaggedN", { n: fl.length })}</b><span data-no-i18n="1">{`“${fl.join("”, “")}”`}</span></div><button className="btn sm" onClick={() => openComp()}>{t("scripts.review")}</button></div>

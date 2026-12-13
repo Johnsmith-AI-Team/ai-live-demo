@@ -12,7 +12,7 @@ import { openCreate } from "../create";
 import { CHANGED } from "../sections/core";
 import { CloseX } from "../sections/ui";
 import { ProdImg } from "./common";
-import { hasUpd, kb, kDoc, kFull, KMAX, KMIN, moreOf, platformId, setKDoc, usedIn } from "./kb-data";
+import { hasUpd, kb, kDoc, kFull, KMAX, KMIN, kTouched, moreOf, platformId, setKDoc, usedIn } from "./kb-data";
 import { AutoTa, Ring, SavedPill, Skel, typeOut, undoToast, useSaved } from "./kb-ui";
 
 /** 一件商品的知识（一整段）：本地副本 + 写回 S.know；AI 补全先骨架再逐字接在后面 */
@@ -29,7 +29,8 @@ export function useKnow(pid: string) {
     if (pend.current != null) { setKDoc(pid, pend.current); save(); }
   }, [pid]);
   const set = (val: string) => { setKDoc(pid, val); dirty.current = true; setV(val); };
-  const commit = () => { if (!dirty.current) return; dirty.current = false; save(); repaint(); ping(); };
+  // 改完：还没开播的场次里这件商品的话术会提示「依据改过」（会议议题 2）
+  const commit = () => { if (!dirty.current) return; dirty.current = false; kTouched(pid); save(); repaint(); ping(); };
   const fill = (done?: () => void) => {
     if (kFull(pid)) { done?.(); return; }
     const base = kDoc(pid).trimEnd(), more = moreOf(pid), head = base ? base + "\n\n" : "";

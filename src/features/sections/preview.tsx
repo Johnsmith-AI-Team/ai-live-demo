@@ -14,6 +14,7 @@ import { byId, repaint, useVersion } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { Phone } from "../control/bits";
 import { cur, pvLines, pvQueue, reduceM } from "./core";
+import { fromProduct } from "../control/reply";
 import { compose, edit, qaOf, rulesOf, s6 } from "./interact";
 import { PImg, Sw } from "./ui";
 import { m } from "../../lib/i18n";
@@ -188,7 +189,8 @@ function answer(d: Draft, text: string): Omit<Log, "u" | "c" | "r"> & { a?: stri
   if (b && sc >= 60) return { kind: "qa", a: b.a, ref: `“${b.q}” · ${Math.min(99, sc)}%`, qid: b.id };
   if (md === "qa") return { kind: "none", why: "noMatch" };
   const pid = d.products.find((p) => words(pname(p)).some((w) => ws.some((x) => x.slice(0, 5) === w.slice(0, 5))));
-  if (pid) { const L = pvLines(d, pid); return { kind: "ai", a: L[1] || L[0] || `The ${pname(pid).toLowerCase()} is one of my favourites.`, ref: pname(pid) }; }
+  // 会议议题 2.4：照商品知识答，知识里没有就不编
+  if (pid) { const a = fromProduct(pid, text); if (a) return { kind: "ai", a, ref: pname(pid) }; }
   if (/^(hi|hey|hello|yo|good (morning|evening))\b/i.test(text.trim())) return { kind: "talk", a: "Hi! Welcome in. Ask me anything about today’s products." };
   return { kind: "fb", a: rulesOf(d).fallback };
 }

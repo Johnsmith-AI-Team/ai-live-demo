@@ -21,6 +21,8 @@ import { qaOf } from "./interact";
 import { ENDS, EndsField, inTz, S7, streamOf, StreamFields } from "./platform";
 import { doAllow, doFix } from "./product-overlays";
 import { ttCk } from "../lists/plan";
+import { kFull } from "../library/kb-data";
+import { fillKnow } from "./basis";
 import { pvPause } from "./preview";
 import { CloseX, PImg } from "./ui";
 
@@ -68,6 +70,11 @@ function runChecks(d: Draft) {
   const oos = d.products.filter((p) => prodOf(p)?.stock === 0);
   if (oos.length) W.push({ ic: "box", t: oos.length > 1 ? "oosN" : "oos1", tv: { n: oos.length }, sRaw: oos.map((p) => prodOf(p)!.name).join(", "), act: () => { d.products = d.products.filter((p) => !oos.includes(p)); save(d); refresh(); toast(m("scripts.removedN", { n: oos.length })); }, b: "oosRm" });
   else if (d.products.length) P.push({ k: "pStock" });
+  // 会议议题 2.3：开了 AI 回答才看商品资料够不够；不拦开播，能一键补全
+  const aiOn = d.interaction === "qa_ai" || d.interaction === "ai";
+  const thin = aiOn && !d.sample ? d.products.filter((p) => !kFull(p)) : [];
+  if (thin.length) W.push({ ic: "book", t: thin.length > 1 ? "kThinN" : "kThin1", tv: { n: thin.length }, sRaw: thin.map((p) => prodOf(p)!.name).join(", "), s: "kThinSub", act: () => { fillKnow(thin); refresh(); }, b: "kFill" });
+  else if (aiOn && d.products.length && !d.sample) P.push({ k: "pKnow" });
   const h = hostOf(d.host), v = voiceOf(d.voice);
   if (h && h.status !== "Ready") B.push({ ic: "clock", t: "training", sm: m("launch.ck.trainingSub", { name: lb(h.name), n: (h as { progress?: number }).progress ?? 0 }), act: () => secGo("avatar"), b: "open", act2: () => { swapToPublic(d); refresh(); }, b2: "usePublic" }); else if (h) P.push({ k: "pAvatar" });
   // Shopee 授权快过期：定时开播的时间在过期之后，到点会开不了

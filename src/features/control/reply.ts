@@ -1,9 +1,9 @@
 /* 直播中弹幕的自动回复（原型 Step 6 S6X.answer / compose / qaOf / rulesOf，Step 7 中控台复用）
    与 ④ 互动与问答用同一份本场问答数据 d.qa、回答规范 d.rules */
 import { qaSeed } from "../../lib/data";
-import { cloneOn, pickClip, plain, prodOf, textOf, whatOf } from "../../lib/model";
+import { cloneOn, money, pickClip, prodOf, whatOf } from "../../lib/model";
 import type { Draft } from "../../lib/types";
-import { kb } from "../library/kb-data";
+import { kb, kParts } from "../library/kb-data";
 
 const STOP = new Set(["the", "and", "you", "does", "this", "that", "with", "what", "how", "any", "are", "can", "for", "there", "your", "have", "has", "get", "its", "will", "about", "from", "like", "just", "please"]);
 const words = (t: string) => String(t).toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 2 && !STOP.has(x));
@@ -23,7 +23,6 @@ export function qaOf(d: Draft): QaEntry[] {
 /** 始终返回同一个对象（只补缺省值），否则渲染中途再调一次会换掉对象，点开关改到的是旧的那份 */
 export const rulesOf = (d: Draft): Rules => { const x = d as Draft & { rules?: Rules }; x.rules = Object.assign(x.rules || ({} as Rules), { ...RULES0, ...x.rules }); return x.rules; };
 export const compose = (d: Draft, u: string, q: string, a: string) => { const r = rulesOf(d); return `${r.name ? "@" + u + ", " : ""}${r.repeat ? `you asked “${q}”${/[?!.]$/.test(q.trim()) ? "" : "."} ` : ""}${a}`; };
-const pvLines = (d: Draft, pid: string) => (plain(textOf(d.scripts[pid])).match(/[^.!?]+[.!?]*/g) || []).map((x) => x.trim()).filter(Boolean);
 
 /** AI 回答用到的知识：通用问答、商品知识、通用知识、品牌资料（本场问答没匹配上时按这个顺序找） */
 export type KnowSrc = "faq" | "ai" | "doc" | "brand";
@@ -31,15 +30,32 @@ export type Answer = { kind: "qa" | "ai" | "talk" | "fb" | "none"; a?: string; p
 const score = (ws: string[], qq: string) => { const a = words(qq); if (!a.length || !ws.length) return 0; const hit = a.filter((y) => ws.some((x) => x.slice(0, 5) === y.slice(0, 5))).length; return Math.round((hit / Math.max(a.length, ws.length)) * 100); };
 const first2 = (t: string) => (t.match(/[^.!?]+[.!?]+/g) || [t]).slice(0, 2).join(" ").trim();
 const DOC_HINT: Array<[RegExp, RegExp]> = [[/ship|deliver|arriv/i, /ship/i], [/return|refund|exchange|fit/i, /return/i], [/pay|cash|card|cod\b/i, /pay/i], [/warrant|broke|break|repair|after/i, /warrant|after/i]];
+/** 一件商品的知识里找答案：先对问答，再看问的是价格、款式，再按卖点里最贴的一句；都没有返回 null */
+export function fromProduct(pid: string, text: string, ws: string[] = words(text)): string | null {
+  const p = prodOf(pid)!, k = kParts(pid);
+  const own = new Set(words(p.name).map((w) => w.slice(0, 5)));
+  const ask = ws.filter((w) => !own.has(w.slice(0, 5)));
+  let qa = null as (typeof k.qa)[number] | null, sc = 0;
+  k.qa.forEach((x) => { const v = score(ask, x.q); if (v > sc) { sc = v; qa = x; } });
+  if (qa && sc >= 50) return (qa as (typeof k.qa)[number]).a;
+  if (/how much|price|cost|\$/i.test(text) && p.price) return `It’s ${money(p.price)} today.`;
+  if (/\b(colou?rs?|black|white|size|sizes|come in|variant)\b/i.test(text) && p.variant) { const v = p.variant.replace(/\s*·\s*/g, ", "); return `This one is ${v.charAt(0).toLowerCase() + v.slice(1)}.`; }
+  if (!k.points.length) return null;
+  const hit = (x: string) => words(x).filter((w) => ask.some((y) => y.slice(0, 5) === w.slice(0, 5))).length;
+  const best = k.points.reduce((a, b) => (hit(b) > hit(a) ? b : a), k.points[0]!);
+  // 问的是值不值、好在哪（没对上具体词）：讲第一条卖点
+  if (hit(best) || /\b(worth|good|why|tell|about|recommend|any good|made of|material)\b/i.test(text)) return best;
+  return null;
+}
 function fromKnowledge(d: Draft, text: string, ws: string[]): Answer | null {
   const K = kb();
   // 1. 通用问答
   let best = null as (typeof K.faq)[number] | null, sc = 0;
   K.faq.filter((f) => f.a.trim()).forEach((f) => [f.q, ...f.sim].forEach((qq) => { const v = score(ws, qq); if (v > sc) { sc = v; best = f; } }));
   if (best && sc >= 50) return { kind: "ai", a: (best as (typeof K.faq)[number]).a, src: "faq" };
-  // 2. 商品知识（话术里的卖点）
+  // 2. 商品知识（会议议题 2.4：照商品知识答，不再从话术里摘句子；知识里没有的就不编，往下找或兜底）
   const pid = d.products.find((p) => words(pname(p)).some((w) => ws.some((x) => x.slice(0, 5) === w.slice(0, 5))));
-  if (pid) { const L = pvLines(d, pid); if (/\b(black|white|colou?rs?)\b/i.test(text)) return { kind: "ai", a: `Yes, it comes in black and sand, and both are in stock. ${L[0] || ""}`.trim(), src: "ai" }; return { kind: "ai", a: L[1] || L[0] || `The ${pname(pid).toLowerCase()} is one of today’s picks.`, src: "ai" }; }
+  if (pid) { const a = fromProduct(pid, text, ws); if (a) return { kind: "ai", a, src: "ai" }; }
   // 3. 通用知识（发货、退换、付款、售后）
   const hint = DOC_HINT.find(([q]) => q.test(text));
   const doc = hint && K.docs.find((x) => x.on && hint[1].test(x.t));

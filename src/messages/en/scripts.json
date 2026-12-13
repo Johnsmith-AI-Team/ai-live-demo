@@ -177,12 +177,6 @@
     "none": "No flagged words left.",
     "allowed": "Allowed words"
   },
-  "know": {
-    "eyebrow": "Product knowledge",
-    "local": "Created here · add details for better scripts",
-    "shop": "From your shop · synced today",
-    "ai": "Write script from this"
-  },
   "st": {
     "title": "Presentation & break-ins",
     "order": "Order",
@@ -333,7 +327,8 @@
     "tplHint": "No spreadsheet yet?",
     "keepsCurrent": "Keeps current footage",
     "clipMine": "Picked by you",
-    "clipAuto": "Picked by the question"
+    "clipAuto": "Picked by the question",
+    "kPkThin": "Product info · {n} thin"
   },
   "readyMark": "✓ Ready",
   "fr": {
@@ -373,5 +368,22 @@
   "chipNoLive": "No host footage",
   "chipOos": "Out of stock",
   "oosTag": "Out of stock",
-  "visT": "Visuals"
+  "visT": "Visuals",
+  "kb": {
+    "chip": "Based on product info · {n}",
+    "thin": "Product info is thin",
+    "title": "Script basis",
+    "shared": "Shared by every live",
+    "thinD": "Only the name and specs so far. Scripts and live answers will be thin.",
+    "points": "Selling points",
+    "specs": "Specs",
+    "qa": "Q&A",
+    "edit": "Edit in product library",
+    "fill": "Fill with AI",
+    "filled": "Product info filled in · {n}",
+    "newT": "Product info changed",
+    "newD": "This script was written from the old info.",
+    "rewrite": "Rewrite from new info",
+    "thinAi": "This product has little info, so AI can only work from the name and specs."
+  }
 }

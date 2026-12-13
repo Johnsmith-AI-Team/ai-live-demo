@@ -2,7 +2,7 @@
 
 /* 知识库数据：品牌资料、通用问答、通用知识存在 S.kb；商品知识沿用 S.know（和搭建页「商品知识」抽屉同一份） */
 import { PRODUCTS, SCRIPTS } from "../../lib/data";
-import { prodOf, type Product } from "../../lib/model";
+import { plain, prodOf, textOf, type Product } from "../../lib/model";
 import { S, save } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { CHANGED, know, newLocal, st, type Know } from "../sections/core";
@@ -111,8 +111,37 @@ export function kDoc(pid: string): string {
 export const setKDoc = (pid: string, v: string) => { kDoc(pid); (know(pid) as KDoc).doc = v; };
 export const kLen = (pid: string) => kDoc(pid).trim().length;
 export const kFull = (pid: string) => kLen(pid) >= KMIN;
-/** 旧口径：满分 4，搭建页「互动」那里按 ≥3 算准备好 */
-export const kScore = (pid: string) => (kFull(pid) ? 4 : 0);
+
+/* ---------- 会议议题 2：商品知识是话术和直播回答的依据 ---------- */
+/** 一整段商品知识拆成 规格 / 卖点 / 问答：话术「依据」浮层、AI 写稿、直播回答都用这一份 */
+export type KParts = { specs: string[]; points: string[]; qa: Array<{ q: string; a: string }> };
+const HEAD = /^(overview|selling points?|features?|faq|specs?|specifications|details|care|how to use|questions?)\s*[:：]?$/i;
+export function kParts(pid: string): KParts {
+  const p = prodOf(pid), out: KParts = { specs: [], points: [], qa: [] };
+  let q = "";
+  kDoc(pid).split(/\n+/).map((x) => x.trim()).filter(Boolean).forEach((l) => {
+    if (HEAD.test(l) || (p && l.toLowerCase() === p.name.toLowerCase())) return;
+    const mq = l.match(/^Q[:：]\s*(.*)$/i); if (mq) { q = mq[1]!.trim(); return; }
+    const ma = l.match(/^A[:：]\s*(.*)$/i); if (ma) { if (q && ma[1]!.trim()) out.qa.push({ q, a: ma[1]!.trim() }); q = ""; return; }
+    if (/·/.test(l) || /\bSKU\b/.test(l)) { out.specs.push(l); return; }
+    (l.match(/[^.!?]+[.!?]*/g) || [l]).map((x) => x.trim()).filter((x) => x.length > 2).forEach((x) => out.points.push(x));
+  });
+  return out;
+}
+export const kCount = (pid: string) => { const k = kParts(pid); return k.specs.length + k.points.length + k.qa.length; };
+/** 商品知识改了：还没开播的场次里，这件商品写过的话术标上「依据改过」，话术步问要不要按新资料重写 */
+export function kTouched(pid: string) {
+  S.drafts.forEach((d) => {
+    if (d.live === "live" || d.live === "preparing" || d.live === "ended" || !d.products.includes(pid)) return;
+    const sc = d.scripts[pid]; if (sc && plain(textOf(sc))) (sc as { kNew?: boolean }).kNew = true;
+  });
+}
+/** AI 补全资料（原型：按商品资料拼出来，直接接在后面）；已经够了就不动 */
+export function kFill(pid: string) {
+  if (kFull(pid)) return false;
+  setKDoc(pid, kDoc(pid).trimEnd() + "\n\n" + moreOf(pid)); kTouched(pid);
+  return true;
+}
 /** 老的四栏内容（AI 补全的素材） */
 export function fillOf(pid: string): Know {
   const p = prodOf(pid)!, b = SCRIPTS[pid as keyof typeof SCRIPTS];

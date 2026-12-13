@@ -19,7 +19,8 @@ import { clipOfP, clipSay, cur, draftScript, FIX, fixWord, isLocal, newLocal, re
 import { commitEd, ED, edEl } from "./products";
 import { Chip, CloseX, PImg, Sw } from "./ui";
 import { qaOf } from "./interact";
-import { KnowEd, useKnow } from "../library/prod-drawer";
+import { kFull, kParts } from "../library/kb-data";
+import { fillKnow } from "./basis";
 import { Select } from "../../components/select";
 
 const ovCls = () => { const o = currentOverlay(); return o && o.type === "modal" ? o.cls || "" : ""; };
@@ -335,8 +336,14 @@ function Match() {
 
 /* ================= AI 帮写 ================= */
 const STY: Record<string, [string, string]> = { warm: ["Hi friends, ", " You’ll love having it around."], energetic: ["Okay everyone, look at this! ", " Grab it while the deal is on!"], expert: ["Let’s look at the details. ", " That’s why it holds up so well."] };
+/** 按商品知识写（会议议题 2）：卖点取知识里的前两条，用法取知识里的护理 / 用法问答；资料太少写出来就会很空 */
 function aiDraft(pid: string, sty: string, str: string) {
-  const p = prodOf(pid)!, b = SCRIPTS[pid as keyof typeof SCRIPTS] || { open: `Meet the ${p.name.toLowerCase()}.`, points: p.points || `${p.variant || "A simple everyday piece"}, made to last.`, use: "Easy to care for and easy to love." };
+  const p = prodOf(pid)!, seed = SCRIPTS[pid as keyof typeof SCRIPTS], k = kParts(pid);
+  const b = {
+    open: seed?.open || `Meet the ${p.name.toLowerCase()}.`,
+    points: k.points.slice(0, 2).join(" ") || `${p.variant || "A simple everyday piece"}, made to last.`,
+    use: k.qa.find((x) => /care|use|clean|wash|store/i.test(x.q))?.a || (k.points.length && seed?.use) || "Easy to care for and easy to love.",
+  };
   const [a, z] = STY[sty] || STY.warm!;
   const body = str === "problem" ? `Tired of things that don’t last? ${b.points} ⟦p:0.8⟧ ${b.use}` : str === "story" ? `This one started on my own kitchen shelf. ⟦p:0.6⟧ ${b.points} ${b.use}` : `${b.open} ⟦p:0.8⟧ ${b.points} ⟦p:0.5⟧ ${b.use}`;
   return (a + body + z).replace(/best ever/gi, "a favourite").replace(/guaranteed/gi, "designed");
@@ -352,11 +359,14 @@ function AiOne() {
   const seg = (k: "sty" | "str", opts: Array<[string, string]>) => (
     <div className="seg sm full">{opts.map(([v, n]) => <button key={v} aria-pressed={AI[k] === v} onClick={() => { AI[k] = v; if (AI.st === 2) AI.st = 0; redrawOverlay(); }}>{t("scripts.ai." + n)}</button>)}</div>
   );
-  const use = () => { const sc = d.scripts[AI.pid]!; setText(sc, AI.out); delete (sc as { changed?: string }).changed; sc.ready = !probs(d, AI.pid).length; ED.gen++; save(d); closeOverlay(); render(); toast(m("scripts.updated")); };
+  const thin = !kFull(AI.pid);
+  const use = () => { const sc = d.scripts[AI.pid]!; setText(sc, AI.out); delete (sc as { changed?: string }).changed; delete (sc as { kNew?: boolean }).kNew; sc.ready = !probs(d, AI.pid).length; ED.gen++; save(d); closeOverlay(); render(); toast(m("scripts.updated")); };
   return (
     <>
       <div className="modal-h"><div><h2 style={{ fontSize: 18 }}>{t("scripts.writeAi")}</h2><p className="small muted" data-no-i18n="1" style={{ marginTop: 4 }}>{prodOf(AI.pid)?.name}</p></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
       <div className="modal-b">
+        {/* 资料太少时提醒一句：AI 是照着商品知识写的（会议议题 2.3） */}
+        {thin ? <div className="notice warn s5-kthin"><Icon n="book" /><div className="grow">{t("scripts.kb.thinAi")}</div><button className="btn sm" onClick={() => { fillKnow([AI.pid]); if (AI.st === 2) AI.st = 0; redrawOverlay(); }}><Icon n="sparkle" />{t("scripts.kb.fill")}</button></div> : null}
         <div className="s5-aio"><div className="field"><label>{t("scripts.ai.style")}</label>{seg("sty", [["warm", "warm"], ["energetic", "energetic"], ["expert", "expert"]])}</div><div className="field"><label>{t("scripts.ai.structure")}</label>{seg("str", [["hook", "hook"], ["problem", "problem"], ["story", "story"]])}</div></div>
         {AI.st === 1 ? <div className="s5-gen"><span className="s5-spin" />{t("scripts.ai.writing")}</div> : AI.st === 2 ? (
           <div className="s5-cmp"><div><span className="s5-ch">{t("scripts.ai.current")}</span><p data-no-i18n="1">{plain(textOf(s)) || "—"}</p></div><div className="new"><span className="s5-ch"><Icon n="sparkle" />{t("scripts.ai.newDraft")}</span><p data-no-i18n="1">{plain(AI.out)}</p></div></div>
@@ -379,7 +389,7 @@ function baRun() {
   setTimeout(() => {
     const p = prodOf(r.pid)!;
     if (isLocal(p) && !p.points && !r.retry) r.st = "fail";
-    else { r.st = "ok"; const s = d.scripts[r.pid]!; setText(s, aiDraft(r.pid, "warm", "hook")); s.ready = false; delete (s as { changed?: string }).changed; ED.gen++; }
+    else { r.st = "ok"; const s = d.scripts[r.pid]!; setText(s, aiDraft(r.pid, "warm", "hook")); s.ready = false; delete (s as { changed?: string }).changed; delete (s as { kNew?: boolean }).kNew; ED.gen++; }
     // r2：弹窗还开着只重画弹窗并接着跑下一条；弹窗关了才整页重绘
     save(d); if (ovCls() === "s5-bam") { redrawOverlay(); baRun(); } else render();
   }, reduceM() ? 30 : 380);
@@ -517,23 +527,6 @@ export function flagMenu(w: string, pid: string, el: Element) {
   void isDrawer;
 }
 function MenuTx({ k, v }: { k: string; v?: Record<string, string> }) { const { t } = useTx(); return <>{t(k, v)}</>; }
-
-/* ================= 商品知识抽屉 ================= */
-export function openKnow(pid: string) { openDrawer(() => <Know pid={pid} />); }
-function Know({ pid }: { pid: string }) { const p = prodOf(pid); return p ? <KnowD pid={pid} p={p} /> : null; }
-/** 和知识库「商品知识」同一份、同一个大框 */
-function KnowD({ pid, p }: { pid: string; p: Product }) {
-  const { t } = useTx();
-  const k = useKnow(pid);
-  const ai = () => { closeOverlay(); UI.sel = pid; UI.tab = "scripts"; render(); openAi(pid); };
-  return (
-    <>
-      <div className="drawer-h between"><div className="row" style={{ gap: 12 }}><PImg p={p} cls="s5-pi lg" /><div><span className="eyebrow">{t("scripts.know.eyebrow")}</span><h2 style={{ fontSize: 18 }} data-no-i18n="1">{p.name}</h2><span className="small muted">{t(isLocal(p) ? "scripts.know.local" : "scripts.know.shop")}</span></div></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
-      <div className="drawer-b kn-pd-b"><KnowEd k={k} /></div>
-      <div className="drawer-f"><button className="btn primary" onClick={ai}><Icon n="sparkle" />{t("scripts.know.ai")}</button></div>
-    </>
-  );
-}
 
 /* ================= 讲解策略抽屉 ================= */
 /** 插播只有一份（画室 BREAKS）：说什么、怎么出画面在画室里改，什么时候插在这里和画室里都能设（同一份数据）。
