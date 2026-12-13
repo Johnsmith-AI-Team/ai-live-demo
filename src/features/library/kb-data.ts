@@ -48,9 +48,8 @@ const DOC0: Array<[keyof typeof DOC_TPL, DocSrc, string, boolean]> = [
   ["pay", "manual", "", true],
   ["care", "upload", "warranty_terms.docx", false],
 ];
-/* 商品知识：老客大部分写完，留几件待补；新客只有店铺带过来的规格，卖点要提取 */
-const PART: Record<string, Array<keyof Know>> = { p4: ["faq", "avoid"], p7: ["avoid"], p9: ["points"], p11: ["faq"], p16: ["points", "faq"] };
-export const AVOID = "No medical or “best ever” claims. Don’t promise delivery dates.";
+/* 商品知识：老客大部分写完，留几件只有店铺带来的基础信息；新客全是基础信息，要补 */
+const THIN = ["p4", "p7", "p9", "p11", "p16"];
 
 function seedKb(): Kb {
   const t = Date.now(), ret = S.kind === "returning";
@@ -76,17 +75,45 @@ function seedKnow() {
   const ret = S.kind === "returning";
   (PRODUCTS as Product[]).forEach((p) => {
     if (x.know![p.id]) return;
-    const f = fillOf(p.id), miss = ret ? PART[p.id] || [] : (["points", "faq", "avoid"] as const);
-    x.know![p.id] = { ...f };
-    miss.forEach((k) => { x.know![p.id]![k] = ""; });
+    const f = fillOf(p.id);
+    x.know![p.id] = { ...f, doc: ret && !THIN.includes(p.id) ? fullOf(p.id) : baseOf(p.id) } as KDoc;
   });
 }
 
+const AVOID = "No medical or “best ever” claims. Don’t promise delivery dates.";
+
 /* ---------- 商品 ---------- */
-export const KFIELDS = ["points", "specs", "faq", "avoid"] as const;
-export const kMiss = (pid: string) => { const k = know(pid); return KFIELDS.filter((f) => !k[f].trim()); };
-export const kScore = (pid: string) => 4 - kMiss(pid).length;
-/** AI 补全用的内容（原型：按商品资料拼出来） */
+/* 商品知识是一整段文字（商品介绍与参数）：店铺 / 表格只带来名称和规格，卖点、用法、问答要补。
+   老的四栏（卖点、规格、问答、不念）还留在数据里给旧代码读，第一次读的时候拼成一段 */
+type KDoc = Know & { doc?: string };
+export const KMAX = 20000;
+/** 写到这么长才算「完整」；列表里的圆环按这个比例走 */
+export const KMIN = 150;
+/** 店铺带过来的基础信息 */
+export function baseOf(pid: string) {
+  const p = prodOf(pid)!;
+  return ["Overview", p.name, [p.variant, p.sku && "SKU " + p.sku].filter(Boolean).join(" · ")].filter(Boolean).join("\n");
+}
+/** AI 补全接在后面的部分（原型：按商品资料拼出来） */
+export function moreOf(pid: string) {
+  const f = fillOf(pid);
+  return `Selling points\n${f.points}\n\nFAQ\n${f.faq}\nQ: How long does shipping take?\nA: It ships within 24 hours. Most orders arrive in 2–4 working days.`;
+}
+export const fullOf = (pid: string) => baseOf(pid) + "\n\n" + moreOf(pid);
+export function kDoc(pid: string): string {
+  const k = know(pid) as KDoc;
+  if (k.doc == null) {
+    const extra = [k.points.trim() && "Selling points\n" + k.points.trim(), k.faq.replace(/^Q:\s*\nA:\s*$/, "").trim() && "FAQ\n" + k.faq.trim()].filter(Boolean);
+    k.doc = [baseOf(pid), ...extra].join("\n\n");
+  }
+  return k.doc;
+}
+export const setKDoc = (pid: string, v: string) => { kDoc(pid); (know(pid) as KDoc).doc = v; };
+export const kLen = (pid: string) => kDoc(pid).trim().length;
+export const kFull = (pid: string) => kLen(pid) >= KMIN;
+/** 旧口径：满分 4，搭建页「互动」那里按 ≥3 算准备好 */
+export const kScore = (pid: string) => (kFull(pid) ? 4 : 0);
+/** 老的四栏内容（AI 补全的素材） */
 export function fillOf(pid: string): Know {
   const p = prodOf(pid)!, b = SCRIPTS[pid as keyof typeof SCRIPTS];
   return {
@@ -141,18 +168,7 @@ export const newDoc = (o: Partial<Doc>): Doc => ({ id: uid("g"), t: "", ic: "boo
 
 /* ---------- 品牌 ---------- */
 export const TONES = ["warm", "lively", "calm", "expert"] as const;
-export const CALLS = ["everyone", "friends", "lovelies", "guys"];
-export function opener(b: Brand, name: string) {
-  const n = name || "our shop", c = b.call || "everyone";
-  const line = b.line.trim().replace(/\.$/, "");
-  const key = b.keys[0] ? b.keys[0].toLowerCase() : "";
-  switch (b.tone) {
-    case "lively": return `Hey ${c}! You’re live with ${n}${line ? ` — ${line.charAt(0).toLowerCase() + line.slice(1)}` : ""}! Grab a seat, today’s deals go fast.`;
-    case "calm": return `Hello ${c}, welcome to ${n}. ${line ? line + ". " : ""}Take your time, I’ll walk you through everything.`;
-    case "expert": return `Welcome ${c}. I’m here for ${n}${key ? `, and today we’re talking ${key}` : ""}. ${line ? line + "." : "Ask me anything about the details."}`;
-    default: return `Hi ${c}, so glad you’re here! Welcome to ${n}. ${line ? line + "." : "Let’s take a look at what’s new."}`;
-  }
-}
+export const CALLS = ["everyone", "friends", "lovelies", "guys"] as const;
 export const STORY = (name: string, keys: string[]) =>
   `${name || "We"} started with a simple idea: everyday things should feel good to use. ${keys.length ? `Everything we make is ${keys.slice(0, 2).map((k) => k.toLowerCase()).join(" and ")}, ` : "We work with small workshops, "}tested at home before it reaches you, and made to last for years.`;
 

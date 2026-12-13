@@ -1,6 +1,6 @@
 "use client";
 
-/* 商品详情抽屉（商品页点一行打开）：知识 / 直播 / 信息；知识编辑器也给「商品知识」页用 */
+/* 商品详情抽屉（商品页点一行打开）：知识 / 直播 / 信息；知识框也给「商品知识」页用 */
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Icon } from "../../components/icon";
 import { m, useTx } from "../../lib/i18n";
@@ -9,79 +9,65 @@ import { closeOverlay, openDrawer } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { render, repaint, S, save } from "../../lib/store";
 import { openCreate } from "../create";
-import { CHANGED, know, type Know } from "../sections/core";
+import { CHANGED } from "../sections/core";
 import { CloseX } from "../sections/ui";
 import { ProdImg } from "./common";
-import { fillOf, hasUpd, KFIELDS, kb, platformId, usedIn } from "./kb-data";
+import { hasUpd, kb, kDoc, kFull, KMAX, KMIN, moreOf, platformId, setKDoc, usedIn } from "./kb-data";
 import { AutoTa, Ring, SavedPill, Skel, typeOut, undoToast, useSaved } from "./kb-ui";
 
-type F = (typeof KFIELDS)[number];
-type Busy = Partial<Record<F, "skel" | "type">>;
-
-/** 一件商品的知识：本地副本 + 写回 S.know；AI 补全先骨架再逐字打出来 */
+/** 一件商品的知识（一整段）：本地副本 + 写回 S.know；AI 补全先骨架再逐字接在后面 */
 export function useKnow(pid: string) {
-  const [v, setV] = useState<Know>(() => ({ ...know(pid) }));
-  const [busy, setBusy] = useState<Busy>({});
+  const [v, setV] = useState(() => kDoc(pid));
+  const [busy, setBusy] = useState<"" | "skel" | "type">("");
   const stops = useRef<Array<() => void>>([]);
   // 半路离开（换商品、停止补全、关抽屉）：停掉动画，没打完的直接写全
-  const pend = useRef<Partial<Record<F, string>>>({});
+  const pend = useRef<string | null>(null);
   const dirty = useRef(false);
   const [saved, ping] = useSaved();
   useEffect(() => () => {
     stops.current.forEach((f) => f());
-    const left = Object.entries(pend.current) as Array<[F, string]>;
-    if (left.length) { left.forEach(([f, s]) => { know(pid)[f] = s; }); save(); }
+    if (pend.current != null) { setKDoc(pid, pend.current); save(); }
   }, [pid]);
-  const set = (f: F, val: string) => { know(pid)[f] = val; dirty.current = true; setV((o) => ({ ...o, [f]: val })); };
+  const set = (val: string) => { setKDoc(pid, val); dirty.current = true; setV(val); };
   const commit = () => { if (!dirty.current) return; dirty.current = false; save(); repaint(); ping(); };
-  const fill = (fs: readonly F[], done?: () => void) => {
-    const src = fillOf(pid);
-    if (!fs.length) { done?.(); return; }
-    fs.forEach((f) => { pend.current[f] = src[f]; });
-    setBusy((b) => ({ ...b, ...Object.fromEntries(fs.map((f) => [f, "skel"])) }));
-    let left = fs.length;
+  const fill = (done?: () => void) => {
+    if (kFull(pid)) { done?.(); return; }
+    const base = kDoc(pid).trimEnd(), more = moreOf(pid), head = base ? base + "\n\n" : "";
+    pend.current = head + more;
+    setBusy("skel");
     const h = setTimeout(() => {
-      setBusy((b) => ({ ...b, ...Object.fromEntries(fs.map((f) => [f, "type"])) }));
-      fs.forEach((f) => stops.current.push(typeOut(src[f], (s) => set(f, s), () => {
-        delete pend.current[f];
-        setBusy((b) => { const n = { ...b }; delete n[f]; return n; });
-        if (--left === 0) { commit(); done?.(); }
-      })));
+      setBusy("type");
+      stops.current.push(typeOut(more, (s) => set(head + s), () => { pend.current = null; setBusy(""); commit(); done?.(); }));
     }, 420);
     stops.current.push(() => clearTimeout(h));
   };
   return { v, busy, set, commit, fill, saved };
 }
 
-/** 空着时的最少行数：卖点、问答长一些 */
-const ROWS: Record<F, number> = { points: 3, specs: 2, faq: 4, avoid: 2 };
-/** 大编辑器两列：卖点、问答占整行，规格和不念并排 */
-const BIG: readonly F[] = ["points", "specs", "avoid", "faq"];
-
+/** 商品知识框：一个大框，写多少都行；没写够时右上角给「AI 补全」，补的内容接在后面逐字打出来 */
 export function KnowEd({ k, big }: { k: ReturnType<typeof useKnow>; big?: boolean }) {
   const { t } = useTx();
-  // 点卡片空白处也能进入编辑
+  const len = k.v.trim().length, ok = len >= KMIN;
+  const body = useRef<HTMLDivElement>(null);
+  // AI 在末尾接着写：跟着滚到底
+  useEffect(() => { const el = body.current; if (el && k.busy) el.scrollTo({ top: el.scrollHeight, behavior: k.busy === "skel" ? "smooth" : "auto" }); }, [k.v, k.busy]);
+  // 点框里空白处也能进入编辑
   const focus = (e: MouseEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("textarea,button")) return;
     const ta = e.currentTarget.querySelector("textarea"); if (!ta) return;
     ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
   };
   return (
-    <div className={`kn-know ${big ? "big" : ""}`}>
-      {(big ? BIG : KFIELDS).map((f, i) => {
-        const val = k.v[f], b = k.busy[f], ok = !!val.trim();
-        return (
-          <div key={f} className={`kn-kf f-${f} ${ok ? "ok" : "miss"} ${b ? "busy" : ""}`} style={{ animationDelay: `${i * 40}ms` }} onClick={focus}>
-            <div className="kn-kf-h">
-              <span className="kn-dot" /><label>{t("kb.k." + f)}</label>
-              {!ok && !b ? <button className="kn-ai" onClick={() => k.fill([f])}><Icon n="sparkle" />{t("kb.k.ai")}</button> : null}
-            </div>
-            {b === "skel" ? <Skel lines={ROWS[f]} /> : (
-              <AutoTa value={val} minRows={ROWS[f]} typing={b === "type"} placeholder={t("kb.k.ph." + f)} onChange={(e) => k.set(f, e.target.value)} onBlur={k.commit} />
-            )}
-          </div>
-        );
-      })}
+    <div className={`kn-kd ${big ? "big" : ""} ${ok ? "ok" : "miss"} ${k.busy ? "busy" : ""}`} onClick={focus}>
+      <div className="kn-kf-h">
+        <span className="kn-dot" /><label>{t("kb.k.doc")}</label>
+        <em className="kn-cnt num">{t("kb.k.cnt", { n: k.v.length, max: KMAX })}</em>
+        {!ok && !k.busy ? <button className="kn-ai" onClick={() => k.fill()}><Icon n="sparkle" />{t("kb.k.ai")}</button> : null}
+      </div>
+      <div className="kn-kd-b" ref={body}>
+        <AutoTa value={k.v} minRows={8} maxLength={KMAX} readOnly={!!k.busy} typing={k.busy === "type"} placeholder={t("kb.k.ph.doc")} onChange={(e) => k.set(e.target.value)} onBlur={k.commit} />
+        {k.busy === "skel" ? <Skel lines={4} /> : null}
+      </div>
     </div>
   );
 }
@@ -98,7 +84,7 @@ function ProdDrawer({ pid }: { pid: string }) {
   const k = useKnow(pid);
   const [tab, setTab] = useState(PD.tab);
   const p = prodOf(pid); if (!p) return null;
-  const n = KFIELDS.filter((f) => k.v[f].trim()).length, lives = usedIn(pid);
+  const n = Math.min(k.v.trim().length, KMIN), lives = usedIn(pid);
   const shop = S.conn.Shopee?.shop || S.conn.TikTok?.shop || "";
   const tabs = [["know", t("kb.pd.know")], ["lives", t("kb.pd.lives")], ["info", t("kb.pd.info")]] as const;
   const ti = tabs.findIndex(([x]) => x === tab);
@@ -122,7 +108,7 @@ function ProdDrawer({ pid }: { pid: string }) {
       <div className="kn-tabs" style={{ ["--i" as string]: ti }}>
         {tabs.map(([x, l]) => (
           <button key={x} aria-pressed={tab === x} onClick={() => { PD.tab = x; setTab(x); }}>
-            {l}{x === "know" ? <Ring n={n} size={14} /> : x === "lives" ? <em className="num">{lives.length}</em> : null}
+            {l}{x === "know" ? <Ring n={n} of={KMIN} size={14} /> : x === "lives" ? <em className="num">{lives.length}</em> : null}
           </button>
         ))}
         <i className="kn-tabs-u" />

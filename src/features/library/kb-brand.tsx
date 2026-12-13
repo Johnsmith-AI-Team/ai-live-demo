@@ -1,41 +1,24 @@
 "use client";
 
-/* 知识库 › 品牌资料：左边填，右边实时看到主播会怎么开场 */
-import { useEffect, useRef, useState } from "react";
+/* 知识库 › 品牌资料：左边写品牌，右边定主播怎么称呼观众、用什么语气 */
+import { useState } from "react";
 import { Icon } from "../../components/icon";
 import { useTx } from "../../lib/i18n";
 import { repaint, S, save, useApp } from "../../lib/store";
 import { Shell } from "../shell/shell";
-import { CALLS, kb, opener, STORY, TONES, type Brand } from "./kb-data";
+import { CALLS, kb, STORY, TONES, type Brand } from "./kb-data";
 import { AutoTa, ChipsEd, SavedPill, Skel, typeOut, useSaved } from "./kb-ui";
 
-/** 预览台词：内容停下 0.35s 后重新打一遍 */
-function useTyped(full: string) {
-  const [s, setS] = useState(full);
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) { first.current = false; return; }
-    let stop = () => {};
-    const h = setTimeout(() => { stop = typeOut(full, setS); }, 350);
-    return () => { clearTimeout(h); stop(); };
-  }, [full]);
-  return [s, s.length < full.length] as const;
-}
-
-function Preview({ b, name }: { b: Brand; name: string }) {
-  const { t } = useTx();
-  const full = opener(b, name);
-  const [s, typing] = useTyped(full);
-  const keys = [name, ...b.keys].filter(Boolean).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  const parts = keys.length ? s.split(new RegExp(`(${keys.join("|")})`, "gi")) : [s];
+/** 四选一的小方块：选中的那块描边加深、右上角出对勾 */
+function Opts<T extends string>({ list, value, on, text, raw }: { list: readonly T[]; value: string; on: (v: T) => void; text: (v: T) => string; raw?: boolean }) {
   return (
-    <aside className="kn-bp">
-      <div className="kn-bp-card">
-        <div className="kn-bp-top"><span className="kn-bp-av"><img src="assets/host-0.jpg" alt="" /><i /></span><span className="kn-bp-live"><i />{t("kb.b.live")}</span></div>
-        <p className="kn-bp-say" data-no-i18n="1">“{parts.map((x, i) => (i % 2 ? <mark key={i}>{x}</mark> : x))}{typing ? <span className="kn-caret" /> : null}”</p>
-        <div className="kn-bp-eq" aria-hidden="true">{Array.from({ length: 18 }, (_, i) => <i key={i} style={{ animationDelay: `${(i * 97) % 600}ms` }} />)}</div>
-      </div>
-    </aside>
+    <div className="kn-opts" role="radiogroup">
+      {list.map((x) => (
+        <button key={x} role="radio" aria-checked={value === x} className={value === x ? "on" : ""} data-no-i18n={raw ? "1" : undefined} onClick={() => on(x)}>
+          {text(x)}<Icon n="check" />
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -67,20 +50,18 @@ export function BrandPage() {
             </div>
             <div className="field">
               <label className="kn-lab">{t("kb.b.story")}{busy ? null : <button className="kn-ai" onClick={draft}><Icon n="sparkle" />{t(b.story.trim() ? "kb.b.rewrite" : "kb.b.draft")}</button>}</label>
-              {busy === "skel" ? <div className="kn-ta-sk"><Skel lines={4} /></div> : <AutoTa value={b.story} minRows={5} typing={busy === "type"} placeholder={t("kb.b.storyPh")} onChange={(e) => upd((x) => { x.story = e.target.value; })} />}
+              {busy === "skel" ? <div className="kn-ta-sk"><Skel lines={5} /></div> : <AutoTa value={b.story} minRows={7} typing={busy === "type"} placeholder={t("kb.b.storyPh")} onChange={(e) => upd((x) => { x.story = e.target.value; })} />}
             </div>
             <div className="field"><label>{t("kb.b.keys")}</label><ChipsEd value={b.keys} ph={t("kb.b.keysPh")} onChange={(v) => upd((x) => { x.keys = v; })} /></div>
-            <hr className="kn-hr" />
-            <div className="kn-row2 kn-voice">
-              <div className="field"><label>{t("kb.b.call")}</label>
-                <div className="seg kn-seg kn-fill">{CALLS.map((c) => <button key={c} aria-pressed={b.call === c} data-no-i18n="1" onClick={() => upd((x) => { x.call = c; })}>{c}</button>)}</div>
-              </div>
-              <div className="field"><label>{t("kb.b.tone")}</label>
-                <div className="seg kn-seg kn-fill">{TONES.map((x) => <button key={x} aria-pressed={b.tone === x} onClick={() => upd((y) => { y.tone = x; })}>{t("kb.tone." + x)}</button>)}</div>
-              </div>
-            </div>
           </div>
-          <Preview b={b} name={name} />
+          <aside className="kn-bv card">
+            <div className="field"><label>{t("kb.b.call")}</label>
+              <Opts list={CALLS} value={b.call} raw text={(c) => c} on={(c) => upd((x) => { x.call = c; })} />
+            </div>
+            <div className="field"><label>{t("kb.b.tone")}</label>
+              <Opts list={TONES} value={b.tone} text={(x) => t("kb.tone." + x)} on={(v) => upd((y) => { y.tone = v; })} />
+            </div>
+          </aside>
         </div>
       </div>
     </Shell>

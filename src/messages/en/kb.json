@@ -3,16 +3,11 @@
   "undo": "Undo",
   "saved": "Saved",
   "k": {
-    "points": "Selling points",
-    "specs": "Specs",
-    "faq": "FAQs",
-    "avoid": "Don’t say",
+    "doc": "Description & specs",
+    "cnt": "{n}/{max} characters",
     "ai": "Fill with AI",
     "ph": {
-      "points": "What makes it worth buying",
-      "specs": "Size, material, capacity…",
-      "faq": "Q: …\nA: …",
-      "avoid": "Words the host should never say"
+      "doc": "Overview, selling points, specs, how to use, FAQs…"
     }
   },
   "src": {
@@ -59,7 +54,7 @@
     },
     "know": "Knowledge",
     "lives": "Lives",
-    "miss": "{n} missing",
+    "miss": "Needs more",
     "full": "Complete",
     "nLives": "{n, plural, one {# live} other {# lives}}",
     "noMatch": "No matches",
@@ -97,8 +92,7 @@
     "keys": "Keywords",
     "keysPh": "Type and press Enter",
     "call": "Calls viewers",
-    "tone": "Host tone",
-    "live": "Opening preview"
+    "tone": "Host tone"
   },
   "tone": {
     "warm": "Warm",

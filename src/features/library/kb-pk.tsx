@@ -9,7 +9,7 @@ import { toast } from "../../lib/overlay";
 import { render, useApp } from "../../lib/store";
 import { Shell } from "../shell/shell";
 import { ProdImg } from "./common";
-import { kb, kMiss, libProds, usedIn } from "./kb-data";
+import { kb, kFull, kLen, KMIN, libProds, usedIn } from "./kb-data";
 import { Ring, SavedPill } from "./kb-ui";
 import { KnowEd, openProd, useKnow } from "./prod-drawer";
 
@@ -27,7 +27,7 @@ function Editor({ pid }: { pid: string }) {
   const k = useKnow(pid);
   const p = prodOf(pid)!, lv = usedIn(pid).length;
   const auto = !!PK.run && PK.run.list[PK.run.i] === pid;
-  useEffect(() => { if (auto) k.fill(kMiss(pid), () => setTimeout(step, 260)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (auto) k.fill(() => setTimeout(step, 260)); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <section className="kn-pe card">
       <div className="kn-pe-h">
@@ -46,7 +46,7 @@ export function PkPage() {
   useApp();
   const { t } = useTx();
   kb();
-  const lib = libProds(), todo = lib.filter((p) => kMiss(p.id).length);
+  const lib = libProds(), todo = lib.filter((p) => !kFull(p.id));
   const q = PK.q.trim().toLowerCase();
   const list = (PK.f === "todo" && !PK.run ? todo : lib).filter((p) => !q || `${p.name} ${p.sku}`.toLowerCase().includes(q));
   const sel = list.find((p) => p.id === PK.sel)?.id || list[0]?.id || "";
@@ -95,11 +95,11 @@ export function PkPage() {
               </div>
               <div className="kn-pl-l" ref={listRef}>
                 {hl ? <i className="kn-pl-hl" style={{ transform: `translateY(${hl[0]}px)`, height: hl[1] }} /> : null}
-                {list.map((p) => { const miss = kMiss(p.id).length; return (
+                {list.map((p) => { const len = kLen(p.id), miss = len < KMIN; return (
                   <button key={p.id} data-pid={p.id} className={`kn-pi ${p.id === sel ? "on" : ""}`} onClick={() => { if (!PK.run) { PK.sel = p.id; render(); } }}>
                     <ProdImg p={p} />
-                    <span className="grow"><b data-no-i18n="1">{p.name}</b>{miss ? <i className="miss">{t("kb.p.miss", { n: miss })}</i> : <i data-no-i18n="1">{p.variant}</i>}</span>
-                    <Ring n={4 - miss} />
+                    <span className="grow"><b data-no-i18n="1">{p.name}</b>{miss ? <i className="miss">{t("kb.p.miss")}</i> : <i data-no-i18n="1">{p.variant}</i>}</span>
+                    <Ring n={Math.min(len, KMIN)} of={KMIN} />
                   </button>
                 ); })}
                 {!list.length ? <p className="kn-pl-no">{t(PK.f === "todo" && !q ? "kb.pk.noneTodo" : "kb.p.noMatch")}</p> : null}

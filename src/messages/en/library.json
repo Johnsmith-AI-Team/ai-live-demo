@@ -118,7 +118,22 @@
     "disconnected": "{p} disconnected",
     "signedOut": "Sign-in expired",
     "signedOutSub": "Expired · sign in again to go live",
-    "relogin": "Sign in again"
+    "relogin": "Sign in again",
+    "add": "Add account",
+    "addTitle": "Add a {p} account",
+    "addSub": "Sign in with another {p} seller account, then pick the shops to link.",
+    "waiting": "Waiting for {p} to confirm…",
+    "waitBtn": "Waiting",
+    "goAuth": "Continue to {p}",
+    "foundN": "{n, plural, one {# shop} other {# shops}} found",
+    "addN": "{n, plural, one {Link # shop} other {Link # shops}}",
+    "already": "This account is already connected. Sign in with a different one.",
+    "another": "Try another account",
+    "acctAdded": "{p} account {name} added",
+    "acctOff": "{name} disconnected",
+    "exp3": "Expires in 3 days",
+    "nAccts": "{n, plural, one {# account} other {# accounts}}",
+    "more": "More"
   },
   "kb": {
     "desc": "Reference material the host uses to answer questions.",

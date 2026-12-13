@@ -13,10 +13,11 @@ import { render, repaint, S, save, useVersion } from "../../lib/store";
 import type { Draft, Script } from "../../lib/types";
 import { openConnect } from "../shell/overlays";
 import { openClipBind } from "../builder/clip-bind";
-import { clipOfP, clipSay, cur, draftScript, FIX, fixWord, isLocal, know, newLocal, reduceM, score, setText, shopProds, SRC_LABEL, st, UI } from "./core";
+import { clipOfP, clipSay, cur, draftScript, FIX, fixWord, isLocal, newLocal, reduceM, score, setText, shopProds, SRC_LABEL, st, UI } from "./core";
 import { commitEd, ED, edEl } from "./products";
 import { Chip, CloseX, PImg, Sw } from "./ui";
 import { qaOf } from "./interact";
+import { KnowEd, useKnow } from "../library/prod-drawer";
 import { Select } from "../../components/select";
 
 const ovCls = () => { const o = currentOverlay(); return o && o.type === "modal" ? o.cls || "" : ""; };
@@ -514,18 +515,16 @@ function MenuTx({ k, v }: { k: string; v?: Record<string, string> }) { const { t
 
 /* ================= 商品知识抽屉 ================= */
 export function openKnow(pid: string) { openDrawer(() => <Know pid={pid} />); }
-function Know({ pid }: { pid: string }) {
+function Know({ pid }: { pid: string }) { const p = prodOf(pid); return p ? <KnowD pid={pid} p={p} /> : null; }
+/** 和知识库「商品知识」同一份、同一个大框 */
+function KnowD({ pid, p }: { pid: string; p: Product }) {
   const { t } = useTx();
-  const p = prodOf(pid); if (!p) return null;
-  const k = know(pid);
-  const ta = (key: keyof typeof k, l: string, rows: number) => (
-    <div className="field"><label>{t("scripts.know." + l)}</label><textarea className="input" rows={rows} data-no-i18n="1" defaultValue={k[key]} onChange={(e) => { k[key] = e.target.value; }} onBlur={() => save()} /></div>
-  );
+  const k = useKnow(pid);
   const ai = () => { closeOverlay(); UI.sel = pid; UI.tab = "scripts"; render(); openAi(pid); };
   return (
     <>
       <div className="drawer-h between"><div className="row" style={{ gap: 12 }}><PImg p={p} cls="s5-pi lg" /><div><span className="eyebrow">{t("scripts.know.eyebrow")}</span><h2 style={{ fontSize: 18 }} data-no-i18n="1">{p.name}</h2><span className="small muted">{t(isLocal(p) ? "scripts.know.local" : "scripts.know.shop")}</span></div></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
-      <div className="drawer-b stack" style={{ gap: 14 }}>{ta("points", "points", 4)}{ta("specs", "specs", 2)}{ta("faq", "faq", 3)}{ta("avoid", "avoid", 2)}</div>
+      <div className="drawer-b kn-pd-b"><KnowEd k={k} /></div>
       <div className="drawer-f"><button className="btn primary" onClick={ai}><Icon n="sparkle" />{t("scripts.know.ai")}</button></div>
     </>
   );

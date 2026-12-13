@@ -16,7 +16,7 @@ import { CHANGED } from "../sections/core";
 import { openConnect } from "../shell/overlays";
 import { Shell } from "../shell/shell";
 import { DropPick, ProdImg } from "./common";
-import { addLinked, addManual, downloadTemplate, hasUpd, importSheet, kb, kMiss, libProds, LINK_PROD, SHEET, usedIn } from "./kb-data";
+import { addLinked, addManual, downloadTemplate, hasUpd, importSheet, kb, kLen, KMIN, libProds, LINK_PROD, SHEET, usedIn } from "./kb-data";
 import { Ring, shake, Skel, stag } from "./kb-ui";
 import { openProd, srcKey } from "./prod-drawer";
 
@@ -116,7 +116,7 @@ export function ProductsPage() {
   kb();
   const shopConn = st.conn.Shopee || st.conn.TikTok;
   const lib = libProds(), n = P8.sel.size;
-  const todo = lib.filter((p) => kMiss(p.id).length), local = lib.filter((p) => p.local);
+  const todo = lib.filter((p) => kLen(p.id) < KMIN), local = lib.filter((p) => p.local);
   const k = P8.q.trim().toLowerCase();
   const list = (P8.f === "todo" ? todo : P8.f === "local" ? local : lib).filter((p) => !k || `${p.name} ${p.sku} ${p.variant}`.toLowerCase().includes(k));
   const pg = paged("prods", list, `${P8.f}|${k}`);
@@ -164,7 +164,7 @@ export function ProductsPage() {
                 </tr></thead>
                 <tbody className="pg-b" key={`${pg.page}|${P8.f}`}>
                   {pg.rows.map((p, i) => {
-                    const on = P8.sel.has(p.id), miss = kMiss(p.id).length, lv = usedIn(p.id).length, chg = hasUpd(p.id);
+                    const on = P8.sel.has(p.id), len = kLen(p.id), miss = len < KMIN, lv = usedIn(p.id).length, chg = hasUpd(p.id);
                     return (
                       <tr key={p.id} className={`s8-pr kn-r ${on ? "on" : ""} ${P8.fresh === p.id ? "fresh" : ""}`} style={stag(i)} onClick={() => openProd(p.id)}>
                         <td className="s8-ck" onClick={(e) => { e.stopPropagation(); runAct(`s8Sel:${p.id}`); }}><span className={`s8-cb ${on ? "on" : ""}`} /></td>
@@ -173,7 +173,7 @@ export function ProductsPage() {
                         <td className="sub">{p.sku || "—"}</td>
                         <td className="num">{money(p.price)}</td>
                         <td className="num">{p.stock}</td>
-                        <td><span className={`kn-kc ${miss ? "miss" : ""}`}><Ring n={4 - miss} />{miss ? t("kb.p.miss", { n: miss }) : t("kb.p.full")}</span></td>
+                        <td><span className={`kn-kc ${miss ? "miss" : ""}`}><Ring n={Math.min(len, KMIN)} of={KMIN} />{miss ? t("kb.p.miss") : t("kb.p.full")}</span></td>
                         <td className="num">{lv ? t("kb.p.nLives", { n: lv }) : <span className="faint">—</span>}</td>
                         <td className="kn-go"><Icon n="chev" /></td>
                       </tr>

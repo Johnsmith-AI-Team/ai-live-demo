@@ -282,8 +282,8 @@ export const bagExtra = (d: Draft) => ((d.bagExtra as string[] | undefined) || [
 /** 开播时挂进购物袋的商品数：讲解的商品 + 只挂袋的商品 */
 export const bagCount = (d: Draft) => d.products.length + bagExtra(d).length;
 
-/** 已关联的店铺：授权时带出来的 + 后来新关联的 */
-export const shopsOf = (pf: Platform): ShopOption[] => [...(SHOP_OPTIONS[pf] as ShopOption[]), ...((S.extraShops || {})[pf] || [])];
+/** 已关联的店铺：授权时带出来的 + 后来新关联的（含后加的账号）；单独断开的账号，它的店铺记在 offShops 里 */
+export const shopsOf = (pf: Platform): ShopOption[] => { const off = ((S as { offShops?: Partial<Record<Platform, string[]>> }).offShops || {})[pf] || []; return [...(SHOP_OPTIONS[pf] as ShopOption[]), ...((S.extraShops || {})[pf] || [])].filter((o) => !off.includes(o.shop)); };
 /** 还能新关联的店铺 */
 export const newShopsOf = (pf: Platform): ShopOption[] => (MORE_SHOPS[pf] as ShopOption[]).filter((o) => !shopsOf(pf).some((x) => x.shop === o.shop));
 

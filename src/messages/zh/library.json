@@ -118,7 +118,22 @@
     "disconnected": "{p} 已断开",
     "signedOut": "登录已过期",
     "signedOutSub": "已过期 · 重新登录后才能开播",
-    "relogin": "重新登录"
+    "relogin": "重新登录",
+    "add": "添加账号",
+    "addTitle": "添加 {p} 账号",
+    "addSub": "用另一个 {p} 卖家账号登录授权，回来后选要关联的店铺。",
+    "waiting": "正在等待 {p} 授权…",
+    "waitBtn": "等待授权",
+    "goAuth": "前往 {p} 授权",
+    "foundN": "找到 {n} 家店铺",
+    "addN": "关联 {n} 家店铺",
+    "already": "这个账号已经连接过了，换一个账号登录再试。",
+    "another": "换个账号",
+    "acctAdded": "已添加 {p} 账号 {name}",
+    "acctOff": "已断开 {name}",
+    "exp3": "3 天后过期",
+    "nAccts": "{n} 个账号",
+    "more": "更多"
   },
   "kb": {
     "desc": "主播回答问题时参考的资料。",
