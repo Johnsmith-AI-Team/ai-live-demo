@@ -5,7 +5,8 @@
 import { Fragment, type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
-import { stratOf } from "../sections/product-overlays";
+import { brkAfter, stratOf } from "../sections/product-overlays";
+import { BREAKS } from "../builder/art";
 import { registerAction, runAct } from "../../lib/actions";
 import { INTERACTION_MODES } from "../../lib/data";
 import { m, uiLocale, useTx } from "../../lib/i18n";
@@ -188,7 +189,7 @@ function LiveView({ d }: { d: Draft }) {
           <div className="card s7-ord">
             <div className="s7-ch pad2"><b className="h-card">{t("control.order")}</b><span className="small muted">{roundTxt(d, t)}</span></div>
             <div className="s7-ol">{q.map((x, i) => {
-              const ins = insAfter(d, i, q.length);
+              const ins = brkAfter(d, i, q.length);
               const pp = prodOf(x)!, isNow = i === CTL.idx, stt = i < CTL.idx ? "presented" : isNow ? "now" : i === CTL.idx + 1 ? "upNext" : "later";
               return (
                 <Fragment key={x}>
@@ -198,7 +199,7 @@ function LiveView({ d }: { d: Draft }) {
                     <button className={`btn xs s7-popb ${CT.pop && CT.pop.pid === x ? "on" : ""}`} disabled={bagOff} title={bagOff ? t("control.notInBag") : undefined} onClick={() => runAct(`s7Pop:${x}`)}><Icon n="bag" />{t("control.popShort")}</button>
                   </div>
                 </div>
-                {ins.length ? <div className="s7-ins">{ins.map((k) => <span key={k}><Icon n="sparkle" />{t("scripts.st." + k)}</span>)}</div> : null}
+                {ins.length ? <div className="s7-ins">{ins.map((k) => <span key={k}><Icon n="sparkle" />{label(BREAKS.find((b) => b.id === k)?.name || "")}</span>)}</div> : null}
                 </Fragment>
               );
             })}</div>
@@ -367,12 +368,4 @@ function roundTxt(d: Draft, t: (k: string, v?: Record<string, string | number>) 
   const o = t(g.order === "weighted" ? "scripts.st.weighted" : g.order === "random" ? "scripts.st.random" : "scripts.st.inOrder");
   const r = g.loops === "end" ? t("control.round", { n: CTL.round }) : t("control.roundOf", { n: Math.min(CTL.round, Number(g.loops)), total: g.loops });
   return `${o} · ${r} · ${t("control.nProds", { n: k })}`;
-}
-/** 第 i 个商品讲完后要插播什么（每 n 个商品一次，最后一个之后不插） */
-function insAfter(d: Draft, i: number, len: number): Array<"deal" | "brand"> {
-  if (i >= len - 1) return [];
-  const g = stratOf(d), out: Array<"deal" | "brand"> = [];
-  if (g.deal && (i + 1) % g.dealN === 0) out.push("deal");
-  if (g.brand && (i + 1) % g.brandN === 0) out.push("brand");
-  return out;
 }

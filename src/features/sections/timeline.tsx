@@ -7,7 +7,7 @@ import { type PointerEvent as RPE, type ReactNode, useLayoutEffect, useRef, useS
 import { Icon } from "../../components/icon";
 import { Select } from "../../components/select";
 import { m, useTx } from "../../lib/i18n";
-import { clipAt, clipOfP, clipSlots, clipsOfEl, clipUsable, cloneOn, generalClip, prodOf, textOf } from "../../lib/model";
+import { clipAt, clipOfP, clipSlots, clipsOfEl, clipUsable, cloneOn, idleClips, prodOf, textOf } from "../../lib/model";
 import { runAct } from "../../lib/actions";
 import { openMenu } from "../../lib/overlay";
 import { save } from "../../lib/store";
@@ -89,6 +89,7 @@ export const G_LINES: Record<string, string> = {
 };
 export const B_LINES: Record<string, string> = {
   flash: "Flash deal! For the next ten minutes, everything in your cart is fifteen percent off.",
+  brand: "A quick word about us: we design every piece in-house and pack each order by hand.",
   follow: "Enjoying the show? Tap follow so you never miss our next live.",
   restock: "Good news, it's back in stock! Grab yours before it sells out again.",
 };
@@ -232,9 +233,9 @@ function model(d: BD, t: TFn) {
   const blk = L.blocks.find((b) => now >= b.t0 && now < b.t1) || null;
   const inPause = L.pauses.find((p) => now >= p.t0 && now < p.t0 + p.v);
   const cuNow = L.cus.find((c) => now >= c.t0 && now < c.t0 + c.dur);
-  // 复刻主播：绑定的片段按时长等比排满整段讲解，没绑就播通用片段
-  const clone = cloneOn(d), own = clone ? clipsOfEl(d, sj.el).filter(clipUsable) : [], gc = generalClip(d);
-  const hslots = clone ? clipSlots(own.length ? own : gc ? [gc] : [], total) : [], hNow = clipAt(hslots, now);
+  // 复刻主播：绑定的片段按时长等比排满整段讲解；没绑时商品、插播播中心片段，问答、互动接着播当前商品的片段
+  const clone = cloneOn(d), own = clone ? clipsOfEl(d, sj.el).filter(clipUsable) : [];
+  const hslots = clone ? clipSlots(own.length ? own : idleClips(d, sj.el, sj.prodId), total) : [], hNow = clipAt(hslots, now);
   const showL = all.map((x) => (x.hidden || segsOf(x.id).some(([a, b]) => now >= a! && now < b!) ? x : { ...x, hidden: true }));
   const wIdx = blk ? Math.min(blk.b - blk.a, Math.floor((now - blk.t0) / WD)) : -1;
   return { pid, round, us, L, total, layers, segsOf, setSegs, begin, undo, redo, writeUnits, sel, pick, seek, addPause, addCu, cuOpts, cuName, del, addSeg, now, blk, inPause, cuNow, clone, hslots, hNow, showL, wIdx, p: prodOf(sj.prodId) };

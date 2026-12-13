@@ -64,7 +64,8 @@ export function Thumb({ it }: { it: Asset }) {
 
 /* ---------- 2. 数据 ---------- */
 export const CARD_POS: Record<string, { x: number; y: number; w: number }> = { "Product card · Bottom": { x: 5, y: 80, w: 90 }, "Product card · Side": { x: 50, y: 60, w: 46 } };
-export const BREAKS = [{ id: "flash", name: "Flash deal" }, { id: "follow", name: "Follow reminder" }, { id: "restock", name: "Back in stock" }];
+/** 插播只有这一份：话术「讲解策略与插播」里定每几个商品插一次，画室里改台词和画面，中控按这个排 */
+export const BREAKS = [{ id: "flash", name: "Flash deal" }, { id: "brand", name: "Brand story" }, { id: "follow", name: "Follow reminder" }, { id: "restock", name: "Back in stock" }];
 /** 问答画面跟着「互动和问答」里真实的问答走；没有草稿时用样例 */
 export const QAS = (d?: Draft) => (d ? qaOf(d).map((x, i) => ({ id: x.id, q: x.q, a: x.a, u: samplesOf(d.products)[i]?.u || "viewer" })) : samplesOf().slice(0, 4).map((c, i) => ({ id: "q" + i, q: c.q, a: c.a, u: c.u })));
 export const sticker = (art: string, name: string, x: number, y: number, w: number, extra?: Partial<Layer>): Layer => Object.assign({ id: uid(), kind: "sticker" as const, name, art, x, y, w }, extra);
@@ -82,6 +83,7 @@ function seedGeneral(d: BD): Layer[] {
 export function seedBreak(id: string): Layer[] {
   const card: Layer = Object.assign({ id: uid(), kind: "card" as const, name: "Product card" }, CARD_POS["Product card · Bottom"]!);
   if (id === "follow") return [{ id: uid(), kind: "banner", name: "Banner", text: "New drops every Friday", x: 7, y: 14, w: 86 }, sticker("follow", "Follow", 26, 44, 48)];
+  if (id === "brand") return [{ id: uid(), kind: "banner", name: "Banner", text: "Made by hand, in small batches", x: 7, y: 14, w: 86 }];
   if (id === "restock") return [card, { id: uid(), kind: "banner", name: "Banner", text: "Back in stock · limited", x: 7, y: 14, w: 86 }, sticker("limited", "Limited", 26, 36, 48)];
   return [card, { id: uid(), kind: "banner", name: "Banner", text: "Flash deal · ends soon", x: 7, y: 14, w: 86 }, sticker("count", "Countdown", 25, 34, 50)];
 }
@@ -166,7 +168,7 @@ export function ClipThumb({ d, c, pid, n = 1 }: { d: Draft; c: Clip; pid?: strin
   );
 }
 /** 元素绑定的主播片段：缩略图 + 名字 + 段数时长；没绑就是虚线加号（商品表、问答编辑共用） */
-export function ClipCell({ d, cs, pid, cls = "", on }: { d: Draft; cs: Clip[]; pid?: string | null; cls?: string; on: () => void }) {
+export function ClipCell({ d, cs, pid, cls = "", on, none }: { d: Draft; cs: Clip[]; pid?: string | null; cls?: string; on: () => void; none?: string }) {
   const { t } = useTx();
   const bad = cs.find((x) => x.st === "failed"), c = bad || cs[0], secs = cs.reduce((a, x) => a + clipSecs(x), 0);
   return (
@@ -175,7 +177,7 @@ export function ClipCell({ d, cs, pid, cls = "", on }: { d: Draft; cs: Clip[]; p
       {c ? (
         <span className="s5-ckt"><b className="ellipsis" data-no-i18n="1">{c.name.replace(/\.(mp4|mov)$/i, "")}</b>
           <i>{bad ? t("builder.clips.f.failed") : [cs.length > 1 ? t("scripts.clipMeta", { n: cs.length, d: mmss(secs) }) : c.dur, cs.some((x) => x.st === "training" || x.st === "review") ? t("builder.clips.f.training") : ""].filter(Boolean).join(" · ")}</i></span>
-      ) : <span className="s5-ckt"><span className="muted">{t("scripts.generalClips")}</span></span>}
+      ) : <span className="s5-ckt"><span className="muted">{none || t("scripts.generalClips")}</span></span>}
     </button>
   );
 }

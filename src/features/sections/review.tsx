@@ -7,7 +7,7 @@ import { stratOf } from "./product-overlays";
 import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
 import { INTERACTION_MODES, samplesOf } from "../../lib/data";
-import { useTx } from "../../lib/i18n";
+import { labelKey, useTx } from "../../lib/i18n";
 import { fmtTime, prodOf, SECS, secState, voiceOf } from "../../lib/model";
 import { byId, hostOf, hostPic, onBeforeRender, sceneOf, useApp } from "../../lib/store";
 import { onStopAudio, stopAudio } from "../library/audio";
@@ -20,6 +20,7 @@ import { promptsText, qaOf } from "./interact";
 import { PImg } from "./ui";
 import { LastTips } from "../builder/tips";
 import { swapToPublic } from "../builder/avatar";
+import { BREAKS } from "../builder/art";
 
 const goLabelKey = (d: Draft) => (d.platform !== "TikTok" && d.timing === "schedule" ? "launch.rv.reviewSchedule" : "launch.rv.reviewGo");
 
@@ -169,6 +170,6 @@ export function stratLine(d: Draft, t: (k: string, v?: Record<string, string | n
   const g = stratOf(d);
   const o = t(g.order === "weighted" ? "scripts.st.weighted" : g.order === "random" ? "scripts.st.random" : "scripts.st.inOrder");
   const l = g.loops === "end" ? t("scripts.st.loopsEnd") : t("scripts.st.loopsN", { n: g.loops });
-  const ins = [g.deal ? t("scripts.st.insEvery", { what: t("scripts.st.deal"), n: g.dealN }) : "", g.brand ? t("scripts.st.insEvery", { what: t("scripts.st.brand"), n: g.brandN }) : ""].filter(Boolean);
+  const ins = BREAKS.filter((b) => g.brk[b.id]?.on).map((b) => t("scripts.st.insEvery", { what: t("labels." + labelKey(b.name)), n: g.brk[b.id]!.n }));
   return [o, l, ...ins].join(" · ");
 }

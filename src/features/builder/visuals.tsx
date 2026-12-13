@@ -9,7 +9,7 @@ import { type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode,
 import { Icon } from "../../components/icon";
 import { registerAction, runAct } from "../../lib/actions";
 import { m, useTx } from "../../lib/i18n";
-import { type Clip, clipAt, clipSlots, clipsOfEl, clipUsable, cloneOn, dropClipLink, generalClip, prodOf, type Slot, textOf } from "../../lib/model";
+import { type Clip, clipAt, clipSlots, clipsOfEl, clipUsable, cloneOn, dropClipLink, generalClip, idleClips, prodOf, type Slot, textOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openMenu, openModal, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { hostOf, render, repaint, save, useVersion } from "../../lib/store";
@@ -20,6 +20,9 @@ import { A, type BD, bgLocked, cur, type Layer } from "./data";
 import { openLib } from "./library";
 import { lineOf, PlayBar, setLine, speechOf, type Strip, TL, TlCap, TlDock, TlFx, TLH, tlBump, tlFrame, TlInsp, tlKeys, tlStart, tlStop, tlSync, tlTotal, useTlPick } from "../sections/timeline";
 import { GUIDES, qaOf } from "../sections/interact";
+import { stratOf } from "../sections/product-overlays";
+import { Sw } from "../sections/ui";
+import { Select } from "../../components/select";
 import type { Draft } from "../../lib/types";
 import { openClipBind } from "./clip-bind";
 
@@ -77,11 +80,13 @@ export function elTotal(d: BD) {
   if (k.startsWith("b:")) return Math.max((vis(d).brk[k.slice(2)] || { dur: 15 }).dur, tlTotal(d, k));
   const g = generalClip(d); return g ? Math.max(6, Number(g.dur.split(":")[1]) || 9) : 10;
 }
-/** 这个元素实际播的片段：绑了就按顺序排满，没绑就播通用片段 */
+/** 问答正在讲哪件商品：取它关联的第一个商品（没有就是第一个商品） */
+const curPidOf = (d: BD, k: string) => (k.startsWith("q:") ? qaOf(d).find((x) => x.id === k.slice(2))?.prods?.[0] : null) || d.products[0] || null;
+/** 这个元素实际播的片段：绑了就按顺序排满；没绑时商品、插播播中心片段，问答、互动接着播当前商品的片段 */
 export function slotsOf(d: BD, total = elTotal(d)): { slots: Slot[]; bound: boolean } {
   if (!cloneOn(d)) return { slots: [], bound: false };
-  const k = elKey(d), own = k ? clipsOfEl(d, k).filter(clipUsable) : [], g = generalClip(d);
-  return { slots: clipSlots(own.length ? own : g ? [g] : [], total), bound: !!own.length };
+  const k = elKey(d), own = k ? clipsOfEl(d, k).filter(clipUsable) : [];
+  return { slots: clipSlots(own.length ? own : idleClips(d, k, curPidOf(d, k)), total), bound: !!own.length };
 }
 
 type Ctx = { layers: Layer[]; custom: boolean; pid?: string | null; e?: { rounds: { layers: Layer[] }[] }; none?: boolean; b?: { dur: number; layers: Layer[] }; general?: boolean };
@@ -209,7 +214,7 @@ export function VisualsSection({ d }: { d: BD }) {
             {nB >= 0 ? row("product", "video", "studio.hostClips", t("studio.clipsBound", { n: nB, m: d.products.length })) : null}
             {row("product", "box", "studio.perProduct", nP ? t("studio.nCustom", { n: nP }) : "—")}
             {row("qa", "chat", "studio.qaVisuals", nQ ? t("studio.nCustom", { n: nQ }) : "—")}
-            {row("break", "sparkle", "studio.breakIns", BREAKS.length)}
+            {row("break", "sparkle", "studio.breakIns", t("studio.brkOnN", { n: BREAKS.filter((b) => stratOf(d).brk[b.id]?.on).length }))}
             {row("product", "film", "studio.transitions", t("studio.nVideos", { n: nT }))}
           </div>
         </aside>
@@ -321,8 +326,12 @@ export function Studio({ d }: { d: BD }) {
   const pop = holdPop ? popRef.current : pp.changed;
   popRef.current = pop;
   useEffect(() => { holdPop = false; });
-  const views = [["general", "general", "layers"], ["product", "products", "box"], ["qa", "qa", "chat"], ["guide", "guides", "radio"], ["break", "breakIns", "sparkle"]] as const;
+  // 互动不常用，收进最后一格「更多」；在互动视角时这一格显示「互动」
+  const views = [["general", "general", "layers"], ["product", "products", "box"], ["qa", "qa", "chat"], ["break", "breakIns", "sparkle"], ["guide", "guides", "radio"]] as const;
   const vi = views.findIndex((x) => x[0] === S4.view);
+  const goView = (k: string) => { S4.view = k; S4.sel = null; S4.round = 0; S4.q = ""; render(); };
+  const moreMenu = (el: Element) => openMenu(el, [{ on2: S4.view === "guide", on: () => goView("guide"),
+    label: <span className="s4-mm"><span className="s4-ii"><Icon n="radio" /></span><span className="grow"><b>{t("studio.guides")}</b><i>{t("studio.guidesSub")}</i></span>{S4.view === "guide" ? <Icon n="check" /> : null}</span> }], { cls: "s4-moremenu" });
   const rootRef = useRef<HTMLDivElement>(null);
   return (
     <div ref={rootRef} className={`s4-studio ${isEnter && !reduce() ? "s4-enter" : ""} ${prod && S4.dock ? "dock-open" : ""}`}>
@@ -331,7 +340,9 @@ export function Studio({ d }: { d: BD }) {
         <div className="s4-tt"><b>{t("studio.title")}</b><span>{d.name}</span></div>
         <div className="s4-views" data-ind="views" style={{ "--n": 5, "--i": vi } as CSSProperties}>
           <i className="s4-ind" />
-          {views.map(([k, n, ic]) => <button key={k} aria-pressed={k === S4.view} onClick={() => { S4.view = k; S4.sel = null; S4.round = 0; S4.q = ""; render(); }}><Icon n={ic} /><span>{t("studio." + n)}</span></button>)}
+          {views.map(([k, n, ic]) => k === "guide"
+            ? <button key={k} aria-pressed={k === S4.view} aria-haspopup="menu" onClick={(e) => moreMenu(e.currentTarget)}><Icon n={k === S4.view ? ic : "more"} /><span>{t(k === S4.view ? "studio." + n : "studio.more")}</span><Icon n="chevd" /></button>
+            : <button key={k} aria-pressed={k === S4.view} onClick={() => goView(k)}><Icon n={ic} /><span>{t("studio." + n)}</span></button>)}
         </div>
         <div className="s4-tr">
           <button className="btn sm icon ghost" onClick={undo} disabled={!S4.hist.length} title={t("studio.undoTip")} aria-label={t("studio.undo")}><Icon n="undo" /></button>
@@ -464,7 +475,7 @@ function Left({ d, c }: { d: BD; c: Ctx }) {
       <div className="s4-sec"><div className="s4-sh"><b>{t("studio.guides")}</b></div>
         {guideList(d).map((k) => (
           <button key={k} className={`s4-it ${k === S4.gid ? "on" : ""}`} onClick={() => { S4.gid = k; S4.sel = null; render(); }}>
-            <span className="s4-ii"><Icon n="radio" /></span><span className="grow"><b>{t("scripts.ia.g_" + k)}</b><i>{(v.gd || {})[k] ? t("studio.customVisuals") : t("studio.usesGeneral")}{cs("g:" + k)}</i></span>{(v.gd || {})[k] && <span className="s4-dot" />}
+            <span className="s4-ii"><Icon n="radio" /></span><span className="grow"><b>{t("scripts.ia.g_" + k)}</b><i>{(v.gd || {})[k] ? t("studio.customVisuals") : t("studio.usesGeneral")}</i></span>{(v.gd || {})[k] && <span className="s4-dot" />}
           </button>
         ))}
       </div>
@@ -474,7 +485,7 @@ function Left({ d, c }: { d: BD; c: Ctx }) {
       <div className="s4-sec"><div className="s4-sh"><b>{t("studio.breakIns")}</b></div>
         {BREAKS.map((b) => (
           <button key={b.id} className={`s4-it ${b.id === S4.bid ? "on" : ""}`} onClick={() => { S4.bid = b.id; S4.sel = null; render(); }}>
-            <span className="s4-ii"><Icon n="sparkle" /></span><span className="grow"><b>{label(b.name)}</b><i><span className="num">{`${Math.ceil(Math.max((v.brk[b.id] || { dur: b.id === "follow" ? 8 : 15 }).dur, tlTotal(d, "b:" + b.id)))} s`}</span>{cs("b:" + b.id)}</i></span>
+            <span className="s4-ii"><Icon n="sparkle" /></span><span className="grow"><b>{label(b.name)}</b><i>{stratOf(d).brk[b.id]?.on ? t("scripts.st.every", { n: stratOf(d).brk[b.id]!.n }) : t("studio.brkOff")}{" · "}<span className="num">{`${Math.ceil(Math.max((v.brk[b.id] || { dur: b.id === "follow" ? 8 : 15 }).dur, tlTotal(d, "b:" + b.id)))} s`}</span>{cs("b:" + b.id)}</i></span>
           </button>
         ))}
       </div>
@@ -667,12 +678,29 @@ export function Right({ d, c }: { d: BD; c: Ctx }) {
   } else if (S4.view === "break") {
     body = (
       <>
+        <BrkWhen d={d} id={S4.bid} />
         <div className="s4-sec"><div className="s4-sh"><b>{t("studio.duration")}</b></div><Seg k="bdur" opts={[["8", "8 s"], ["15", "15 s"], ["30", "30 s"]]} val={String(c.b!.dur)} on={(n) => { c.b!.dur = Number(n); save(d); render(); }} /></div>
         <LineBox d={d} k={"b:" + S4.bid} snap={snap} />
       </>
     );
   }
   return <aside className="s4-right">{!L && cloneOn(d) && !c.none ? <ClipBlock d={d} /> : null}{body}</aside>;
+}
+
+/** 插播什么时候播：和话术里「讲解策略与插播」是同一份设置 */
+function BrkWhen({ d, id }: { d: BD; id: string }) {
+  const { t } = useTx();
+  const b = stratOf(d).brk[id]; if (!b) return null;
+  return (
+    <div className="s4-sec">
+      <div className="s4-sh"><b>{t("studio.when")}</b></div>
+      <div className={`s4-brkw ${b.on ? "on" : ""}`}>
+        <Sw on={b.on} label={t("studio.when")} onClick={() => { b.on = !b.on; save(d); render(); }} />
+        {b.on ? <Select className="sm" value={String(b.n)} onChange={(v) => { b.n = Number(v); save(d); render(); }} options={[2, 3, 4, 5, 6].map((v) => ({ v: String(v), l: t("scripts.st.every", { n: v }) }))} /> : <span className="grow">{t("studio.brkOff")}</span>}
+      </div>
+      <p className="small muted s4-brkh">{t("studio.brkSame")}</p>
+    </div>
+  );
 }
 
 /** 互动、插播：主播说的话，改完时间轴跟着变 */
@@ -724,10 +752,23 @@ function ClipBlock({ d }: { d: BD }) {
       </div>
     );
   }
+  const nm = (c: Clip) => c.name.replace(/\.(mp4|mov)$/i, "");
+  const idle = idleClips(d, k, curPidOf(d, k))[0];
+  // 主动互动不换画面：只说明接着播哪段，不给绑
+  if (k.startsWith("g:")) {
+    return (
+      <div className="s4-sec">
+        <div className="s4-sh"><b>{t("studio.hostClips")}</b></div>
+        <div className="s4-cnone"><Icon n="info" /><span>{t("studio.guideKeeps")}</span></div>
+        {idle ? row(idle) : null}
+      </div>
+    );
+  }
+  const reply = k.startsWith("q:");
   return (
     <div className="s4-sec">
       <div className="s4-sh"><b>{t("studio.hostClips")}</b><button className="btn xs ghost" onClick={() => openClipBind(k)}><Icon n="link" />{t(own.length ? "studio.changeClips" : "studio.bindClips")}</button></div>
-      {own.length ? own.map((c) => row(c, true)) : <div className="s4-cnone"><Icon n="info" /><span>{g ? t("studio.playsGeneral", { name: g.name.replace(/\.(mp4|mov)$/i, "") }) : t("studio.noClipHost")}</span></div>}
+      {own.length ? own.map((c) => row(c, true)) : <div className="s4-cnone"><Icon n="info" /><span>{idle ? t(reply ? "studio.keepsCurrent" : "studio.playsGeneral", { name: nm(idle) }) : t("studio.noClipHost")}</span></div>}
       {own.filter(clipUsable).length > 1 ? <p className="small muted s4-cno">{t("studio.inOrderFill")}</p> : null}
     </div>
   );

@@ -204,7 +204,7 @@ function QaEd({ d, e }: { d: Draft; e: Qa }) {
             <ProdPick multi ids={d.products} value={e.prods} empty={t("scripts.chipAll")} onChange={(v) => { e.prods = v; sv(); }} /></div>
           <div className="field"><label>{t("scripts.ia.showBag")}</label>
             <ProdPick ids={d.products} value={e.bag ? [e.bag] : []} empty={t("scripts.ia.noBag")} onChange={(v) => { e.bag = v[0] || ""; sv(); }} />
-            {qc ? <div className="field"><label>{t("scripts.colClip")}</label><ClipCell d={d} cs={qc} cls="s6-ck" on={() => runAct("clipBind:q:" + e.id)} /></div> : null}
+            {qc ? <div className="field"><label>{t("scripts.colClip")}</label><ClipCell d={d} cs={qc} cls="s6-ck" none={t("scripts.ia.keepsCurrent")} on={() => runAct("clipBind:q:" + e.id)} /></div> : null}
           </div>
         </div>
         <div className="s6-qv"><span className="s6-qvi"><Icon n="layers" /></span><span className="grow"><b>{t("scripts.ia.qaVisuals")}</b><span className="small muted">{vis ? t("scripts.chipVisuals") : t("scripts.ia.defaultLook")}</span></span><button className="btn sm ghost" onClick={() => runAct("s4Open:qa:" + e.id)}><Icon n="wand" />{t("scripts.ia.editStudio")}</button></div>

@@ -201,12 +201,12 @@
     "weight": "权重",
     "inRotation": "讲解池",
     "breakIns": "插播",
-    "deal": "优惠插播",
-    "brand": "品牌插播",
     "every": "每 {n} 个商品",
     "loopsN": "{n} 轮",
     "loopsEnd": "循环到关播",
-    "insEvery": "{what}（每 {n} 个商品）"
+    "insEvery": "{what}（每 {n} 个商品）",
+    "brkHint": "台词和画面在画室里改",
+    "editVis": "改台词和画面"
   },
   "tl": {
     "title": "话术时间轴",
@@ -336,7 +336,8 @@
     "kBrandNo": "品牌资料未填",
     "allN": "全选 · {n} 条",
     "selN": "已选 {n} 条",
-    "tplHint": "还没有表格？"
+    "tplHint": "还没有表格？",
+    "keepsCurrent": "接着播当前画面"
   },
   "readyMark": "✓ 已就绪",
   "fr": {

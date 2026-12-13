@@ -119,7 +119,9 @@
     "selNone": "Plays the general clip {name} if none",
     "selNoneX": "Uses the host avatar if none",
     "saved": "{n, plural, one {# clip linked} other {# clips linked}}",
-    "useGeneral": "Switched to the general clip"
+    "useGeneral": "Switched to the general clip",
+    "selKeep": "Keeps the current footage {name} if none",
+    "useCurrent": "Keeps the current footage"
   },
   "guides": "Prompts",
   "noQa": "No Q&A yet",
@@ -179,5 +181,13 @@
   "cardAll": "Same for the whole live",
   "bgLocked": "{name} was filmed in a real setting. The background comes from the video.",
   "bgLockedTip": "Hosts filmed in a real setting keep the video’s background",
-  "bgChange": "Edit host"
+  "bgChange": "Edit host",
+  "more": "More",
+  "guidesSub": "Overlays when viewers join, follow or like",
+  "guideKeeps": "Interactions don’t switch footage. The host keeps the current product’s clip.",
+  "keepsCurrent": "No clip bound. Keeps the current footage: {name}",
+  "when": "When to play",
+  "brkOff": "Off",
+  "brkOnN": "{n} on",
+  "brkSame": "Same setting as Presentation & break-ins in Products & scripts"
 }

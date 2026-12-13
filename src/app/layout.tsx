@@ -24,6 +24,7 @@ import "../styles/29-onboard-home.css";
 import "../styles/30-visuals-ed.css";
 import "../styles/31-kb.css";
 import "../styles/32-host-caps.css";
+import "../styles/33-break-ins.css";
 
 export const metadata: Metadata = { title: "Johnsmith.ai · v1.5" };
 

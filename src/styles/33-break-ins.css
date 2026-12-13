@@ -1,0 +1,39 @@
+/* 第 36 轮：插播合成一份、主动互动收进「更多」、没绑片段时接着播当前画面 */
+@keyframes bi-rise{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@keyframes bi-in{from{opacity:0;transform:translateX(-6px) scale(.96)}to{opacity:1;transform:none}}
+:root{--bi-ease:cubic-bezier(.22,1,.36,1)}
+
+/* 画室顶部最后一格：更多 ▾ */
+.s4-views>button[aria-haspopup]>.ico:last-child{width:12px;height:12px;margin-left:-2px;opacity:.55;transition:transform .25s var(--bi-ease),opacity .2s}
+.s4-views>button[aria-haspopup]:hover>.ico:last-child{opacity:.9;transform:translateY(1px)}
+.s4-views>button[aria-haspopup][aria-pressed=true]>span{animation:bi-rise .3s var(--bi-ease) both}
+.menu.s4-moremenu{min-width:268px}
+.menu.s4-moremenu button{height:auto;padding:8px 10px}
+.menu.s4-moremenu button.on{background:rgb(250 250 248)}
+.s4-mm{display:flex;align-items:center;gap:10px;width:100%}
+.s4-mm .s4-ii{width:30px;height:30px}
+.s4-mm b{display:block;font-size:13px;font-weight:600}
+.s4-mm i{display:block;margin-top:1px;font-style:normal;font-size:11.5px;color:var(--muted);white-space:normal}
+.s4-mm>.ico{width:15px;height:15px;flex:none}
+
+/* 插播：什么时候插 */
+.s4-brkw{display:flex;align-items:center;gap:10px;min-height:46px;padding:7px 8px 7px 12px;border-radius:10px;background:var(--subtle);
+  font-size:13px;color:var(--muted);transition:background .3s ease,color .3s ease,box-shadow .3s ease}
+.s4-brkw.on{background:rgb(255 255 255);color:var(--fg);box-shadow:inset 0 0 0 1px var(--line)}
+.s4-brkw .grow{min-width:0;font-weight:600}
+.s4-brkw .select.csel{flex:1;min-width:0;width:auto;height:32px;font-size:12.5px;animation:bi-in .32s var(--bi-ease) both}
+.s4-brkh{margin:8px 2px 0}
+
+/* 互动：不绑片段，下面列出接着播的那段 */
+.s4-cnone+.s4-cr{margin-top:8px}
+
+/* 讲解策略抽屉：每条插播右边去画室的小按钮 */
+.s5-brk>.btn.icon{opacity:.55;transition:opacity .15s}
+.s5-brk:hover>.btn.icon{opacity:1}
+.field .s5-brk .select.csel{width:140px;flex:none;animation:bi-in .32s var(--bi-ease) both}
+.s5-brk b.grow{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+@media (prefers-reduced-motion:reduce){
+  .s4-views>button[aria-haspopup][aria-pressed=true]>span,.s4-brkw .select.csel,.field .s5-brk .select.csel{animation:none}
+  .s4-brkw,.s4-views>button[aria-haspopup]>.ico:last-child{transition:none}
+}

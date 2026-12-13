@@ -13,6 +13,8 @@ import { render, repaint, S, save, useVersion } from "../../lib/store";
 import type { Draft, Script } from "../../lib/types";
 import { openConnect } from "../shell/overlays";
 import { openClipBind } from "../builder/clip-bind";
+import { BREAKS } from "../builder/art";
+import { runAct } from "../../lib/actions";
 import { clipOfP, clipSay, cur, draftScript, FIX, fixWord, isLocal, newLocal, reduceM, score, setText, shopProds, SRC_LABEL, st, UI } from "./core";
 import { commitEd, ED, edEl } from "./products";
 import { Chip, CloseX, PImg, Sw } from "./ui";
@@ -531,20 +533,43 @@ function KnowD({ pid, p }: { pid: string; p: Product }) {
 }
 
 /* ================= 讲解策略抽屉 ================= */
-export type Strat = { order: string; loops: string; deal: boolean; dealN: number; brand: boolean; brandN: number };
-export const stratOf = (d: Draft) => (d.strategy = Object.assign({ order: "order", loops: "2", deal: true, dealN: 3, brand: false, brandN: 5 }, d.strategy as Strat)) as Strat;
+/** 插播只有一份（画室 BREAKS）：说什么、怎么出画面在画室里改，什么时候插在这里和画室里都能设（同一份数据）。
+    brk：每条插播开没开、每几个商品插一次；老数据的 deal / brand 并进来 */
+export type BrkSet = { on: boolean; n: number };
+export type Strat = { order: string; loops: string; brk: Record<string, BrkSet>; deal?: boolean; dealN?: number; brand?: boolean; brandN?: number };
+const BRK0: Record<string, BrkSet> = { flash: { on: true, n: 3 }, brand: { on: false, n: 5 }, follow: { on: false, n: 4 }, restock: { on: false, n: 6 } };
+export const stratOf = (d: Draft) => {
+  const g = (d.strategy = Object.assign({ order: "order", loops: "2" }, d.strategy as Strat)) as Strat;
+  if (!g.brk) {
+    g.brk = { flash: { on: g.deal ?? BRK0.flash!.on, n: g.dealN ?? BRK0.flash!.n }, brand: { on: g.brand ?? BRK0.brand!.on, n: g.brandN ?? BRK0.brand!.n } };
+    delete g.deal; delete g.dealN; delete g.brand; delete g.brandN;
+  }
+  BREAKS.forEach((b) => { g.brk[b.id] ||= { ...(BRK0[b.id] || { on: false, n: 4 }) }; });
+  return g;
+};
+/** 第 i 个商品讲完后插哪些插播（每 n 个商品一次，最后一个之后不插） */
+export const brkAfter = (d: Draft, i: number, len: number) => {
+  if (i >= len - 1) return [];
+  const g = stratOf(d);
+  return BREAKS.filter((b) => g.brk[b.id]?.on && (i + 1) % g.brk[b.id]!.n === 0).map((b) => b.id);
+};
 export function openStrat() { openDrawer(() => <StratD />); }
 function StratD() {
   useVersion();
-  const { t } = useTx();
+  const { t, label } = useTx();
   const d = cur(); if (!d) return null;
   const g = stratOf(d), w = g.order !== "order";
   const set = (k: keyof Strat, v: unknown) => { (g as Record<string, unknown>)[k] = v; save(d); redrawOverlay(); };
   const seg = (k: "order" | "loops", opts: Array<[string, string]>) => <div className="seg sm full">{opts.map(([v, n]) => <button key={v} aria-pressed={String(g[k]) === v} onClick={() => set(k, v)}>{n}</button>)}</div>;
-  const brk = (k: "deal" | "brand", n: "dealN" | "brandN", l: string) => (
-    <div className="s5-brk"><Sw on={g[k]} label={l} onClick={() => set(k, !g[k])} /><b className="grow">{l}</b>
-      {g[k] ? <Select className="sm" value={g[n]} onChange={(v) => { g[n] = Number(v); save(d); repaint(); }} options={[2, 3, 4, 5, 6].map((v) => ({ v: String(v), l: t("scripts.st.every", { n: v }) }))} /> : null}</div>
-  );
+  // 每条插播：开关、每几个商品；右边小按钮去画室改台词和画面
+  const brk = (id: string, l: string) => {
+    const b = g.brk[id]!;
+    return (
+      <div key={id} className="s5-brk"><Sw on={b.on} label={l} onClick={() => { b.on = !b.on; save(d); redrawOverlay(); }} /><b className="grow">{l}</b>
+        {b.on ? <Select className="sm" value={b.n} onChange={(v) => { b.n = Number(v); save(d); repaint(); }} options={[2, 3, 4, 5, 6].map((v) => ({ v: String(v), l: t("scripts.st.every", { n: v }) }))} /> : null}
+        <button className="btn xs icon ghost" title={t("scripts.st.editVis")} aria-label={t("scripts.st.editVis")} onClick={() => { closeOverlay(); runAct("s4Open:break:" + id); }}><Icon n="layers" /></button></div>
+    );
+  };
   return (
     <>
       <div className="drawer-h between"><h2 style={{ fontSize: 19 }}>{t("scripts.st.title")}</h2><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
@@ -557,7 +582,7 @@ function StratD() {
               {w ? <><input type="range" min={10} max={100} step={5} value={wt} style={{ ["--p" as string]: ((wt - 10) / 90) * 100 + "%" }} onChange={(e) => { s.weight = Number(e.target.value); repaint(); }} onMouseUp={() => save(d)} /><b className="num s5-wv">{wt}</b></> : null}
               <Sw on={!!s.enabled} label={t("scripts.st.inRotation")} onClick={() => { s.enabled = !s.enabled; save(d); render(); }} /></div>
           ); })}</div></div>
-        <div className="field"><label>{t("scripts.st.breakIns")}</label>{brk("deal", "dealN", t("scripts.st.deal"))}{brk("brand", "brandN", t("scripts.st.brand"))}</div>
+        <div className="field"><label className="between"><span>{t("scripts.st.breakIns")}</span><span className="small muted">{t("scripts.st.brkHint")}</span></label>{BREAKS.map((b) => brk(b.id, label(b.name)))}</div>
       </div>
     </>
   );

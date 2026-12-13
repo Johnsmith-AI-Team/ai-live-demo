@@ -201,12 +201,12 @@
     "weight": "Weight",
     "inRotation": "In rotation",
     "breakIns": "Break-ins",
-    "deal": "Deal break-in",
-    "brand": "Brand break-in",
     "every": "Every {n} products",
     "loopsN": "{n} rounds",
     "loopsEnd": "Loops until the end",
-    "insEvery": "{what} every {n}"
+    "insEvery": "{what} every {n}",
+    "brkHint": "Edit the line and visuals in the studio",
+    "editVis": "Edit line and visuals"
   },
   "tl": {
     "title": "Script timeline",
@@ -336,7 +336,8 @@
     "kBrandNo": "No brand profile yet",
     "allN": "Select all · {n}",
     "selN": "{n} selected",
-    "tplHint": "No spreadsheet yet?"
+    "tplHint": "No spreadsheet yet?",
+    "keepsCurrent": "Keeps current footage"
   },
   "readyMark": "✓ Ready",
   "fr": {

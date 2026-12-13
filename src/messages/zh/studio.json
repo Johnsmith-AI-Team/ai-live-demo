@@ -119,7 +119,9 @@
     "selNone": "不绑时播通用片段 {name}",
     "selNoneX": "不绑时用主播形象",
     "saved": "已绑定 {n} 段片段",
-    "useGeneral": "改为播通用片段"
+    "useGeneral": "改为播通用片段",
+    "selKeep": "不绑时接着播当前画面 {name}",
+    "useCurrent": "改为接着播当前画面"
   },
   "guides": "互动",
   "noQa": "还没有问答",
@@ -179,5 +181,13 @@
   "cardAll": "整场统一",
   "bgLocked": "{name} 是实景拍摄的，背景跟着视频走",
   "bgLockedTip": "实景拍摄的主播换不了场景",
-  "bgChange": "去改主播"
+  "bgChange": "去改主播",
+  "more": "更多",
+  "guidesSub": "有人进场、关注、点赞时叠的贴片",
+  "guideKeeps": "互动不换画面，主播接着播当前商品的片段",
+  "keepsCurrent": "没绑片段，接着播当前画面：{name}",
+  "when": "什么时候插",
+  "brkOff": "没开",
+  "brkOnN": "{n} 个开着",
+  "brkSame": "和「商品和话术」里讲解策略的插播是同一份设置"
 }

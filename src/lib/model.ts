@@ -44,7 +44,8 @@ export const scriptReady = (s: Script | undefined) => !!s && !!s.enabled && s.re
 export const freshScript = (pid: string): Script => Object.assign({ enabled: true, weight: 60, loops: 2 }, SCRIPTS[pid as keyof typeof SCRIPTS]);
 
 /* ---------- 复刻主播片段 ---------- */
-/** links：绑定到的直播元素，p:商品 / q:问答 / g:主动互动 / b:插播；一个片段可绑多处，一个元素也可绑多段。pid 是第一个绑定的商品，给旧代码读 */
+/** links：绑定到的直播元素，p:商品 / q:问答 / b:插播；一个片段可绑多处，一个元素也可绑多段。pid 是第一个绑定的商品，给旧代码读。
+    主动互动（g:）不换画面、不绑片段：嘴上回应，画面接着播当前商品 */
 export type Clip = { id: string; name: string; dur: string; st: "ready" | "review" | "failed" | "notcloned" | "uploading" | "training"; pid: string | null; mb: number; general?: boolean; why?: string; links?: string[]; pg?: number; auto?: boolean; tr?: boolean };
 const CUTS = ["Closeup", "Pour", "Detail", "Hands_On", "Unbox", "Angle"];
 export const isClone = (h: { kind?: string } | undefined) => !!h && (h.kind === "Clone" || h.kind === "Custom");
@@ -79,13 +80,28 @@ export function clipsFor(hid: string): Clip[] {
   }
   return l;
 }
-export const linksOf = (c: Clip): string[] => { if (!c.links) c.links = c.pid ? ["p:" + c.pid] : []; return c.links; };
+export const linksOf = (c: Clip): string[] => {
+  if (!c.links) c.links = c.pid ? ["p:" + c.pid] : [];
+  if (c.links.some((k) => k.startsWith("g:"))) c.links = c.links.filter((k) => !k.startsWith("g:"));
+  return c.links;
+};
 const syncPid = (c: Clip) => { const p = linksOf(c).find((k) => k.startsWith("p:")); c.pid = p ? p.slice(2) : null; };
 /** 某个直播元素绑定的片段（按片段库顺序播放） */
-export const clipsOfEl = (d: Draft, key: string) => (cloneOn(d) ? clipsFor(d.host!).filter((c) => c.st !== "notcloned" && linksOf(c).includes(key)) : []);
+export const clipsOfEl = (d: Draft, key: string) => (cloneOn(d) && !key.startsWith("g:") ? clipsFor(d.host!).filter((c) => c.st !== "notcloned" && linksOf(c).includes(key)) : []);
 export const clipOfP = (d: Draft, pid: string) => clipsOfEl(d, "p:" + pid)[0];
 /** 没绑片段时播的通用片段 */
 export const generalClip = (d: Draft) => (cloneOn(d) ? clipsFor(d.host!).find((c) => c.general && clipUsable(c)) : undefined);
+/** 没绑片段时播什么：排好的段落（商品、插播）播中心片段；临时插进来的回应（问答、互动）接着播当前商品的片段，
+    当前商品也没有片段再播中心片段。curPid 是这时正在讲的商品（问答取它关联的第一个商品，没有就取第一个商品） */
+export function idleClips(d: Draft, key: string, curPid?: string | null): Clip[] {
+  const g = generalClip(d);
+  if (/^[qg]:/.test(key)) {
+    const pid = curPid || d.products[0];
+    const pc = pid ? clipsOfEl(d, "p:" + pid).filter(clipUsable) : [];
+    if (pc.length) return pc;
+  }
+  return g ? [g] : [];
+}
 export function setClipLinks(d: Draft, key: string, ids: string[]) {
   clipsFor(d.host!).forEach((c) => {
     const l = linksOf(c), on = ids.includes(c.id), had = l.includes(key);
