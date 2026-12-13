@@ -14,7 +14,7 @@ import { closeOverlay, currentOverlay, openMenu, openModal, toast } from "../../
 import { go, route } from "../../lib/router";
 import { render, repaint, save, useVersion } from "../../lib/store";
 import { Room, SCENES2 } from "../create/room";
-import { ArtEl, assetOf, BREAKS, CARD_POS, clone, customFrom, KIND_IC, ProdImg, QAS, reduce, reId, seedBreak, Stage, sticker, syncGeneral, uid, VidEl, vis } from "./art";
+import { ArtEl, assetOf, BREAKS, CARD_POS, CARD_STYLES, cardStyleOf, clone, customFrom, KIND_IC, ProdCard, ProdImg, QAS, reduce, reId, seedBreak, Stage, sticker, syncGeneral, uid, VidEl, vis } from "./art";
 import { SecHead } from "./avatar";
 import { type BD, cur, type Layer } from "./data";
 import { openLib } from "./library";
@@ -157,8 +157,9 @@ export function VisualsSection({ d }: { d: BD }) {
                   <div className="s4-tpl">{tplsOf(d).map((r) => <button key={r} className={d.scene === r ? "on" : ""} onClick={() => setScene(r)} title={label(SCENES2[r]!.name)}><span className="s4-tpi"><RoomTpl id={r} /></span></button>)}</div>
                   <button className="s4-lnk" onClick={() => openLib("bg")}><Icon n="image" />{t("studio.moreBg")}<Icon n="chev" /></button>
                 </div>
-                <div className="field"><label>{t("studio.productCard")}</label><Seg k="vcard" opts={[["Bottom", t("studio.bottom")], ["Side", t("studio.side")], ["Hidden", t("studio.hidden")]]} val={pos} on={setCard} /></div>
-                <div className="field"><label htmlFor="banner">{t("studio.banner")}</label><input id="banner" className="input" maxLength={44} value={d.banner} onChange={(e) => { d.banner = e.target.value; const L = G.find((x) => x.kind === "banner"); if (L) L.hidden = !e.target.value; save(d); repaint(); }} /></div>
+                <div className="field"><label>{t("studio.productCard")}</label><Seg k="vcard" opts={[["Bottom", t("studio.bottom")], ["Side", t("studio.side")], ["Hidden", t("studio.hidden")]]} val={pos} on={setCard} />
+                  {pos !== "Hidden" && <div className="s4-csr"><span className="small muted">{t("studio.cardStyle")}</span><Seg k="vcs" opts={CARD_STYLES.map((k) => [k, t("studio.cs." + k)] as [string, ReactNode])} val={cardStyleOf(d)} on={setCardStyle} /></div>}
+                </div>
               </>
             ) : (
               <>
@@ -198,6 +199,27 @@ export function setCard(pos: string) {
   if (pos === "Hidden") { card.hidden = true; d.layout = "Hidden"; }
   else { Object.assign(card, CARD_POS["Product card · " + pos], { hidden: false }); d.layout = "Product card · " + pos; glide(); }
   save(d); render();
+}
+/** 商品贴片样式：整场统一；画室里能撤销 */
+function setCardStyle(k: string) {
+  const d = cur(); if (!d) return; mut(d);
+  if (k === "classic") delete d.cardStyle; else d.cardStyle = k;
+  save(d); render();
+}
+/** 画室里选样式：每种样式一张小样（用当前这场的商品） */
+function CardStyles({ d, pid }: { d: BD; pid?: string | null }) {
+  const { t } = useTx();
+  const now = cardStyleOf(d);
+  return (
+    <div className="s4-csg" role="radiogroup" aria-label={t("studio.cardStyle")}>
+      {CARD_STYLES.map((k) => (
+        <button key={k} role="radio" aria-checked={now === k} className={now === k ? "on" : ""} onClick={() => setCardStyle(k)}>
+          <span className="s4-csv" aria-hidden="true"><span className="s4-csa"><ProdCard d={d} pid={pid} cs={k} /></span></span>
+          <b>{t("studio.cs." + k)}</b>
+        </button>
+      ))}
+    </div>
+  );
 }
 /** 进画室；back 是点完成后回去的页面（默认回画面页） */
 export function openStudio(arg: string, back = "") {
@@ -512,7 +534,10 @@ export function Right({ d, c }: { d: BD; c: Ctx }) {
         <div className="s4-row"><span className="s4-lab">{t("studio.play")}</span><Seg k="vplay" opts={[["once", t("studio.once")], ["loop", t("studio.loop")]]} val={L.loop ? "loop" : "once"} on={(v) => { mut(d); L.loop = v === "loop"; save(d); render(); }} /></div>
       </div>
     ) : L.kind === "card" ? (
-      <div className="s4-sec"><div className="s4-sh"><b>{t("studio.position")}</b></div><Seg k="lcard" opts={[["Bottom", t("studio.bottom")], ["Side", t("studio.side")]]} val={L.x > 30 ? "Side" : "Bottom"} on={(v) => cardTo(L.id, v)} /></div>
+      <>
+        <div className="s4-sec"><div className="s4-sh"><b>{t("studio.position")}</b></div><Seg k="lcard" opts={[["Bottom", t("studio.bottom")], ["Side", t("studio.side")]]} val={L.x > 30 ? "Side" : "Bottom"} on={(v) => cardTo(L.id, v)} /></div>
+        <div className="s4-sec"><div className="s4-sh"><b>{t("studio.cardStyle")}</b><span className="small muted">{t("studio.cardAll")}</span></div><CardStyles d={d} pid={c.pid} /></div>
+      </>
     ) : null;
     const al: Array<[string, string, string]> = [["l", "alignL", "studio.al.l"], ["c", "alignC", "studio.al.c"], ["r", "alignR", "studio.al.r"], ["t", "alignT", "studio.al.t"], ["m", "alignM", "studio.al.m"], ["b", "alignB", "studio.al.b"]];
     body = (
@@ -561,7 +586,9 @@ export function Right({ d, c }: { d: BD; c: Ctx }) {
           <div className="s4-sh"><b>{t("studio.background")}</b><button className="btn xs ghost" onClick={() => openLib("bg")}><Icon n="folder" />{t("studio.assets")}</button></div>
           <div className="s4-tpl">{tplsOf(d).map((r) => <button key={r} className={d.scene === r ? "on" : ""} onClick={() => setScene(r)} title={label(SCENES2[r]!.name)}><span className="s4-tpi"><RoomTpl id={r} /></span></button>)}</div>
         </div>
-        <div className="s4-sec"><div className="s4-sh"><b>{t("studio.productCard")}</b></div><Seg k="scard" opts={[["Bottom", t("studio.bottom")], ["Side", t("studio.side")], ["Hidden", t("studio.hidden")]]} val={cardPos(c.layers)} on={setCard} /></div>
+        <div className="s4-sec"><div className="s4-sh"><b>{t("studio.productCard")}</b></div><Seg k="scard" opts={[["Bottom", t("studio.bottom")], ["Side", t("studio.side")], ["Hidden", t("studio.hidden")]]} val={cardPos(c.layers)} on={setCard} />
+          {cardPos(c.layers) !== "Hidden" && <><div className="s4-sh s4-csh"><b>{t("studio.cardStyle")}</b><span className="small muted">{t("studio.cardAll")}</span></div><CardStyles d={d} /></>}
+        </div>
         {nP > 0 && <div className="s4-sec"><button className="btn s4-wide" onClick={overAll}><Icon n="refresh" />{t("studio.applyAll")}</button></div>}
       </>
     );

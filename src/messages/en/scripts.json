@@ -366,5 +366,10 @@
   "goneTag": "Removed from library",
   "goneRm": "Remove from this live",
   "repickTitle": "Pick new products",
-  "repickSub": "Confirming replaces the current {n} products. Scripts are kept. Cancel to keep things as they are."
+  "repickSub": "Confirming replaces the current {n} products. Scripts are kept. Cancel to keep things as they are.",
+  "confirm1": "Confirm",
+  "confirmNext": "Confirm & next",
+  "confirmedOne": "Confirmed {name}",
+  "confirmUndo": "Undo",
+  "confirmedTag": "Confirmed"
 }

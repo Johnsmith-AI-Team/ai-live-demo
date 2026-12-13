@@ -21,7 +21,7 @@ export function stopAudio() {
   if (playing) { playing = null; emit(); }
   stopHooks.forEach((f) => f());
 }
-/** o：按调过的语速、音量试听（主播和声音里的调音） */
+/** o：按调过的语速、音量播（主播和声音里的调音） */
 export function playVoice(id: string, o?: { rate?: number; vol?: number }) {
   const was = playing === id;
   stopAudio();

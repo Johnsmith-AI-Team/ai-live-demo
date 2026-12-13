@@ -165,5 +165,16 @@
   "vshow": "Frame",
   "vfill": "Full frame",
   "vbox": "Small window",
-  "fillTip": "Covers the whole frame, above every layer. Switch to Small window to move or resize it."
+  "fillTip": "Covers the whole frame, above every layer. Switch to Small window to move or resize it.",
+  "sample": "Sample",
+  "cardLeft": "{n} left",
+  "cardLow": "Only {n} left",
+  "cardStyle": "Style",
+  "cs": {
+    "classic": "Classic",
+    "dark": "Dark",
+    "bold": "Bold",
+    "mini": "Mini"
+  },
+  "cardAll": "Same for the whole live"
 }

@@ -366,5 +366,10 @@
   "goneTag": "已移出商品库",
   "goneRm": "从这场移除",
   "repickTitle": "重新选商品",
-  "repickSub": "确认后替换现在的 {n} 个商品，话术会保留；取消则不变。"
+  "repickSub": "确认后替换现在的 {n} 个商品，话术会保留；取消则不变。",
+  "confirm1": "确认",
+  "confirmNext": "确认，下一条",
+  "confirmedOne": "已确认 {name}",
+  "confirmUndo": "撤销",
+  "confirmedTag": "已确认"
 }

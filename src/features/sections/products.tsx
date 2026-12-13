@@ -304,6 +304,19 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
   const u = unconfirmed(d), uOk = u.filter((x) => !probs(d, x).length);
   const needFix = (n: number) => t(n === 1 ? "scripts.needFix1" : "scripts.needFixN", { n });
   const toConfirm = (n: number) => t(n === 1 ? "scripts.toConfirm1" : "scripts.toConfirmN", { n });
+  // 单条确认：确认完自动跳到下一条待确认的，toast 里能撤销
+  const okOne = s.enabled && s.ready === false && !probs(d, pid).length;
+  const nextOf = () => { const r = unconfirmed(d).filter((x) => x !== pid && !probs(d, x).length); return r.find((x) => d.products.indexOf(x) > d.products.indexOf(pid)) || r[0]; };
+  const nx = okOne ? nextOf() : undefined;
+  const confirmOne = () => {
+    if (!okOne) return;
+    if (ED.dirty) { ED.dirty = false; commitEd(); }
+    const was = pid; d.scripts[was]!.ready = true; save(d);
+    if (nx) UI.sel = nx;
+    render();
+    if (nx) setTimeout(() => document.querySelector(".s5-sl .sl.on")?.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }), 30);
+    toast(m("scripts.confirmedOne", { name: p.name }), { label: m("scripts.confirmUndo"), on: () => { d.scripts[was]!.ready = false; UI.sel = was; save(d); render(); } });
+  };
   const confirmAll = () => { let n = 0; unconfirmed(d).forEach((x) => { if (!probs(d, x).length) { d.scripts[x]!.ready = true; n++; } }); save(d); render(); toast(m("scripts.confirmedN", { n })); };
   const item = (x: string) => {
     const q = prodOf(x)!;
@@ -352,12 +365,15 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
             <button className="s5-tbb" onClick={() => { if (ED.dirty) { ED.dirty = false; commitEd(); } openTimeline(pid); }}><Icon n="layers" />{t("scripts.timeline")}</button>
           </div>
           <div key={pid + ":" + ED.gen + ":" + text} className="s5-ed" contentEditable suppressContentEditableWarning spellCheck={false} data-s5ed={pid} data-ph={t("scripts.edPh")} data-no-i18n="1"
-            onInput={() => { ED.dirty = true; }} onBlur={() => { if (ED.dirty) { ED.dirty = false; commitEd(); ED.needR = true; } }}>
+            onInput={() => { ED.dirty = true; }} onKeyDown={(e) => { if (okOne && e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); confirmOne(); } }} onBlur={() => { if (ED.dirty) { ED.dirty = false; commitEd(); ED.needR = true; } }}>
             <EdBody text={text} pid={pid} />
           </div>
           <div className="between s5-sf">
             <label className="row small" style={{ gap: 8 }}><Sw on={!!s.enabled} label={t("scripts.present")} onClick={() => { s.enabled = !s.enabled; save(d); render(); }} />{t("scripts.present")}</label>
-            <span className="small muted">{s.ready === false && !probs(d, pid).length ? <ChipFor d={d} pid={pid} /> : null}</span>
+            <span className="row s5-cf">
+              {s.ready === false && !probs(d, pid).length ? <ChipFor d={d} pid={pid} /> : s.enabled && !probs(d, pid).length ? <span className="s5-okd"><Icon n="check" />{t("scripts.confirmedTag")}</span> : null}
+              {okOne && <button className="btn sm primary s5-c1" onClick={confirmOne} title="⌘↵"><Icon n="check" />{t(nx ? "scripts.confirmNext" : "scripts.confirm1")}</button>}
+            </span>
           </div>
         </div>
       </div>

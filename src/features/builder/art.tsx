@@ -109,14 +109,34 @@ function ProdImg({ p, cls }: { p: NonNullable<ReturnType<typeof prodOf>>; cls: s
 }
 export { ProdImg };
 function LayerInner({ d, L, pid, art, flip }: { d: Draft; L: Layer; pid?: string | null; art?: string; flip?: boolean }) {
-  const { t } = useTx();
   if (L.kind === "sticker") return <ArtEl k={art || L.art} flip={flip} />;
   if (L.kind === "banner") { const tx = L.text != null ? L.text : d.banner; return <div className="s4-ban" data-gban={L.text == null ? "1" : undefined}>{tx || " "}</div>; }
   if (L.kind === "video") return <VidEl tint={L.tint} dur={L.dur} loop={L.loop} />;
   if (L.kind === "qa") return <div className="s4-qa"><div className="s4-qq"><i>{(L.u || "v")[0]!.toUpperCase()}</i><span><b>{L.u || "viewer"}</b>{L.q}</span></div><div className="s4-qaa">{L.a}</div></div>;
-  const p = prodOf(pid || d.products[0]);
-  return p ? <div className="s4-card"><ProdImg p={p} cls="s4-pimg" /><span className="s4-cn"><b>{p.name}</b><i>{money(p.price)}</i></span><em>{t("studio.buy")}</em></div>
-    : <div className="s4-card empty"><span className="s4-cn"><b>{t("studio.productCard")}</b></span></div>;
+  return <ProdCard d={d} pid={pid} side={L.x > 30} />;
+}
+/* ---------- 商品贴片：像真直播间里的商品卡（序号、主图、名称、规格、价格、购买）；还没加商品时按背景放一件示例 ---------- */
+export const CARD_STYLES = ["classic", "dark", "bold", "mini"] as const;
+const SAMPLE: Record<string, string> = { rose: "p8", sage: "p8", vanity: "p8", slate: "p5" };
+export const cardStyleOf = (d: Draft) => (d as BD).cardStyle || "classic";
+export function ProdCard({ d, pid, side, cs }: { d: Draft; pid?: string | null; side?: boolean; cs?: string }) {
+  const { t } = useTx();
+  const real = prodOf(pid || d.products[0]);
+  const p = (real || prodOf(SAMPLE[d.scene || ""] || "p1"))!;
+  const st = cs || cardStyleOf(d), n = real ? Math.max(1, d.products.indexOf(real.id) + 1) : 1;
+  const low = p.stock < 150;
+  return (
+    <div key={st} className={`s4-card cs-${st}${side ? " cs-side" : ""}${real ? "" : " sample"}`}>
+      <span className="s4-pw"><ProdImg p={p} cls="s4-pimg" /><i className="s4-rank num">{n}</i></span>
+      <span className="s4-cn">
+        <b>{p.name}</b>
+        {st === "bold" ? <span className="s4-stk"><span><i style={{ width: `${Math.max(18, Math.min(92, 100 - p.stock / 6))}%` }} /></span>{t(low ? "studio.cardLow" : "studio.cardLeft", { n: p.stock })}</span> : <small>{p.variant}</small>}
+        <span className="s4-pr num">{money(p.price)}</span>
+      </span>
+      <em>{st === "mini" ? <Icon n="bag" /> : <>{st === "bold" ? <Icon n="bag" /> : null}{t("studio.buy")}</>}</em>
+      {!real && <u className="s4-samp">{t("studio.sample")}</u>}
+    </div>
+  );
 }
 /* ---------- 4. 复刻主播片段的画面（原型里没有真视频：用直播间 + 主播 + 商品，按播放进度推镜头来模拟） ---------- */
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;

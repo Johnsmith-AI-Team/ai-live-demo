@@ -29,6 +29,8 @@ export type BD = Draft & {
   recheck?: Record<string, string>; confirmed?: Record<string, boolean>; liveLang?: string;
   voiceRate?: number; voiceVol?: number; voiceManual?: boolean; vis?: Vis; custom?: Record<string, boolean>;
   ov?: Record<string, boolean>; format?: string;
+  /** 商品贴片样式，整场统一：classic 经典 / dark 深色 / bold 醒目 / mini 迷你 */
+  cardStyle?: string;
 };
 
 /** 当前路由上的草稿 */
