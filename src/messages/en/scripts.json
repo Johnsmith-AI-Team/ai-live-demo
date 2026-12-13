@@ -337,7 +337,9 @@
     "allN": "Select all · {n}",
     "selN": "{n} selected",
     "tplHint": "No spreadsheet yet?",
-    "keepsCurrent": "Keeps current footage"
+    "keepsCurrent": "Keeps current footage",
+    "clipMine": "Picked by you",
+    "clipAuto": "Picked by the question"
   },
   "readyMark": "✓ Ready",
   "fr": {

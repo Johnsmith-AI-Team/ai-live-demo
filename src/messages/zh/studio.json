@@ -120,8 +120,15 @@
     "selNoneX": "不绑时用主播形象",
     "saved": "已绑定 {n} 段片段",
     "useGeneral": "改为播通用片段",
-    "selKeep": "不绑时接着播当前画面 {name}",
-    "useCurrent": "改为接着播当前画面"
+    "qTitle": "被问到时播哪段",
+    "auto": "按问题自动挑",
+    "autoNow": "现在会播 {name} · {what}",
+    "autoKeep": "没有更贴的，接着播当前画面 {name}",
+    "thisProd": "这件商品",
+    "askHint": "以后有人这么问，所有直播都播这段",
+    "autoHint": "按「拍的是什么」从这件商品的片段里挑",
+    "askSaved": "记住了：以后这么问都播 {name}",
+    "askCleared": "改回按问题自动挑"
   },
   "guides": "互动",
   "noQa": "还没有问答",
@@ -185,9 +192,12 @@
   "more": "更多",
   "guidesSub": "有人进场、关注、点赞时叠的贴片",
   "guideKeeps": "互动不换画面，主播接着播当前商品的片段",
-  "keepsCurrent": "没绑片段，接着播当前画面：{name}",
   "when": "什么时候插",
   "brkOff": "没开",
   "brkOnN": "{n} 个开着",
-  "brkSame": "和「商品和话术」里讲解策略的插播是同一份设置"
+  "brkSame": "和「商品和话术」里讲解策略的插播是同一份设置",
+  "pickOther": "换一段",
+  "howAsk": "你指定的：以后有人这么问，所有直播都播这段",
+  "howWhat": "按问题挑的：「{what}」",
+  "howKeep": "没有更贴的片段，接着播当前画面"
 }

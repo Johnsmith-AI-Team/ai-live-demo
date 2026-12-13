@@ -242,7 +242,13 @@
     "retraining": "重新训练中 {n}%",
     "deletedName": "已删除「{name}」",
     "vidsN": "{name} 等 {n} 段 · 合计 {time}",
-    "withHost": "随主播一起训练"
+    "withHost": "随主播一起训练",
+    "what": "拍的是什么",
+    "whatAuto": "按文件名先填的",
+    "whatPh": "比如：黑色釉面，拿在手上",
+    "whatHint": "观众问到这件商品时，按这句挑片段",
+    "asks": "被这样问时播它",
+    "askDropped": "已移除这个问法"
   },
   "tips": {
     "title": "上一场的建议",

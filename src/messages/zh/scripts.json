@@ -337,7 +337,9 @@
     "allN": "全选 · {n} 条",
     "selN": "已选 {n} 条",
     "tplHint": "还没有表格？",
-    "keepsCurrent": "接着播当前画面"
+    "keepsCurrent": "接着播当前画面",
+    "clipMine": "你指定的",
+    "clipAuto": "按问题挑的"
   },
   "readyMark": "✓ 已就绪",
   "fr": {

@@ -1,7 +1,7 @@
 /* 直播中弹幕的自动回复（原型 Step 6 S6X.answer / compose / qaOf / rulesOf，Step 7 中控台复用）
    与 ④ 互动与问答用同一份本场问答数据 d.qa、回答规范 d.rules */
 import { qaSeed } from "../../lib/data";
-import { plain, prodOf, textOf } from "../../lib/model";
+import { cloneOn, pickClip, plain, prodOf, textOf, whatOf } from "../../lib/model";
 import type { Draft } from "../../lib/types";
 import { kb } from "../library/kb-data";
 
@@ -27,7 +27,7 @@ const pvLines = (d: Draft, pid: string) => (plain(textOf(d.scripts[pid])).match(
 
 /** AI 回答用到的知识：通用问答、商品知识、通用知识、品牌资料（本场问答没匹配上时按这个顺序找） */
 export type KnowSrc = "faq" | "ai" | "doc" | "brand";
-export type Answer = { kind: "qa" | "ai" | "talk" | "fb" | "none"; a?: string; pub?: string; why?: string; src?: KnowSrc };
+export type Answer = { kind: "qa" | "ai" | "talk" | "fb" | "none"; a?: string; pub?: string; why?: string; src?: KnowSrc; e?: QaEntry };
 const score = (ws: string[], qq: string) => { const a = words(qq); if (!a.length || !ws.length) return 0; const hit = a.filter((y) => ws.some((x) => x.slice(0, 5) === y.slice(0, 5))).length; return Math.round((hit / Math.max(a.length, ws.length)) * 100); };
 const first2 = (t: string) => (t.match(/[^.!?]+[.!?]+/g) || [t]).slice(0, 2).join(" ").trim();
 const DOC_HINT: Array<[RegExp, RegExp]> = [[/ship|deliver|arriv/i, /ship/i], [/return|refund|exchange|fit/i, /return/i], [/pay|cash|card|cod\b/i, /pay/i], [/warrant|broke|break|repair|after/i, /warrant|after/i]];
@@ -59,15 +59,17 @@ export function answer(d: Draft, text: string): Answer {
     const v = Math.round((hit / Math.max(a.length, ws.length)) * 100);
     if (v > sc) { sc = v; best = e; }
   }));
-  if (best && sc >= 60) return { kind: "qa", a: (best as QaEntry).a, pub: (best as QaEntry).pub?.trim() || undefined };
+  if (best && sc >= 60) return { kind: "qa", a: (best as QaEntry).a, pub: (best as QaEntry).pub?.trim() || undefined, e: best as QaEntry };
   if (mode === "qa") return { kind: "none", why: "No prepared answer matches. With Matched Q&A only, the host stays quiet." };
   const k = fromKnowledge(d, text, ws); if (k) return k;
   if (/^(hi|hey|hello|yo|good (morning|evening))\b/i.test(text.trim())) return { kind: "talk", a: "Hi! Welcome in. Ask me anything about today’s products." };
   return { kind: "fb", a: rulesOf(d).fallback };
 }
-/** 中控弹幕的最终回复文字（原型 s7 reply） */
-export function reply(d: Draft, u: string, q: string): { kind: Answer["kind"]; a: string; pub?: string; why?: string; src?: KnowSrc } {
+/** 中控弹幕的最终回复文字（原型 s7 reply）；复刻主播回答时，按问题挑到的片段一并带上（clip：片段名，cw：拍的是什么） */
+export function reply(d: Draft, u: string, q: string): { kind: Answer["kind"]; a: string; pub?: string; why?: string; src?: KnowSrc; clip?: string; cw?: string } {
   const r = answer(d, q);
   const a = r.a ? (r.kind === "qa" || r.kind === "ai" ? compose(d, u, q, r.a) : (rulesOf(d).name ? "@" + u + ", " : "") + r.a) : "";
-  return { kind: r.kind, a, pub: r.pub, why: r.why, src: r.src };
+  const pk = cloneOn(d) && (r.kind === "qa" || r.kind === "ai") ? (r.e ? pickClip(d, [q, r.e.q, ...r.e.sim], r.e.prods[0]) : pickClip(d, [q])) : null;
+  return { kind: r.kind, a, pub: r.pub, why: r.why, src: r.src, clip: pk?.c ? pk.c.name.replace(/\.(mp4|mov)$/i, "") : undefined, cw: pk?.c ? whatOf(pk.c) : undefined };
 }
+

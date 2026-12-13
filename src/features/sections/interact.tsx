@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { Icon } from "../../components/icon";
 import { INTERACTION_MODES, qaSeed, samplesOf, SCRIPTS } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
-import { clipsOfEl, cloneOn, prodOf } from "../../lib/model";
+import { cloneOn, prodOf, qaPick } from "../../lib/model";
 import { runAct } from "../../lib/actions";
 import { closeOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { render, repaint, save, useApp, useVersion } from "../../lib/store";
@@ -183,7 +183,8 @@ function QaRow({ d, e }: { d: Draft; e: Qa }) {
 function QaEd({ d, e }: { d: Draft; e: Qa }) {
   const { t } = useTx();
   const vis = (d.vis as { qa?: Record<string, unknown> } | undefined)?.qa?.[e.id];
-  const qc = cloneOn(d) ? clipsOfEl(d, "q:" + e.id) : null;
+  // 被问到时播哪段：按问题自动挑（或手动指定过的），挑不到接着播当前画面
+  const pk = cloneOn(d) ? qaPick(d, e.id) : null, qc = pk ? (pk.c ? [pk.c] : []) : null;
   const sv = () => save(d);
   return (
     <div className="s6-qe">
@@ -204,7 +205,7 @@ function QaEd({ d, e }: { d: Draft; e: Qa }) {
             <ProdPick multi ids={d.products} value={e.prods} empty={t("scripts.chipAll")} onChange={(v) => { e.prods = v; sv(); }} /></div>
           <div className="field"><label>{t("scripts.ia.showBag")}</label>
             <ProdPick ids={d.products} value={e.bag ? [e.bag] : []} empty={t("scripts.ia.noBag")} onChange={(v) => { e.bag = v[0] || ""; sv(); }} />
-            {qc ? <div className="field"><label>{t("scripts.colClip")}</label><ClipCell d={d} cs={qc} cls="s6-ck" none={t("scripts.ia.keepsCurrent")} on={() => runAct("clipBind:q:" + e.id)} /></div> : null}
+            {qc ? <div className="field"><label>{t("scripts.colClip")}</label><ClipCell d={d} cs={qc} cls="s6-ck" none={t("scripts.ia.keepsCurrent")} meta={pk?.how === "ask" ? t("scripts.ia.clipMine") : t("scripts.ia.clipAuto")} on={() => runAct("clipBind:q:" + e.id)} /></div> : null}
           </div>
         </div>
         <div className="s6-qv"><span className="s6-qvi"><Icon n="layers" /></span><span className="grow"><b>{t("scripts.ia.qaVisuals")}</b><span className="small muted">{vis ? t("scripts.chipVisuals") : t("scripts.ia.defaultLook")}</span></span><button className="btn sm ghost" onClick={() => runAct("s4Open:qa:" + e.id)}><Icon n="wand" />{t("scripts.ia.editStudio")}</button></div>

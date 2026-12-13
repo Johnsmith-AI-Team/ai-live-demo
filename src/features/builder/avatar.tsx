@@ -8,7 +8,7 @@ import { Icon } from "../../components/icon";
 import { registerAction, runAct } from "../../lib/actions";
 import { HOSTS, VOICES } from "../../lib/data";
 import { lb, m, useTx } from "../../lib/i18n";
-import { type Clip, clipSecs, isClone, linksOf, prodOf, textOf, voiceOf } from "../../lib/model";
+import { type Clip, clipSecs, dropAsk, isClone, linksOf, prodOf, textOf, voiceOf, whatOf } from "../../lib/model";
 import { closeOverlay, openDrawer, openMenu, openModal, toast } from "../../lib/overlay";
 import { type HostBg, hostBg, hostOf, now, render, repaint, retrainHost, retrainPct, S, save, trainPct, useVersion } from "../../lib/store";
 import { trainAvatarModal } from "../library/train";
@@ -432,7 +432,7 @@ function ClipCard({ d, c }: { d: BD; c: Clip }) {
     : c.st === "training" ? <span>{c.tr ? t("builder.clips.withHost") : t("builder.clips.left", { n: Math.max(1, Math.ceil(((100 - pg) / 100) * 12)) })}</span>
     : c.st === "review" ? <span>{t("builder.clips.reviewing")}</span>
     : c.st === "notcloned" || c.st === "uploading" ? <span>{t("builder.clips.notTrained")}</span>
-    : <span>{lk.length > 1 ? t("builder.clips.linkedN", { name: first, n: lk.length - 1 }) : lk.length ? t("builder.clips.linked", { name: first }) : c.general ? t("builder.clips.general") : t("builder.clips.notLinked")}</span>;
+    : <span>{lk.length > 1 ? t("builder.clips.linkedN", { name: first, n: lk.length - 1 }) : lk.length ? t("builder.clips.linked", { name: first }) : c.general ? t("builder.clips.general") : t("builder.clips.notLinked")}{!c.general && whatOf(c) ? <i className="s3-cw" data-no-i18n="1">{" · " + whatOf(c)}</i> : null}{c.asks?.length ? <i className="s3-cak"><Icon n="chat" />{c.asks.length}</i> : null}</span>;
   const op = (o: string) => () => clipOp(o, c.id);
   const act = c.st === "uploading" ? <button className="btn xs ghost" onClick={op("del")}>{t("builder.clips.cancelUp")}</button>
     : c.st === "notcloned" ? <button className="btn xs primary" onClick={() => train([c.id])}>{t("builder.clips.clone")}</button>
@@ -478,7 +478,9 @@ function ClipPreview({ d, c, list }: { d: BD; c: Clip; list: Clip[] }) {
   }, [cur0.on, c.id, dur]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); close(); }
+      const typing = (e.target as HTMLElement | null)?.closest?.("input,textarea");
+      if (typing && e.key !== "Escape") return;
+      if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); if (typing) { (typing as HTMLElement).blur(); return; } close(); }
       else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); go(e.key === "ArrowLeft" ? -1 : 1); }
       else if (e.key === " ") { e.preventDefault(); setSt((s) => ({ ...s, id: c.id, on: !s.on })); }
     };
@@ -504,7 +506,26 @@ function ClipPreview({ d, c, list }: { d: BD; c: Clip; list: Clip[] }) {
           <span className={`sdot ${ST_CLS[c.st]}`}><i />{c.st === "training" ? t("builder.clips.trainPct", { n: Math.round(c.pg || 0) }) : t("builder.clips.f." + c.st)}</span>
           <span className="small muted">{lk.length ? lk.map((k) => elLabel(d, k, t)).join(" · ") : c.general ? t("builder.clips.general") : t("builder.clips.notLinked")}</span>
         </div>
+        {!c.general ? <ClipWhat c={c} /> : null}
       </div>
+    </div>
+  );
+}
+/** 片段拍的是什么（被问到时按这个挑）、记下的问法（以后这么问都播它） */
+function ClipWhat({ c }: { c: Clip }) {
+  const { t } = useTx();
+  const auto = c.what === undefined;
+  return (
+    <div className="s3-pvw">
+      <label className="s3-pvwl"><span>{t("builder.clips.what")}</span>{auto ? <i>{t("builder.clips.whatAuto")}</i> : null}</label>
+      <input className="input sm" data-no-i18n="1" value={whatOf(c)} maxLength={60} placeholder={t("builder.clips.whatPh")} onChange={(e) => { c.what = e.target.value; save(); redrawClips(); }} />
+      <p className="small muted">{t("builder.clips.whatHint")}</p>
+      {c.asks?.length ? (
+        <div className="s3-asks">
+          <span className="s3-pvwl"><span>{t("builder.clips.asks")}</span></span>
+          <div className="s6-sims">{c.asks.map((a) => <span key={a} className="s6-sim" data-no-i18n="1">{a}<button aria-label={t("scripts.remove")} onClick={() => { dropAsk(c, a); save(); redrawClips(); toast(m("builder.clips.askDropped")); }}><Icon n="close" /></button></span>)}</div>
+        </div>
+      ) : null}
     </div>
   );
 }

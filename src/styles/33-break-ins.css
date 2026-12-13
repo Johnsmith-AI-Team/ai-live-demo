@@ -37,3 +37,39 @@
   .s4-views>button[aria-haspopup][aria-pressed=true]>span,.s4-brkw .select.csel,.field .s5-brk .select.csel{animation:none}
   .s4-brkw,.s4-views>button[aria-haspopup]>.ico:last-child{transition:none}
 }
+
+/* 第 37 轮（会议 6.4）：片段写清拍的是什么，被问到时按问题挑 */
+.s3-cw{font-style:normal}
+.s3-cak{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:0 5px;height:16px;border-radius:99px;background:var(--subtle);font-style:normal;font-size:10.5px;color:var(--fg-2);vertical-align:1px}
+.s3-cak .ico{width:10px;height:10px}
+/* 预览下面多了「拍的是什么」，大图跟着窗口高度收，矮屏也放得下 */
+.s3-pvb:has(.s3-pvw) .s3-pvst{height:clamp(300px, calc(100vh - 340px), 600px)}
+.s3-pvw{width:min(340px,100%);display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:12px;background:var(--surface);box-shadow:0 1px 0 var(--line),0 8px 24px rgb(0 0 0 / 8%);text-align:left;animation:bi-rise .35s var(--bi-ease) .05s both}
+.s3-pvwl{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;font-weight:650;color:var(--fg-2)}
+.s3-pvwl i{font-style:normal;font-weight:500;font-size:11px;color:var(--muted)}
+.s3-pvw .input{height:34px}
+.s3-pvw p{margin:0}
+.s3-asks{display:flex;flex-direction:column;gap:6px;margin-top:4px;padding-top:8px;border-top:1px solid var(--line)}
+.s3-asks .s6-sim{animation:bi-in .3s var(--bi-ease) both}
+
+.cb-auto{border-bottom:1px dashed var(--line);margin-bottom:4px}
+.cb-ai{display:grid;place-items:center;background:linear-gradient(135deg,rgb(243 240 255),rgb(236 246 255));color:rgb(92 80 200)}
+.cb-ai .ico{width:18px;height:18px}
+.s5-cb.cb-rd{border-radius:99px}
+.cb-row .cb-sug{animation:bi-in .3s var(--bi-ease) both}
+
+.s4-how{margin-top:8px;transition:background .3s ease,color .3s ease}
+.s4-how.ask{background:rgb(240 246 255);color:rgb(40 80 160)}
+.s4-how.ask .ico{color:rgb(60 110 200)}
+.s4-how.what{background:rgb(244 241 255);color:rgb(80 66 170)}
+.s4-how.what .ico{color:rgb(110 90 220)}
+.s4-how span{animation:bi-rise .3s var(--bi-ease) both}
+
+.s7-cfoot{display:flex;align-items:center;gap:6px;margin-top:4px;font-size:11.5px;color:var(--fg-2);min-width:0;animation:bi-in .35s var(--bi-ease) both}
+.s7-cfoot .ico{width:12px;height:12px;flex:none;color:rgb(110 90 220)}
+.s7-cfoot b{font-weight:650;white-space:nowrap}
+.s7-cfoot i{font-style:normal;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+@media (prefers-reduced-motion:reduce){
+  .s3-pvw,.s3-asks .s6-sim,.cb-row .cb-sug,.s4-how span,.s7-cfoot{animation:none}
+}

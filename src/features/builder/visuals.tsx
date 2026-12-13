@@ -9,7 +9,7 @@ import { type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode,
 import { Icon } from "../../components/icon";
 import { registerAction, runAct } from "../../lib/actions";
 import { m, useTx } from "../../lib/i18n";
-import { type Clip, clipAt, clipSlots, clipsOfEl, clipUsable, cloneOn, dropClipLink, generalClip, idleClips, prodOf, type Slot, textOf } from "../../lib/model";
+import { type Clip, clipAt, clipSlots, clipsOfEl, clipUsable, cloneOn, dropClipLink, generalClip, idleClips, prodOf, qaPick, type Slot, textOf, whatOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openMenu, openModal, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { hostOf, render, repaint, save, useVersion } from "../../lib/store";
@@ -82,7 +82,7 @@ export function elTotal(d: BD) {
 }
 /** 问答正在讲哪件商品：取它关联的第一个商品（没有就是第一个商品） */
 const curPidOf = (d: BD, k: string) => (k.startsWith("q:") ? qaOf(d).find((x) => x.id === k.slice(2))?.prods?.[0] : null) || d.products[0] || null;
-/** 这个元素实际播的片段：绑了就按顺序排满；没绑时商品、插播播中心片段，问答、互动接着播当前商品的片段 */
+/** 这个元素实际播的片段：绑了就按顺序排满；没绑时商品、插播播通用片段，问答、互动接着播当前商品的片段 */
 export function slotsOf(d: BD, total = elTotal(d)): { slots: Slot[]; bound: boolean } {
   if (!cloneOn(d)) return { slots: [], bound: false };
   const k = elKey(d), own = k ? clipsOfEl(d, k).filter(clipUsable) : [];
@@ -443,7 +443,11 @@ function Left({ d, c }: { d: BD; c: Ctx }) {
   // 元素多时给个搜索；有元素清单时图层在下面、各自滚动，中间的分隔条可拖动调高度（双击恢复）；通用视角没有清单，图层直接在上面
   const q = S4.q.trim().toLowerCase(), hit = (x: string) => !q || x.toLowerCase().includes(q);
   const search = (n: number) => (n > 8 ? <div className="search s4-q"><Icon n="search" /><input className="input sm" value={S4.q} placeholder={t("studio.findEl")} onChange={(e) => { S4.q = e.target.value; render(); }} /></div> : null);
-  const cs = (k: string) => { if (!clone) return null; const n = clipsOfEl(d, k).filter(clipUsable).length; return n ? <em>{t("studio.nClips", { n })}</em> : null; };
+  const cs = (k: string) => {
+    if (!clone) return null;
+    if (k.startsWith("q:")) { const c = qaPick(d, k.slice(2)).c; return c ? <em data-no-i18n="1">{whatOf(c)}</em> : null; }
+    const n = clipsOfEl(d, k).filter(clipUsable).length; return n ? <em>{t("studio.nClips", { n })}</em> : null;
+  };
   let list: ReactNode = null;
   if (S4.view === "product") {
     list = (
@@ -764,11 +768,22 @@ function ClipBlock({ d }: { d: BD }) {
       </div>
     );
   }
-  const reply = k.startsWith("q:");
+  // 问答：不直接绑，按问题挑；「换一段」把这个问法记到选中的片段上
+  if (k.startsWith("q:")) {
+    const pk = qaPick(d, k.slice(2)), shows = pk.c ? [pk.c] : idleClips(d, k, curPidOf(d, k)), show = shows[0];
+    return (
+      <div className="s4-sec">
+        <div className="s4-sh"><b>{t("studio.hostClips")}</b><button className="btn xs ghost" onClick={() => openClipBind(k)}><Icon n="refresh" />{t("studio.pickOther")}</button></div>
+        {shows.map((c) => row(c))}
+        <div className={`s4-cnone s4-how ${pk.how}`}><Icon n={pk.how === "ask" ? "pin" : pk.how === "what" ? "wand" : "info"} />
+          <span>{pk.how === "ask" ? t("studio.howAsk") : pk.how === "what" ? t("studio.howWhat", { what: whatOf(pk.c!) }) : show ? t("studio.howKeep") : t("studio.noClipHost")}</span></div>
+      </div>
+    );
+  }
   return (
     <div className="s4-sec">
       <div className="s4-sh"><b>{t("studio.hostClips")}</b><button className="btn xs ghost" onClick={() => openClipBind(k)}><Icon n="link" />{t(own.length ? "studio.changeClips" : "studio.bindClips")}</button></div>
-      {own.length ? own.map((c) => row(c, true)) : <div className="s4-cnone"><Icon n="info" /><span>{idle ? t(reply ? "studio.keepsCurrent" : "studio.playsGeneral", { name: nm(idle) }) : t("studio.noClipHost")}</span></div>}
+      {own.length ? own.map((c) => row(c, true)) : <div className="s4-cnone"><Icon n="info" /><span>{idle ? t("studio.playsGeneral", { name: nm(idle) }) : t("studio.noClipHost")}</span></div>}
       {own.filter(clipUsable).length > 1 ? <p className="small muted s4-cno">{t("studio.inOrderFill")}</p> : null}
     </div>
   );

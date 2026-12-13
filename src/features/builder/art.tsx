@@ -168,7 +168,7 @@ export function ClipThumb({ d, c, pid, n = 1 }: { d: Draft; c: Clip; pid?: strin
   );
 }
 /** 元素绑定的主播片段：缩略图 + 名字 + 段数时长；没绑就是虚线加号（商品表、问答编辑共用） */
-export function ClipCell({ d, cs, pid, cls = "", on, none }: { d: Draft; cs: Clip[]; pid?: string | null; cls?: string; on: () => void; none?: string }) {
+export function ClipCell({ d, cs, pid, cls = "", on, none, meta }: { d: Draft; cs: Clip[]; pid?: string | null; cls?: string; on: () => void; none?: string; meta?: string }) {
   const { t } = useTx();
   const bad = cs.find((x) => x.st === "failed"), c = bad || cs[0], secs = cs.reduce((a, x) => a + clipSecs(x), 0);
   return (
@@ -176,7 +176,7 @@ export function ClipCell({ d, cs, pid, cls = "", on, none }: { d: Draft; cs: Cli
       {c ? <ClipThumb d={d} c={c} pid={pid} n={cs.length} /> : <span className="clip-th add"><Icon n="plus" /></span>}
       {c ? (
         <span className="s5-ckt"><b className="ellipsis" data-no-i18n="1">{c.name.replace(/\.(mp4|mov)$/i, "")}</b>
-          <i>{bad ? t("builder.clips.f.failed") : [cs.length > 1 ? t("scripts.clipMeta", { n: cs.length, d: mmss(secs) }) : c.dur, cs.some((x) => x.st === "training" || x.st === "review") ? t("builder.clips.f.training") : ""].filter(Boolean).join(" · ")}</i></span>
+          <i>{bad ? t("builder.clips.f.failed") : meta ? meta : [cs.length > 1 ? t("scripts.clipMeta", { n: cs.length, d: mmss(secs) }) : c.dur, cs.some((x) => x.st === "training" || x.st === "review") ? t("builder.clips.f.training") : ""].filter(Boolean).join(" · ")}</i></span>
       ) : <span className="s5-ckt"><span className="muted">{none || t("scripts.generalClips")}</span></span>}
     </button>
   );

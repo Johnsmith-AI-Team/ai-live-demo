@@ -233,7 +233,7 @@ function model(d: BD, t: TFn) {
   const blk = L.blocks.find((b) => now >= b.t0 && now < b.t1) || null;
   const inPause = L.pauses.find((p) => now >= p.t0 && now < p.t0 + p.v);
   const cuNow = L.cus.find((c) => now >= c.t0 && now < c.t0 + c.dur);
-  // 复刻主播：绑定的片段按时长等比排满整段讲解；没绑时商品、插播播中心片段，问答、互动接着播当前商品的片段
+  // 复刻主播：绑定的片段按时长等比排满整段讲解；没绑时商品、插播播通用片段，问答、互动接着播当前商品的片段
   const clone = cloneOn(d), own = clone ? clipsOfEl(d, sj.el).filter(clipUsable) : [];
   const hslots = clone ? clipSlots(own.length ? own : idleClips(d, sj.el, sj.prodId), total) : [], hNow = clipAt(hslots, now);
   const showL = all.map((x) => (x.hidden || segsOf(x.id).some(([a, b]) => now >= a! && now < b!) ? x : { ...x, hidden: true }));

@@ -120,8 +120,15 @@
     "selNoneX": "Uses the host avatar if none",
     "saved": "{n, plural, one {# clip linked} other {# clips linked}}",
     "useGeneral": "Switched to the general clip",
-    "selKeep": "Keeps the current footage {name} if none",
-    "useCurrent": "Keeps the current footage"
+    "qTitle": "Clip for this question",
+    "auto": "Pick by the question",
+    "autoNow": "Now plays {name} · {what}",
+    "autoKeep": "Nothing closer. Keeps the current footage {name}",
+    "thisProd": "This product",
+    "askHint": "This question will play this clip in every live",
+    "autoHint": "Picks from the product’s clips by what they show",
+    "askSaved": "Saved. This question now plays {name}",
+    "askCleared": "Back to picking by the question"
   },
   "guides": "Prompts",
   "noQa": "No Q&A yet",
@@ -185,9 +192,12 @@
   "more": "More",
   "guidesSub": "Overlays when viewers join, follow or like",
   "guideKeeps": "Interactions don’t switch footage. The host keeps the current product’s clip.",
-  "keepsCurrent": "No clip bound. Keeps the current footage: {name}",
   "when": "When to play",
   "brkOff": "Off",
   "brkOnN": "{n} on",
-  "brkSame": "Same setting as Presentation & break-ins in Products & scripts"
+  "brkSame": "Same setting as Presentation & break-ins in Products & scripts",
+  "pickOther": "Change",
+  "howAsk": "Picked by you. This question plays this clip in every live.",
+  "howWhat": "Picked by the question: “{what}”",
+  "howKeep": "No closer clip. Keeps the current footage."
 }

@@ -242,7 +242,13 @@
     "retraining": "Retraining {n}%",
     "deletedName": "Deleted “{name}”",
     "vidsN": "{name} + {more} more · {time} total",
-    "withHost": "Training with your host"
+    "withHost": "Training with your host",
+    "what": "What it shows",
+    "whatAuto": "Filled from the file name",
+    "whatPh": "e.g. Black glaze, in hand",
+    "whatHint": "When viewers ask about this product, the clip is picked by this line.",
+    "asks": "Plays when asked",
+    "askDropped": "Question removed"
   },
   "tips": {
     "title": "From your last live",

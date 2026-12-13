@@ -197,5 +197,6 @@
   "overSub": "{n} min over. It’ll be charged on your next top-up",
   "roundOf": "Round {n} of {total}",
   "nProds": "{n} products",
-  "roundN": "Round {n} started"
+  "roundN": "Round {n} started",
+  "clipTo": "Footage"
 }

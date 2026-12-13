@@ -197,5 +197,6 @@
   "overSub": "已超出 {n} 分钟，下次充值时补扣",
   "roundOf": "第 {n} / {total} 轮",
   "nProds": "{n} 个商品",
-  "roundN": "开始第 {n} 轮讲解"
+  "roundN": "开始第 {n} 轮讲解",
+  "clipTo": "画面切到"
 }

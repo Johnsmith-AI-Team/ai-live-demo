@@ -3,7 +3,7 @@ import { onReset } from "../../lib/store";
 import type { Answer } from "./reply";
 
 /** kind：human 人工回复，say 临时口播（sys 行，不对应评论） */
-export type FeedItem = { k: number; u: string; q: string; st: "ok" | "wait"; kind?: Answer["kind"] | "human" | "say"; src?: Answer["src"]; a?: string; pub?: string; why?: string; fresh?: boolean; sys?: boolean; said?: boolean };
+export type FeedItem = { k: number; u: string; q: string; st: "ok" | "wait"; kind?: Answer["kind"] | "human" | "say"; src?: Answer["src"]; a?: string; pub?: string; clip?: string; cw?: string; why?: string; fresh?: boolean; sys?: boolean; said?: boolean };
 /** 讲解进度、暂停、刚开播的入场动画 */
 export const CTL = { idx: 1, paused: false, enter: false, round: 1 };
 /** 弹幕流与平台数据：did 记录当前是哪一场，换场次时重新铺 3 条 */

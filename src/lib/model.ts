@@ -44,9 +44,10 @@ export const scriptReady = (s: Script | undefined) => !!s && !!s.enabled && s.re
 export const freshScript = (pid: string): Script => Object.assign({ enabled: true, weight: 60, loops: 2 }, SCRIPTS[pid as keyof typeof SCRIPTS]);
 
 /* ---------- 复刻主播片段 ---------- */
-/** links：绑定到的直播元素，p:商品 / q:问答 / b:插播；一个片段可绑多处，一个元素也可绑多段。pid 是第一个绑定的商品，给旧代码读。
-    主动互动（g:）不换画面、不绑片段：嘴上回应，画面接着播当前商品 */
-export type Clip = { id: string; name: string; dur: string; st: "ready" | "review" | "failed" | "notcloned" | "uploading" | "training"; pid: string | null; mb: number; general?: boolean; why?: string; links?: string[]; pg?: number; auto?: boolean; tr?: boolean };
+/** links：绑定到的直播元素，p:商品 / b:插播；一个片段可绑多处，一个元素也可绑多段。pid 是第一个绑定的商品，给旧代码读。
+    主动互动（g:）不换画面、不绑片段：嘴上回应，画面接着播当前商品。
+    问答不直接绑（会议 6.4）：片段写清「拍的是什么」（what），被问到时按问题挑；手动指定过的问法记在 asks 上，跨场生效 */
+export type Clip = { id: string; name: string; dur: string; st: "ready" | "review" | "failed" | "notcloned" | "uploading" | "training"; pid: string | null; mb: number; general?: boolean; why?: string; links?: string[]; pg?: number; auto?: boolean; tr?: boolean; what?: string; asks?: string[] };
 const CUTS = ["Closeup", "Pour", "Detail", "Hands_On", "Unbox", "Angle"];
 export const isClone = (h: { kind?: string } | undefined) => !!h && (h.kind === "Clone" || h.kind === "Custom");
 /** 这场用的是复刻主播：训练中也算，片段可以先绑；开播要等主播练好（见开播检查） */
@@ -66,6 +67,7 @@ export function clipsFor(hid: string): Clip[] {
     { id: "c7", name: "Serum_Drops_01.mp4", dur: "0:12", st: "notcloned", pid: null, mb: 55 },
   ];
   const l = st.clips[hid]!;
+  seedWhat(hid, l);
   st.clipSeed = st.clipSeed || {};
   if (!st.clipSeed[hid] && !(l as unknown as { s5?: boolean }).s5) {
     (PRODUCTS as Product[]).filter((p) => !p.local).forEach((p, i) => {
@@ -80,6 +82,83 @@ export function clipsFor(hid: string): Clip[] {
   }
   return l;
 }
+/* ---------- 片段拍的是什么、被问到时播哪段（会议 6.4） ---------- */
+const WHAT0: Record<string, string> = {
+  "Mug_Closeup_01.mp4": "Close-up of the glaze", "Mug_Black_Glaze_02.mp4": "Black glaze, in hand", "Kettle_Pour_02.mp4": "Pouring hot water",
+  "Ceramic_Bowl_Stack_05.mp4": "Stacking the bowls", "Towel_Fold_03.mp4": "Folding the towel", "Greeting_General.mp4": "Waving hello, no product",
+  "Face_Cream_Apply.mp4": "Applying the cream", "Serum_Drops_01.mp4": "Serum drops on the hand",
+};
+/** 第二版片段数据：写上「拍的是什么」，补一段黑色釉面的马克杯（演示「能看下黑色的吗」）；片段上旧的问答绑定迁成问法 */
+function seedWhat(hid: string, l: Clip[]) {
+  const st = S as unknown as { clipV?: Record<string, number> };
+  st.clipV = st.clipV || {};
+  if ((st.clipV[hid] || 0) >= 2) return;
+  l.forEach((c) => { if (c.what === undefined && WHAT0[c.name]) c.what = WHAT0[c.name]; });
+  const at = l.findIndex((c) => c.name === "Mug_Closeup_01.mp4");
+  if (at >= 0 && !l.some((c) => c.name === "Mug_Black_Glaze_02.mp4")) l.splice(at + 1, 0, { id: "c8", name: "Mug_Black_Glaze_02.mp4", dur: "0:14", st: "ready", pid: "p1", mb: 68, what: WHAT0["Mug_Black_Glaze_02.mp4"], links: ["p:p1"] });
+  // 旧的 q: 绑定：问答 ID 每场都从 q0 起，分不清是哪一场的；取最近改过、用这位主播、有这条问答的那场，把问题记成问法
+  const drafts = ((S as unknown as { drafts?: Draft[] }).drafts || []).filter((d) => d.host === hid).sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  l.forEach((c) => {
+    const qk = (c.links || []).filter((k) => k.startsWith("q:")); if (!qk.length) return;
+    qk.forEach((k) => { const q = drafts.map((d) => qaList(d).find((x) => x.id === k.slice(2))).find(Boolean); if (q && q.q.trim()) addAsk(c, q.q); });
+    c.links = (c.links || []).filter((k) => !k.startsWith("q:"));
+  });
+  st.clipV[hid] = 2;
+}
+/** 没写「拍的是什么」时按文件名先填：Stoneware_Closeup_01.mp4 → Stoneware close-up */
+export function autoWhat(name: string) {
+  const w = name.replace(/\.(mp4|mov)$/i, "").split(/[_\-\s]+/).filter((x) => x && !/^\d+$/.test(x)).map((x) => x.toLowerCase().replace(/^closeup$/, "close-up"));
+  const s = w.join(" ").replace(/\bhands on\b/, "in hand");
+  return s ? s[0]!.toUpperCase() + s.slice(1) : "";
+}
+export const whatOf = (c: Clip) => (c.what ?? autoWhat(c.name)).trim();
+const STOPW = new Set(["the", "and", "you", "does", "this", "that", "with", "what", "how", "any", "are", "can", "for", "there", "your", "have", "has", "get", "its", "will", "about", "from", "like", "just", "please", "show", "see", "look", "one", "come", "comes", "some", "me"]);
+const qWords = (t: string) => String(t).toLowerCase().split(/[^a-z0-9]+/).filter((x) => x.length > 2 && !STOPW.has(x));
+const same = (a: string, b: string) => a.slice(0, 5) === b.slice(0, 5);
+const overlap = (a: string[], b: string[]) => a.filter((x) => b.some((y) => same(x, y))).length;
+const simScore = (a: string, b: string) => { const x = qWords(a), y = qWords(b); return x.length && y.length ? Math.round((overlap(x, y) / Math.max(x.length, y.length)) * 100) : 0; };
+export const normAsk = (s: string) => s.toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g, " ").trim();
+type QaLite = { id: string; q: string; sim?: string[]; prods?: string[] };
+const qaList = (d: Draft) => (d as Draft & { qa?: QaLite[] }).qa || [];
+function addAsk(c: Clip, q: string) { const n = normAsk(q); if (!n) return; c.asks = c.asks || []; if (!c.asks.some((a) => normAsk(a) === n)) c.asks.push(q.trim()); }
+export type ClipPick = { c: Clip | null; how: "ask" | "what" | "keep"; pid: string | null };
+/** 被问到时播哪段：
+    1. 某段片段记过这个问法（手动指定过，跨场生效）→ 播它；
+    2. 问到的商品（问答关联的，或者话里提到的）的片段里，「拍的是什么」和问题最贴的一段；
+    3. 都没有 → 接着播当前画面（见 idleClips） */
+export function pickClip(d: Draft, qs: string[], pid?: string | null, noAsk = false): ClipPick {
+  const all = qs.filter(Boolean).join(" ");
+  const p = pid || d.products.find((x) => { const n = qWords(prodOf(x)?.name || ""); return n.length > 0 && overlap(n, qWords(all)) > 0; }) || null;
+  if (!cloneOn(d)) return { c: null, how: "keep", pid: p };
+  const pool = clipsFor(d.host!).filter((c) => clipUsable(c) && !c.general);
+  let best: Clip | null = null, sc = 0;
+  pool.forEach((c) => (c.asks || []).forEach((a) => qs.forEach((q) => { const v = normAsk(a) === normAsk(q) ? 100 : simScore(a, q); if (v > sc) { sc = v; best = c; } })));
+  if (best && sc >= 60 && !noAsk) return { c: best, how: "ask", pid: p };
+  if (p) {
+    const pn = qWords(prodOf(p)?.name || ""), ws = qWords(all).filter((w) => !pn.some((y) => same(w, y)));
+    let bw: Clip | null = null, bs = 0;
+    clipsFor(d.host!).filter((c) => clipUsable(c) && linksOf(c).includes("p:" + p)).forEach((c) => { const v = overlap(ws, qWords(whatOf(c)).filter((w) => !pn.some((y) => same(w, y)))); if (v > bs) { bs = v; bw = c; } });
+    if (bw) return { c: bw, how: "what", pid: p };
+  }
+  return { c: null, how: "keep", pid: p };
+}
+/** 本场某条问答被问到时播哪段 */
+export function qaPick(d: Draft, id: string): ClipPick {
+  const q = qaList(d).find((x) => x.id === id);
+  return q ? pickClip(d, [q.q, ...(q.sim || [])], q.prods?.[0]) : { c: null, how: "keep", pid: null };
+}
+/** 手动指定过的那段（记着这个问法的片段） */
+export const askedClip = (d: Draft, q: string) => { const n = normAsk(q); return n && cloneOn(d) ? clipsFor(d.host!).find((c) => (c.asks || []).some((a) => normAsk(a) === n)) : undefined; };
+/** 「换一段」：把这个问法记到选中的片段上，以后这么问都播它；id 为空就改回按问题自动挑 */
+export function setAsk(d: Draft, q: string, id: string | null) {
+  const n = normAsk(q); if (!n) return;
+  clipsFor(d.host!).forEach((c) => {
+    if (c.asks) c.asks = c.asks.filter((a) => normAsk(a) !== n);
+    if (c.id === id) addAsk(c, q);
+    if (c.asks && !c.asks.length) delete c.asks;
+  });
+}
+export function dropAsk(c: Clip, a: string) { c.asks = (c.asks || []).filter((x) => x !== a); if (!c.asks.length) delete c.asks; }
 export const linksOf = (c: Clip): string[] => {
   if (!c.links) c.links = c.pid ? ["p:" + c.pid] : [];
   if (c.links.some((k) => k.startsWith("g:"))) c.links = c.links.filter((k) => !k.startsWith("g:"));
@@ -87,12 +166,16 @@ export const linksOf = (c: Clip): string[] => {
 };
 const syncPid = (c: Clip) => { const p = linksOf(c).find((k) => k.startsWith("p:")); c.pid = p ? p.slice(2) : null; };
 /** 某个直播元素绑定的片段（按片段库顺序播放） */
-export const clipsOfEl = (d: Draft, key: string) => (cloneOn(d) && !key.startsWith("g:") ? clipsFor(d.host!).filter((c) => c.st !== "notcloned" && linksOf(c).includes(key)) : []);
+export const clipsOfEl = (d: Draft, key: string): Clip[] => {
+  if (!cloneOn(d) || key.startsWith("g:")) return [];
+  if (key.startsWith("q:")) { const p = qaPick(d, key.slice(2)); return p.c ? [p.c] : []; }
+  return clipsFor(d.host!).filter((c) => c.st !== "notcloned" && linksOf(c).includes(key));
+};
 export const clipOfP = (d: Draft, pid: string) => clipsOfEl(d, "p:" + pid)[0];
 /** 没绑片段时播的通用片段 */
 export const generalClip = (d: Draft) => (cloneOn(d) ? clipsFor(d.host!).find((c) => c.general && clipUsable(c)) : undefined);
-/** 没绑片段时播什么：排好的段落（商品、插播）播中心片段；临时插进来的回应（问答、互动）接着播当前商品的片段，
-    当前商品也没有片段再播中心片段。curPid 是这时正在讲的商品（问答取它关联的第一个商品，没有就取第一个商品） */
+/** 没绑片段时播什么：排好的段落（商品、插播）播通用片段；临时插进来的回应（问答、互动）接着播当前商品的片段，
+    当前商品也没有片段再播通用片段。curPid 是这时正在讲的商品（问答取它关联的第一个商品，没有就取第一个商品） */
 export function idleClips(d: Draft, key: string, curPid?: string | null): Clip[] {
   const g = generalClip(d);
   if (/^[qg]:/.test(key)) {
