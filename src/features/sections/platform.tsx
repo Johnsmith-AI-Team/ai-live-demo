@@ -16,6 +16,7 @@ import { connectFor } from "./products";
 import { cur, defStart, isLive, PF, PLAT_LABEL, shopProds } from "./core";
 import { CloseX, Head, PImg, Sw } from "./ui";
 import { DateTimeField, Select } from "../../components/select";
+import { Outcome, PlanCk } from "../lists/plan";
 
 /** 直播话题、谁能看：原型里只记住选了什么 */
 let pfTopic = "home";
@@ -39,7 +40,6 @@ export const streamOf = (d: Draft) => (d.stream = Object.assign({ mode: "obs", u
 export const S7 = { adv: false, show: false, keyErr: false, endPick: "" };
 /* 购物袋按商品 ID 批量加：和选品弹窗「按商品 ID」同一套规则（每行一个或用逗号隔开，按 ID / SKU 匹配店铺商品） */
 const BX = { open: false, all: false, ids: "", k: 0, res: null as null | { ok: number; dup: number; miss: string[] } };
-const planned = (d: Draft) => d.platform === "TikTok" && !!d.planTime && d.live !== "live" && d.live !== "error";
 
 /** 什么时候开播：定时就是定的时间，否则按现在算 */
 const startOf = (d: Draft) => (d.timing === "schedule" && d.time ? new Date(d.time).getTime() : d.liveStart || now());
@@ -100,15 +100,33 @@ export function PlatformSection({ d }: { d: Draft; view?: string }) {
     if (isLive(d)) { toast(m("launch.lock.pf")); return; }
     d.timingSet = true; d.timing = v; if (v === "schedule" && !d.time) d.time = defStart(); save(d); render();
   };
+  const plan = !!d.planTime;
+  const setPlan = (on: boolean) => {
+    if (isLive(d)) { toast(m("launch.lock.pf")); return; }
+    if (on) d.planTime = d.planTime || defStart(); else delete d.planTime;
+    d.timingSet = true; save(d); render();
+  };
   if (d.platform === "TikTok") {
     return (
       <>
         {head}
         <div className="b3stack">
           {top}
-          <div className="card pad"><b className="h-card">{t("launch.pf.schedule")}</b>
-            <div className="b3note"><Icon n="info" /><span>{t("launch.pf.ttNote")}</span></div>
-            {planned(d) ? <p className="small muted" style={{ marginTop: 8 }}>{t("launch.pf.planned", { time: fmtTime(d.planTime) })}</p> : null}</div>
+          {/* 会议议题 4：和 Shopee 同一个控件；TikTok 定的是计划时间，到点提醒你在桌面端开 */}
+          <div className="card pad"><b className="h-card">{t("launch.pf.whenTitle")}</b>
+            <div className="grid-2" style={{ marginTop: 14 }}>
+              <button className="option" role="radio" aria-checked={!plan} onClick={() => setPlan(false)}><span className="radio" /><b>{t("launch.pf.whenReady")}</b></button>
+              <button className="option" role="radio" aria-checked={plan} onClick={() => setPlan(true)}><span className="radio" /><b>{t("launch.pf.schedStart")}</b></button>
+            </div>
+            {plan ? (
+              <div className="pl-when">
+                <div className="grid-2" style={{ marginTop: 14 }}><div className="field"><label htmlFor="when">{t("launch.pf.starts")}</label><DateTimeField id="when" min={localISO(now() + 10 * 60e3)} value={d.planTime || ""} onChange={(v) => { d.planTime = v; save(d); repaint(); }} /></div></div>
+                <Outcome manual />
+                <div className="s7-tz"><Icon n="globe" /><span>{`${t("launch.pf.shopTime")} · ${tzOf(d)[0]} (${tzOf(d)[2]})`}</span><b data-no-i18n="1">{d.planTime ? inTz(d.planTime, d) : ""}</b></div>
+                <PlanCk d={d} />
+              </div>
+            ) : <p className="small muted" style={{ marginTop: 10 }}>{t("launch.pf.nowSub")}</p>}
+          </div>
           <div className="card pad"><b className="h-card">{t("launch.pf.settingsOf", { pf: PLAT_LABEL(d.platform) })}</b>
             <div className="grid-2" style={{ marginTop: 14 }}>
               <div className="field"><label>{t("launch.pf.titleSee")}</label><input className="input" maxLength={40} value={(d.roomTitle as string) ?? d.name} onChange={(e) => { d.roomTitle = e.target.value; save(d); repaint(); }} /></div>
@@ -144,7 +162,7 @@ export function PlatformSection({ d }: { d: Draft; view?: string }) {
           {sched && clashOf(d, d.time) ? <div className="notice warn pf-clash"><Icon n="alert" /><div>{t("launch.pf.clash", { name: clashOf(d, d.time)!.name, time: fmtTime(clashOf(d, d.time)!.time) })}</div></div> : null}
           {sched ? (
             <>
-              <p className="small muted" style={{ marginTop: 10 }}>{t("launch.pf.startsOwn")}</p>
+              <Outcome manual={false} />
               <div className="s7-tz"><Icon n="globe" /><span>{`${t("launch.pf.shopTime")} · ${tzOf(d)[0]} (${tzOf(d)[2]})`}</span><b data-no-i18n="1">{d.time ? inTz(d.time, d) : ""}</b></div>
             </>
           ) : <p className="small muted" style={{ marginTop: 10 }}>{t("launch.pf.nowSub")}</p>}

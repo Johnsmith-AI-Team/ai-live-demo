@@ -9,7 +9,7 @@ import { failedAt, primaryAction, readiness, voiceOf } from "../../lib/model";
 import { hostOf, hostPic, render, S, save, useApp } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { Shell } from "../shell/shell";
-import { fmtMD, LiveCell, moreMenu, nextText, nProd, PLAT_NAME, planned, SetupCell, ShopLine, startedAgo, StatusCell, urgency } from "./shared";
+import { fmtMD, LiveCell, missed, moreMenu, nextText, nProd, PLAT_NAME, planned, SetupCell, ShopLine, startedAgo, StatusCell, upcoming, urgency } from "./shared";
 import { Select } from "../../components/select";
 import { Pager, paged } from "../../components/pager";
 
@@ -18,10 +18,14 @@ const clearFilters = () => { listQuery = ""; listPlatform = "all"; listConfig = 
 
 const TABS: Array<{ id: string; f: (d: Draft) => boolean }> = [
   { id: "all", f: () => true },
-  { id: "setup", f: (d) => d.live === "error" || !readiness(d).ready },
-  { id: "scheduled", f: (d) => d.live === "scheduled" || planned(d) },
+  // 会议议题 4：按用户关心的状态分。需处理 = 没配好、开播失败、过了计划时间没开；待开播 = 配好了的，有时间的排前面
+  { id: "setup", f: (d) => d.live === "error" || missed(d) || (d.live !== "live" && d.live !== "preparing" && !readiness(d).ready) },
+  { id: "scheduled", f: upcoming },
   { id: "live", f: (d) => d.live === "live" || d.live === "preparing" },
 ];
+/** 待开播按时间排：有时间的（自动、手动混在一起）按先后，没定时间的排后面 */
+const whenOf = (d: Draft) => (d.live === "scheduled" && d.time ? +new Date(d.time) : planned(d) ? +new Date(d.planTime!) : Infinity);
+const byWhen = (a: Draft, b: Draft) => whenOf(a) - whenOf(b) || b.updated - a.updated;
 const shortT = (t: string | number) => new Date(t).toLocaleString(uiLocale(), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 const stop = (f: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); f(); };
@@ -34,7 +38,7 @@ export function LivePage() {
     .filter((d) => !listQuery || d.name.toLowerCase().includes(listQuery.toLowerCase()))
     .filter((d) => listPlatform === "all" || d.platform === listPlatform)
     .filter((d) => listConfig === "all" || (listConfig === "ready") === readiness(d).ready)
-    .sort((a, b) => urgency(a) - urgency(b) || (urgency(a) === 4 && a.time && b.time ? +new Date(a.time) - +new Date(b.time) : b.updated - a.updated));
+    .sort(tab.id === "scheduled" ? byWhen : (a, b) => urgency(a) - urgency(b) || (urgency(a) === 4 && a.time && b.time ? +new Date(a.time) - +new Date(b.time) : b.updated - a.updated));
   const filtered = !!listQuery || listPlatform !== "all" || listConfig !== "all";
   const pg = paged("live", rows, [tab.id, listQuery, listPlatform, listConfig, st.listLayout].join("|"));
   const foot = (solo?: boolean) => <Pager pg={pg} solo={solo} info={filtered ? ` · ${t("lists.pgOfAll", { total: st.drafts.length })}` : undefined} />;
@@ -44,7 +48,7 @@ export function LivePage() {
     if (d.live === "scheduled" && d.time) return shortT(d.time);
     if (planned(d)) return shortT(d.planTime!);
     const last = d.sessions && d.sessions[0];
-    return last ? t("lists.lastOn", { date: fmtMD(last.start) }) : "—";
+    return last ? t("lists.lastOn", { date: fmtMD(last.start) }) : readiness(d).ready ? t("lists.noTimeYet") : "—";
   };
   // 只有真要做的动作才是实心按钮；「查看定时」这类只是去看看，用轻按钮
   const Act = ({ d, lite }: { d: Draft; lite?: boolean }) => {
@@ -109,7 +113,7 @@ export function LivePage() {
                     <b className="ellipsis" title={d.name}>{d.name}</b>
                     {d.platform ? <span className="s2-pf" title={PLAT_NAME(d.platform)}><PlatMark name={d.platform} size={14} /></span> : null}</div></td>
                   <td><StatusCell d={d} /></td>
-                  <td><span className={`small num ${tc === "—" ? "muted" : ""}`}>{tc}</span></td>
+                  <td><span className={`small num ${tc === "—" || tc === t("lists.noTimeYet") ? "muted" : ""} ${missed(d) ? "pl-late" : ""}`}>{tc}</span></td>
                   <td><span className="small muted ellipsis s2-sh">{d.shop ? <span data-no-i18n="1">{d.shop}</span> : t("lists.noShopYet")}{` · ${hh ? hh.name : t("lists.noAvatar")}`}</span></td>
                   <td><div className="actions"><Act d={d} lite /><button className="btn sm icon ghost" aria-label={t("lists.moreActions")} onClick={(e) => { e.stopPropagation(); moreMenu(e.currentTarget, d.id, tx); }}><Icon n="more" /></button></div></td>
                 </tr>

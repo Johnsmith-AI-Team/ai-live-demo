@@ -9,8 +9,8 @@
   "clear": "清除",
   "tab": {
     "all": "全部",
-    "setup": "待处理",
-    "scheduled": "已定时",
+    "setup": "需处理",
+    "scheduled": "待开播",
     "live": "直播中"
   },
   "searchByName": "按名称搜索",
@@ -37,7 +37,7 @@
   "oneProduct": "1 个商品",
   "nProducts": "{n} 个商品",
   "setupN": "已配好 {done}/{total}",
-  "plannedManual": "已计划 · 手动开播",
+  "plannedManual": "需手动开播",
   "startedAgo": "{ago}开播",
   "lastOn": "上一场 {date}",
   "nextMsg": "下一步：{msg}",
@@ -95,14 +95,10 @@
     "today": "今天",
     "month": "月",
     "week": "周",
-    "plannedTikTok": "已计划 · TikTok",
     "phase2": "二期",
     "phaseTip": "周视图与按天排期属于二期开发，此处供评审对齐",
     "comingUp": "近期直播",
     "nothingUp": "近期没有直播。可以在“开播”这一步给 Shopee 直播定时。",
-    "tikManual": "TikTok Shop 只能手动开播",
-    "wontStart": "到点不会自动开播，需要在桌面端手动开。",
-    "plannedTime": "计划时间",
     "back": "返回",
     "savePlanned": "保存计划时间",
     "planOn": "在 {date} 安排直播",
@@ -112,10 +108,9 @@
     "alreadySched": "已定在 {time} 开播，要改时间在这里改。",
     "startSet": "开播时间已设为 {time}，在这里确认预约。",
     "choosePlatform": "先选平台。Shopee 可以预约，TikTok Shop 只能手动开播。",
-    "plannedSaved": "计划时间已保存，到时需要你手动开播。",
+    "plannedSaved": "计划时间已保存，提前 15 分钟提醒你",
     "nOnDay": "{n} 场",
     "planMore": "再排一场",
-    "schedTitle": "定时开播",
     "ckPast": "开播时间至少要在 10 分钟后",
     "ckConn": "Shopee 店铺还没连接",
     "ckConnB": "去连接",
@@ -126,7 +121,8 @@
     "refreshed": "授权已刷新",
     "ckOk": "检查都通过了",
     "schedOk": "确认定时",
-    "schedAnyway": "仍然定时"
+    "schedAnyway": "仍然定时",
+    "ckHostTt": "{name} 还在训练，到点前要练好"
   },
   "h": {
     "d7": "7 天",
@@ -177,7 +173,7 @@
     "ready": "已就绪",
     "live": "直播中",
     "attn": "开播失败",
-    "scheduled": "已定时",
+    "scheduled": "自动开播",
     "ended": "已结束",
     "starting": "开播中",
     "notStarted": "未开始",
@@ -185,7 +181,8 @@
     "endedEarly": "提前结束",
     "interrupted": "已中断",
     "setup": "待配置",
-    "schedFix": "已定时 · 待修改"
+    "schedFix": "已定时 · 待修改",
+    "missed": "计划时间已过"
   },
   "cl": {
     "menu": "复制到其他店铺",
@@ -207,5 +204,29 @@
   },
   "pgOfAll": "从 {total} 个里筛出",
   "colStatus": "状态",
-  "deletedName": "已删除「{name}」，直播记录和复盘都还在"
+  "deletedName": "已删除「{name}」，直播记录和复盘都还在",
+  "noTimeYet": "没定时间",
+  "missedAt": "计划 {time} 已过，还没开播",
+  "missedSub": "TikTok 不会自己开播。现在开，或者改个时间。",
+  "pl": {
+    "auto": "到点自动开播",
+    "manual": "到点提醒你开播",
+    "manualSub": "TikTok 不会自己开播。提前 15 分钟、到点各提醒一次，在桌面端点开播。",
+    "allOk": "桌面端、TikTok 登录、推流都没问题",
+    "bad_desk": "电脑上还没装桌面端",
+    "badSub_desk": "TikTok 要在桌面端开播，提醒也会发到那里",
+    "fix_desk": "去安装",
+    "bad_sign": "TikTok 登录已失效",
+    "badSub_sign": "重新登录后才能开播",
+    "fix_sign": "重新登录",
+    "bad_stream": "推流密钥还没填",
+    "badSub_stream": "用 RTMP 推流要先填密钥",
+    "fix_stream": "去填写",
+    "card_soon": "15 分钟后开播",
+    "card_due": "到开播时间了",
+    "card_miss": "错过了计划时间",
+    "goNow": "去开播",
+    "newTime": "改时间",
+    "autoSub": "开播前 15 分钟会先检查一遍，有问题通知你。"
+  }
 }

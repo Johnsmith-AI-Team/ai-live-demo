@@ -312,7 +312,9 @@ function secStateBase(d: Draft, id: string): SecSt {
   const fromSetup = d.preset || d.copied;
   if (id === "platform") {
     const st = stepState(d, "platform");
-    const when = d.platform === "TikTok" || d.timing !== "schedule" ? m("common.sec.whenReady") : d.time ? fmtTime(d.time) : m("common.sec.pickTime");
+    // TikTok 定的是计划时间（会议议题 4），清单上一样写出来
+    const when = d.platform === "TikTok" ? (d.planTime ? m("lists.plannedYourself", { time: fmtTime(d.planTime) }) : m("common.sec.whenReady"))
+      : d.timing !== "schedule" ? m("common.sec.whenReady") : d.time ? fmtTime(d.time) : m("common.sec.pickTime");
     if (!st.done) return { st: "todo", val: st.msg! };
     return { st: "ok", val: when };
   }

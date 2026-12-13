@@ -16,6 +16,7 @@ import { byId, hostOf, hostPic, now, render, S, save, useApp } from "../../lib/s
 import type { Draft, Session } from "../../lib/types";
 import { Shell } from "../shell/shell";
 import { homeNeeds, type NeedRow } from "./needs";
+import { missed } from "../lists/shared";
 import { endMins } from "../shell/clock";
 import { Room } from "../create/room";
 
@@ -64,10 +65,10 @@ function NeedsCard({ rows }: { rows: NeedRow[] }) {
 }
 
 /* ---------- 老客首页 ---------- */
-type Ag = { d: Draft; when: number; st: "live" | "preparing" | "error" | "ready" | "attn" | "planned"; act: string };
+type Ag = { d: Draft; when: number; st: "live" | "preparing" | "error" | "ready" | "attn" | "planned" | "missed"; act: string };
 function agenda(): Ag[] {
   const t = now(), wk = t + 7 * 86400e3;
-  const rank: Record<string, number> = { live: 0, preparing: 0, error: 1 };
+  const rank: Record<string, number> = { live: 0, preparing: 0, error: 1, missed: 1 };
   const ag: Ag[] = [];
   S.drafts.forEach((d) => {
     const t0 = (d.prep && d.prep.t0) || t;
@@ -75,7 +76,7 @@ function agenda(): Ag[] {
     else if (d.live === "preparing") ag.push({ d, when: t0, st: "preparing", act: `go:#/control/${d.id}` });
     else if (d.live === "error") ag.push({ d, when: failedAt(d), st: "error", act: `go:#/control/${d.id}` });
     else if (d.live === "scheduled" && d.time) { const w = new Date(d.time).getTime(); if (w <= wk) ag.push({ d, when: w, st: readiness(d).ready ? "ready" : "attn", act: `qv:${d.id}` }); }
-    else if (d.planTime && d.platform === "TikTok") { const w = new Date(d.planTime).getTime(); if (w >= t - 3600e3 && w <= wk) ag.push({ d, when: w, st: "planned", act: `qv:${d.id}` }); }
+    else if (d.planTime && d.platform === "TikTok") { const w = new Date(d.planTime).getTime(); if (w >= t - 3600e3 && w <= wk) ag.push({ d, when: w, st: missed(d) ? "missed" : "planned", act: `qv:${d.id}` }); }
   });
   return ag.sort((a, b) => (rank[a.st] ?? 2) - (rank[b.st] ?? 2) || a.when - b.when);
 }
@@ -159,8 +160,9 @@ function ReturningHome() {
     : a.st === "preparing" ? <span className="sdot v15t-prep"><i />{t("home.starting")}</span>
     : a.st === "error" ? <span className="sdot v15t-err"><i />{t("home.didntStart")}</span>
     : a.st === "attn" ? <span className="sdot warn"><i />{t("home.needsFix")}</span>
-    : a.st === "planned" ? <span className="small muted">{t("home.planned")}</span>
-    : <span className="small muted">{label("Ready")}</span>;
+    : a.st === "missed" ? <span className="sdot warn"><i />{t("lists.st.missed")}</span>
+    : a.st === "planned" ? <span className="sdot s2-plan"><i />{t("lists.plannedManual")}</span>
+    : <span className="sdot s2-sched"><i />{t("lists.st.scheduled")}</span>;
 
   const sessAll = allSessions().sort((a, b) => b.start - a.start);
   const latest = sessAll[0];

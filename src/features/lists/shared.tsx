@@ -20,6 +20,13 @@ import { openConfirm, openConnect } from "../shell/overlays";
 export const PLAT_NAME = (p: string | null | undefined) => (p === "TikTok" ? "TikTok Shop" : p || "");
 /** TikTok 只能记计划时间、到点手动开播 */
 export const planned = (d: Draft) => d.platform === "TikTok" && !!d.planTime && d.live !== "live" && d.live !== "error";
+export const LATE = 30 * 60e3;
+export const planAt = (d: Draft) => (d.planTime ? new Date(d.planTime).getTime() : NaN);
+/** 会议议题 4：TikTok 不会自己开播，过了计划时间 30 分钟还没开就算错过，进「需处理」 */
+export const missed = (d: Draft) => planned(d) && d.live !== "preparing" && now() > planAt(d) + LATE;
+/** 待开播：配好了的，有时间的（定时 / 计划），以及还没播过、没定时间的 */
+export const upcoming = (d: Draft) => d.live !== "live" && d.live !== "preparing" && d.live !== "error" && !missed(d) && readiness(d).ready
+  && (d.live === "scheduled" || planned(d) || !(d.sessions || []).length);
 export const money0 = (n: number) => "$" + Math.round(n).toLocaleString(uiLocale());
 export const fmtMD = (t: number | string) => new Date(t).toLocaleDateString(uiLocale(), { month: "short", day: "numeric" });
 
@@ -47,6 +54,7 @@ export function StatusCell({ d }: { d: Draft }) {
   const r = readiness(d), p = setupProg(d);
   if (d.live === "live" || d.live === "preparing" || d.live === "error") return <LiveCell d={d} />;
   if (d.live === "scheduled") return r.ready ? <LiveCell d={d} /> : <span className="sdot warn"><i />{t("lists.st.schedFix")}</span>;
+  if (missed(d)) return <LiveCell d={d} />;
   if (!r.ready) return <span className={`sdot ${p.warn || r.first.st.attn ? "warn" : "todo"}`}><i />{t("lists.setupN", { done: p.done, total: p.total })}</span>;
   if (planned(d) || d.live === "ended") return <LiveCell d={d} />;
   return <span className="sdot ok"><i />{t("lists.readyToGo")}</span>;
@@ -57,7 +65,7 @@ export function urgency(d: Draft): number {
   if (d.live === "error") return 1;
   const ok = readiness(d).ready;
   if (d.live === "scheduled") return ok ? 4 : 2;
-  if (!ok) return 3;
+  if (!ok || missed(d)) return missed(d) ? 2 : 3;
   if (planned(d)) return 5;
   return d.live === "ended" ? 7 : 6;
 }
@@ -66,6 +74,7 @@ export function LiveCell({ d }: { d: Draft }) {
   if (d.live === "live") return <span className="pill dark"><span className="d" />{t("lists.st.live")}</span>;
   if (d.live === "error") return <span className="sdot danger"><i />{t("lists.st.attn")}</span>;
   if (d.live === "scheduled") return <span className="sdot s2-sched"><i />{t("lists.st.scheduled")}</span>;
+  if (missed(d)) return <span className="sdot warn pl-miss"><i />{t("lists.st.missed")}</span>;
   if (planned(d)) return <span className="sdot s2-plan"><i />{t("lists.plannedManual")}</span>;
   if (d.live === "ended") return <span className="sdot muted-d"><i />{t("lists.st.ended")}</span>;
   // Step 7：开播准备中
@@ -85,6 +94,7 @@ export const nProd = (n: number): Msg => (n === 1 ? m("lists.oneProduct") : m("l
 
 /** 卡片布局里就绪项的说明（pages.js nextText + v15-s2 nextCell） */
 export function nextText(d: Draft): Msg {
+  if (missed(d)) return m("lists.missedAt", { time: fmtTime(d.planTime) });
   if (planned(d)) return m("lists.plannedYourself", { time: fmtTime(d.planTime) });
   if (d.live === "live") return liveFor(d.liveStart || now());
   if (d.live === "error") return m("lists.shopExpired");

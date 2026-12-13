@@ -20,7 +20,7 @@ import { Select } from "../../components/select";
 export type HandoffReason = "tiktok_live" | "tiktok_auth" | "obs";
 const HO: { cb: (() => void) | null; reason: HandoffReason; busy: boolean; miss: boolean; dl: boolean } = { cb: null, reason: "tiktok_live", busy: false, miss: false, dl: false };
 /** 装没装桌面客户端：老用户装过；新用户第一次切过去会打不开 */
-const installed = () => (typeof S.desktopInstalled === "boolean" ? S.desktopInstalled : S.persona === "returning");
+export const deskInstalled = () => (typeof S.desktopInstalled === "boolean" ? S.desktopInstalled : S.persona === "returning");
 const cur = () => { const [a, b] = route(); return a === "builder" || a === "control" ? draftOf(b) : undefined; };
 
 function Handoff() {
@@ -70,7 +70,7 @@ function hoDownload() { HO.dl = true; redrawOverlay(); toast(m("overlays.ho.down
 function handoffGo() {
   if (HO.busy) return;
   HO.busy = true; redrawOverlay();
-  if (!installed()) { setTimeout(() => { HO.busy = false; HO.miss = true; redrawOverlay(); }, 1600); return; }
+  if (!deskInstalled()) { setTimeout(() => { HO.busy = false; HO.miss = true; redrawOverlay(); }, 1600); return; }
   setTimeout(() => {
     HO.busy = false; HO.miss = false; S.runtime = "electron"; save(); closeOverlay(); render();
     toast(m("overlays.ho.switched"));

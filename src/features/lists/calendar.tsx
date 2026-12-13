@@ -1,6 +1,6 @@
 "use client";
 
-/* 日历（原型 v15-s2：月 / 周视图；点空白日期先选「已有直播内容 / 新建」；Shopee 进预约设置，TikTok 只记计划时间） */
+/* 日历（原型 v15-s2：月 / 周视图；点空白日期先选「已有直播内容 / 新建」；两个平台同一个排期弹窗，按到点会怎样区分：Shopee 自动开播，TikTok 提醒你手动开） */
 import { useState } from "react";
 import { Icon } from "../../components/icon";
 import { fmtSlot, Select, SLOTS } from "../../components/select";
@@ -14,7 +14,8 @@ import type { Draft, Session } from "../../lib/types";
 import { Shell } from "../shell/shell";
 import { createFromDay } from "../create";
 import { openConnect } from "../shell/overlays";
-import { LiveCell, planned, PLAT_NAME, SetupCell, ShopLine, startedAgo } from "./shared";
+import { LiveCell, missed, planned, PLAT_NAME, SetupCell, ShopLine, startedAgo } from "./shared";
+import { Outcome, ttCk } from "./plan";
 
 let calOffset = 0, weekOffset = 0;
 type Ev = { t: number; d: Draft; kind: "scheduled" | "live" | "ended" | "planned" | "error"; s?: Session };
@@ -35,8 +36,8 @@ const clock = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: 
 
 function EvBtn({ e }: { e: Ev }) {
   return (
-    <button className={`cal-ev ${e.kind === "planned" ? "scheduled s2-planned" : e.kind}`} onClick={(x) => { x.stopPropagation(); runAct(evAct(e)); }} title={e.d.name}>
-      <span className="num">{clock(e.t)}</span>{` ${e.d.name}`}
+    <button className={`cal-ev ${e.kind === "planned" ? `scheduled s2-planned ${missed(e.d) ? "pl-missed" : ""}` : e.kind}`} onClick={(x) => { x.stopPropagation(); runAct(evAct(e)); }} title={e.d.name}>
+      {e.kind === "planned" ? <Icon n="bell" cls="pl-evi" /> : null}<span className="num">{clock(e.t)}</span>{` ${e.d.name}`}
     </button>
   );
 }
@@ -92,7 +93,7 @@ export function CalendarPage() {
   }
   const upcoming = ev.filter((e) => e.kind !== "ended" && e.kind !== "error" && e.t >= now() - 6 * 3600e3);
   const upLabel = (e: Ev) => (e.kind === "live" ? <span className="pill dark"><span className="d" />{t("lists.st.live")}</span>
-    : e.kind === "planned" ? <span className="sdot s2-plan"><i />{t("lists.plannedManual")}</span>
+    : e.kind === "planned" ? <LiveCell d={e.d} />
     : <span className="sdot s2-sched"><i />{t("lists.st.scheduled")}</span>);
   const setView = (v: string) => { S.calView = v; save(); render(); };
 
@@ -118,7 +119,7 @@ export function CalendarPage() {
               <div className="row small muted" style={{ gap: 14 }}>
                 <span className="row" style={{ gap: 6 }}><i className="lg-dot lg-live" />{t("lists.st.live")}</span>
                 <span className="row" style={{ gap: 6 }}><i className="lg-dot lg-sched" />{t("lists.st.scheduled")}</span>
-                <span className="row" style={{ gap: 6 }}><i className="lg-dot s2-lg-plan" />{t("lists.cal.plannedTikTok")}</span>
+                <span className="row" style={{ gap: 6 }}><i className="lg-dot s2-lg-plan" />{t("lists.plannedManual")}</span>
                 <span className="row" style={{ gap: 6 }}><i className="lg-dot" style={{ background: "var(--subtle-2)" }} />{t("lists.st.ended")}</span>
                 <span className="row" style={{ gap: 6 }}><i className="lg-dot lg-err" />{t("home.didntStart")}</span>
               </div>
@@ -144,10 +145,10 @@ export function CalendarPage() {
 }
 
 /* ---------- 点日期：选已有内容 / 新建；TikTok 记计划时间 ---------- */
-let dayCtx: { date: string; tik?: string | null; sched?: string | null; time?: string } = { date: "" };
+let dayCtx: { date: string; sched?: string | null; time?: string } = { date: "" };
 function openDay(date: string) { dayCtx = { date }; openModal(() => <DayModal />, "sm"); }
 
-function dayBack() { dayCtx.tik = null; dayCtx.sched = null; openModal(() => <DayModal />, "sm"); }
+function dayBack() { dayCtx.sched = null; openModal(() => <DayModal />, "sm"); }
 
 /* 「还有 n 个」：当天全部场次 */
 function openDayList(date: string) { openModal(() => <DayList date={date} />, "sm"); }
@@ -188,60 +189,55 @@ function schedConfirm(d: Draft, time: string) {
   save(d); closeOverlay(); render();
   toast(m("launch.go.scheduled", { time: fmtTime(time) }));
 }
+/* TikTok（会议议题 4）：和 Shopee 用同一个弹窗，到点提醒你开，所以只有「时间太近」会拦；桌面端、登录、推流有问题提醒去修 */
+function ttCalChecks(d: Draft, time: string, t: (k: string, v?: Record<string, string | number>) => string, lb_: (s: string) => string): CalCk[] {
+  const out: CalCk[] = [];
+  if (new Date(time).getTime() < now() + 10 * 60e3) out.push({ tone: "b", text: t("lists.cal.ckPast") });
+  const r = readiness(d);
+  if (!r.ready && r.first) out.push({ tone: "w", text: t("lists.cal.ckSetup", { n: r.total - r.done, sec: lb_(r.first.s.name) }), act: () => { closeOverlay(); go(`#/builder/${d.id}/${r.first!.s.id}`); }, b: t("lists.cal.ckSetupB") });
+  const h = hostOf(d.host);
+  if (h && h.status !== "Ready") out.push({ tone: "w", text: t("lists.cal.ckHostTt", { name: h.name }) });
+  ttCk(d, () => openModal(() => <DayModal />, "sm")).filter((x) => !x.ok).forEach((x) => out.push({ tone: "w", text: t("lists.pl.bad_" + x.k), act: () => { closeOverlay(); x.fix!(); }, b: t("lists.pl.fix_" + x.k) }));
+  return out;
+}
 function SchedStep({ d, lbl }: { d: Draft; lbl: string }) {
   useApp();
   const { t, label } = useTx();
   const [pt, setPt] = useState(dayCtx.time || "20:00");
-  const time = `${dayCtx.date}T${pt}`;
-  const ck = calChecks(d, time, t, label), bad = ck.some((x) => x.tone === "b");
+  const time = `${dayCtx.date}T${pt}`, tt = d.platform === "TikTok";
+  const ck = (tt ? ttCalChecks : calChecks)(d, time, t, label), bad = ck.some((x) => x.tone === "b");
   return (
     <>
-      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("lists.cal.schedTitle")}</h2><p className="small muted" style={{ marginTop: 4 }}>{`${d.name} · ${lbl}`}</p></div><button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div>
+      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("launch.pf.schedStart")}</h2><p className="small muted" style={{ marginTop: 4 }}>{`${d.name} · ${lbl}`}</p></div><button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div>
       <div className="modal-b stack" style={{ gap: 14 }}>
         <div className="field" style={{ maxWidth: 220 }}><label htmlFor="s2st">{t("launch.pf.starts")}</label><Select id="s2st" value={pt} onChange={(v) => { dayCtx.time = v; setPt(v); }} options={SLOTS.map((s) => ({ v: s, l: fmtSlot(s) }))} /></div>
+        <Outcome manual={tt} />
         <div className="cal-ck" key={pt}>
           {ck.length ? ck.map((x, i) => (
             <div key={i} className={`cal-ckr ${x.tone}`} style={{ ["--i" as string]: i }}><Icon n={x.tone === "b" ? "alert" : "info"} /><span className="grow">{x.text}</span>{x.act ? <button className="btn xs" onClick={x.act}>{x.b}</button> : null}</div>
           )) : <div className="cal-ckr ok"><Icon n="check" /><span className="grow">{t("lists.cal.ckOk")}</span></div>}
         </div>
       </div>
-      <div className="modal-f"><button className="btn" onClick={dayBack}>{t("lists.cal.back")}</button><button className="btn primary" disabled={bad} onClick={() => schedConfirm(d, time)}><Icon n="calendar" />{t(ck.length && !bad ? "lists.cal.schedAnyway" : "lists.cal.schedOk")}</button></div>
+      <div className="modal-f"><button className="btn" onClick={dayBack}>{t("lists.cal.back")}</button><button className="btn primary" disabled={bad} onClick={() => (tt ? planSave(d, time) : schedConfirm(d, time))}><Icon n={tt ? "bell" : "calendar"} />{t(tt ? "lists.cal.savePlanned" : ck.length && !bad ? "lists.cal.schedAnyway" : "lists.cal.schedOk")}</button></div>
     </>
   );
 }
 function dayPick(id: string) {
   const d = draftOf(id)!;
   if (d.live === "scheduled") { closeOverlay(); go(`#/builder/${d.id}/launch`); toast(m("lists.cal.alreadySched", { time: fmtTime(d.time) })); return; }
-  if (d.platform === "TikTok") { dayCtx.tik = d.id; openModal(() => <DayModal />, "sm"); return; }
-  if (d.platform === "Shopee") { dayCtx.sched = d.id; dayCtx.time = "20:00"; openModal(() => <DayModal />, "sm"); return; }
+  if (d.platform) { dayCtx.sched = d.id; dayCtx.time = "20:00"; openModal(() => <DayModal />, "sm"); return; }
   save(d); closeOverlay(); go(`#/builder/${d.id}/platform`);
   toast(m("lists.cal.choosePlatform"));
 }
-function planSave(time: string) {
-  const d = draftOf(dayCtx.tik)!;
-  d.planTime = `${dayCtx.date}T${time || "20:00"}`; save(d); closeOverlay(); render(); toast(m("lists.cal.plannedSaved"));
+function planSave(d: Draft, time: string) {
+  d.planTime = time; save(d); closeOverlay(); render(); toast(m("lists.cal.plannedSaved"));
 }
 function DayModal() {
   const st = useApp();
   const { t } = useTx();
-  const [pt, setPt] = useState("20:00");
-  const { date, tik, sched } = dayCtx;
+  const { date, sched } = dayCtx;
   const lbl = new Date(date + "T12:00").toLocaleDateString(uiLocale(), { weekday: "short", month: "short", day: "numeric" });
   if (sched && draftOf(sched)) return <SchedStep d={draftOf(sched)!} lbl={lbl} />;
-  if (tik) {
-    const d = draftOf(tik)!;
-    const saveTime = () => planSave(pt);
-    return (
-      <>
-        <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("lists.cal.tikManual")}</h2><p className="small muted" style={{ marginTop: 4 }}>{`${d.name} · ${lbl}`}</p></div><button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div>
-        <div className="modal-b stack" style={{ gap: 16 }}>
-          <div className="notice warn"><Icon n="info" /><div>{t("lists.cal.wontStart")}</div></div>
-          <div className="field" style={{ maxWidth: 220 }}><label htmlFor="s2pt">{t("lists.cal.plannedTime")}</label><Select id="s2pt" value={pt} onChange={setPt} options={SLOTS.map((s) => ({ v: s, l: fmtSlot(s) }))} /></div>
-        </div>
-        <div className="modal-f"><button className="btn" onClick={dayBack}>{t("lists.cal.back")}</button><button className="btn primary" onClick={saveTime}>{t("lists.cal.savePlanned")}</button></div>
-      </>
-    );
-  }
   const list = st.drafts.filter((d) => d.live !== "live" && d.live !== "preparing");
   return (
     <>

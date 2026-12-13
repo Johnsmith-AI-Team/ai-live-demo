@@ -9,8 +9,8 @@
   "clear": "Clear",
   "tab": {
     "all": "All",
-    "setup": "Needs attention",
-    "scheduled": "Scheduled",
+    "setup": "Needs action",
+    "scheduled": "Up next",
     "live": "Live"
   },
   "searchByName": "Search by name",
@@ -37,7 +37,7 @@
   "oneProduct": "1 product",
   "nProducts": "{n} products",
   "setupN": "{done} of {total} set up",
-  "plannedManual": "Planned · manual",
+  "plannedManual": "Manual start",
   "startedAgo": "Started {ago}",
   "lastOn": "Last {date}",
   "nextMsg": "Next: {msg}",
@@ -95,14 +95,10 @@
     "today": "Today",
     "month": "Month",
     "week": "Week",
-    "plannedTikTok": "Planned · TikTok",
     "phase2": "Phase 2",
     "phaseTip": "Week view and day planning: phase 2, shown for review",
     "comingUp": "Coming up",
     "nothingUp": "Nothing coming up. Schedule a Shopee live from the Go live step.",
-    "tikManual": "TikTok Shop can only go live manually",
-    "wontStart": "Won’t start on its own. Go live in the desktop app at that time.",
-    "plannedTime": "Planned time",
     "back": "Back",
     "savePlanned": "Save planned time",
     "planOn": "Plan a live on {date}",
@@ -112,10 +108,9 @@
     "alreadySched": "Already scheduled for {time}. Change the time here.",
     "startSet": "Start time set to {time}. Confirm the schedule here.",
     "choosePlatform": "Choose a platform first. Shopee can be scheduled; TikTok Shop goes live manually.",
-    "plannedSaved": "Planned time saved. You’ll go live yourself at that time.",
+    "plannedSaved": "Planned time saved. We’ll remind you 15 minutes before.",
     "nOnDay": "{n} lives",
     "planMore": "Plan another",
-    "schedTitle": "Schedule this live",
     "ckPast": "Pick a time at least 10 minutes from now",
     "ckConn": "Shopee isn’t connected yet",
     "ckConnB": "Connect",
@@ -126,7 +121,8 @@
     "refreshed": "Access refreshed",
     "ckOk": "All checks passed",
     "schedOk": "Schedule",
-    "schedAnyway": "Schedule anyway"
+    "schedAnyway": "Schedule anyway",
+    "ckHostTt": "{name} is still training. It needs to finish before then."
   },
   "h": {
     "d7": "7 days",
@@ -177,7 +173,7 @@
     "ready": "Ready",
     "live": "Live",
     "attn": "Didn't start",
-    "scheduled": "Scheduled",
+    "scheduled": "Auto start",
     "ended": "Ended",
     "starting": "Starting",
     "notStarted": "Not started",
@@ -185,7 +181,8 @@
     "endedEarly": "Ended early",
     "interrupted": "Interrupted",
     "setup": "Needs setup",
-    "schedFix": "Needs a fix"
+    "schedFix": "Needs a fix",
+    "missed": "Planned time passed"
   },
   "cl": {
     "menu": "Copy to another shop",
@@ -207,5 +204,29 @@
   },
   "pgOfAll": "filtered from {total}",
   "colStatus": "Status",
-  "deletedName": "Deleted “{name}”. Its past lives and results are kept."
+  "deletedName": "Deleted “{name}”. Its past lives and results are kept.",
+  "noTimeYet": "No time set",
+  "missedAt": "Planned for {time}, not live yet",
+  "missedSub": "TikTok Shop won’t start on its own. Go live now or pick a new time.",
+  "pl": {
+    "auto": "Starts on its own",
+    "manual": "We’ll remind you to go live",
+    "manualSub": "TikTok Shop won’t start on its own. We remind you 15 minutes before and on time. Press Go live in the desktop app.",
+    "allOk": "Desktop app, TikTok sign-in and streaming are all set",
+    "bad_desk": "Desktop app isn’t installed",
+    "badSub_desk": "TikTok lives start in the desktop app, and reminders go there too",
+    "fix_desk": "Install",
+    "bad_sign": "TikTok sign-in expired",
+    "badSub_sign": "Sign in again before going live",
+    "fix_sign": "Sign in",
+    "bad_stream": "Stream key is missing",
+    "badSub_stream": "RTMP streaming needs a key",
+    "fix_stream": "Add key",
+    "card_soon": "Going live in 15 min",
+    "card_due": "Time to go live",
+    "card_miss": "Missed the planned time",
+    "goNow": "Go live",
+    "newTime": "New time",
+    "autoSub": "We run the checks 15 minutes before and tell you if anything’s off."
+  }
 }

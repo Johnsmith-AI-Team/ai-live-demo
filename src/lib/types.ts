@@ -113,7 +113,7 @@ export interface ShopOption {
 
 export interface Notification {
   id: string;
-  type: "launch_ok" | "launch_err" | "avatar_ready" | "live_ended";
+  type: "launch_ok" | "launch_err" | "avatar_ready" | "live_ended" | "plan_soon" | "plan_due" | "plan_miss";
   read: boolean;
   time: string;
   /** 真实发生时间（时间推进产生的通知用这个算「几分钟前」） */

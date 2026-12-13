@@ -21,6 +21,7 @@ import { PImg } from "./ui";
 import { LastTips } from "../builder/tips";
 import { swapToPublic } from "../builder/avatar";
 import { BREAKS } from "../builder/art";
+import { missed, planned } from "../lists/shared";
 
 const goLabelKey = (d: Draft) => (d.platform !== "TikTok" && d.timing === "schedule" ? "launch.rv.reviewSchedule" : "launch.rv.reviewGo");
 
@@ -139,6 +140,8 @@ export function ReviewSection({ d }: { d: Draft; view?: string }) {
       <LastTips d={d} />
       <div className="h4"><div><h1>{sched ? t("launch.rv.scheduled") : t(goLabelKey(d))}</h1><p>{t(sched && !bad.length ? "launch.rv.schedSub" : "launch.rv.sub")}</p></div></div>
       {sched ? <div className="notice"><Icon n="calendar" /><div className="grow"><b>{t("launch.rv.schedFor", { time: fmtTime(d.time) })}</b>{t("launch.pf.startsOwn")}</div></div> : null}
+      {/* 会议议题 4：TikTok 的计划时间也写在这里，说清到点要你自己开 */}
+      {!sched && planned(d) ? <div className={`notice ${missed(d) ? "warn" : ""}`}><Icon n={missed(d) ? "clock" : "bell"} /><div className="grow"><b>{t(missed(d) ? "lists.missedAt" : "lists.plannedAt", { time: fmtTime(d.planTime) })}</b>{t(missed(d) ? "lists.missedSub" : "lists.pl.manualSub")}</div></div> : null}
       {chk}
       <div className="rv2g">
         <div><RoomCard d={d} /></div>

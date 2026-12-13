@@ -20,6 +20,7 @@ import { linksOf } from "../../lib/model";
 import { qaOf } from "./interact";
 import { ENDS, EndsField, inTz, S7, streamOf, StreamFields } from "./platform";
 import { doAllow, doFix } from "./product-overlays";
+import { ttCk } from "../lists/plan";
 import { pvPause } from "./preview";
 import { CloseX, PImg } from "./ui";
 
@@ -69,6 +70,12 @@ function runChecks(d: Draft) {
   const exp = d.platform === "Shopee" ? shopeeExpAt() : null, at = isSched(d) && d.time ? new Date(d.time).getTime() : now();
   if (exp && at >= exp) W.push({ ic: "store", t: "authExp", sm: m("launch.ck.authExpSub", { time: fmtTime(exp) }), act: () => { S.shopeeRefreshed = true; save(); refresh(); toast(m("library.conn.refreshed")); }, b: "refresh" });
   else if (d.platform && S.conn[d.platform]) P.push({ k: "pAuth" });
+  // 会议议题 4：TikTok 开播要用的三样——桌面端、TikTok 登录、推流
+  if (d.platform === "TikTok" && S.conn.TikTok) ttCk(d, () => openChecks(true)).forEach((x) => {
+    if (x.ok) { P.push({ k: "pTt_" + x.k }); return; }
+    const row: Row = { ic: x.k === "desk" ? "laptop" : x.k === "sign" ? "lock" : "video", t: "tt_" + x.k, sm: m("lists.pl.badSub_" + x.k), act: () => { if (x.k !== "stream") closeOverlay(); x.fix!(); }, b: "tt_" + x.k };
+    if (x.k === "desk") W.push(row); else B.push(row);
+  });
   if (h && v && h.gender !== v.gender) B.push({ ic: "alert", t: "mismatch", sRaw: `${h.name} · ${v.name}`, act: () => { d.voice = PAIR[d.host!] || d.voice; d.voiceManual = false; save(d); render(); refresh(); }, b: "usePaired" }); else if (h && v) P.push({ k: "pVoice" });
   const fh = flagHits(d); if (fh.length) W.push({ kind: "flag", hits: fh }); else P.push({ k: "pNoFlag" });
   const left = S.quotaMins, nd = need(d);
@@ -85,7 +92,8 @@ function runChecks(d: Draft) {
 function secGo(id: string) { const d = cur(); if (!d) return; closeOverlay(); go(`#/builder/${d.id}/${id}`); }
 
 const CK = { i: 0, res: null as ReturnType<typeof runChecks> | null, ack: false, passOpen: false, draw: 0 };
-const CKS = ["sections", "shop", "other", "products", "avatar", "flagged", "time"];
+const CKS0 = ["sections", "shop", "other", "products", "avatar", "flagged", "time"];
+let CKS = CKS0;
 /** 顶栏 / 汇总页「开播」：先停掉试播小窗，再逐项检查 */
 export function openChecks(fast = false, nowId = "") {
   const d = cur(); if (!d) return;
@@ -93,6 +101,7 @@ export function openChecks(fast = false, nowId = "") {
   closeMenu();
   if (pvPause()) toast(m("launch.pv.paused"));
   Object.assign(CK, { i: 0, res: null, ack: false, passOpen: false });
+  CKS = d.platform === "TikTok" ? ["sections", "shop", "tiktok", ...CKS0.slice(2)] : CKS0;
   CK.draw++; openModal(() => <Checks />, "s6-ckm");
   const step = () => {
     if (ovCls() !== "s6-ckm") return;

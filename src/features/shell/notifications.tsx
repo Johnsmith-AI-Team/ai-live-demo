@@ -10,12 +10,17 @@ import { draftOf, isGone, now, onTrainDone, render, S, save, useApp } from "../.
 import type { Notification } from "../../lib/types";
 // 公共弹层随外壳一起加载，connect、s7HoGo 等动作在任何页面都可用
 import "./overlays";
+// TikTok 计划时间到点提醒（会议议题 4）
+import "../lists/plan";
 
 const ICON_META: Record<string, { cls: string; ico: string }> = {
   launch_ok: { cls: "ok", ico: "check" },
   launch_err: { cls: "danger", ico: "alert" },
   avatar_ready: { cls: "info", ico: "sparkle" },
   live_ended: { cls: "ok", ico: "check" },
+  plan_soon: { cls: "info", ico: "bell" },
+  plan_due: { cls: "info", ico: "bell" },
+  plan_miss: { cls: "danger", ico: "clock" },
 };
 
 function Notifications() {

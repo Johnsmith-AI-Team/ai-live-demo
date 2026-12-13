@@ -1,0 +1,50 @@
+/* 第 39 轮（会议议题 4）：计划时间和自动开播拆开——到点会怎样、TikTok 三项检查、提醒卡、日历和列表的手动标记 */
+@keyframes pl-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes pl-bell{0%,100%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(8deg)}60%{transform:rotate(-4deg)}}
+
+.pl-when{animation:pl-in .36s var(--bi-ease) both}
+
+/* 到点会怎样 */
+.pl-out{display:flex;align-items:center;gap:10px;margin-top:12px;padding:10px 12px;border-radius:11px;animation:pl-in .34s var(--bi-ease) both}
+.pl-out.auto{background:var(--info-bg);color:var(--info)}
+.pl-out.man{background:var(--warn-bg);color:var(--warn)}
+.pl-oi{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgb(255 255 255 / 75%)}
+.pl-oi .ico{width:14px;height:14px}
+.pl-out.man .pl-oi .ico{transform-origin:50% 15%;animation:pl-bell 1.1s .3s ease-in-out both}
+.pl-out .grow{min-width:0}
+.pl-out b{display:block;font-size:13px;font-weight:650}
+.pl-out i{display:block;font-style:normal;font-size:12px;line-height:1.45;color:var(--fg-2);margin-top:1px}
+
+/* 设时间时的检查 */
+.pl-ck{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.pl-ckr{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:10px;font-size:12.5px;animation:pl-in .32s var(--bi-ease) both;animation-delay:calc(var(--i, 0) * 50ms)}
+.pl-ckr>.ico{width:14px;height:14px;flex:none}
+.pl-ckr .grow{min-width:0}
+.pl-ckr b{display:block;font-weight:600}
+.pl-ckr i{display:block;font-style:normal;font-size:11.5px;color:var(--muted);margin-top:1px}
+.pl-ckr.w{border:1px solid var(--warn-bd);background:rgb(255 255 255)}
+.pl-ckr.w>.ico{color:var(--warn)}
+.pl-ckr.ok{color:var(--ok)}
+.pl-ckr .btn{flex:none}
+
+/* 提醒卡：在开播卡的样式上加一行检查结果 */
+.pl-nt .s7-nti{background:var(--warn-bg);color:var(--warn)}
+.pl-nt .s7-nti .ico{transform-origin:50% 15%;animation:pl-bell 1.1s .35s ease-in-out both}
+.pl-nt.bad .s7-nti{background:var(--danger-bg);color:var(--danger)}
+.pl-nt.bad .s7-nti .ico{animation:none}
+.pl-nt em{display:flex;align-items:center;gap:4px;margin-top:3px;font-style:normal;font-size:11.5px;font-weight:600}
+.pl-nt em .ico{width:12px;height:12px;flex:none}
+.pl-nt em.ok{color:var(--ok)}
+.pl-nt em.w{color:var(--warn)}
+.pl-nt .btn{flex:none}
+
+/* 日历、列表：需手动开播是空心虚线，错过了换成提醒色 */
+.cal-ev.scheduled.s2-planned{background:var(--surface);border:1px dashed var(--info-bd);color:var(--info)}
+.cal-ev.scheduled.s2-planned.pl-missed{border-color:var(--warn-bd);color:var(--warn);background:var(--warn-bg)}
+.pl-evi{width:10px;height:10px;margin-right:3px;vertical-align:-1px}
+.s2-lg-plan{border:1px dashed var(--info-bd);background:var(--surface)}
+.sdot.s2-plan i{border-color:var(--info-bd)}
+.pl-late{color:var(--warn);font-weight:600}
+.pl-qv .btn{flex:none}
+
+@media (prefers-reduced-motion:reduce){.pl-when,.pl-out,.pl-ckr,.pl-out.man .pl-oi .ico,.pl-nt .s7-nti .ico{animation:none}}

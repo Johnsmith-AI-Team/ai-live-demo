@@ -11,9 +11,6 @@
     "noShop": "Shop not picked",
     "connectShop": "Connect your {platform} shop",
     "connect": "Connect",
-    "schedule": "Schedule",
-    "ttNote": "TikTok Shop lives start when you press Go live. Scheduling isn’t available on TikTok yet.",
-    "planned": "Planned {time} · go live yourself",
     "settingsOf": "{pf} live settings",
     "titleSee": "Title viewers see",
     "topic": "Topic",
@@ -260,7 +257,17 @@
     "tempHint": "Your setup is saved. Request {n} min of extra time — once your advisor confirms, you can go live. It’s settled at your next renewal.",
     "endPast": "The end time has passed",
     "endPastSub": "It’s set to end at {time}, so the live would end right away",
-    "trainingSub": "{name} is {n}% trained. You can go live once it's done."
+    "trainingSub": "{name} is {n}% trained. You can go live once it's done.",
+    "run_tiktok": "Desktop app & TikTok sign-in",
+    "tt_desk": "Desktop app isn’t installed",
+    "tt_sign": "TikTok sign-in expired",
+    "tt_stream": "Stream key is missing",
+    "b_tt_desk": "Install",
+    "b_tt_sign": "Sign in",
+    "b_tt_stream": "Add key",
+    "pTt_desk": "Desktop app ready",
+    "pTt_sign": "TikTok sign-in is valid",
+    "pTt_stream": "Streaming is set up"
   },
   "buy": {
     "added": "{n} min added",

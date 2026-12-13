@@ -11,9 +11,6 @@
     "noShop": "未选店铺",
     "connectShop": "连接你的 {platform} 店铺",
     "connect": "连接",
-    "schedule": "定时开播",
-    "ttNote": "TikTok Shop 直播在你点击“开播”时开始，TikTok 暂不支持定时开播。",
-    "planned": "计划 {time} · 需手动开播",
     "settingsOf": "{pf} 直播设置",
     "titleSee": "观众看到的标题",
     "topic": "类目",
@@ -260,7 +257,17 @@
     "tempHint": "配置都已保存。可以先申请临时加时 {n} 分钟，顾问确认后就能开播，下次续套餐时一起结算。",
     "endPast": "关播时间已经过了",
     "endPastSub": "设的是 {time} 关播，开播后会马上结束",
-    "trainingSub": "{name} 训练中 {n}%，练好就能开播"
+    "trainingSub": "{name} 训练中 {n}%，练好就能开播",
+    "run_tiktok": "桌面端和 TikTok 登录",
+    "tt_desk": "电脑上还没装桌面端",
+    "tt_sign": "TikTok 登录已失效",
+    "tt_stream": "推流密钥还没填",
+    "b_tt_desk": "去安装",
+    "b_tt_sign": "重新登录",
+    "b_tt_stream": "去填写",
+    "pTt_desk": "桌面端已就绪",
+    "pTt_sign": "TikTok 登录有效",
+    "pTt_stream": "推流已设置好"
   },
   "buy": {
     "added": "已充值 {n} 分钟",

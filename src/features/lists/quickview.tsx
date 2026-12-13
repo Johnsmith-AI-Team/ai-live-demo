@@ -9,7 +9,7 @@ import { SETUP_LATE } from "../shell/clock";
 import { closeMenu, closeOverlay, openDrawer } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { draftOf, hostOf, hostPic, useApp } from "../../lib/store";
-import { b2first, dupDraft, fmtMD, LiveCell, money0, planned, SECS_ORDER, SetupCell, ShopLine, whyNoDel } from "./shared";
+import { b2first, dupDraft, fmtMD, LiveCell, missed, money0, planned, SECS_ORDER, SetupCell, ShopLine, whyNoDel } from "./shared";
 
 const dotOf = (st: string) => (st === "ok" || st === "pre" ? "ok" : st === "warn" ? "warn" : "todo");
 
@@ -50,7 +50,10 @@ function QuickView({ id }: { id: string }) {
         {d.live === "scheduled" && d.time ? (
           <div className="notice"><Icon n="calendar" /><div className="grow"><b>{t("lists.starts", { time: fmtTime(d.time) })}</b></div><button className="btn sm ghost" onClick={() => runAct(`unsched:${d.id}:qv`)}>{t("lists.cancelSchedule")}</button></div>
         ) : null}
-        {planned(d) ? (
+        {missed(d) ? (
+          <div className="notice warn pl-qv"><Icon n="clock" /><div className="grow"><b>{t("lists.missedAt", { time: fmtTime(d.planTime) })}</b><span className="small muted" style={{ display: "block" }}>{t("lists.missedSub")}</span></div>
+            <button className="btn sm" onClick={() => { closeOverlay(); go(`#/builder/${d.id}/platform`); }}>{t("lists.pl.newTime")}</button><button className="btn sm ghost" onClick={() => runAct(`s2Unplan:${d.id}`)}>{t("lists.clearPlanned")}</button></div>
+        ) : planned(d) ? (
           <div className="notice"><Icon n="calendar" /><div className="grow"><b>{t("lists.plannedAt", { time: fmtTime(d.planTime) })}</b><span className="small muted" style={{ display: "block" }}>{t("lists.goYourself")}</span></div><button className="btn sm ghost" onClick={() => runAct(`s2Unplan:${d.id}`)}>{t("lists.clearPlanned")}</button></div>
         ) : null}
         {last ? (

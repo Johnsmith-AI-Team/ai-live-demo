@@ -11,7 +11,8 @@
     "notif": "{en}",
     "open": "Open",
     "relogin": "Sign in and retry",
-    "schedFix": "Scheduled live won’t start · {name}"
+    "schedFix": "Scheduled live won’t start · {name}",
+    "missed": "{name} missed its planned time"
   },
   "needsYou": "Needs you",
   "today": "Today",
