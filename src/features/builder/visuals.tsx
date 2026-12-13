@@ -9,7 +9,7 @@ import { type CSSProperties, type PointerEvent as RPointerEvent, type ReactNode,
 import { Icon } from "../../components/icon";
 import { registerAction, runAct } from "../../lib/actions";
 import { m, useTx } from "../../lib/i18n";
-import { type Clip, clipAt, clipSlots, clipsOfEl, cloneOn, dropClipLink, generalClip, prodOf, type Slot, textOf } from "../../lib/model";
+import { type Clip, clipAt, clipSlots, clipsOfEl, clipUsable, cloneOn, dropClipLink, generalClip, prodOf, type Slot, textOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openMenu, openModal, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { render, repaint, save, useVersion } from "../../lib/store";
@@ -24,6 +24,8 @@ import type { Draft } from "../../lib/types";
 import { openClipBind } from "./clip-bind";
 
 export const TPL = ["kitchen", "cozy", "sage", "slate", "rose", "holiday"].filter((x) => SCENES2[x]);
+/** 复刻主播的场次：第一格是训练视频里的背景 */
+const tplsOf = (d: Draft) => (cloneOn(d) ? ["own", ...TPL.slice(0, 5)] : TPL);
 
 /* ---------- 画室状态 ---------- */
 export const S4 = { tab: "look", view: "general", sel: null as string | null, pid: null as string | null, round: 0, qid: "q0", bid: "flash", gid: "follow", guides: true, play: false, dock: false, back: "", q: "", lh: 0, hist: [] as string[], did: null as string | null };
@@ -50,7 +52,7 @@ export function elTotal(d: BD) {
 /** 这个元素实际播的片段：绑了就按顺序排满，没绑就播通用片段 */
 export function slotsOf(d: BD, total = elTotal(d)): { slots: Slot[]; bound: boolean } {
   if (!cloneOn(d)) return { slots: [], bound: false };
-  const k = elKey(d), own = k ? clipsOfEl(d, k).filter((c) => c.st === "ready") : [], g = generalClip(d);
+  const k = elKey(d), own = k ? clipsOfEl(d, k).filter(clipUsable) : [], g = generalClip(d);
   return { slots: clipSlots(own.length ? own : g ? [g] : [], total), bound: !!own.length };
 }
 
@@ -152,7 +154,7 @@ export function VisualsSection({ d }: { d: BD }) {
               <>
                 <div className="field">
                   <label>{t("studio.template")}</label>
-                  <div className="s4-tpl">{TPL.map((r) => <button key={r} className={d.scene === r ? "on" : ""} onClick={() => setScene(r)} title={label(SCENES2[r]!.name)}><span className="s4-tpi"><RoomTpl id={r} /></span></button>)}</div>
+                  <div className="s4-tpl">{tplsOf(d).map((r) => <button key={r} className={d.scene === r ? "on" : ""} onClick={() => setScene(r)} title={label(SCENES2[r]!.name)}><span className="s4-tpi"><RoomTpl id={r} /></span></button>)}</div>
                   <button className="s4-lnk" onClick={() => openLib("bg")}><Icon n="image" />{t("studio.moreBg")}<Icon n="chev" /></button>
                 </div>
                 <div className="field"><label>{t("studio.productCard")}</label><Seg k="vcard" opts={[["Bottom", t("studio.bottom")], ["Side", t("studio.side")], ["Hidden", t("studio.hidden")]]} val={pos} on={setCard} /></div>
@@ -329,7 +331,7 @@ function Canvas({ d, c, prod, cls, pop }: { d: BD; c: Ctx; prod: boolean; cls: s
 /** 问答、互动、插播、通用：底部一条播放条（主播片段） */
 function MiniDock({ d }: { d: BD }) {
   usePlayFrame();
-  const total = elTotal(d), strip: Strip = slotsOf(d, total).slots.map((x) => ({ a: x.a, b: x.b, label: x.c.name.replace(/\.mp4$/, ""), kind: "clip" }));
+  const total = elTotal(d), strip: Strip = slotsOf(d, total).slots.map((x) => ({ a: x.a, b: x.b, label: x.c.name.replace(/\.(mp4|mov)$/i, ""), kind: "clip" }));
   return <div className="s4-dock"><PlayBar playing={S4.play} t={CL.t} total={total} strip={strip} onToggle={togglePlay} onSeek={(x) => { if (S4.play) stopPlay(); seekClip(Math.max(0, Math.min(total, x))); }} /></div>;
 }
 
@@ -373,7 +375,7 @@ function Left({ d, c }: { d: BD; c: Ctx }) {
   // 元素多时给个搜索；有元素清单时图层在下面、各自滚动，中间的分隔条可拖动调高度（双击恢复）；通用视角没有清单，图层直接在上面
   const q = S4.q.trim().toLowerCase(), hit = (x: string) => !q || x.toLowerCase().includes(q);
   const search = (n: number) => (n > 8 ? <div className="search s4-q"><Icon n="search" /><input className="input sm" value={S4.q} placeholder={t("studio.findEl")} onChange={(e) => { S4.q = e.target.value; render(); }} /></div> : null);
-  const cs = (k: string) => { if (!clone) return null; const n = clipsOfEl(d, k).filter((x) => x.st === "ready").length; return n ? <em>{t("studio.nClips", { n })}</em> : null; };
+  const cs = (k: string) => { if (!clone) return null; const n = clipsOfEl(d, k).filter(clipUsable).length; return n ? <em>{t("studio.nClips", { n })}</em> : null; };
   let list: ReactNode = null;
   if (S4.view === "product") {
     list = (
@@ -545,7 +547,7 @@ export function Right({ d, c }: { d: BD; c: Ctx }) {
       <>
         <div className="s4-sec">
           <div className="s4-sh"><b>{t("studio.background")}</b><button className="btn xs ghost" onClick={() => openLib("bg")}><Icon n="folder" />{t("studio.assets")}</button></div>
-          <div className="s4-tpl">{TPL.map((r) => <button key={r} className={d.scene === r ? "on" : ""} onClick={() => setScene(r)} title={label(SCENES2[r]!.name)}><span className="s4-tpi"><RoomTpl id={r} /></span></button>)}</div>
+          <div className="s4-tpl">{tplsOf(d).map((r) => <button key={r} className={d.scene === r ? "on" : ""} onClick={() => setScene(r)} title={label(SCENES2[r]!.name)}><span className="s4-tpi"><RoomTpl id={r} /></span></button>)}</div>
         </div>
         <div className="s4-sec"><div className="s4-sh"><b>{t("studio.productCard")}</b></div><Seg k="scard" opts={[["Bottom", t("studio.bottom")], ["Side", t("studio.side")], ["Hidden", t("studio.hidden")]]} val={cardPos(c.layers)} on={setCard} /></div>
         {nP > 0 && <div className="s4-sec"><button className="btn s4-wide" onClick={overAll}><Icon n="refresh" />{t("studio.applyAll")}</button></div>}
@@ -640,9 +642,9 @@ function ClipBlock({ d }: { d: BD }) {
   const row = (c: Clip, x?: boolean) => {
     const sl = slots.find((s: Slot) => s.c.id === c.id);
     return (
-      <div key={c.id} className={`s4-cr ${now && now.id === c.id ? "on" : ""} ${c.st !== "ready" ? "bad" : ""}`} onClick={() => { if (sl) seekTo(sl.a); }}>
+      <div key={c.id} className={`s4-cr ${now && now.id === c.id ? "on" : ""} ${c.st === "failed" || c.st === "notcloned" ? "bad" : c.st !== "ready" ? "wt" : ""}`} onClick={() => { if (sl) seekTo(sl.a); }}>
         <span className="s4-crt"><Icon n={now && now.id === c.id && S4.play ? "pause" : "play"} /></span>
-        <span className="grow"><b className="ellipsis" data-no-i18n="1">{c.name.replace(/\.mp4$/, "")}</b><i className="num">{c.st === "ready" ? c.dur : `${c.dur} · ${t("builder.clips.f." + c.st)}`}</i></span>
+        <span className="grow"><b className="ellipsis" data-no-i18n="1">{c.name.replace(/\.(mp4|mov)$/i, "")}</b><i className="num">{c.st === "ready" ? c.dur : `${c.dur} · ${t("builder.clips.f." + (c.st === "review" ? "training" : c.st))}`}</i></span>
         {x ? <button className="btn xs icon ghost" aria-label={t("studio.unbind")} onClick={(e) => { e.stopPropagation(); dropClipLink(c, k); save(d); render(); }}><Icon n="close" /></button> : null}
       </div>
     );
@@ -658,8 +660,8 @@ function ClipBlock({ d }: { d: BD }) {
   return (
     <div className="s4-sec">
       <div className="s4-sh"><b>{t("studio.hostClips")}</b><button className="btn xs ghost" onClick={() => openClipBind(k)}><Icon n="link" />{t(own.length ? "studio.changeClips" : "studio.bindClips")}</button></div>
-      {own.length ? own.map((c) => row(c, true)) : <div className="s4-cnone"><Icon n="info" /><span>{g ? t("studio.playsGeneral", { name: g.name.replace(/\.mp4$/, "") }) : t("studio.noClipHost")}</span></div>}
-      {own.filter((c) => c.st === "ready").length > 1 ? <p className="small muted s4-cno">{t("studio.inOrderFill")}</p> : null}
+      {own.length ? own.map((c) => row(c, true)) : <div className="s4-cnone"><Icon n="info" /><span>{g ? t("studio.playsGeneral", { name: g.name.replace(/\.(mp4|mov)$/i, "") }) : t("studio.noClipHost")}</span></div>}
+      {own.filter(clipUsable).length > 1 ? <p className="small muted s4-cno">{t("studio.inOrderFill")}</p> : null}
     </div>
   );
 }

@@ -87,7 +87,10 @@
     "start": "Start",
     "done": "Done",
     "reqOpens": "Opening the video requirements…",
-    "moreTpl": "More templates"
+    "moreTpl": "More templates",
+    "trainingN": "Training {n}%",
+    "waitTrain": "wait for your host to finish training",
+    "readySoon": "Preview once training is done. We'll let you know."
   },
   "yourContent": "Your live content",
   "allContent": "All live content",

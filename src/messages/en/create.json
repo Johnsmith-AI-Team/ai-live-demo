@@ -56,5 +56,15 @@
   "toastTpl": "Template applied. Check each step, starting with the host.",
   "toastWith": "Created with {bits}. Check each step, then go live.",
   "sigRising": "Rising in Home & living",
-  "layoutBottom": "Product card Bottom"
+  "layoutBottom": "Product card Bottom",
+  "connectShop": "Connect shop",
+  "cloneTitle": "Create live with your custom host",
+  "cloneTpls": "Templates for your custom host",
+  "ownTag": "Your video",
+  "ownMeta": "The room from your training videos",
+  "labOwn": "Custom host template",
+  "trainingN": "Training {n}%",
+  "cloneHint": "Set things up now. Going live waits until training is done.",
+  "cloneReady": "Ready",
+  "toastClone": "Created with your custom host"
 }

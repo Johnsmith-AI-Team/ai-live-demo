@@ -1,14 +1,15 @@
 "use client";
 
 /* 创建直播内容弹窗（原型 create.js → builder3 → builder7 → v15-s2 → v15-s8 叠完后的最终版本）：
-   左边平台 / 店铺 / 直播语言 + 两个货架（从往期开始、模板），右边预览、信息、带入项和主按钮。 */
+   左边平台 / 店铺 / 直播语言 + 两个货架（从往期开始、模板），右边预览、信息、带入项和主按钮。
+   复刻模式（用复刻主播建，训练中也行）：模板不再推荐主播，画面里换成你的复刻主播，第一张是「保留视频里的背景」。 */
 import { useLayoutEffect, useRef } from "react";
 import { Icon } from "../../components/icon";
 import { PlatMark } from "../../components/plat";
 import { registerAction } from "../../lib/actions";
 import { PRESETS, samplesOf, SCENES, SCRIPTS } from "../../lib/data";
 import { m, type Msg, uiLocale, useTx } from "../../lib/i18n";
-import { plain, prodOf, secState, SECS, shopsOf as linkedShops, voiceOf } from "../../lib/model";
+import { isClone, openSt, plain, prodOf, secState, SECS, shopsOf as linkedShops, voiceOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { applyPreset, blankDraft, hostOf, now, render, S, save, sceneOf, useApp } from "../../lib/store";
@@ -29,6 +30,7 @@ if (!(SCENES as readonly Scene[]).some((s) => s.id === "sale")) {
     { id: "sale", name: "Mega sale stage", tint: "#ffd84a", banner: "12.12 · Up to 50% off" },
     { id: "cozy", name: "Cozy evening", tint: "#4a3428", banner: "Evening picks · Free gift wrap" },
     { id: "vanity", name: "Vanity mirror", tint: "#efe2ee", banner: "Routine week · Bundle and save" },
+    { id: "own", name: "Your video's background", tint: "#e6dccd", banner: "New picks · Ask me anything" },
   );
 }
 if (!(PRESETS as readonly Preset[]).some((p) => p.id === "t-sale")) {
@@ -38,6 +40,11 @@ if (!(PRESETS as readonly Preset[]).some((p) => p.id === "t-sale")) {
     { id: "t-cozy", name: "Cozy evening unboxing", theme: "Home & living", host: "mia", voice: "samantha", scene: "cozy", products: ["p2", "p1"], interaction: "qa_ai", layout: "Product card · Bottom", note: "Warm lamp light and slow unboxing for evening shoppers.", trend: { signal: "Rising in Home & living", stat: "+33% watch time" } },
   );
 }
+
+/** 复刻模式的第一张：直接用训练视频里的背景（不在普通模板里出现） */
+const OWN: Preset = { id: "t-own", name: "Keep your own background", theme: "All", host: "you", voice: "samantha", scene: "own", products: ["p1", "p2"], interaction: "qa_ai", layout: "Product card · Bottom", note: "Your clone in the room from your own video." } as unknown as Preset;
+/** 复刻主播默认配的声音：复刻好的声音优先 */
+const cloneVoice = (id: string) => ((S.myVoice as { done?: boolean } | undefined)?.done ? "myvoice" : PAIR[id] || (hostOf(id)?.gender === "M" ? "daniel" : "samantha"));
 
 const CR_PLATS = [
   { k: "Shopee" as Platform, n: "Shopee", c: "rgb(238, 77, 45)", m: "S" },
@@ -50,7 +57,7 @@ const PAIR: Record<string, string> = { mia: "samantha", jordan: "daniel", sofia:
 const PLAT_NAME = (p: string) => (p === "TikTok" ? "TikTok Shop" : p);
 
 /* ---------- 状态 ---------- */
-type CRState = { plat: Platform; fmt: "p"; cat: string; sel: string | null; pastAll: boolean; pf: string; range: number; shop: string; lang: string };
+type CRState = { plat: Platform; fmt: "p"; cat: string; sel: string | null; pastAll: boolean; pf: string; range: number; shop: string; lang: string; clone: string | null };
 let CR: CRState | null = null;
 let s2Date: string | null = null, fromDay = false;   // 从日历点空白日期新建时带过来的日期
 const W: { host: string | null; prods: string[] | null } = { host: null, prods: null };   // 从形象 / 商品页带进来的
@@ -66,7 +73,7 @@ function s2Reset() {
   const want = onboard()?.platforms || [];
   const plat: Platform = S.conn.Shopee ? "Shopee" : S.conn.TikTok ? "TikTok" : want.includes("TikTok") && !want.includes("Shopee") ? "TikTok" : "Shopee";
   const c = S.conn[plat];
-  CR = { plat, fmt: "p", cat: "All", sel: null, pastAll: false, pf: "all", range: 0,
+  CR = { plat, fmt: "p", cat: "All", sel: null, pastAll: false, pf: "all", range: 0, clone: null,
     shop: c ? c.shop : "later",
     lang: c ? shopsOf(plat).find((o) => o.shop === c.shop)?.lang || defaultLang() : defaultLang() };
 }
@@ -82,7 +89,8 @@ function crPast(): Past[] {
 }
 function crPresets(): Pre[] {
   const l = (PRESETS as readonly Preset[]).filter((p) => CR!.cat === "All" || p.theme === CR!.cat).map((p) => ({ kind: "preset" as const, id: "p:" + p.id, p }));
-  return [...l.filter((x) => x.p.trend), ...l.filter((x) => !x.p.trend)];
+  const own = CR!.clone ? [{ kind: "preset" as const, id: "p:" + OWN.id, p: OWN }] : [];
+  return [...own, ...l.filter((x) => x.p.trend), ...l.filter((x) => !x.p.trend)];
 }
 function crItems(): Item[] {
   const past = crPast();
@@ -93,12 +101,16 @@ const isOld = () => crPast().length > 0;
 function ensureSel(items: Item[]) {
   if (items.find((i) => i.id === CR!.sel)) return;
   const firstPast = items.find((i) => i.kind === "past"), firstTpl = items.find((i) => i.kind === "preset");
-  CR!.sel = (isOld() ? firstPast || firstTpl : firstTpl || items[0])!.id;
+  CR!.sel = (isOld() && !CR!.clone ? firstPast || firstTpl : firstTpl || items[0])!.id;
 }
 function crDraftOf(it: Item | undefined): Draft | null {
   if (!it || it.kind === "blank") return null;
-  if (it.kind === "past") return it.d;
-  return applyPreset(blankDraft({ name: it.p.name }), it.p);
+  const c = CR?.clone;
+  // 复刻模式：画面、信息里的主播都换成复刻主播（往期的原稿不能改，拷一份）
+  if (it.kind === "past") return c ? Object.assign({}, it.d, { host: c, voice: cloneVoice(c) }) : it.d;
+  const d = applyPreset(blankDraft({ name: it.p.name }), it.p);
+  if (c) { d.host = c; d.voice = cloneVoice(c); }
+  return d;
 }
 const crPlat = () => CR_PLATS.find((p) => p.k === CR!.plat)!;
 const kfmt = (n: number) => (n >= 1000 ? (n / 1000).toFixed(1).replace(".0", "") + "k" : String(n));
@@ -147,19 +159,20 @@ function Card({ it, sel }: { it: Item; sel: boolean }) {
     name = label(it.p.name);
     // 卡片上的一行说明：原型按整句翻译，个别措辞和单独显示时不同
     const sig = it.p.trend && it.p.trend.signal === "Rising in Home & living" ? t("create.sigRising") : it.p.trend ? label(crSig(it.p.trend.signal)) : "";
-    meta = it.p.trend ? `${sig} · ${label(it.p.trend.stat)}` : `${label(it.p.theme)} · ${it.p.layout === "Product card · Bottom" ? t("create.layoutBottom") : label(it.p.layout).replace(" · ", " ")}`;
+    meta = it.p.id === OWN.id ? t("create.ownMeta") : it.p.trend ? `${sig} · ${label(it.p.trend.stat)}` : `${label(it.p.theme)} · ${it.p.layout === "Product card · Bottom" ? t("create.layoutBottom") : label(it.p.layout).replace(" · ", " ")}`;
   }
   const tag = it.kind === "past"
     ? it.bestTag ? <span className="cm-badge dark"><Cri n="hist" />{t("create.bestResult")}</span> : <span className="cm-badge"><Cri n="hist" />{t("create.recent")}</span>
+    : it.p.id === OWN.id ? <span className="cm-badge dark"><Icon n="video" />{t("create.ownTag")}</span>
     : it.p.trend ? <span className="cm-badge dark"><Cri n="trend" />{t("create.trending")}</span> : <span className="cm-badge light">{t("create.preset")}</span>;
-  const chip = h && h.id !== "you"
+  const chip = h && h.id !== "you" && !CR?.clone
     ? <span className="cm-chip"><img src={h.img!} alt="" />{v ? <span className="b7-n"><b>{h.name}</b><em>{label(v.name)}</em></span> : h.name}</span>
     : null;
   return (
     <button className={`cm-card b7 ${sel ? "sel" : ""}`} onClick={pick} aria-pressed={sel}>
       <div className="cm-thumb p">
         <Room id={d.scene} fmt="p" host={HOSTIMG[d.host || ""] ? d.host : null} />
-        {v ? <PlayBtn k={"card:" + it.id} vid={v.id} cls="b7-play" aria={t("create.quickPreview", { host: h ? h.name : "", voice: label(v.name) })} /> : null}
+        {v && !CR?.clone ? <PlayBtn k={"card:" + it.id} vid={v.id} cls="b7-play" aria={t("create.quickPreview", { host: h ? h.name : "", voice: label(v.name) })} /> : null}
         {tag}{chip}
       </div>
       <div className="cm-cardt"><b>{name}</b><span>{tx(meta)}</span></div>{tick}
@@ -179,7 +192,7 @@ function Preview({ it }: { it: Item | undefined }) {
       <Room id={d.scene} fmt="p" host={HOSTIMG[d.host || ""] ? d.host : null} />
       <div className="cm-top"><span className="cm-live">{t("create.live")}</span><span className="cm-view"><Icon n="eye" />1.2k</span></div>
       <div className="cm-ban">{label(d.banner || sceneOf(d.scene)?.banner || "")}</div>
-      <div className="cm-cmts"><p><b>{c0.u}</b>{` ${c0.q}`}</p><p><b>{h ? h.name : "Host"}</b>{` ${(c0.a.match(/^[^.!?,]+[.!?]?/)?.[0] || c0.a).trim()}`}</p></div>
+      <div className="cm-cmts"><p><b>{c0.u}</b>{` ${c0.q}`}</p><p><b>{h ? label(h.name) : "Host"}</b>{` ${(c0.a.match(/^[^.!?,]+[.!?]?/)?.[0] || c0.a).trim()}`}</p></div>
       {pr ? <div className="cm-pcard"><span className="ic ph">{pr.img ? <img className="pimg" src={pr.img} alt="" /> : <Icon n={pr.icon} />}</span><span><b>{pr.name}</b><i>{`$${pr.price}`}</i></span><span className="buy">{t("create.buy")}</span></div> : null}
     </div>
   );
@@ -195,12 +208,13 @@ function Info({ it }: { it: Item | undefined }) {
   const stats = it.kind === "past"
     ? <div className="b7-stats"><div><b>{kfmt(it.s.viewers)}</b><span>{t("create.viewers")}</span></div><div><b>{crMoney(it.s.sales)}</b><span>{t("create.sales")}</span></div><div><b>{mdShort(it.s.start)}</b><span>{d.platform === "TikTok" ? "TikTok" : d.platform}</span></div></div>
     : it.p.trend ? <div className="b7-stats"><div><b>{label(it.p.trend.stat)}</b><span>{label(crSig(it.p.trend.signal))}</span></div></div> : null;
-  const lab = it.kind === "past" ? t("create.labPast") : it.p.trend ? t("create.labTrend") : t("create.labTpl", { theme: label(it.p.theme) });
+  const lab = it.kind === "past" ? t("create.labPast") : it.p.id === OWN.id ? t("create.labOwn") : it.p.trend ? t("create.labTrend") : t("create.labTpl", { theme: label(it.p.theme) });
+  const pg = h && h.status !== "Ready" ? (h as { progress?: number }).progress ?? 0 : null;
   return (
     <>
       <span className="cm-lab">{lab}</span><h3>{name}</h3>{stats}
       <div className="cm-rows">
-        <div><span>{t("create.avatar")}</span><b>{h && h.img ? <img src={h.img} alt="" /> : null}{h ? h.name : "—"}</b></div>
+        <div><span>{t("create.avatar")}</span><b>{h && (h.img || HOSTIMG[h.id]) ? <img src={(h.img || HOSTIMG[h.id])!} alt="" /> : null}{h ? label(h.name) : "—"}{pg !== null ? <em className="cr-tr" data-train="">{t("create.trainingN", { n: pg })}</em> : null}</b></div>
         <div><span>{t("create.voice")}</span><b>{`${v ? label(v.name) : "—"} `}{v ? <PlayBtn k="info" vid={v.id} cls="cm-play" aria={t("create.playVoice", { name: label(v.name) })} /> : null}</b></div>
         <div><span>{t("create.room")}</span><b>{label((SCENES2[d.scene] || sceneOf(d.scene))?.name || "")}</b></div>
       </div>
@@ -223,19 +237,25 @@ function Picker() {
             </button>
           ))}
         </div>
-        <label className="s2-lab">{t("create.shop")}</label>
-        <div className="s2-cell">
-          {conn ? (
-            <Select value={cr.shop} onChange={(v) => { cr.shop = v; const o = shopsOf(cr.plat).find((x) => x.shop === cr.shop); if (o) cr.lang = o.lang; redrawOverlay(); }} options={[...shopsOf(cr.plat).map((o) => ({ v: o.shop, l: o.shop })), { v: "later", l: t("create.chooseLater") }]} />
-          ) : (
-            <div className="s2-noshop"><span className="small muted">{t("create.notConnected")}</span><button className="btn xs" onClick={s2Connect}><Icon n="link" />{t("create.connect")}</button></div>
-          )}
+        <div className="s2-fs">
+          <div className="s2-f">
+            <label className="s2-lab">{t("create.shop")}</label>
+            <div className="s2-cell">
+              {conn ? (
+                <Select value={cr.shop} onChange={(v) => { cr.shop = v; const o = shopsOf(cr.plat).find((x) => x.shop === cr.shop); if (o) cr.lang = o.lang; redrawOverlay(); }} options={[...shopsOf(cr.plat).map((o) => ({ v: o.shop, l: o.shop })), { v: "later", l: t("create.chooseLater") }]} />
+              ) : (
+                <button className="s2-noshop" onClick={s2Connect}><Icon n="link" /><span>{t("create.connectShop")}</span></button>
+              )}
+            </div>
+          </div>
+          <div className="s2-f lang">
+            <label className="s2-lab" title={hint}>{t("create.liveLang")}</label>
+            <div className="s2-cell s2-lang">
+              <Select noI18n title={hint} value={cr.lang} onChange={(v) => { cr.lang = v; redrawOverlay(); }} options={LANGS.map((l) => ({ v: l, l }))} />
+            </div>
+          </div>
+          {cr.plat === "TikTok" ? <span className="s2-tag"><Icon n="video" />{t("create.desktopToLive")}</span> : null}
         </div>
-        <label className="s2-lab" title={hint}>{t("create.liveLang")}</label>
-        <div className="s2-cell s2-lang">
-          <Select noI18n title={hint} value={cr.lang} onChange={(v) => { cr.lang = v; redrawOverlay(); }} options={LANGS.map((l) => ({ v: l, l }))} />
-        </div>
-        {cr.plat === "TikTok" ? <span className="s2-tag"><Icon n="video" />{t("create.desktopToLive")}</span> : null}
       </div>
     </div>
   );
@@ -259,6 +279,20 @@ function Carry() {
   );
 }
 const PROD_BG_RGB: Record<string, string> = { "Home & living": "rgb(243, 235, 224)", Electronics: "rgb(230, 233, 239)", Beauty: "rgb(244, 230, 230)" };
+
+/** 复刻模式标题旁：用的是哪个复刻主播、练到多少了 */
+function ClonePill({ id }: { id: string }) {
+  const { t, label } = useTx();
+  const h = hostOf(id); if (!h) return null;
+  const pg = h.status !== "Ready" ? (h as { progress?: number }).progress ?? 0 : null;
+  return (
+    <span className={`cr-clone ${pg !== null ? "tr" : ""}`} data-train="" title={pg !== null ? t("create.cloneHint") : undefined}>
+      <span className="cr-ci">{HOSTIMG[id] ? <img src={HOSTIMG[id]} alt="" /> : <Icon n="user" />}</span>
+      <b>{label(h.name)}</b>
+      {pg !== null ? <><i className="cr-cb"><i style={{ width: `${pg}%` }} /></i><em className="num">{t("create.trainingN", { n: pg })}</em></> : <em>{t("create.cloneReady")}</em>}
+    </span>
+  );
+}
 
 function CreateModal() {
   useApp();
@@ -298,15 +332,15 @@ function CreateModal() {
     );
     const shelfTpl = (
       <>
-        <div className="b7-sh"><b className="h-card">{t("create.templates")}</b><div className="cr-cats">{CATS.map((c) => <button key={c} className={c === cr.cat ? "on" : ""} onClick={() => { cr.cat = c; resetScroll = true; redrawOverlay(); }}>{c === "All" ? t("create.catAll") : label(c)}</button>)}</div></div>
+        <div className="b7-sh"><b className="h-card">{t(cr.clone ? "create.cloneTpls" : "create.templates")}</b><div className="cr-cats">{CATS.map((c) => <button key={c} className={c === cr.cat ? "on" : ""} onClick={() => { cr.cat = c; resetScroll = true; redrawOverlay(); }}>{c === "All" ? t("create.catAll") : label(c)}</button>)}</div></div>
         <div className="b7-grid p">{pres.map((it) => <Card key={it.id} it={it} sel={it.id === cr.sel} />)}</div>
       </>
     );
-    mid = isOld() ? <>{shelfPast}{shelfTpl}</> : <>{shelfTpl}{shelfPast}</>;
+    mid = isOld() && !cr.clone ? <>{shelfPast}{shelfTpl}</> : <>{shelfTpl}{shelfPast}</>;
   }
   return (
     <>
-      <div className="cm-h"><div><h2>{t("create.title")}</h2></div><button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div>
+      <div className="cm-h"><div className="row cr-hd"><h2>{t(cr.clone ? "create.cloneTitle" : "create.title")}</h2>{cr.clone ? <ClonePill id={cr.clone} /> : null}</div><button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div>
       <div className="cms-body p">
         <div className="cms-mid b7-mid"><Picker /><div className="cr-grid b7-scroll" ref={grid}>{mid}</div></div>
         <div className="cma-right">
@@ -365,6 +399,10 @@ export type CreateOpts = { host?: string; products?: string[] };
 export function openCreate(opts: CreateOpts = {}) {
   const host = opts.host ?? null, prods = opts.products ?? null;
   if (!host && !prods) { openFresh(); return; }
+  if (host && !prods && isClone(hostOf(host))) {
+    // 复刻模式：默认选「保留视频里的背景」
+    openFresh(); CR!.clone = host; CR!.sel = "p:" + OWN.id; CR!.cat = "All"; crDraw(true); return;
+  }
   openFresh();
   W.host = host; W.prods = prods; CR!.sel = "blank";
   const src: Platform | null = prods ? (S.conn.Shopee ? "Shopee" : S.conn.TikTok ? "TikTok" : null) : null;
@@ -391,18 +429,18 @@ function draftScript(d: Draft, pid: string) {
   d.scripts[pid] = base ? Object.assign({ enabled: true, weight: 60, loops: 2, ready: false }, base) : ({ enabled: true, weight: 60, loops: 2, ready: false } as Script);
   if (!base && p) setText(d.scripts[pid]!, p.local && !p.points ? "" : `Let me show you the ${p.name.toLowerCase()}. ${p.points || ""}`.trim());
 }
-const firstStep = (d: Draft) => { const order = ["avatar", "visuals", "products", "interact", "platform"]; const s = order.find((id) => SECS.some((x) => x.id === id) && secState(d, id).st !== "ok"); return s || "review"; };
+const firstStep = (d: Draft) => { const order = ["avatar", "visuals", "products", "interact", "platform"]; const s = order.find((id) => SECS.some((x) => x.id === id) && openSt(secState(d, id).st)); return s || "review"; };
 
 function crCreate() {
   const cr = CR!;
   const it = crItems().find((i) => i.id === cr.sel);
-  const { plat, shop, lang } = cr;
+  const { plat, shop, lang, clone } = cr;
   const date = s2Date; s2Date = null;
   const host = W.host, prods = W.prods; W.host = null; W.prods = null;
   // 1.0：建草稿
   let d: Draft;
   if (!it || it.kind === "blank") d = blankDraft({ name: "Untitled live" });
-  else if (it.kind === "preset") d = applyPreset(blankDraft({ name: it.p.name }), it.p);
+  else if (it.kind === "preset") d = applyPreset(blankDraft({ name: it.p.id === OWN.id ? "Untitled live" : it.p.name }), it.p);
   else {
     const src = it.d, tn = now();
     d = JSON.parse(JSON.stringify(src)) as Draft;
@@ -434,6 +472,12 @@ function crCreate() {
   } else msg = m(!it || it.kind === "blank" ? "create.toastBlank" : "create.toastTpl");
   if (date && plat === "Shopee") { d.timing = "schedule"; d.time = date + "T20:00"; }
   if (date && plat === "TikTok") d.planTime = date + "T20:00";
+  if (clone) {
+    // 复刻模式：主播就是复刻主播（训练中也先用上，开播要等它练好）
+    d.host = clone; d.voice = cloneVoice(clone); d.voiceManual = false;
+    d.confirmed = Object.assign({}, d.confirmed, { avatar: true });
+    if (it && it.kind !== "past") msg = m("create.toastClone");
+  }
   S.drafts.unshift(d);
   save(d);
   closeOverlay(); CR = null;

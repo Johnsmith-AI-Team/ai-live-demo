@@ -5,7 +5,7 @@ import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
 import { uiLocale, useTx } from "../../lib/i18n";
 import { toast } from "../../lib/overlay";
-import { goneDrafts, hostOf, isGone, now, render, useApp } from "../../lib/store";
+import { goneDrafts, hostOf, hostPic, isGone, now, render, useApp } from "../../lib/store";
 import type { Draft, Session } from "../../lib/types";
 import { Shell } from "../shell/shell";
 import { hmoreMenu, money0, Removed } from "./shared";
@@ -81,7 +81,7 @@ export function HistoryPage() {
         <tbody className="pg-b" key={pg.page}>
           {pg.rows.map((s) => { const hh = hostOf(s.host); return (
             <tr key={s.key} onClick={() => runAct(`report:${s.key}`)}>
-              <td><div className="name"><div className="thumb-xs">{hh && hh.img ? <img src={hh.img} alt="" /> : null}</div><b className="ellipsis" style={{ maxWidth: 240 }} title={s.d.name}>{s.d.name}</b>{isGone(s.d.id) ? <span className="tag h-gone">{t("result.contentGone")}</span> : null}</div></td>
+              <td><div className="name"><div className="thumb-xs">{hh && hostPic(hh.id) ? <img src={hostPic(hh.id)!} alt="" /> : null}</div><b className="ellipsis" style={{ maxWidth: 240 }} title={s.d.name}>{s.d.name}</b>{isGone(s.d.id) ? <span className="tag h-gone">{t("result.contentGone")}</span> : null}</div></td>
               <td>{s.platform}</td>
               <td className="muted" style={{ whiteSpace: "nowrap" }}>{new Date(s.start).toLocaleString(loc, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</td>
               <td className="num r muted">{/^\d+ min$/.test(s.dur) ? t("lists.h.durMin", { n: parseInt(s.dur) }) : /^\d+h \d+m$/.test(s.dur) ? t("lists.h.durHm", { h: parseInt(s.dur), m: parseInt(s.dur.split(" ")[1]!) }) : s.dur}</td>

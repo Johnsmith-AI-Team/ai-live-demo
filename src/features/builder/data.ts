@@ -2,7 +2,7 @@
 
 /* 编辑页共用的数据和判定（原型 builder2–7、v15-s3、v15-s7 叠完之后的最终口径） */
 import { HOSTS } from "../../lib/data";
-import { type Clip, isClone, linksOf, SECS, secState } from "../../lib/model";
+import { type Clip, isClone, linksOf, openSt, SECS, secState } from "../../lib/model";
 import { route } from "../../lib/router";
 import { draftOf, EXTRA_HOSTS, hostsAll, localISO, now, ownHosts, S } from "../../lib/store";
 import type { Draft } from "../../lib/types";
@@ -36,8 +36,9 @@ export const cur = () => draftOf(route()[1]) as BD | undefined;
 const ORDER = ["avatar", "visuals", "products", "interact", "platform"] as const;
 export const SECS5 = ORDER.map((id) => SECS.find((s) => s.id === id)!);
 export const CONTENT = ["avatar", "visuals", "products", "interact"] as const;
-export const b2first = (d: Draft) => (SECS5.find((s) => secState(d, s.id).st !== "ok") || { id: "review" }).id;
-export const rv2Ready = (d: Draft) => SECS5.every((s) => secState(d, s.id).st === "ok");
+export const b2first = (d: Draft) => (SECS5.find((s) => openSt(secState(d, s.id).st)) || { id: "review" }).id;
+/** 都配好了就能进「预览开播」；只剩主播在训练也算，开播那一步再拦 */
+export const rv2Ready = (d: Draft) => SECS5.every((s) => !openSt(secState(d, s.id).st));
 export const b3goLabel = (d: Draft) => (d.platform !== "TikTok" && d.timing === "schedule" ? "reviewSchedule" : "reviewGoLive");
 export const goLabel = (d: Draft) => (d.platform === "Shopee" && d.timing === "schedule" ? "scheduleLive" : "goLiveNow");
 export const isLive = (d: Draft | undefined) => !!d && (d.live === "live" || d.live === "preparing");

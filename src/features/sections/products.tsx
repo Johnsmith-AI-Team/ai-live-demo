@@ -328,7 +328,7 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
         </div>
         <div className="card pad s5-sc">
           <div className="between">
-            <div className="row"><Thumb p={p} /><div><b className="h-card" data-no-i18n="1">{p.name}</b><div className="small muted">{words ? t("scripts.aboutSec", { n: Math.max(1, Math.round(words / 2.6)) }) : "—"}{c ? <> · <Icon n="video" /><span data-no-i18n="1">{c.name.replace(/\.mp4$/, "")}</span></> : null}</div></div></div>
+            <div className="row"><Thumb p={p} /><div><b className="h-card" data-no-i18n="1">{p.name}</b><div className="small muted">{words ? t("scripts.aboutSec", { n: Math.max(1, Math.round(words / 2.6)) }) : "—"}{c ? <> · <Icon n="video" /><span data-no-i18n="1">{c.name.replace(/\.(mp4|mov)$/i, "")}</span></> : null}</div></div></div>
             <button className={`btn sm ${LS.on ? "on" : ""}`} onClick={() => listen(d, pid)}>{LS.on ? <Icon n="pause" /> : <><Icon n="volume" />{t("scripts.listen")}</>}</button>
           </div>
           {changed ? (
@@ -367,7 +367,7 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
 
 function closeUpMenu(d: Draft, pid: string, el: Element, t: T["t"]) {
   const c = clipOfP(d, pid);
-  const opts: Array<[string, string]> = [...(c ? ([[c.name.replace(/\.mp4$/, ""), c.name.replace(/\.mp4$/, "")]] as Array<[string, string]>) : []), ["Detail shot", t("scripts.cu.detail")], ["In use", t("scripts.cu.inUse")], ["Packaging", t("scripts.cu.pack")]];
+  const opts: Array<[string, string]> = [...(c ? ([[c.name.replace(/\.(mp4|mov)$/i, ""), c.name.replace(/\.(mp4|mov)$/i, "")]] as Array<[string, string]>) : []), ["Detail shot", t("scripts.cu.detail")], ["In use", t("scripts.cu.inUse")], ["Packaging", t("scripts.cu.pack")]];
   openMenu(el, opts.map(([v, n]) => ({ label: <span className="s5-mi"><Icon n="video" /><span>{n}</span></span>, on: () => insertTk(`⟦c:${v}⟧`) })));
 }
 

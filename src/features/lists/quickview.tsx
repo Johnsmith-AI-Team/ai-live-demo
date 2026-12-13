@@ -8,7 +8,7 @@ import { firstStep, fmtTime, flagged, primaryAction, whyMsg, scriptText, secStat
 import { SETUP_LATE } from "../shell/clock";
 import { closeMenu, closeOverlay, openDrawer } from "../../lib/overlay";
 import { go } from "../../lib/router";
-import { draftOf, hostOf, useApp } from "../../lib/store";
+import { draftOf, hostOf, hostPic, useApp } from "../../lib/store";
 import { b2first, dupDraft, fmtMD, LiveCell, money0, planned, SECS_ORDER, SetupCell, ShopLine, whyNoDel } from "./shared";
 
 const dotOf = (st: string) => (st === "ok" || st === "pre" ? "ok" : st === "warn" ? "warn" : "todo");
@@ -30,7 +30,7 @@ function QuickView({ id }: { id: string }) {
       <div className="drawer-h">
         <div className="between">
           <div className="row" style={{ gap: 12, minWidth: 0 }}>
-            <div className="thumb-sm">{hh && hh.img ? <img src={hh.img} alt="" /> : null}</div>
+            <div className="thumb-sm">{hh && hostPic(hh.id) ? <img src={hostPic(hh.id)!} alt="" /> : null}</div>
             <div style={{ minWidth: 0 }}>
               <h2 className="ellipsis" style={{ fontSize: 18 }}>{d.name}</h2>
               <div className="small" style={{ marginTop: 2 }}><ShopLine d={d} /><span className="muted"> · </span><span className="muted">{label(d.liveLang || "English")}</span></div>

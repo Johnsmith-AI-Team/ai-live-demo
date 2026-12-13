@@ -6,7 +6,7 @@ import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
 import { registerAction } from "../../lib/actions";
 import { m, type Msg, uiLocale, useTx } from "../../lib/i18n";
-import { ago, fmtTime, readiness, SECS, secState, setupProg, shopsOf as linkedShops, textOf } from "../../lib/model";
+import { ago, fmtTime, openSt, readiness, SECS, secState, setupProg, shopsOf as linkedShops, textOf } from "../../lib/model";
 import { closeMenu, closeOverlay, openMenu, openModal, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { anyDraft, draftOf, goneDrafts, isGone, now, render, S, save } from "../../lib/store";
@@ -26,7 +26,7 @@ export const fmtMD = (t: number | string) => new Date(t).toLocaleDateString(uiLo
 /** 编辑页各节的实际顺序（原型 builder7 把清单改成 主播 → 画面 → 商品 → 互动 → 定时） */
 export const SECS_ORDER = ["avatar", "visuals", "products", "interact", "platform"].map((id) => SECS.find((s) => s.id === id)!);
 /** 进编辑页时落到的第一节（builder2 的 b2first） */
-export const b2first = (d: Draft) => { const s = SECS_ORDER.find((x) => secState(d, x.id).st !== "ok"); return s ? s.id : "review"; };
+export const b2first = (d: Draft) => { const s = SECS_ORDER.find((x) => openSt(secState(d, x.id).st)); return s ? s.id : "review"; };
 
 /** 把 Msg 放进菜单、提示等非组件位置时用 */
 export function Tx({ m: msg }: { m: Msg }) {

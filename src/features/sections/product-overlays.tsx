@@ -7,7 +7,7 @@ import { Icon } from "../../components/icon";
 import { PlatMark } from "../../components/plat";
 import { SCRIPTS } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
-import { addClipLink, clipsFor, flagged, moveClipLinks, money, plain, prodOf, type Product, probs, scriptText, textOf, unconfirmed } from "../../lib/model";
+import { addClipLink, clipsFor, clipUsable, flagged, moveClipLinks, money, plain, prodOf, type Product, probs, scriptText, textOf, unconfirmed } from "../../lib/model";
 import { closeOverlay, currentOverlay, openDrawer, openMenu, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { render, repaint, S, save, useVersion } from "../../lib/store";
 import type { Draft, Script } from "../../lib/types";
@@ -280,7 +280,7 @@ export const clipMenu = (pid: string) => openClipBind("p:" + pid);
 type MmRow = { pid: string; cid: string; sc: number; on: boolean; had: boolean };
 let MM: { rows: MmRow[]; say: boolean; first: boolean } | null = null;
 export function openMatch() {
-  const d = cur()!, cl = clipsFor(d.host!).filter((c) => c.st === "ready" && !c.general);
+  const d = cur()!, cl = clipsFor(d.host!).filter((c) => clipUsable(c) && !c.general);
   const taken = new Set<string>();
   MM = { say: false, first: true, rows: d.products.map((pid) => {
     const p = prodOf(pid)!, c0 = clipOfP(d, pid); let best: (typeof cl)[number] | null = null, sc = 0;
@@ -297,7 +297,7 @@ function Match() {
   const d = cur();
   useEffect(() => { if (MM) MM.first = false; });
   if (!d || !MM) return null;
-  const cl = clipsFor(d.host!).filter((c) => c.st === "ready" && !c.general);
+  const cl = clipsFor(d.host!).filter((c) => clipUsable(c) && !c.general);
   const n = MM.rows.filter((r) => r.on && r.cid).length;
   const pick = (r: MmRow, v: string) => {
     if (v) MM!.rows.forEach((o) => { if (o !== r && !o.had && o.cid === v) { o.cid = ""; o.on = false; o.sc = 0; } });

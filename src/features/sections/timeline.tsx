@@ -7,7 +7,7 @@ import { type PointerEvent as RPE, type ReactNode, useLayoutEffect, useRef, useS
 import { Icon } from "../../components/icon";
 import { Select } from "../../components/select";
 import { m, useTx } from "../../lib/i18n";
-import { clipAt, clipOfP, clipSlots, clipsOfEl, cloneOn, generalClip, prodOf, textOf } from "../../lib/model";
+import { clipAt, clipOfP, clipSlots, clipsOfEl, clipUsable, cloneOn, generalClip, prodOf, textOf } from "../../lib/model";
 import { runAct } from "../../lib/actions";
 import { openMenu } from "../../lib/overlay";
 import { save } from "../../lib/store";
@@ -210,7 +210,7 @@ function model(d: BD, t: TFn) {
   const addPause = () => { begin(); const at = nearestSlot(L, us.length, TL.t); const nu = us.slice(); nu.splice(at, 0, { k: "p", v: 1 }); writeUnits(nu); pick({ k: "p", ui: at }); };
   const addCu = (kind: string) => { begin(); const at = nearestSlot(L, us.length, TL.t); const nu = us.slice(); nu.splice(at, 0, { k: "c", v: kind, dur: CU_DEF }); writeUnits(nu); pick({ k: "c", ui: at }); };
   const clip = clipOfP(d, sj.prodId);
-  const cuOpts: Array<[string, string]> = [...(clip ? ([[clip.name.replace(/\.mp4$/, ""), clip.name.replace(/\.mp4$/, "")]] as Array<[string, string]>) : []), ...CU_KINDS.map(([k, n]) => [k, t(n)] as [string, string])];
+  const cuOpts: Array<[string, string]> = [...(clip ? ([[clip.name.replace(/\.(mp4|mov)$/i, ""), clip.name.replace(/\.(mp4|mov)$/i, "")]] as Array<[string, string]>) : []), ...CU_KINDS.map(([k, n]) => [k, t(n)] as [string, string])];
   const cuName = (k: string) => (cuOpts.find((o) => o[0] === k) || [k, k])[1];
   const canSplit = !!sel && sel.k === "seg" && (() => { const g = segsOf(sel.id)[sel.i]; return !!g && TL.t > g[0]! + 0.1 && TL.t < g[1]! - 0.1; })();
   const split = () => {
@@ -239,7 +239,7 @@ function model(d: BD, t: TFn) {
   const inPause = L.pauses.find((p) => now >= p.t0 && now < p.t0 + p.v);
   const cuNow = L.cus.find((c) => now >= c.t0 && now < c.t0 + c.dur);
   // 复刻主播：绑定的片段按时长等比排满整段讲解，没绑就播通用片段
-  const clone = cloneOn(d), own = clone ? clipsOfEl(d, sj.el).filter((c) => c.st === "ready") : [], gc = generalClip(d);
+  const clone = cloneOn(d), own = clone ? clipsOfEl(d, sj.el).filter(clipUsable) : [], gc = generalClip(d);
   const hslots = clone ? clipSlots(own.length ? own : gc ? [gc] : [], total) : [], hNow = clipAt(hslots, now);
   const showL = all.map((x) => (x.hidden || segsOf(x.id).some(([a, b]) => now >= a! && now < b!) ? x : { ...x, hidden: true }));
   const wIdx = blk ? Math.min(blk.b - blk.a, Math.floor((now - blk.t0) / WD)) : -1;
@@ -388,7 +388,7 @@ export function TlDock({ d, open, onOpen }: { d: BD; open: boolean; onOpen: (v: 
   const M = model(d, t), { L, total, now, sel, us, layers } = M;
   const empty = !L.blocks.length;
   if (!open) {
-    const strip: Strip = M.hslots.length ? M.hslots.map((x) => ({ a: x.a, b: x.b, label: x.c.name.replace(/\.mp4$/, ""), kind: "clip" })) : L.blocks.map((b) => ({ a: b.t0, b: b.t1, label: b.text, kind: "sp" }));
+    const strip: Strip = M.hslots.length ? M.hslots.map((x) => ({ a: x.a, b: x.b, label: x.c.name.replace(/\.(mp4|mov)$/i, ""), kind: "clip" })) : L.blocks.map((b) => ({ a: b.t0, b: b.t1, label: b.text, kind: "sp" }));
     return (
       <div className="s4-dock">
         <PlayBar playing={TL.playing} t={now} total={total} strip={strip} onToggle={() => TLH.toggle()} onSeek={(s) => { if (TL.playing) TLH.toggle(); M.seek(s); }}
@@ -509,7 +509,7 @@ export function TlDock({ d, open, onOpen }: { d: BD; open: boolean; onOpen: (v: 
             </div>
             {M.clone ? (
               <div className="tl-lane" onPointerDown={laneDown}>
-                {M.hslots.map((sl, i) => <i key={"h" + i} className={`tl-b hc${M.hNow && M.hNow.c.id === sl.c.id ? " now" : ""}`} style={{ left: X(sl.a), width: Math.max(6, X(sl.b - sl.a) - 2) }} data-no-i18n="1" onPointerDown={(ev) => { ev.stopPropagation(); stop(); M.seek(sl.a); }}><Icon n="video" /><span className="ellipsis">{sl.c.name.replace(/\.mp4$/, "")}</span></i>)}
+                {M.hslots.map((sl, i) => <i key={"h" + i} className={`tl-b hc${M.hNow && M.hNow.c.id === sl.c.id ? " now" : ""}`} style={{ left: X(sl.a), width: Math.max(6, X(sl.b - sl.a) - 2) }} data-no-i18n="1" onPointerDown={(ev) => { ev.stopPropagation(); stop(); M.seek(sl.a); }}><Icon n="video" /><span className="ellipsis">{sl.c.name.replace(/\.(mp4|mov)$/i, "")}</span></i>)}
                 {!M.hslots.length ? <span className="tl-empty">{t("studio.noClipHost")}</span> : null}
               </div>
             ) : null}

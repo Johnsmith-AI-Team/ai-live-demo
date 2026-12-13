@@ -13,8 +13,8 @@
     "previewToast": "Opening preview…",
     "useInLive": "Use in a live",
     "trainCustom": "Create custom host",
-    "upload1to10": "Upload 1–10 min of you on camera",
-    "takesHours": "Takes a few hours to 2 days",
+    "upload1to10": "Upload one or more clips, 3+ minutes in total",
+    "takesHours": "Takes a few hours to a day",
     "pvVoice": "Paired voice",
     "pvFit": "Works best for"
   },
@@ -50,11 +50,16 @@
     "dropHere": "Drop to add",
     "onlyVid": "Only MP4 or MOV videos can be added",
     "maxN": "Up to {n} clips",
-    "eta": "Training takes a few hours to 2 days. Keep setting up meanwhile.",
+    "eta": "Training takes a few hours to a day. Keep setting up your live meanwhile.",
     "startN": "Start training · {n} clips",
     "uploading": "{n} still uploading",
     "startedN": "Training started · {n} clips, {time} in total",
-    "pend": "+{time} uploading"
+    "pend": "+{time} uploading",
+    "useNow": "Set up a live",
+    "reTitle": "Replace training videos",
+    "reSub": "Your host retrains on the new videos, and {n} trained clips retrain too. No going live until it's done.",
+    "reStart": "Replace and retrain",
+    "reStartN": "Replace and retrain · {n} clips"
   },
   "voices": {
     "title": "Voices",

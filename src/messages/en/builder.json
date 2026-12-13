@@ -118,7 +118,7 @@
     "mismatch": "Voice doesn’t match the host",
     "usePaired": "Use paired voice",
     "stillTraining": "Still training · {n}%",
-    "needed": "Needed before going live",
+    "needed": "Set up products and clips now; going live waits until it's done.",
     "voice": "Voice",
     "playVoice": "Play voice",
     "noMatchTag": "Doesn’t match",
@@ -186,8 +186,8 @@
       "sync": "Sync the script from the video",
       "multi": "Train with several faces"
     },
-    "main": "Main video",
-    "replace": "Replace main video",
+    "main": "Training videos",
+    "replace": "Replace videos",
     "withdrawn": "Withdrawn",
     "retrying": "Sent for training again",
     "deleted": "Deleted",
@@ -217,7 +217,9 @@
     "rDrop": "Choose the new main video",
     "rFmt": "MP4 · 5+ min · face clearly visible",
     "retraining": "Retraining {n}%",
-    "deletedName": "Deleted “{name}”"
+    "deletedName": "Deleted “{name}”",
+    "vidsN": "{name} + {more} more · {time} total",
+    "withHost": "Training with your host"
   },
   "tips": {
     "title": "From your last live",

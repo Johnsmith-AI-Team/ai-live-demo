@@ -76,7 +76,7 @@ function KnowStrip({ d }: { d: Draft }) {
   return (
     <div className="s6-know">
       <span className="small muted">{t("scripts.ia.kUses")}</span>
-      {items.map(([ic, href, l, ok]) => <a key={href} className={`s6-kc ${ok ? "" : "empty"}`} href={href}><Icon n={ic} /><span>{l}</span></a>)}
+      {items.map(([ic, href, l, ok]) => <a key={href} className={`s6-kc ${ok ? "" : "none"}`} href={href}><Icon n={ic} /><span>{l}</span></a>)}
     </div>
   );
 }

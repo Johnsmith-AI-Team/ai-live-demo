@@ -9,10 +9,10 @@ import { Plat } from "../../components/plat";
 import { PRESETS } from "../../lib/data";
 import { registerAction, runAct } from "../../lib/actions";
 import { m, uiLocale, useTx } from "../../lib/i18n";
-import { failedAt, firstStep, readiness, voiceOf } from "../../lib/model";
+import { failedAt, firstStep, readiness, secState, voiceOf } from "../../lib/model";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
-import { byId, hostOf, now, render, S, save, useApp } from "../../lib/store";
+import { byId, hostOf, hostPic, now, render, S, save, useApp } from "../../lib/store";
 import type { Draft, Session } from "../../lib/types";
 import { Shell } from "../shell/shell";
 import { homeNeeds, type NeedRow } from "./needs";
@@ -99,11 +99,11 @@ const clockOf = (ms: number) => {
 function LiveHero({ d }: { d: Draft }) {
   const { t } = useTx();
   useTick(1000);
-  const live = d.live === "live", h = hostOf(d.host), mn = endMins(d), tn = now(), st0 = d.liveStart || tn;
+  const live = d.live === "live", mn = endMins(d), tn = now(), st0 = d.liveStart || tn;
   const pf = d.platform === "TikTok" ? "TikTok Shop" : d.platform || "";
   return (
     <section className={`hh-live ${live ? "" : "prep"}`}>
-      <div className="hh-lv-img">{h?.img ? <img src={h.img} alt="" /> : null}<span className="hh-lv-b"><i />{live ? t("home.liveNow") : t("home.hh.starting")}</span></div>
+      <div className="hh-lv-img">{hostPic(d.host) ? <img src={hostPic(d.host)!} alt="" /> : null}<span className="hh-lv-b"><i />{live ? t("home.liveNow") : t("home.hh.starting")}</span></div>
       <div className="grow hh-lv-m">
         <span className="eyebrow" data-no-i18n="1">{[pf, d.shop].filter(Boolean).join(" · ")}</span>
         <b className="hh-lv-t" data-no-i18n="1">{d.name}</b>
@@ -118,7 +118,6 @@ function LiveHero({ d }: { d: Draft }) {
 type Sx = Session & { d: Draft; key: string };
 function LastLive({ s, first }: { s: Sx; first: boolean }) {
   const { t } = useTx();
-  const h = hostOf(s.host || s.d.host);
   const kpi: Array<[string, string]> = [
     [t("home.hh.viewers"), s.viewers.toLocaleString(uiLocale())], [t("home.hh.comments"), String(s.comments)],
     [t("home.hh.answered"), s.comments ? `${Math.round((s.answered / s.comments) * 100)}%` : "—"], [t("home.hh.orders"), String(s.orders)], [t("home.hh.sales"), s.sales ? money0(s.sales) : "—"],
@@ -128,7 +127,7 @@ function LastLive({ s, first }: { s: Sx; first: boolean }) {
   return (
     <section className="card hh-last">
       <div className="hh-last-h">
-        <Thumb cls="thumb-sm" img={h?.img} />
+        <Thumb cls="thumb-sm" img={hostPic(s.host || s.d.host)} />
         <div className="grow hh-lv-m"><span className="eyebrow">{t(first ? "home.firstDone" : "home.hh.lastEnded")}</span><b className="hh-lv-t" data-no-i18n="1">{s.d.name}</b>
           <span className="small muted">{[fmtMD(s.start), t("home.hh.mins", { n: s.mins }), pf].filter(Boolean).join(" · ")}</span></div>
         <button className="he-x" aria-label={t("home.dismiss")} onClick={hide}><Icon n="close" /></button>
@@ -201,9 +200,9 @@ function ReturningHome() {
     <section className="card">
       <div className="card-h"><div><h2 className="h-sec">{t("home.latestResults")}</h2><p className="small muted" style={{ marginTop: 2 }}>{t("home.hh.recentSub", { n: sessAll.length, sales: money0(sessAll.reduce((a, s) => a + s.sales, 0)) })}</p></div><a className="link small" href="#/history">{t("home.hh.allLives")}</a></div>
       <div className="card-b" style={{ paddingTop: 8 }}>
-        {sess.slice(0, RES_MAX).map((s) => { const h = hostOf(s.host || s.d.host); return (
+        {sess.slice(0, RES_MAX).map((s) => { return (
           <div className="hc-res" role="button" key={s.key} onClick={act(`report:${s.key}`)}>
-            <Thumb cls="thumb-xs" img={h?.img} /><b className="ellipsis">{s.d.name}</b><span className="muted small">{fmtMD(s.start)}</span><ResultCell end={s.end} /><b className={`num ${s.sales ? "" : "muted"}`} style={{ textAlign: "right" }}>{s.sales ? money0(s.sales) : "—"}</b><Icon n="chev" />
+            <Thumb cls="thumb-xs" img={hostPic(s.host || s.d.host)} /><b className="ellipsis">{s.d.name}</b><span className="muted small">{fmtMD(s.start)}</span><ResultCell end={s.end} /><b className={`num ${s.sales ? "" : "muted"}`} style={{ textAlign: "right" }}>{s.sales ? money0(s.sales) : "—"}</b><Icon n="chev" />
           </div>
         ); })}
       </div>
@@ -216,9 +215,9 @@ function ReturningHome() {
       <div className="card-b">
         {again.length ? <>
           <span className="eyebrow">{t("home.readyAgain")}</span>
-          {again.map((d) => { const h = hostOf(d.host); const last = d.sessions && d.sessions[0]; return (
+          {again.map((d) => { const last = d.sessions && d.sessions[0]; return (
             <div className="hc-row" style={{ gridTemplateColumns: "28px 1fr auto" }} key={d.id}>
-              <Thumb cls="thumb-xs" img={h?.img} />
+              <Thumb cls="thumb-xs" img={hostPic(d.host)} />
               <div><b style={{ fontWeight: 600 }}>{d.name}</b><span className="small muted" style={{ display: "block" }}>{d.platform ? <Plat name={d.platform} size={14} /> : null}{last ? " · " + t("home.lastLive", { date: fmtMD(last.start) }) : ""}</span></div>
               <button className="btn sm" onClick={act(`go:#/builder/${d.id}/launch`)}>{t("home.schedule")}</button>
             </div>
@@ -300,9 +299,13 @@ function GuideCard() {
     ? { id: "quick", t: t("home.g.continueFirst"), s: r!.ready ? t("home.g.readyToGo", { name: d.name }) : t("home.g.itemsLeft", { name: d.name, n: r!.total - r!.done }) }
     : { id: "quick", t: t("home.g.startFirst"), s: t("home.g.startFirstSub") };
   const goals = [g1, { id: "clone", t: t("home.g.recreate"), s: "" }, { id: "assets", t: t("home.g.assetsFirst"), s: "" }];
-  type Task = { t: string; s?: ReactNode; dyn?: boolean; done: boolean; act: string; btn: string };
+  type Task = { t: string; s?: ReactNode; dyn?: boolean; done: boolean; act: string; btn: string; wait?: number };
   const next = d && r!.first ? tx(r!.first.st.msg) : "";
   const trained = !!st.trainStarted || st.kind === "returning";
+  // 复刻：用复刻主播的那一场；除了等训练，别的都配好了就算「训练期间继续配置」完成
+  const cd = st.drafts.filter((x) => x.host === "you" && x.live !== "ended").sort((a, b) => b.updated - a.updated)[0];
+  const cr = cd ? readiness(cd) : null, cfgOk = !!cr && (cr.ready || secState(cd!, cr.first!.s.id).st === "wait");
+  const tp = (hostOf("you") as { progress?: number } | undefined)?.progress ?? 0;
   const tasksBy: Record<string, Task[]> = {
     quick: [
       { t: t("home.g.chooseTemplate"), done: !!d, act: "create", btn: t("home.g.browseTemplates") },
@@ -315,8 +318,9 @@ function GuideCard() {
     clone: [
       { t: t("home.g.checkReq"), done: !!st.seenReq || trained, act: "homeReq", btn: t("home.g.start") },
       { t: t("home.g.uploadPast"), done: trained, act: "trainAvatar", btn: t("home.g.start") },
-      { t: t("home.g.keepSetting"), done: trained && !!d, act: d ? `go:#/builder/${d.id}/${firstStep(d)}` : "create", btn: t("home.g.start") },
-      { t: t("home.g.previewAvatar"), done: !!st.trainDone && st.drafts.some((x) => x.host === "you"), act: st.trainDone ? "useHost:you" : "go:#/avatars/looks", btn: t("home.g.start") },
+      { t: t("home.g.keepSetting"), dyn: trained, s: cd ? t("home.g.progress", { done: cr!.done, total: cr!.total, next: cfgOk ? t("home.g.waitTrain") : tx(cr!.first!.st.msg) }) : t("home.g.trainingN", { n: tp }),
+        done: cfgOk, act: cd ? `go:#/builder/${cd.id}/${firstStep(cd)}` : "useHost:you", btn: t(cd ? "common.pa.continueSetup" : "home.g.start") },
+      { t: t("home.g.previewAvatar"), dyn: cfgOk && !st.trainDone, s: t("home.g.readySoon"), done: !!st.firstLive, act: cd ? `go:#/builder/${cd.id}/review` : "useHost:you", btn: t("home.g.preview"), wait: st.trainDone ? undefined : tp },
     ],
     assets: [
       { t: t("home.g.chooseAvatar"), done: st.drafts.some((x) => !!x.host), act: "go:#/avatars/looks", btn: t("home.g.start") },
@@ -353,7 +357,8 @@ function GuideCard() {
                 <b className="t">{x.t}</b>{x.dyn ? <div className="small muted">{x.s}</div> : null}
                 {i === cur && goal === "quick" && i === 0 ? <Tpls /> : null}
               </div>
-              {i === cur ? <button className={`btn ${goal === "quick" ? "primary" : ""}`} onClick={() => run(x.act)}>{x.btn}</button> : x.done ? <span className="small muted hg-ok">{t("home.g.done")}</span> : null}
+              {i === cur && x.wait !== undefined ? <span className="hg-wait" data-train=""><i className="hg-wb"><i style={{ width: `${x.wait}%` }} /></i><span className="num">{t("home.g.trainingN", { n: x.wait })}</span></span>
+                : i === cur ? <button className={`btn ${goal === "quick" || (goal === "clone" && i > 1) ? "primary" : ""}`} onClick={() => run(x.act)}>{x.btn}</button> : x.done ? <span className="small muted hg-ok">{t("home.g.done")}</span> : null}
             </div>
           ))}
         </div>
@@ -370,9 +375,9 @@ function ContentList() {
     <section className="card">
       <div className="card-h"><h2 className="h-sec">{t("home.yourContent")}</h2>{st.drafts.length ? <a className="link small" href="#/live">{t("home.allContent")}</a> : null}</div>
       <div className="card-b">
-        {list.length ? list.map((d) => { const r = readiness(d); const h = hostOf(d.host), on = d.live === "live" || d.live === "preparing"; return (
+        {list.length ? list.map((d) => { const r = readiness(d); const on = d.live === "live" || d.live === "preparing"; return (
           <div className="draft-row" key={d.id}>
-            <Thumb cls="thumb-sm" img={h?.img} />
+            <Thumb cls="thumb-sm" img={hostPic(d.host)} />
             <div style={{ minWidth: 0 }}><b className="ellipsis" style={{ display: "block" }}>{d.name}</b><div className="small muted"><Plat name={d.platform} empty={t("home.noPlatformYet")} size={14} />{` · ${on ? t(d.live === "live" ? "home.liveNow" : "home.hh.starting") : t("home.ofReady", { done: r.done, total: r.total })}`}</div></div>
             {on ? <a className="btn sm" href={`#/control/${d.id}`}>{t("home.hh.openControl")}</a> : <a className="btn sm" href={`#/builder/${d.id}/${firstStep(d)}`}>{t("common.pa.continueSetup")}</a>}
           </div>

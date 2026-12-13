@@ -13,7 +13,7 @@ import { uiLocale, useTx } from "../../lib/i18n";
 import { money } from "../../lib/model";
 import { closeOverlay, currentOverlay, openModal } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
-import { hostOf, hostsAll, repaint, S, useVersion } from "../../lib/store";
+import { hostPic, hostsAll, repaint, S, useVersion } from "../../lib/store";
 
 type Hit = { key: string; group: string; title: string; sub?: ReactNode; img?: string | null; icon?: string; right?: ReactNode; run: () => void };
 const Q = { q: "", i: 0 };
@@ -34,7 +34,7 @@ function useHits(): Hit[] {
       : live === "error" ? <span className="sdot danger"><i />{t("lists.st.attn")}</span>
         : live === "scheduled" ? <span className="sdot s2-sched"><i />{t("lists.st.scheduled")}</span> : null;
   const lives: Hit[] = S.drafts.filter((d) => has(d.name, d.shop, d.platform)).slice(0, q ? 6 : 4).map((d) => ({
-    key: "d" + d.id, group: q ? "lives" : "recent", title: d.name, img: hostOf(d.host)?.img,
+    key: "d" + d.id, group: q ? "lives" : "recent", title: d.name, img: hostPic(d.host),
     sub: d.platform ? <Plat name={d.platform} size={12} label={d.shop || d.platform} /> : t("lists.noPlatformYet"),
     right: st(d.live),
     run: leave(() => (d.live === "live" ? go(`#/control/${d.id}`) : runAct(`qv:${d.id}`))),

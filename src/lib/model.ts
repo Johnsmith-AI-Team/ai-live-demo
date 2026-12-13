@@ -45,10 +45,13 @@ export const freshScript = (pid: string): Script => Object.assign({ enabled: tru
 
 /* ---------- 复刻主播片段 ---------- */
 /** links：绑定到的直播元素，p:商品 / q:问答 / g:主动互动 / b:插播；一个片段可绑多处，一个元素也可绑多段。pid 是第一个绑定的商品，给旧代码读 */
-export type Clip = { id: string; name: string; dur: string; st: "ready" | "review" | "failed" | "notcloned" | "uploading" | "training"; pid: string | null; mb: number; general?: boolean; why?: string; links?: string[]; pg?: number; auto?: boolean };
+export type Clip = { id: string; name: string; dur: string; st: "ready" | "review" | "failed" | "notcloned" | "uploading" | "training"; pid: string | null; mb: number; general?: boolean; why?: string; links?: string[]; pg?: number; auto?: boolean; tr?: boolean };
 const CUTS = ["Closeup", "Pour", "Detail", "Hands_On", "Unbox", "Angle"];
 export const isClone = (h: { kind?: string } | undefined) => !!h && (h.kind === "Clone" || h.kind === "Custom");
-export const cloneOn = (d: Draft) => { const h = hostOf(d.host); return !!h && isClone(h) && h.status === "Ready"; };
+/** 这场用的是复刻主播：训练中也算，片段可以先绑；开播要等主播练好（见开播检查） */
+export const cloneOn = (d: Draft) => isClone(hostOf(d.host));
+/** 能排进讲解、能绑的片段：已就绪，或者还在训练 / 审核（练好前预览先用训练中的画面） */
+export const clipUsable = (c: Clip) => c.st === "ready" || c.st === "training" || c.st === "review";
 export function clipsFor(hid: string): Clip[] {
   const st = S as unknown as { clips?: Record<string, Clip[]>; clipSeed?: Record<string, number> };
   st.clips = st.clips || {};
@@ -82,7 +85,7 @@ const syncPid = (c: Clip) => { const p = linksOf(c).find((k) => k.startsWith("p:
 export const clipsOfEl = (d: Draft, key: string) => (cloneOn(d) ? clipsFor(d.host!).filter((c) => c.st !== "notcloned" && linksOf(c).includes(key)) : []);
 export const clipOfP = (d: Draft, pid: string) => clipsOfEl(d, "p:" + pid)[0];
 /** 没绑片段时播的通用片段 */
-export const generalClip = (d: Draft) => (cloneOn(d) ? clipsFor(d.host!).find((c) => c.general && c.st === "ready") : undefined);
+export const generalClip = (d: Draft) => (cloneOn(d) ? clipsFor(d.host!).find((c) => c.general && clipUsable(c)) : undefined);
 export function setClipLinks(d: Draft, key: string, ids: string[]) {
   clipsFor(d.host!).forEach((c) => {
     const l = linksOf(c), on = ids.includes(c.id), had = l.includes(key);
@@ -102,7 +105,7 @@ export const clipSecs = (c: { dur: string }) => { const [a, b] = c.dur.split(":"
 /** 多段片段排进一段讲解：按片段时长等比分配，片段比自己那格短就来回播（和 next/apps/web 时间轴一致） */
 export type Slot = { c: Clip; a: number; b: number };
 export function clipSlots(clips: Clip[], total: number): Slot[] {
-  const ok = clips.filter((c) => c.st === "ready"); if (!ok.length || total <= 0) return [];
+  const ok = clips.filter(clipUsable); if (!ok.length || total <= 0) return [];
   const sum = ok.reduce((x, c) => x + clipSecs(c), 0); let a = 0;
   return ok.map((c) => { const b = a + (clipSecs(c) / sum) * total; const sl = { c, a, b }; a = b; return sl; });
 }
@@ -125,7 +128,7 @@ export function probs(d: Draft, pid: string): string[] {
 export const unconfirmed = (d: Draft) => d.products.filter((p) => d.scripts[p] && d.scripts[p]!.enabled && d.scripts[p]!.ready === false);
 
 /* ---------- 各步状态（1.0 STEPS 口径，Step 3 补了「已连接但没选店铺」） ---------- */
-export type StepSt = { done: boolean; attn?: boolean; msg?: Msg };
+export type StepSt = { done: boolean; attn?: boolean; wait?: boolean; msg?: Msg };
 export const STEP_IDS = ["platform", "products", "avatar", "visuals", "script", "interact", "review", "launch"] as const;
 export function stepState(d: Draft, id: string): StepSt {
   if (id === "platform" && d.platform && S.conn[d.platform] && !d.shop) return { done: false, msg: m("common.st.pickShop") };
@@ -143,7 +146,7 @@ export function stepState(d: Draft, id: string): StepSt {
       if (!d.host || !d.voice) return { done: false, msg: m("common.st.chooseAvatarVoice") };
       const h = hostOf(d.host)!, v = voiceOf(d.voice)!;
       if (h.gender !== v.gender) return { done: false, attn: true, msg: m("common.st.mismatch") };
-      if (h.status !== "Ready") return { done: false, attn: true, msg: m("common.st.training") };
+      if (h.status !== "Ready") return isClone(h) ? { done: false, wait: true, msg: m("common.st.trainingN", { n: (h as { progress?: number }).progress ?? 0 }) } : { done: false, attn: true, msg: m("common.st.training") };
       return { done: true };
     }
     case "visuals": return d.scene ? { done: true } : { done: false, msg: m("common.st.pickLook") };
@@ -183,7 +186,10 @@ export const SECS = [
 ] as const;
 export type SecId = (typeof SECS)[number]["id"];
 export const CONTENT: SecId[] = ["avatar", "visuals", "products", "interact"];
-export const B2LABEL = { ok: "Done", warn: "Fix", pre: "Check", todo: "To do" } as const;
+/** wait：复刻主播还在训练，配置上没什么要改的，只是开播要等它练好 */
+export const B2LABEL = { ok: "Done", warn: "Fix", pre: "Check", todo: "To do", wait: "Training" } as const;
+/** 要用户动手的节（训练中的不算） */
+export const openSt = (st: SecSt["st"]) => st !== "ok" && st !== "wait";
 export type SecSt = { st: keyof typeof B2LABEL; val: Msg };
 
 function secStateBase(d: Draft, id: string): SecSt {
@@ -210,10 +216,10 @@ function secStateBase(d: Draft, id: string): SecSt {
     return { st: "ok", val };
   }
   const st = stepState(d, id);
-  const val: Msg = id === "avatar" ? (d.host ? [hostOf(d.host)!.name, " · ", voiceOf(d.voice) ? lb(voiceOf(d.voice)!.name) : m("common.sec.noVoice")] : m("common.sec.chooseAvatar"))
+  const val: Msg = id === "avatar" ? (d.host ? [lb(hostOf(d.host)!.name), " · ", voiceOf(d.voice) ? lb(voiceOf(d.voice)!.name) : m("common.sec.noVoice")] : m("common.sec.chooseAvatar"))
     : id === "visuals" ? (d.scene ? (sceneOf(d.scene) ? lb(sceneOf(d.scene)!.name) : m("common.sec.room")) : m("common.sec.pickRoom"))
     : (d.interaction ? lb(byId(INTERACTION_MODES, d.interaction)!.name) : m("common.st.chooseReplies"));
-  if (!st.done) return { st: st.attn ? "warn" : "todo", val: st.msg || val };
+  if (!st.done) return { st: st.wait ? "wait" : st.attn ? "warn" : "todo", val: st.wait ? [lb(hostOf(d.host)!.name), " · ", st.msg!] : st.msg || val };
   if (fromSetup && !conf) return { st: "pre", val };
   return { st: "ok", val };
 }
@@ -233,11 +239,12 @@ export function secState(d: Draft, id: string): SecSt {
 /** 配置进度：4 节内容（Step 3 口径） */
 export function setupProg(d: Draft) {
   const l = CONTENT.map((id) => secState(d, id));
-  return { done: l.filter((x) => x.st === "ok" || x.st === "pre").length, total: 4, warn: l.some((x) => x.st === "warn") };
+  return { done: l.filter((x) => x.st === "ok" || x.st === "pre" || x.st === "wait").length, total: 4, warn: l.some((x) => x.st === "warn") };
 }
 export function readiness(d: Draft) {
   const p = setupProg(d);
-  const s = SECS.find((x) => { const st = secState(d, x.id).st; return st === "warn" || st === "todo"; });
+  // 训练中的主播排在最后：先把要动手的做完，剩下的只是等它练好
+  const s = SECS.find((x) => { const st = secState(d, x.id).st; return st === "warn" || st === "todo"; }) || SECS.find((x) => secState(d, x.id).st === "wait");
   if (!s) return { done: p.total, total: p.total, ready: true as const, first: null };
   const st = secState(d, s.id);
   return { done: Math.min(p.done, p.total - 1), total: p.total, ready: false as const, first: { s: { id: s.id, name: s.name }, st: { done: false, msg: st.val, attn: st.st === "warn" } } };

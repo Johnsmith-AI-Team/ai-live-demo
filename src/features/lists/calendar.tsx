@@ -9,7 +9,7 @@ import { m, uiLocale, useTx } from "../../lib/i18n";
 import { clashOf, failedAt, fmtTime, readiness } from "../../lib/model";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
-import { draftOf, hostOf, now, render, S, save, shopeeExpAt, useApp, ymd } from "../../lib/store";
+import { draftOf, hostOf, hostPic, now, render, S, save, shopeeExpAt, useApp, ymd } from "../../lib/store";
 import type { Draft, Session } from "../../lib/types";
 import { Shell } from "../shell/shell";
 import { createFromDay } from "../create";
@@ -251,7 +251,7 @@ function DayModal() {
         <div className="card s2-daylist">
           {list.length ? list.map((d) => { const hh = hostOf(d.host); return (
             <div key={d.id} className="prod-row s2-dayrow" onClick={() => dayPick(d.id)}>
-              <div className="thumb-xs">{hh && hh.img ? <img src={hh.img} alt="" /> : null}</div>
+              <div className="thumb-xs">{hh && hostPic(hh.id) ? <img src={hostPic(hh.id)!} alt="" /> : null}</div>
               <div style={{ minWidth: 0 }}><b className="ellipsis" style={{ display: "block" }}>{d.name}</b><span className="small"><ShopLine d={d} /></span></div>
               <span>{d.live === "scheduled" || planned(d) ? <LiveCell d={d} /> : <SetupCell d={d} />}</span><Icon n="chev" />
             </div>

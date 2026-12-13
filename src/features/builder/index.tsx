@@ -10,7 +10,7 @@ import { registerAction } from "../../lib/actions";
 import { registerRoot } from "../../lib/slots";
 import { samplesOf } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
-import { B2LABEL, fmtClock, fmtTime, prodOf, secState } from "../../lib/model";
+import { B2LABEL, fmtClock, fmtTime, openSt, prodOf, secState } from "../../lib/model";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { draftOf, now, onAfterSave, onBeforeRender, onSaveState, render, S, save, saveState, useApp, useVersion } from "../../lib/store";
@@ -113,9 +113,9 @@ function Rail({ d, active, control }: { d: BD; active: string; control?: boolean
   const all = SECS5.map((s) => { const x = Object.assign({}, s, secState(d, s.id)); if (side && x.st === "pre") x.st = "ok"; return x; });
   const list = all.filter((s) => (CONTENT as readonly string[]).includes(s.id));
   // 已配好 = 完成 + 待确认（模板、往期带过来的）；条上深色是已确认，浅色是待确认
-  const ready = list.filter((s) => s.st === "ok" || s.st === "pre").length;
-  const okN = list.filter((s) => s.st === "ok").length, preN = ready - okN, warnN = list.filter((s) => s.st === "warn").length;
-  const next = !S.firstLive ? list.find((s) => s.st !== "ok") : undefined;
+  const ready = list.filter((s) => s.st === "ok" || s.st === "pre" || s.st === "wait").length;
+  const okN = list.filter((s) => s.st === "ok").length, preN = list.filter((s) => s.st === "pre").length, warnN = list.filter((s) => s.st === "warn").length;
+  const next = !S.firstLive ? list.find((s) => openSt(s.st)) : undefined;
   const lock = <span className="s7-lki" title={t("builder.rail.locked")}><Icon n="lock" /></span>;
   const goSec = (id: string) => go(`#/builder/${d.id}/${id}`);
   if (UI.col) {
@@ -137,7 +137,7 @@ function Rail({ d, active, control }: { d: BD; active: string; control?: boolean
             <Fragment key={s.id}>
               {s.id === "platform" ? <i className="rl-sep" /> : null}
               <button className={`rl-i ${s.id === active && !control ? "on" : ""}`} onClick={() => goSec(s.id)} aria-label={label(s.name)}>
-                <span className="rl-ic"><Icon n={SEC_IC[s.id]!} />{live && s.id === "avatar" ? <span className="rl-st lk"><Icon n="lock" /></span> : <span className={`rl-st ${s.st}`}>{s.st === "ok" ? <Icon n="check" /> : s.st === "warn" ? "!" : null}</span>}</span>
+                <span className="rl-ic"><Icon n={SEC_IC[s.id]!} />{live && s.id === "avatar" ? <span className="rl-st lk"><Icon n="lock" /></span> : <span className={`rl-st ${s.st}`}>{s.st === "ok" ? <Icon n="check" /> : s.st === "warn" ? "!" : s.st === "wait" ? <Icon n="clock" /> : null}</span>}</span>
                 <span className="rl-lb">{label(s.short)}</span>
                 <span className="b2fly rl-fly"><span className="between"><b>{label(s.name)}</b>{live && s.id === "avatar" ? lock : <span className={`kw ${s.st}`}>{label(B2LABEL[s.st])}</span>}</span><span className="small muted">{tx(s.val)}</span></span>
               </button>
@@ -165,7 +165,7 @@ function Rail({ d, active, control }: { d: BD; active: string; control?: boolean
         {list.map((s) => (
           <button key={s.id} className={`n1 n3p ${on(s.id) ? "on" : ""} ${next && next.id === s.id ? "s3-next" : ""}`} onClick={() => goSec(s.id)}>
             <span className="nth"><Vis d={d} id={s.id} /></span>
-            <span className="grow"><b>{label(s.name)}</b><i>{tx(s.val)}</i></span>
+            <span className="grow" data-train={s.st === "wait" ? "" : undefined}><b>{label(s.name)}</b><i>{tx(s.val)}</i></span>
             {live && s.id === "avatar" ? lock : next && next.id === s.id && s.id !== active ? <span className="s3-nx">{t("builder.rail.next")}</span> : <span className={`kw ${s.st}`}>{label(B2LABEL[s.st])}</span>}
           </button>
         ))}
@@ -192,14 +192,14 @@ function Footer({ d, id }: { d: BD; id: string }) {
   if (!next && st !== "pre") {
     if (d.live !== "live" && d.live !== "scheduled") {
       // polish：最后一节直接给开播，或者指向还没弄好的那一节
-      const first = SECS5.find((s) => { const x = secState(d, s.id).st; return x !== "ok" && x !== "pre"; });
+      const first = SECS5.find((s) => { const x = secState(d, s.id).st; return openSt(x) && x !== "pre"; });
       const gl = d.platform === "Shopee" && d.timing === "schedule" ? "scheduleLive" : "goLiveNow";
       primary = first && first.id !== id
         ? <button className="btn primary navb" onClick={to(first.id)}>{t("builder.foot.nextCheck", { name: label(first.name) })}<Icon n="chev" /></button>
         : <button className="btn primary navb" onClick={() => openGoLive(d)}><Icon n={gl === "scheduleLive" ? "calendar" : "video"} />{t("builder.top." + gl)}</button>;
     } else if (!rv2Ready(d)) {
       // 已定时但还有没弄好的：先去要修改的那节，其次是待确认的
-      const first = SECS5.find((s) => secState(d, s.id).st === "warn") || SECS5.find((s) => secState(d, s.id).st !== "ok")!;
+      const first = SECS5.find((s) => secState(d, s.id).st === "warn") || SECS5.find((s) => openSt(secState(d, s.id).st)) || SECS5.find((s) => secState(d, s.id).st !== "ok")!;
       primary = <button className="btn primary navb" onClick={to(first.id)}>{t("builder.foot.nextCheck", { name: label(first.name) })}<Icon n="chev" /></button>;
     }
   }

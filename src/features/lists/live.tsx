@@ -6,7 +6,7 @@ import { PlatMark } from "../../components/plat";
 import { runAct } from "../../lib/actions";
 import { uiLocale, useTx } from "../../lib/i18n";
 import { failedAt, primaryAction, readiness, voiceOf } from "../../lib/model";
-import { hostOf, render, S, save, useApp } from "../../lib/store";
+import { hostOf, hostPic, render, S, save, useApp } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { Shell } from "../shell/shell";
 import { fmtMD, LiveCell, moreMenu, nextText, nProd, PLAT_NAME, planned, SetupCell, ShopLine, startedAgo, StatusCell, urgency } from "./shared";
@@ -71,7 +71,7 @@ export function LivePage() {
           const r = readiness(d), hh = hostOf(d.host), v = voiceOf(d.voice);
           return (
             <div className="card s2-card" key={d.id} onClick={() => runAct(`qv:${d.id}`)}>
-              <div className="thumb-sm" style={{ width: 72, height: 72 }}>{hh && hh.img ? <img src={hh.img} alt="" /> : null}</div>
+              <div className="thumb-sm" style={{ width: 72, height: 72 }}>{hh && hostPic(hh.id) ? <img src={hostPic(hh.id)!} alt="" /> : null}</div>
               <div style={{ minWidth: 0 }}>
                 <b className="ellipsis" style={{ display: "block", fontSize: 15 }} title={d.name}>{d.name}</b>
                 <div className="small" style={{ marginTop: 4 }}><ShopLine d={d} /></div>
@@ -105,7 +105,7 @@ export function LivePage() {
               const hh = hostOf(d.host), tc = timeCell(d), u = urgency(d);
               return (
                 <tr key={d.id} className={u === 0 ? "u-live" : u === 1 ? "u-err" : u === 2 ? "u-fix" : ""} onClick={() => runAct(`qv:${d.id}`)}>
-                  <td><div className="name"><div className="thumb-xs">{hh && hh.img ? <img src={hh.img} alt="" /> : null}</div>
+                  <td><div className="name"><div className="thumb-xs">{hh && hostPic(hh.id) ? <img src={hostPic(hh.id)!} alt="" /> : null}</div>
                     <b className="ellipsis" title={d.name}>{d.name}</b>
                     {d.platform ? <span className="s2-pf" title={PLAT_NAME(d.platform)}><PlatMark name={d.platform} size={14} /></span> : null}</div></td>
                   <td><StatusCell d={d} /></td>

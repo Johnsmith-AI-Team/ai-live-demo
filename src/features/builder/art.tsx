@@ -153,13 +153,13 @@ export function ClipCell({ d, cs, pid, cls = "", on }: { d: Draft; cs: Clip[]; p
     <button className={`s5-ck ${cls} ${c ? (bad ? "bad" : "on") : ""}`} onClick={on} aria-label={t("studio.changeClips")}>
       {c ? <ClipThumb d={d} c={c} pid={pid} n={cs.length} /> : <span className="clip-th add"><Icon n="plus" /></span>}
       {c ? (
-        <span className="s5-ckt"><b className="ellipsis" data-no-i18n="1">{c.name.replace(/\.mp4$/, "")}</b>
-          <i>{bad ? t("builder.clips.f.failed") : cs.length > 1 ? t("scripts.clipMeta", { n: cs.length, d: mmss(secs) }) : c.dur}</i></span>
+        <span className="s5-ckt"><b className="ellipsis" data-no-i18n="1">{c.name.replace(/\.(mp4|mov)$/i, "")}</b>
+          <i>{bad ? t("builder.clips.f.failed") : [cs.length > 1 ? t("scripts.clipMeta", { n: cs.length, d: mmss(secs) }) : c.dur, cs.some((x) => x.st === "training" || x.st === "review") ? t("builder.clips.f.training") : ""].filter(Boolean).join(" · ")}</i></span>
       ) : <span className="s5-ckt"><span className="muted">{t("scripts.generalClips")}</span></span>}
     </button>
   );
 }
-export const ClipTag = ({ c, t }: { c: Clip; t: number }) => <span className="s4-clipc" data-no-i18n="1"><i />{c.name.replace(/\.mp4$/, "")}<em className="num">{`${mmss(t)} / ${c.dur}`}</em></span>;
+export const ClipTag = ({ c, t }: { c: Clip; t: number }) => <span className="s4-clipc" data-no-i18n="1"><i />{c.name.replace(/\.(mp4|mov)$/i, "")}<em className="num">{`${mmss(t)} / ${c.dur}`}</em></span>;
 
 export type StageOpt = { edit?: boolean; sel?: string | null; pop?: boolean; pid?: string | null; ghost?: boolean; guides?: boolean; cls?: string; frames?: Record<string, { art: string; n: number }>; clip?: { c: Clip; t: number } | null };
 export function Stage({ d, layers, o }: { d: BD; layers: Layer[]; o: StageOpt }) {

@@ -136,6 +136,8 @@ export const ownHosts = () => {
   return [...(S.trainStarted ? [CUSTOM_HOST] : []), ...extra("own")] as unknown as typeof HOSTS;
 };
 export const hostOf = (id: string | null | undefined) => (id === "you" ? CUSTOM_HOST : byId(HOSTS, id) || byId(EXTRA_HOSTS, id));
+/** 列表、卡片上的主播小图：复刻主播还在训练、没有形象图时先用占位图 */
+export const hostPic = (id: string | null | undefined) => { const h = hostOf(id); return h ? h.img || (h.kind === "Clone" || h.kind === "Custom" ? CLONE_IMG : null) : null; };
 export const sceneOf = (id: string | null | undefined) => byId(SCENES, id);
 
 /* ---------- 草稿 ---------- */
@@ -384,11 +386,16 @@ function syncTrain() {
   h.progress = p; h.status = p >= 100 ? "Ready" : "Training"; h.img = p >= 100 ? CLONE_IMG : null;
   if (p < 100 || S.trainDone) return false;
   S.trainDone = true;
+  // 跟着主播一起训练的视频片段也练好了
+  ((S.clips as Record<string, Array<{ st: string; tr?: boolean }>> | undefined)?.you || []).forEach((c) => { if (c.tr) { if (c.st === "training") c.st = "ready"; delete c.tr; } });
+  // 已经用复刻主播配了一场：直接去那场的预览开播
+  const dd = S.drafts.filter((x) => x.host === "you" && x.live !== "live" && x.live !== "ended").sort((a, b) => b.updated - a.updated)[0];
   (S.notifications ||= []).unshift({
     id: "n_tr" + Date.now().toString(36), type: "avatar_ready", read: false, time: "Just now",
     titleEn: "Your custom host is ready", titleZh: "复刻主播练好了",
-    descEn: "Training finished. Pick it in Host & voice for your next live.", descZh: "训练完成，在「主播和声音」里就能选。",
-    target: "#/avatars",
+    ...(dd
+      ? { descEn: `${dd.name} can go live now. Preview it first.`, descZh: `「${dd.name}」可以开播了，先预览一下。`, target: `#/builder/${dd.id}/review` }
+      : { descEn: "Training finished. Pick it in Host & voice for your next live.", descZh: "训练完成，在「主播和声音」里就能选。", target: "#/avatars" }),
   });
   save();
   return true;

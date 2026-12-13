@@ -87,7 +87,10 @@
     "start": "开始",
     "done": "完成",
     "reqOpens": "正在打开素材要求…",
-    "moreTpl": "更多模板"
+    "moreTpl": "更多模板",
+    "trainingN": "训练中 {n}%",
+    "waitTrain": "等复刻主播练好",
+    "readySoon": "练好就能预览开播，到时会通知你"
   },
   "yourContent": "你的直播内容",
   "allContent": "全部直播内容",

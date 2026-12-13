@@ -145,7 +145,9 @@
     "noLines": "添加一个带话术的商品，就能预览主播。",
     "promptsOff": "已关闭",
     "goFix": "去修改",
-    "strategy": "讲解策略"
+    "strategy": "讲解策略",
+    "trainWait": "复刻主播训练中 {n}%",
+    "trainWaitSub": "别的都配好了，练好就能开播，到时会通知你"
   },
   "pv": {
     "title": "预览",
@@ -257,7 +259,8 @@
     "tempAdded": "顾问已确认，加了 {n} 分钟",
     "tempHint": "配置都已保存。可以先申请临时加时 {n} 分钟，顾问确认后就能开播，下次续套餐时一起结算。",
     "endPast": "关播时间已经过了",
-    "endPastSub": "设的是 {time} 关播，开播后会马上结束"
+    "endPastSub": "设的是 {time} 关播，开播后会马上结束",
+    "trainingSub": "{name} 训练中 {n}%，练好就能开播"
   },
   "buy": {
     "added": "已充值 {n} 分钟",

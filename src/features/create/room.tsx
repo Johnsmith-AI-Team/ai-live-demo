@@ -5,11 +5,12 @@ import { HOSTS } from "../../lib/data";
 
 type A = SVGProps<SVGRectElement> & SVGProps<SVGCircleElement>;
 const alexImg = () => (HOSTS as Array<{ id: string; img: string | null }>).find((h) => h.id === "alex")?.img ?? undefined;
-/** 主播立绘（透明底），复刻主播用占位图 */
+/** 主播立绘，复刻主播用占位图（竖版 512×900，和公共主播一样铺满，不会像一张贴在墙上的照片） */
+const CLONE_P = "assets/host-clone-p.svg";
 export const HOSTIMG: Record<string, string | undefined> = {
   mia: "assets/h0.png", jordan: "assets/h1.png", sofia: "assets/h2.png",
-  get alex() { return alexImg(); },
-  get you() { return alexImg(); },
+  get alex() { return alexImg() ? CLONE_P : undefined; },
+  get you() { return alexImg() ? CLONE_P : undefined; },
 };
 
 const R = (x: number, y: number, w: number, h: number, f: string, a: A = {}) => <rect x={x} y={y} width={w} height={h} fill={f} {...(a as SVGProps<SVGRectElement>)} />;
@@ -32,7 +33,7 @@ const P = {
 };
 
 type Back = { L: () => ReactNode; R: () => ReactNode; FL: () => ReactNode; FR: () => ReactNode; tile?: string };
-type Scene2 = { name: string; wall: [string, string]; counter: string; edge: string; mood: string; dark?: boolean; mirror?: boolean; blank?: boolean; back: Back };
+type Scene2 = { name: string; wall: [string, string]; counter: string; edge: string; mood: string; dark?: boolean; mirror?: boolean; blank?: boolean; soft?: boolean; back: Back };
 const ring = (n: number, f: (i: number) => ReactNode) => L([...Array(n)].map((_, i) => f(i)));
 
 export const SCENES2: Record<string, Scene2> = {
@@ -90,6 +91,12 @@ export const SCENES2: Record<string, Scene2> = {
     R: () => F(ring(6, (i) => C(0, -1060 + i * 110, 20, "#fff7d6", { stroke: "#e5d3a0", strokeWidth: 4 })), P.shelf(60, -500, 200, "#fff"), P.bottle(80, -500, "#f2c6d6"), P.bottle(120, -500, "#fff"), P.jar(160, -500, "#fff", "#c9a0c9")),
     FL: () => F(P.shelf(-100, -640, 240, "#fff"), P.bottle(-80, -640, "#f2c6d6"), P.bottle(-40, -640), P.bottle(0, -640, "#e9d2f0"), P.jar(50, -640, "#fff", "#c9a0c9")),
     FR: () => P.plant(0, 0, "#fff", "#8aa37c", 1.1) } },
+  /* 复刻模式：用训练视频里的背景。原型里没有真视频，画一个虚化的家里角落表示「就是你拍视频的地方」 */
+  own: { name: "Your video's background", wall: ["#ece4d8", "#dccfbd"], counter: "#cbb79c", edge: "#b39c7e", mood: "From your own video", soft: true, back: {
+    L: () => F(R(-120, -1160, 260, 820, "#f7f1e6", { rx: 12 }), R(-104, -1144, 228, 788, "#e8eef0"), R(2, -1144, 10, 788, "#f7f1e6"), P.plant(-30, -340, "#d9cbb5", "#7d9468", 0.9)),
+    R: () => F(P.shelf(-80, -860, 300, "#a98a64"), P.jar(-60, -860, "#efe6d8"), P.bottle(0, -860, "#f4efe6", 80), P.mug(60, -860, "#d8c3a5"), P.shelf(-80, -620, 300, "#a98a64"), P.box(-60, -620, 90, 70, "#d9c3a1"), P.jar(60, -620, "#e8dcc8"), R(150, -1000, 6, 1000, "#8c7458"), <polygon key="lamp" points="110,-1060 210,-1060 190,-980 130,-980" fill="#f6dca0" />),
+    FL: () => F(R(-80, -1000, 220, 600, "#f7f1e6", { rx: 12 }), R(-64, -984, 188, 568, "#e8eef0"), P.plant(30, 0, "#d9cbb5", "#7d9468", 1.1)),
+    FR: () => F(P.shelf(-100, -700, 240, "#a98a64"), P.jar(-80, -700, "#efe6d8"), P.mug(-20, -700, "#d8c3a5"), P.bottle(40, -700, "#f4efe6", 70)) } },
   blank: { name: "Empty room", wall: ["#ececea", "#e4e4e1"], counter: "#dcdcd8", edge: "#cfcfca", mood: "Start from nothing", blank: true, back: { L: () => null, R: () => null, FL: () => null, FR: () => null } },
 };
 
@@ -132,10 +139,11 @@ export function Room({ id, fmt = "p", host = null }: { id: string; fmt?: "p" | "
         <linearGradient id={`${uid}f`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="rgb(255 255 255)" stopOpacity=".16" /><stop offset=".25" stopColor="rgb(0 0 0)" stopOpacity="0" /><stop offset="1" stopColor="rgb(0 0 0)" stopOpacity=".22" /></linearGradient>
         <radialGradient id={`${uid}k`} cx=".22" cy=".14" r=".9"><stop offset="0" stopColor="rgb(255 248 235)" stopOpacity=".38" /><stop offset=".55" stopColor="rgb(255 248 235)" stopOpacity="0" /></radialGradient>
         <radialGradient id={`${uid}v`} cx=".5" cy=".45" r=".78"><stop offset=".62" stopColor="rgb(0 0 0)" stopOpacity="0" /><stop offset="1" stopColor="rgb(0 0 0)" stopOpacity=".24" /></radialGradient>
+        {s.soft ? <filter id={`${uid}s`} x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="9" /></filter> : null}
       </defs>
       <rect width={W} height={H} fill={`url(#${uid})`} />
       {L(grid)}{L(tiles)}{mirror}
-      {P_ ? <>{g(s.back.L, 130)}{g(s.back.R, 700)}</> : <>{g(s.back.FL, 120)}{g(s.back.L, 360)}{g(s.back.R, 1180)}{g(s.back.FR, 1460)}</>}
+      <g filter={s.soft ? `url(#${uid}s)` : undefined}>{P_ ? <>{g(s.back.L, 130)}{g(s.back.R, 700)}</> : <>{g(s.back.FL, 120)}{g(s.back.L, 360)}{g(s.back.R, 1180)}{g(s.back.FR, 1460)}</>}</g>
       {!s.blank && <rect width={W} height={cy} fill={`url(#${uid}b)`} />}
       {hostSvg}
       {R(0, cy, W, H - cy, s.counter)}{R(0, cy, W, P_ ? 14 : 10, s.edge)}

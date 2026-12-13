@@ -56,5 +56,15 @@
   "toastTpl": "已应用模板。从主播开始，逐步检查一遍。",
   "toastWith": "已带入 {bits}，逐节检查后就能开播。",
   "sigRising": "家居生活类上升中",
-  "layoutBottom": "商品卡在底部"
+  "layoutBottom": "商品卡在底部",
+  "connectShop": "连接店铺",
+  "cloneTitle": "用复刻主播创建直播",
+  "cloneTpls": "适合复刻主播的模板",
+  "ownTag": "你的视频",
+  "ownMeta": "用训练视频里的背景",
+  "labOwn": "复刻主播模板",
+  "trainingN": "训练中 {n}%",
+  "cloneHint": "现在就能配置，开播要等它练好",
+  "cloneReady": "已就绪",
+  "toastClone": "已用复刻主播创建"
 }

@@ -18,7 +18,8 @@
     "finalCheck": "Run the final check",
     "liveNow": "Live now",
     "scheduled": "Scheduled",
-    "goLiveOrSchedule": "Go live or schedule"
+    "goLiveOrSchedule": "Go live or schedule",
+    "trainingN": "Training {n}%"
   },
   "sec": {
     "whenReady": "Go live when ready",

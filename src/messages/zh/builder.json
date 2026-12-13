@@ -118,7 +118,7 @@
     "mismatch": "声音和主播不匹配",
     "usePaired": "用默认声音",
     "stillTraining": "训练中 · {n}%",
-    "needed": "开播前需完成",
+    "needed": "商品和片段可以先配，练好才能开播",
     "voice": "声音",
     "playVoice": "试听声音",
     "noMatchTag": "不匹配",
@@ -186,8 +186,8 @@
       "sync": "同步视频里的话术",
       "multi": "多人脸训练"
     },
-    "main": "主视频",
-    "replace": "替换主视频",
+    "main": "训练视频",
+    "replace": "换训练视频",
     "withdrawn": "已撤回",
     "retrying": "已重新提交训练",
     "deleted": "已删除",
@@ -217,7 +217,9 @@
     "rDrop": "选新的主视频",
     "rFmt": "MP4 · 5 分钟以上 · 正脸清晰",
     "retraining": "重新训练中 {n}%",
-    "deletedName": "已删除「{name}」"
+    "deletedName": "已删除「{name}」",
+    "vidsN": "{name} 等 {n} 段 · 合计 {time}",
+    "withHost": "随主播一起训练"
   },
   "tips": {
     "title": "上一场的建议",

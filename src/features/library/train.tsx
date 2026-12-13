@@ -1,23 +1,29 @@
 "use client";
 
 /* 训练复刻主播：可以分几段上传。每段传完自动检查画面，合计时长够了才能开始训练。
-   原型里点一下当作从电脑选了示例视频；真把视频文件拖进来，用的是真实的文件名、大小和时长。 */
+   原型里点一下当作从电脑选了示例视频；真把视频文件拖进来，用的是真实的文件名、大小和时长。
+   开始训练后：传上来的视频进复刻主播的片段库（跟着主播一起训练，训练中就能绑到商品上），
+   然后直接接着用复刻主播建一场直播。片段库里「换训练视频」也用这个窗口（重新训练）。 */
 import { useEffect, useRef } from "react";
 import { Icon } from "../../components/icon";
+import { runAct } from "../../lib/actions";
 import { m, useTx } from "../../lib/i18n";
+import { type Clip as LibClip, clipsFor } from "../../lib/model";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
 import { render, repaint, S, save, useVersion } from "../../lib/store";
 
 type Why = "two" | "short" | "big";
 type Clip = { id: string; name: string; dur: number; mb: number; st: "up" | "chk" | "ok" | "bad"; pg: number; why?: Why; k: number; src?: string; out?: boolean; t0?: number };
 
-const MIN = 180, GOOD = 300, MAXN = 10, SHORT = 20;
+const MIN = 180, GOOD = 300, MAXN = 50, SHORT = 20;
 /* 示例视频按这个顺序给：先两段不够 3 分钟，再来一段多人的被跳过，再来一段长的够了 */
 const SAMPLES: Array<[string, number, number, Why?]> = [
   ["studio_intro.mov", 98, 164], ["unboxing_take2.mp4", 52, 88], ["team_live_1120.mp4", 190, 236, "two"],
   ["past_stream_1206.mp4", 402, 412], ["evening_live_1128.mp4", 275, 318], ["qna_clip.mp4", 14, 21, "short"],
 ];
-const TR = { list: [] as Clip[], n: 0, dc: 0, hov: "", timer: 0 as unknown as ReturnType<typeof setInterval> | 0 };
+/** 换训练视频：哪位主播、多少已训练的片段会跟着重练、开始时做什么 */
+export type Retrain = { host: string; n: number; onStart: (vids: Array<{ n: string; d: number }>) => void };
+const TR = { list: [] as Clip[], n: 0, dc: 0, hov: "", timer: 0 as unknown as ReturnType<typeof setInterval> | 0, re: null as Retrain | null };
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 const live = () => TR.list.filter((c) => !c.out);
@@ -83,15 +89,30 @@ function removeClip(id: string) {
 }
 const hover = (id: string) => () => { if (TR.hov !== id) { TR.hov = id; repaint(); } };
 
+const clear = () => { TR.list.forEach((c) => c.src && URL.revokeObjectURL(c.src)); TR.list = []; TR.n = 0; TR.hov = ""; };
+/** 传上来的视频进片段库：跟着主播一起训练（tr），练好一起变成就绪。新客的片段库只有自己传的这些 */
+function toLibrary(u: Clip[]) {
+  const st = S as unknown as { clips?: Record<string, LibClip[]>; clipSeed?: Record<string, number> };
+  if (S.kind !== "returning" && !st.clips?.you) { (st.clips ||= {}).you = []; (st.clipSeed ||= {}).you = 1; }
+  const lib = clipsFor("you"), k = Date.now().toString(36);
+  u.slice().reverse().forEach((c, i) => lib.unshift({ id: `tv${k}${i}`, name: c.name, dur: mmss(c.dur), st: "training", tr: true, pid: null, mb: c.mb }));
+}
 function startTraining() {
-  const u = used(), total = sum(u);
+  const u = used(), total = sum(u), vids = u.map((c) => ({ n: c.name, d: c.dur })), re = TR.re;
   closeOverlay();
+  TR.re = null;
+  if (re) { clear(); re.onStart(vids); return; }
   S.trainStarted = true;
-  S.trainClips = u.map((c) => ({ n: c.name, d: c.dur }));
+  S.trainClips = vids;
+  toLibrary(u); clear();
   save(); render();
-  toast(m("library.train.startedN", { n: u.length, time: mmss(total) }));
-  TR.list.forEach((c) => c.src && URL.revokeObjectURL(c.src));
-  TR.list = []; TR.n = 0; TR.hov = "";
+  const msg = m("library.train.startedN", { n: u.length, time: mmss(total) });
+  // 在主播页开始的留在主播页；别的入口直接接着用复刻主播建一场直播，不用再回首页找下一步
+  if (location.hash.startsWith("#/avatars")) { toast(msg, { label: m("library.train.useNow"), on: () => runAct("useHost:you") }); return; }
+  toast(msg);
+  // 在某场直播的「主播和声音」里点的从视频复刻：这场直接换成复刻主播
+  if (location.hash.startsWith("#/builder/")) { runAct("setHost:you"); return; }
+  if (!S.drafts.some((d) => d.host === "you")) runAct("useHost:you");
 }
 
 /* 缩略图：真实文件用视频第一秒；示例用复刻占位图换几种光线，多人那段放两个人 */
@@ -178,11 +199,11 @@ function TrainAvatarModal() {
     onDragLeave: (e: React.DragEvent) => { if (!isFiles(e)) return; TR.dc = Math.max(0, TR.dc - 1); if (!TR.dc) repaint(); },
     onDrop: (e: React.DragEvent) => { e.preventDefault(); TR.dc = 0; if (e.dataTransfer.files?.length) addFiles(e.dataTransfer.files); else repaint(); },
   };
-  const drag = TR.dc > 0;
+  const drag = TR.dc > 0, re = TR.re;
   return (
     <>
       <div className="modal-h">
-        <div><h2 style={{ fontSize: 20 }}>{t("library.train.title")}</h2><p className="muted small" style={{ marginTop: 4 }}>{t("library.train.sub")}</p></div>
+        <div><h2 style={{ fontSize: 20 }}>{t(re ? "library.train.reTitle" : "library.train.title")}</h2><p className="muted small" style={{ marginTop: 4 }}>{re ? t("library.train.reSub", { n: re.n }) : t("library.train.sub")}</p></div>
         <button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button>
       </div>
       <div className={`modal-b tr-b ${drag ? "drag" : ""} ${has ? "has" : ""}`} {...dnd}>
@@ -211,11 +232,16 @@ function TrainAvatarModal() {
       <div className="modal-f">
         <span className="tr-note small muted"><Icon n="clock" />{t("library.train.eta")}</span>
         <button className={`btn primary tr-go ${ready ? "ready" : ""}`} disabled={!ready} onClick={startTraining}>
-          {pend.length ? t("library.train.uploading", { n: pend.length }) : ready ? t("library.train.startN", { n: u.length }) : t("library.train.start")}
+          {pend.length ? t("library.train.uploading", { n: pend.length }) : ready ? t(re ? "library.train.reStartN" : "library.train.startN", { n: u.length }) : t(re ? "library.train.reStart" : "library.train.start")}
         </button>
       </div>
     </>
   );
 }
 
-export const trainAvatarModal = () => { TR.dc = 0; TR.hov = ""; openModal(() => <TrainAvatarModal />, "sm tr-mod"); };
+export const trainAvatarModal = (re?: Retrain) => {
+  // 换了用途（首次训练 ↔ 换训练视频）就清掉上次没开始的
+  if ((re?.host || "") !== (TR.re?.host || "")) clear();
+  TR.re = re || null; TR.dc = 0; TR.hov = "";
+  openModal(() => <TrainAvatarModal />, "sm tr-mod");
+};

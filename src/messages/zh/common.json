@@ -18,7 +18,8 @@
     "finalCheck": "完成最后检查",
     "liveNow": "直播中",
     "scheduled": "已定时",
-    "goLiveOrSchedule": "开播或定时开播"
+    "goLiveOrSchedule": "开播或定时开播",
+    "trainingN": "训练中 {n}%"
   },
   "sec": {
     "whenReady": "准备好就开播",

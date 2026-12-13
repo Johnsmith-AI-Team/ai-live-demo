@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 900">
+  <!-- 复刻主播占位（直播间画面用）：和公共主播立绘一样 512×900、透明底，只有一个带暖色边缘光的人像剪影，不画五官 -->
+  <defs>
+    <linearGradient id="body" gradientUnits="userSpaceOnUse" x1="0" y1="96" x2="0" y2="590">
+      <stop offset="0" stop-color="#5e4c3d"/>
+      <stop offset="0.55" stop-color="#4a3a2e"/>
+      <stop offset="1" stop-color="#352920"/>
+    </linearGradient>
+    <linearGradient id="side" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff1d8" stop-opacity="0.22"/>
+      <stop offset="0.35" stop-color="#fff1d8" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="blur2"><feGaussianBlur stdDeviation="1.4"/></filter>
+    <filter id="rim" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3" result="b"/>
+      <feFlood flood-color="#fff3dc" flood-opacity="0.9"/>
+      <feComposite in2="b" operator="in" result="glow"/>
+      <feMerge><feMergeNode in="glow"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- 人物剪影：头肩照占位图放大，身子一直延到画面底 -->
+  <g filter="url(#rim)" transform="translate(31 -40) scale(1.5)">
+    <g filter="url(#blur2)" fill="url(#body)">
+      <path d="M134 214h32v36c-10 6-22 6-32 0z"/>
+      <path d="M22 400c4-62 34-110 92-126 10-3 24-4 36-4s26 1 36 4c58 16 88 64 92 126v200h-256z"/>
+      <path d="M150 96c-34 0-56 26-56 60 0 22 6 40 4 62-2 20-8 34-14 44 22 12 44 16 66 16s44-4 66-16c-6-10-12-24-14-44-2-22 4-40 4-62 0-34-22-60-56-60z"/>
+    </g>
+    <path d="M22 400c4-62 34-110 92-126 10-3 24-4 36-4s26 1 36 4c58 16 88 64 92 126v200h-256z" fill="url(#side)"/>
+  </g>
+  <path d="M187 158c12-33 39-54 69-54" stroke="#fff6e4" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.7"/>
+</svg>

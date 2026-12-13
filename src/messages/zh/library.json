@@ -13,8 +13,8 @@
     "previewToast": "正在打开预览…",
     "useInLive": "用于直播",
     "trainCustom": "创建复刻主播",
-    "upload1to10": "上传 1–10 分钟你本人出镜的视频",
-    "takesHours": "需要几小时到 2 天",
+    "upload1to10": "可以分几段上传，合计 3 分钟以上",
+    "takesHours": "需要几小时到 1 天",
     "pvVoice": "搭配声音",
     "pvFit": "适合品类"
   },
@@ -50,11 +50,16 @@
     "dropHere": "松手添加",
     "onlyVid": "只能添加 MP4 或 MOV 视频",
     "maxN": "最多 {n} 段视频",
-    "eta": "训练要几小时到 2 天，期间可以继续配置直播",
+    "eta": "训练要几小时到 1 天，期间可以继续配置直播",
     "startN": "开始训练 · {n} 段",
     "uploading": "还有 {n} 段在上传",
     "startedN": "已开始训练 · {n} 段，合计 {time}",
-    "pend": "+{time} 上传中"
+    "pend": "+{time} 上传中",
+    "useNow": "用它配置直播",
+    "reTitle": "换训练视频",
+    "reSub": "按新视频重新训练，{n} 个已训练的片段也会跟着重练，练好前不能开播。",
+    "reStart": "替换并重新训练",
+    "reStartN": "替换并重新训练 · {n} 段"
   },
   "voices": {
     "title": "声音",

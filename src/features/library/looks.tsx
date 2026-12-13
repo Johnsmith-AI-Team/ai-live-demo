@@ -112,14 +112,18 @@ export function LooksPage() {
                     <p className="small" style={{ marginTop: 6 }}>{t("library.looks.progress", { n: h.progress ?? 0 })}</p>
                   </div></div>
                 )}
-                <span className={`badge pill ${h.kind === "Custom" ? "warn" : ""}`} style={h.kind === "Custom" ? undefined : { background: "rgb(255 255 255)" }}>{t(h.kind === "Custom" ? "library.looks.training" : h.kind === "Clone" ? "library.looks.cloneTag" : "library.looks.public")}</span>
+                {/* 角标跟着训练状态走：练好以后复刻主播和其它复刻的一样显示「复刻」 */}
+                {(() => { const tr = (h as { status?: string }).status !== "Ready"; return (
+                  <span className={`badge pill ${tr ? "warn" : ""}`} style={tr ? undefined : { background: "rgb(255 255 255)" }}>{t(tr ? "library.looks.training" : h.kind === "Public" ? "library.looks.public" : "library.looks.cloneTag")}</span>
+                ); })()}
               </div>
               <div className="meta">
                 <b style={{ fontSize: 15 }}>{label(h.name)}</b>
                 <div className="small muted">{label(h.style)}</div>
                 <div className="row" style={{ marginTop: 12 }}>
                   <button className="btn sm" disabled={!h.img} onClick={() => runAct(`hostPreview:${h.id}`)}>{t("library.looks.preview")}</button>
-                  <button className="btn sm" disabled={!h.img} onClick={() => runAct(`useHost:${h.id}`)}>{t("library.looks.useInLive")}</button>
+                  {/* 训练中的复刻主播也能先用：配置可以先做，开播等它练好 */}
+                  <button className="btn sm" disabled={!h.img && h.kind !== "Custom"} onClick={() => runAct(`useHost:${h.id}`)}>{t("library.looks.useInLive")}</button>
                 </div>
               </div>
             </div>

@@ -2,7 +2,7 @@
 import { Icon } from "../../components/icon";
 import { SCENES } from "../../lib/data";
 import { uiLocale, useTx } from "../../lib/i18n";
-import { money, PROD_BG, prodOf, secState, type Product } from "../../lib/model";
+import { money, openSt, PROD_BG, prodOf, secState, type Product } from "../../lib/model";
 import { hostOf, sceneOf } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 
@@ -30,7 +30,10 @@ export function Phone({ d, pid: pidIn, live, id, comment, caption: capIn }: { d:
   return (
     <div className="phone" id={id}>
       <div className="scene" style={{ background: sc.tint }} />
-      {h && h.img ? <img className="host" src={h.img} alt={h.name} /> : (
+      {h && h.img ? <img className="host" src={h.img} alt={h.name} /> : h && h.kind === "Custom" ? (
+        // 复刻主播还在训练：先用剪影占位，进度放在底部小标签里，画面别整块变灰
+        <><img className="host ph-clone" src="assets/host-clone-p.svg" alt="" /><span className="ph-trp" data-train=""><i />{t("control.phone.training", { n: (h as { progress?: number }).progress ?? 0 })}</span></>
+      ) : (
         <div className="training"><div style={{ textAlign: "center", color: "rgb(255 255 255)" }}><div className="pill" style={{ background: "rgba(255,255,255,.9)" }}>{h ? t("control.phone.training", { n: (h as { progress?: number }).progress ?? 0 }) : t("control.phone.noAvatar")}</div></div></div>
       )}
       <div className="tint" {...rawStyle(`background:${sc.tint};opacity:.35`)} />
@@ -53,4 +56,4 @@ export const rawStyle = (css: string) => ({ ref: (el: HTMLElement | null) => { i
 
 /** 进编辑页时落到的第一节（builder2 的 b2first，清单顺序 主播 → 画面 → 商品 → 互动 → 定时） */
 const ORDER = ["avatar", "visuals", "products", "interact", "platform"] as const;
-export const b2first = (d: Draft) => ORDER.find((x) => secState(d, x).st !== "ok") || "review";
+export const b2first = (d: Draft) => ORDER.find((x) => openSt(secState(d, x).st)) || "review";

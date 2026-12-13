@@ -6,7 +6,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
-import { m, type Msg, useTx } from "../../lib/i18n";
+import { lb, m, type Msg, useTx } from "../../lib/i18n";
 import { endMins } from "../shell/clock";
 import { endAtOf, flagged, fmtTime, plain, prodOf, SECS, secState, scriptText, textOf, voiceOf } from "../../lib/model";
 import { closeMenu, closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
@@ -64,7 +64,7 @@ function runChecks(d: Draft) {
   if (!pres.length && !secs.find((s) => s.id === "products")) B.push({ ic: "box", t: "noPresent", s: "addScript", act: () => secGo("products"), b: "open" });
   else if (pres.length) P.push({ k: "pReady", v: { n: pres.length } });
   const h = hostOf(d.host), v = voiceOf(d.voice);
-  if (h && h.status !== "Ready") B.push({ ic: "clock", t: "training", sRaw: `${h.name} · ${(h as { progress?: number }).progress ?? 0}%`, act: () => secGo("avatar"), b: "open", act2: () => { swapToPublic(d); refresh(); }, b2: "usePublic" }); else if (h) P.push({ k: "pAvatar" });
+  if (h && h.status !== "Ready") B.push({ ic: "clock", t: "training", sm: m("launch.ck.trainingSub", { name: lb(h.name), n: (h as { progress?: number }).progress ?? 0 }), act: () => secGo("avatar"), b: "open", act2: () => { swapToPublic(d); refresh(); }, b2: "usePublic" }); else if (h) P.push({ k: "pAvatar" });
   // Shopee 授权快过期：定时开播的时间在过期之后，到点会开不了
   const exp = d.platform === "Shopee" ? shopeeExpAt() : null, at = isSched(d) && d.time ? new Date(d.time).getTime() : now();
   if (exp && at >= exp) W.push({ ic: "store", t: "authExp", sm: m("launch.ck.authExpSub", { time: fmtTime(exp) }), act: () => { S.shopeeRefreshed = true; save(); refresh(); toast(m("library.conn.refreshed")); }, b: "refresh" });

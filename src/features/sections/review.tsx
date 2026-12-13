@@ -9,7 +9,7 @@ import { Plat } from "../../components/plat";
 import { INTERACTION_MODES, samplesOf } from "../../lib/data";
 import { useTx } from "../../lib/i18n";
 import { fmtTime, prodOf, SECS, secState, voiceOf } from "../../lib/model";
-import { byId, hostOf, onBeforeRender, sceneOf, useApp } from "../../lib/store";
+import { byId, hostOf, hostPic, onBeforeRender, sceneOf, useApp } from "../../lib/store";
 import { onStopAudio, stopAudio } from "../library/audio";
 import type { Draft } from "../../lib/types";
 import { Phone } from "../control/bits";
@@ -19,6 +19,7 @@ import { go } from "../../lib/router";
 import { promptsText, qaOf } from "./interact";
 import { PImg } from "./ui";
 import { LastTips } from "../builder/tips";
+import { swapToPublic } from "../builder/avatar";
 
 const goLabelKey = (d: Draft) => (d.platform !== "TikTok" && d.timing === "schedule" ? "launch.rv.reviewSchedule" : "launch.rv.reviewGo");
 
@@ -99,7 +100,15 @@ export function ReviewSection({ d }: { d: Draft; view?: string }) {
   const ok = !!ck && ck.sig === ckSig(d);
   const mins = ok ? Math.floor((Date.now() - ck!.at) / 60000) : 0;
   let chk: React.ReactNode;
-  if (bad.length) {
+  const wait = !bad.length && secState(d, "avatar").st === "wait";
+  if (wait) {
+    // 复刻主播还在训练：别的都配好了，只差等它练好
+    chk = (
+      <div className="card pad rv2chk tr-wait"><span className="rvok"><Icon n="clock" /></span>
+        <div className="grow" data-train=""><b>{t("launch.rv.trainWait", { n: (h as { progress?: number } | undefined)?.progress ?? 0 })}</b><span className="small muted">{t("launch.rv.trainWaitSub")}</span></div>
+        <button className="btn sm" onClick={() => swapToPublic(d)}>{t("builder.av.usePublic")}</button></div>
+    );
+  } else if (bad.length) {
     chk = (
       <div className="card pad rv2chk pz-warn"><span className="rvok"><Icon n="alert" /></span>
         <div className="grow"><b>{bad.length === 1 ? t("launch.rv.need1") : t("launch.rv.needN", { n: bad.length })}</b></div>
@@ -138,7 +147,7 @@ export function ReviewSection({ d }: { d: Draft; view?: string }) {
             <Dl rows={[[t("launch.rv.products"), t("launch.rv.inOrder", { n: d.products.length })], [t("launch.rv.strategy"), stratLine(d, t)], [t("launch.rv.scripts"), ps.st !== "ok" ? t("launch.rv.scriptsOnVal", { n: en.length, val: tx(ps.val) }) : t("launch.rv.scriptsOn", { n: en.length })]]} />
           </Card>
           <Card d={d} sec="avatar" title={label("Avatar & voice")}>
-            <div className="rv2av">{h && h.img ? <img src={h.img} alt="" /> : null}<Dl rows={[[t("launch.rv.avatar"), h ? h.name : "—"], [t("launch.rv.voice"), v ? label(v.name) : "—"], [t("launch.rv.style"), h ? label(h.style) : "—"]]} /></div>
+            <div className="rv2av">{h && hostPic(h.id) ? <img src={hostPic(h.id)!} alt="" /> : null}<Dl rows={[[t("launch.rv.avatar"), h ? label(h.name) : "—"], [t("launch.rv.voice"), v ? label(v.name) : "—"], [t("launch.rv.style"), h ? label(h.style) : "—"]]} /></div>
           </Card>
           <Card d={d} sec="interact" title={label("Interactions & Q&A")}>
             <Dl rows={[[t("launch.rv.replies"), label(im.name)], [t("launch.rv.prepared"), t("launch.rv.forLive", { n: qaOf(d).length })], [t("launch.rv.prompts"), promptsText(d, t)]]} />

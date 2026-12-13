@@ -4,13 +4,13 @@
    声音行原地「调音」；选复刻主播出现「管理短片段」，打开 75% 宽抽屉的片段库。直播中锁定（v15-s7）。 */
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { Icon } from "../../components/icon";
-import { registerAction } from "../../lib/actions";
+import { registerAction, runAct } from "../../lib/actions";
 import { HOSTS, VOICES } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
 import { type Clip, clipSecs, isClone, linksOf, prodOf, textOf, voiceOf } from "../../lib/model";
 import { closeOverlay, openDrawer, openMenu, openModal, toast } from "../../lib/overlay";
-import { hostOf, render, repaint, retrainHost, retrainPct, S, save, useVersion } from "../../lib/store";
-import { DropPick } from "../library/common";
+import { hostOf, now, render, repaint, retrainHost, retrainPct, S, save, trainPct, useVersion } from "../../lib/store";
+import { trainAvatarModal } from "../library/train";
 import { undoToast } from "../library/kb-ui";
 import { playVoice, stopAudio, usePlaying } from "../library/audio";
 import { A, type BD, clipsOf, clipStats, cloneHosts, cur, type Host, isLive, LANGS, PAIR, publicHosts } from "./data";
@@ -53,7 +53,7 @@ export function swapToPublic(d: BD) {
 const lockAv = (d: BD) => { if (isLive(d)) { toast(m("builder.live.lockAv")); return true; } return false; };
 
 /** 片段统计要在清单之前算（原型先出这一节再出清单；清单会触发 Step 5 补商品片段） */
-export const avatarStats = (d: BD) => { const h = (hostOf(d.host) || HOSTS[0]!) as Host; return isClone(h) && h.status === "Ready" ? clipStats(h.id) : null; };
+export const avatarStats = (d: BD) => { const h = (hostOf(d.host) || HOSTS[0]!) as Host; return isClone(h) ? clipStats(h.id) : null; };
 export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarStats> }) {
   const { t, label } = useTx();
   const h = (hostOf(d.host) || HOSTS[0]!) as Host;
@@ -71,7 +71,8 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
   );
   const pub = publicHosts().filter(match), mine = cloneHosts().filter(match);
   const filt = !!A.q || A.g !== "all";
-  const add = <button key="add" className="b6-k add" onClick={() => { location.hash = "#/avatars/looks"; }}><div className="aph tr"><Icon n="plus" /><span>{t("builder.av.fromVideo")}</span></div><b>{t("builder.av.newAvatar")}</b></button>;
+  // 从视频复刻：就地打开训练窗口，开始训练后这场直接换成复刻主播
+  const add = <button key="add" className="b6-k add" onClick={() => runAct("trainAvatar")}><div className="aph tr"><Icon n="plus" /><span>{t("builder.av.fromVideo")}</span></div><b>{t("builder.av.newAvatar")}</b></button>;
   // 每组默认两行（4 列 8 个，宽屏 5 列 10 个），多了点「全部」展开；筛选时全部列出，没有结果的组不出
   const group = (k: string, title: string, l: Host[], lead?: ReactNode) => {
     if (filt && !l.length) return null;
@@ -224,7 +225,7 @@ function HostModal({ kind }: { kind: "unlink" | "keep" }) {
 function setHost(id: string) {
   const d = cur(); if (!d || d.host === id || lockAv(d)) return;
   const from = hostOf(d.host), to = hostOf(id);
-  const linked = from && isClone(from) && from.status === "Ready" ? clipStats(from.id).linked : 0;
+  const linked = from && isClone(from) ? clipStats(from.id).linked : 0;
   pendingHost = id;
   if (linked && !isClone(to)) return openModal(() => <HostModal kind="unlink" />, "sm");
   if (d.voiceManual && PAIR[id] && PAIR[id] !== d.voice) return openModal(() => <HostModal kind="keep" />, "sm");
@@ -252,7 +253,7 @@ const useClipsV = () => useSyncExternalStore((f) => { clipSubs.add(f); return ()
 const ST_CLS: Record<Clip["st"], string> = { ready: "ok", review: "todo", failed: "warn", notcloned: "muted-d", uploading: "todo", training: "todo" };
 const busy = (c: Clip) => c.st === "uploading" || c.st === "training" || c.st === "review";
 const inF = (c: Clip, f: string) => f === "all" || (f === "unlinked" ? c.st === "ready" && !linksOf(c).length && !c.general : f === "training" ? busy(c) : c.st === f);
-const nameOf = (c: Clip) => c.name.replace(/\.mp4$/, "");
+const nameOf = (c: Clip) => c.name.replace(/\.(mp4|mov)$/i, "");
 
 /* 模拟进度：上传约 3 秒，训练约 8 秒，审核约 3 秒（界面上按真实时长显示剩余时间） */
 let pumpT: ReturnType<typeof setInterval> | null = null;
@@ -274,7 +275,7 @@ function pump() {
 }
 
 function ClipsDrawer() {
-  useClipsV();
+  useClipsV(); useVersion();
   const { t, label } = useTx();
   const d = cur(); const h = d && hostOf(d.host); if (!d || !h) return null;
   const l = clipsOf(h.id);
@@ -321,7 +322,7 @@ function ClipsDrawer() {
           {shown.map((c) => <ClipCard key={c.id} d={d} c={c} />)}
         </div>
         {!shown.length && C.f !== "all" && C.f !== "notcloned" ? <p className="small muted">{t("builder.clips.none")}</p> : null}
-        <div className="s3-main" data-train=""><div className="grow"><b>{t("builder.clips.main")}</b><span className="small muted">{mainVid(h.id)}{h.status !== "Ready" && S.retrain && (S.retrain as Record<string, unknown>)[h.id] ? <span className="s3-rt">{" · " + t("builder.clips.retraining", { n: retrainPct(h.id) })}</span> : null}</span></div><button className="btn sm ghost danger" onClick={replaceMain}>{t("builder.clips.replace")}</button></div>
+        <div className="s3-main" data-train=""><div className="grow"><b>{t("builder.clips.main")}</b><span className="small muted">{mainVid(h.id, t)}{h.status !== "Ready" && S.retrain && (S.retrain as Record<string, unknown>)[h.id] ? <span className="s3-rt">{" · " + t("builder.clips.retraining", { n: retrainPct(h.id) })}</span> : null}</span></div><button className="btn sm ghost danger" onClick={replaceMain}>{t("builder.clips.replace")}</button></div>
       </div>
       {pv ? <ClipPreview d={d} c={pv} list={shown.filter((x) => x.st !== "uploading")} /> : null}
     </div>
@@ -331,17 +332,17 @@ function ClipsDrawer() {
 function ClipCard({ d, c }: { d: BD; c: Clip }) {
   const { t } = useTx();
   const lk = linksOf(c), p = c.pid ? prodOf(c.pid) : undefined, first = p ? p.name : lk[0] ? t("builder.clips.k" + lk[0].slice(0, 1)) : "";
-  const pg = Math.round(c.pg || 0);
+  const pg = Math.round(c.tr ? trainPct() : c.pg || 0);
   const stTxt = c.st === "uploading" ? t("builder.clips.upPct", { n: pg }) : c.st === "training" ? t("builder.clips.trainPct", { n: pg }) : t("builder.clips.f." + c.st);
   const sub = c.st === "failed" ? <span className="s3-cwhy">{c.why === "Face not clear in 0:12–0:18" ? t("builder.clips.whyFace") : c.why}</span>
-    : c.st === "training" ? <span>{t("builder.clips.left", { n: Math.max(1, Math.ceil(((100 - pg) / 100) * 12)) })}</span>
+    : c.st === "training" ? <span>{c.tr ? t("builder.clips.withHost") : t("builder.clips.left", { n: Math.max(1, Math.ceil(((100 - pg) / 100) * 12)) })}</span>
     : c.st === "review" ? <span>{t("builder.clips.reviewing")}</span>
     : c.st === "notcloned" || c.st === "uploading" ? <span>{t("builder.clips.notTrained")}</span>
     : <span>{lk.length > 1 ? t("builder.clips.linkedN", { name: first, n: lk.length - 1 }) : lk.length ? t("builder.clips.linked", { name: first }) : c.general ? t("builder.clips.general") : t("builder.clips.notLinked")}</span>;
   const op = (o: string) => () => clipOp(o, c.id);
   const act = c.st === "uploading" ? <button className="btn xs ghost" onClick={op("del")}>{t("builder.clips.cancelUp")}</button>
     : c.st === "notcloned" ? <button className="btn xs primary" onClick={() => train([c.id])}>{t("builder.clips.clone")}</button>
-    : c.st === "training" ? <button className="btn xs ghost" onClick={op("withdraw")}>{t("builder.clips.cancelTrain")}</button>
+    : c.st === "training" ? (c.tr ? null : <button className="btn xs ghost" onClick={op("withdraw")}>{t("builder.clips.cancelTrain")}</button>)
     : c.st === "review" ? <button className="btn xs ghost" onClick={op("withdraw")}>{t("builder.clips.withdraw")}</button>
     : c.st === "failed" ? <button className="btn xs" onClick={op("retry")}><Icon n="refresh" />{t("builder.clips.retry")}</button>
     : <button className={`btn xs ${c.general ? "on" : ""}`} onClick={op("general")}>{t(c.general ? "builder.clips.unsetGeneral" : "builder.clips.setGeneral")}</button>;
@@ -447,32 +448,26 @@ function upload(names?: string[]) {
   if (C.f !== "all" && C.f !== "notcloned") C.f = "all";
   save(); redrawClips(); pump();
 }
-/* 替换主视频：选好新视频才能确认；确认后主播进入训练中，已训练的片段按新视频重新训练 */
-const NEW_MAIN = "Alex_Live_1212_full.mp4 · 09:15";
-const mainVid = (id: string) => ((S.mainVid as Record<string, string> | undefined) || {})[id] || "Alex_Live_1202_full.mp4 · 08:42";
-const RP = { file: false };
-function ReplaceModal() {
-  useVersion();
-  const { t } = useTx();
-  const d = cur(); const h = d && hostOf(d.host); if (!h) return null;
-  const n = clipsOf(h.id).filter((c) => c.st !== "notcloned" && c.st !== "uploading").length;
-  const ok = () => {
-    retrainHost(h.id);
-    clipsOf(h.id).forEach((c) => { if (c.st !== "notcloned" && c.st !== "uploading") { c.st = "training"; c.pg = 0; c.auto = true; delete c.why; } });
-    S.mainVid = { ...((S.mainVid as Record<string, string>) || {}), [h.id]: NEW_MAIN };
-    RP.file = false; save(); render(); pump(); openClips();
-    toast(m("builder.clips.rToast"));
-  };
-  return (
-    <>
-      <div className="modal-h"><h2 style={{ fontSize: 18 }}>{t("builder.clips.rTitle")}</h2><button className="btn sm icon ghost" onClick={openClips} aria-label={t("common.close")}><Icon n="close" /></button></div>
-      <div className="modal-b stack" style={{ gap: 14 }}>
-        <DropPick file={RP.file ? NEW_MAIN.split(" · ")[0]! : null} meta={NEW_MAIN.split(" · ")[1]! + " · 1.2 GB"} icon="video" drop={t("builder.clips.rDrop")} fmt={t("builder.clips.rFmt")} onPick={() => { RP.file = true; render(); }} onClear={() => { RP.file = false; render(); }} />
-        <div className="notice warn"><Icon n="alert" /><div>{t("builder.clips.rBody", { n })}</div></div>
-      </div>
-      <div className="modal-f"><button className="btn" onClick={openClips}>{t("common.cancel")}</button><button className="btn v15-danger-btn" disabled={!RP.file} onClick={ok}>{t("builder.clips.rOk")}</button></div>
-    </>
-  );
+/* 换训练视频：用训练窗口重新选（可以多段）；开始后主播重新训练，已训练的片段跟着重练 */
+type Vid = { n: string; d: number };
+const mmss = (x: number) => `${Math.floor(x / 60)}:${String(Math.round(x % 60)).padStart(2, "0")}`;
+const vidsOf = (id: string): Vid[] | null => ((S.trainVids as Record<string, Vid[]> | undefined) || {})[id] || (id === "you" && (S.trainClips as Vid[] | undefined)?.length ? (S.trainClips as Vid[]) : null);
+function mainVid(id: string, t: (k: string, v?: Record<string, string | number>) => string) {
+  const v = vidsOf(id);
+  if (!v) return ((S.mainVid as Record<string, string> | undefined) || {})[id] || "Alex_Live_1202_full.mp4 · 08:42";
+  const tot = mmss(v.reduce((a, x) => a + x.d, 0));
+  return v.length > 1 ? t("builder.clips.vidsN", { name: v[0]!.n, n: v.length, more: v.length - 1, time: tot }) : `${v[0]!.n} · ${tot}`;
 }
-const replaceMain = () => { RP.file = false; openModal(() => <ReplaceModal />, "sm"); };
+function replaceMain() {
+  const d = cur(); const h = d && hostOf(d.host); if (!h) return;
+  const redo = (c: Clip) => c.st !== "notcloned" && c.st !== "uploading" && !c.tr;
+  trainAvatarModal({ host: h.id, n: clipsOf(h.id).filter(redo).length, onStart: (vids) => {
+    // 第一次还没练完的复刻主播：按新视频从头练；练好的：重新训练
+    if (h.id === "you" && !S.trainDone) S.train = { t0: now(), p0: 4 }; else retrainHost(h.id);
+    clipsOf(h.id).forEach((c) => { if (redo(c)) { c.st = "training"; c.pg = 0; c.auto = true; delete c.why; } });
+    S.trainVids = { ...((S.trainVids as Record<string, Vid[]>) || {}), [h.id]: vids };
+    save(); render(); pump(); openClips();
+    toast(m("builder.clips.rToast"));
+  } });
+}
 registerAction("s3Clips", openClips);
