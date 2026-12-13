@@ -126,9 +126,7 @@
     "change": "Change",
     "speed": "Speed",
     "volume": "Volume",
-    "playTuned": "Play with these settings",
     "reset": "Reset",
-    "chooseVoice": "Choose a voice",
     "nVoices": "{n, plural, one {# voice} other {# voices}}",
     "noLang": "No voices in {lang} yet. Showing all languages.",
     "playName": "Play {name}",
@@ -153,7 +151,9 @@
     "noVoice": "No matching voices",
     "usePublic": "Use a stock host for now",
     "switchedPublic": "Switched to {name}. Switch back once your custom host is ready.",
-    "favTag": "Saved"
+    "favTag": "Saved",
+    "autoHear": "Plays a line each time you adjust",
+    "jumpTo": "Jump to"
   },
   "clips": {
     "title": "Clips for {name}",

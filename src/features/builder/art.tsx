@@ -169,10 +169,11 @@ export function Stage({ d, layers, o }: { d: BD; layers: Layer[]; o: StageOpt })
     const sel = o.edit && L.id === o.sel;
     const fr = o.frames?.[L.id];
     return (
-      <div key={L.id} className={`s4-l k-${L.kind}${sel ? " sel" : ""}${sel && o.pop ? " pop" : ""}${L.locked ? " lk" : ""}`} data-l={L.id}
-        style={{ left: `${L.x}%`, top: `${L.y}%`, width: `${L.w}%`, opacity: L.op == null ? 1 : L.op / 100, zIndex: i + 2 }}>
+      <div key={L.id} className={`s4-l k-${L.kind}${sel ? " sel" : ""}${sel && o.pop ? " pop" : ""}${L.locked ? " lk" : ""}${L.fill ? " fill" : ""}`} data-l={L.id}
+        style={L.fill ? { left: 0, top: 0, width: "100%", height: "100%", opacity: L.op == null ? 1 : L.op / 100, zIndex: 200 + i }
+          : { left: `${L.x}%`, top: `${L.y}%`, width: `${L.w}%`, opacity: L.op == null ? 1 : L.op / 100, zIndex: i + 2 }}>
         <LayerInner key={fr ? fr.n : 0} d={d} L={L} pid={o.pid} art={fr?.art} flip={!!fr} />
-        {sel && !L.locked && <><span className="s4-h nw" data-h="nw" /><span className="s4-h ne" data-h="ne" /><span className="s4-h sw" data-h="sw" /><span className="s4-h se" data-h="se" /></>}
+        {sel && !L.locked && !L.fill && <><span className="s4-h nw" data-h="nw" /><span className="s4-h ne" data-h="ne" /><span className="s4-h sw" data-h="sw" /><span className="s4-h se" data-h="se" /></>}
         {sel && L.locked && <span className="s4-lkb"><Icon n="lock" /></span>}
       </div>
     );

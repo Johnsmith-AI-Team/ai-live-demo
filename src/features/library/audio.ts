@@ -21,13 +21,15 @@ export function stopAudio() {
   if (playing) { playing = null; emit(); }
   stopHooks.forEach((f) => f());
 }
-export function playVoice(id: string) {
+/** o：按调过的语速、音量试听（主播和声音里的调音） */
+export function playVoice(id: string, o?: { rate?: number; vol?: number }) {
   const was = playing === id;
   stopAudio();
   if (was) return;
   const v = VOICES.find((x) => x.id === id);
   if (!v) return;
   audio = new Audio(v.file);
+  if (o) { audio.playbackRate = o.rate || 1; audio.volume = Math.min(1, (o.vol || 100) / 120); }
   audio.play().catch(() => {});
   audio.onended = () => stopAudio();
   playing = id;

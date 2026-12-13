@@ -161,5 +161,9 @@
     "b": "Align bottom"
   },
   "customizeCta": "Customize",
-  "hostSays": "Host says"
+  "hostSays": "Host says",
+  "vshow": "Frame",
+  "vfill": "Full frame",
+  "vbox": "Small window",
+  "fillTip": "Covers the whole frame, above every layer. Switch to Small window to move or resize it."
 }

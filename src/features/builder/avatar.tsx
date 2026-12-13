@@ -2,7 +2,7 @@
 
 /* ① 主播与声音（原型 v15-s3）：公共 / 我的复刻主播分组、按名称和性别找；声音按直播语言过滤；
    声音行原地「调音」；选复刻主播出现「管理短片段」，打开 75% 宽抽屉的片段库。直播中锁定（v15-s7）。 */
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, Fragment, type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
 import { Icon } from "../../components/icon";
 import { registerAction, runAct } from "../../lib/actions";
 import { HOSTS, VOICES } from "../../lib/data";
@@ -12,31 +12,27 @@ import { closeOverlay, openDrawer, openMenu, openModal, toast } from "../../lib/
 import { hostOf, now, render, repaint, retrainHost, retrainPct, S, save, trainPct, useVersion } from "../../lib/store";
 import { trainAvatarModal } from "../library/train";
 import { undoToast } from "../library/kb-ui";
-import { playVoice, stopAudio, usePlaying } from "../library/audio";
+import { playVoice, usePlaying } from "../library/audio";
 import { A, type BD, clipsOf, clipStats, cloneHosts, cur, type Host, isLive, LANGS, PAIR, publicHosts } from "./data";
 import { Select } from "../../components/select";
 import { openTimeline } from "../sections/timeline";
 import { ClipFrame, ClipTag } from "./art";
-
-// 原型滑条：拖动时只改旁边的数字，松手（原生 change）才整页重绘
-const onRelease = (el: HTMLInputElement | null) => {
-  if (el && !el.dataset.rel) { el.dataset.rel = "1"; el.addEventListener("change", () => render()); }
-};
 
 type Voice = (typeof VOICES)[number] & { lang?: string };
 
 /* 试听：只亮被点的那个按钮（原型 playVoice(id, btn)） */
 let pk: string | null = null;
 const pkSubs = new Set<() => void>();
-function play(id: string, key: string) { pk = key; pkSubs.forEach((f) => f()); playVoice(id); }
+type Tune = { rate?: number; vol?: number };
+function play(id: string, key: string, o?: Tune) { pk = key; pkSubs.forEach((f) => f()); playVoice(id, o); }
 function usePlayKey(id: string, key: string) {
   const p = usePlaying();
   const k = useSyncExternalStore((f) => { pkSubs.add(f); return () => pkSubs.delete(f); }, () => pk, () => null);
   return p === id && k === key;
 }
-function VPlay({ id, k, cls, label }: { id: string; k: string; cls: string; label: string }) {
+function VPlay({ id, k, cls, label, o }: { id: string; k: string; cls: string; label: string; o?: Tune }) {
   const on = usePlayKey(id, k);
-  return <button className={`${cls}${on ? " on" : ""}`} onClick={(e) => { e.stopPropagation(); play(id, k); }} aria-label={label}><Icon n={on ? "pause" : "play"} /></button>;
+  return <button className={`${cls}${on ? " on" : ""}`} onClick={(e) => { e.stopPropagation(); play(id, k, o); }} aria-label={label}><Icon n={on ? "pause" : "play"} /></button>;
 }
 
 export function SecHead({ title, desc }: { title: string; desc: string }) {
@@ -81,7 +77,7 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
     const i = l.findIndex((x) => x.id === d.host);
     if (more && !open && i >= LIM - (lead ? 1 : 0)) items = [l[i]!, ...l.filter((_, j) => j !== i)];
     return (
-      <section className="b6-sec">
+      <section className="b6-sec" id={"b6-" + k}>
         <div className="s3-grp"><b className="h-card">{title}</b><span className="b6-n num">{l.length}</span><span className="grow" />
           {more && <button className={`b6-more ${n <= LIM + 2 ? "upto10" : ""}`} aria-expanded={open} onClick={() => { A.all[k] = !open; render(); }}>{open ? t("builder.av.less") : t("builder.av.allN", { n: l.length })}<Icon n="chev" /></button>}
         </div>
@@ -89,6 +85,11 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
       </section>
     );
   };
+  // 有复刻主播就排在前面（公共主播多了也不会被压到底下）；分组标题旁可以一点跳过去
+  const order: Array<"mine" | "pub"> = cloneHosts().length ? ["mine", "pub"] : ["pub", "mine"];
+  const G = { pub: { title: t("builder.av.public"), l: pub, lead: undefined as ReactNode }, mine: { title: t("builder.av.mine"), l: mine, lead: add as ReactNode } };
+  const shown = order.filter((k) => !filt || G[k].l.length);
+  const at = useSpy(shown);
   const line = d.products.length && d.scripts[d.products[0]!] ? d.scripts[d.products[0]!]!.open : t("builder.av.hi");
   const rate = d.voiceRate || 1, vol = d.voiceVol || 100;
   const mism = h.gender !== v.gender;
@@ -101,12 +102,17 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
             <div className="search s3-as"><Icon n="search" /><input className="input" placeholder={t("builder.av.search")} value={A.q} onChange={(e) => { A.q = e.target.value; render(); }} onKeyDown={(e) => { if (e.key === "Escape" && A.q) { e.stopPropagation(); A.q = ""; render(); } }} />
               {A.q && <button className="b6-qx" aria-label={t("builder.av.clearSearch")} onClick={() => { A.q = ""; render(); }}><Icon n="close" /></button>}</div>
             <div className="seg sm">{([["all", "all"], ["F", "female"], ["M", "male"]] as const).map(([k, n]) => <button key={k} aria-pressed={A.g === k} onClick={() => { A.g = k; render(); }}>{t("builder.av." + n)}</button>)}</div>
+            {shown.length > 1 && (
+              <nav className="b6-jump" aria-label={t("builder.av.jumpTo")}>
+                {shown.map((k) => <button key={k} className={at === k ? "on" : ""} aria-current={at === k ? "true" : undefined} onClick={() => jumpTo(k)}>{G[k].title}<span className="num">{G[k].l.length}</span></button>)}
+              </nav>
+            )}
             <span className="grow" />
             <a className="link small" href="#/avatars/looks">{t("builder.av.manage")}</a>
           </div>
           {filt && !pub.length && !mine.length ? (
             <div className="b6-none"><Icon n="search" /><b>{t("builder.av.noMatch")}</b><button className="btn sm" onClick={() => { A.q = ""; A.g = "all"; render(); }}>{t("builder.av.clearFilter")}</button></div>
-          ) : <>{group("pub", t("builder.av.public"), pub)}{group("mine", t("builder.av.mine"), mine, add)}</>}
+          ) : <>{order.map((k) => <Fragment key={k}>{group(k, G[k].title, G[k].l, G[k].lead)}</Fragment>)}</>}
         </div>
         <aside className="card insp b6-insp">
           <div className="b6-stage">
@@ -117,30 +123,23 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
           <div className="b6-who"><b>{label(h.name)}</b><span className="muted small">{label(h.style)}</span></div>
           {mism && <div className="notice danger b6-n"><Icon n="alert" /><div className="grow"><b>{t("builder.av.mismatch")}</b></div><button className="btn sm" onClick={pair}>{t("builder.av.usePaired")}</button></div>}
           {h.status !== "Ready" && <div className="notice warn b6-n" data-train=""><Icon n="clock" /><div className="grow"><b>{t("builder.av.stillTraining", { n: h.progress ?? 0 })}</b>{` ${t("builder.av.needed")}`}</div><button className="btn sm" onClick={() => swapToPublic(d)}>{t("builder.av.usePublic")}</button></div>}
-          <div className="b6-vw">
+          {/* 声音：调音、更换都在这张卡片里往下展开，不盖住主播；改了就自动试听一句 */}
+          <div className={`b6-vw${A.vopen || A.tune ? " ex" : ""}`}>
             <div className="b6-vh small muted between"><span>{t("builder.av.voice")}</span><span>{label(d.liveLang || "English")}</span></div>
-            <div className={`b6-v ${A.vopen ? "open" : ""}`}>
-              <VPlay id={v.id} k="row" cls="vplay" label={t("builder.av.playVoice")} />
-              <b className="grow ellipsis" title={label(v.name)}>{label(v.name)}</b>
-              {(rate !== 1 || vol !== 100) && <span className="s3-tv num">{`${rate.toFixed(1)}× · ${vol}%`}</span>}
-              {mism && <span className="ptag b6-off">{t("builder.av.noMatchTag")}</span>}
-              <button className={`btn sm ghost ${A.tune ? "on" : ""}`} onClick={() => { A.tune = !A.tune; A.vopen = false; render(); }}>{t("builder.av.tune")}</button>
-              <button className="btn sm" onClick={() => { A.vopen = !A.vopen; A.tune = false; A.vlang = null; render(); }}>{t("builder.av.change")}</button>
-            </div>
-            {A.tune && (
-              <div className="s3-tune">
-                <label><span>{t("builder.av.speed")}</span><input type="range" min="0.5" max="2" step="0.1" value={rate} onChange={(e) => { d.voiceRate = Number(e.target.value); save(d); repaint(); }} ref={onRelease} /><b className="num">{`${rate.toFixed(1)}×`}</b></label>
-                <label><span>{t("builder.av.volume")}</span><input type="range" min="50" max="120" step="5" value={vol} onChange={(e) => { d.voiceVol = Number(e.target.value); save(d); repaint(); }} ref={onRelease} /><b className="num">{`${vol}%`}</b></label>
-                <div className="row">
-                  <button className="btn sm" onClick={() => tunePlay(d)}><Icon n="play" />{t("builder.av.playTuned")}</button>
-                  <button className="btn sm ghost" onClick={() => { delete d.voiceRate; delete d.voiceVol; save(d); render(); }}>{t("builder.av.reset")}</button>
-                </div>
-                {rate !== 1 && d.products.some((p) => /⟦c:/.test(textOf(d.scripts[p]))) && (
-                  <div className="s3-rateN"><Icon n="info" /><span className="grow">{t("builder.av.rateTl")}</span><button className="btn xs" onClick={() => openTimeline(d.products.find((p) => /⟦c:/.test(textOf(d.scripts[p]))))}><Icon n="layers" />{t("scripts.timeline")}</button></div>
-                )}
+            <div className="b6-vc">
+              <div className="b6-v">
+                <VPlay id={v.id} k="row" cls="vplay" label={t("builder.av.playVoice")} o={{ rate, vol }} />
+                <span className="grow b6-vn">
+                  <b className="ellipsis" title={label(v.name)}>{label(v.name)}</b>
+                  <i className="num">{[t(v.gender === "F" ? "builder.av.female" : "builder.av.male"), rate !== 1 ? `${rate.toFixed(1)}×` : "", vol !== 100 ? `${vol}%` : ""].filter(Boolean).join(" · ")}</i>
+                </span>
+                {mism && <span className="ptag b6-off">{t("builder.av.noMatchTag")}</span>}
+                <button className={`b6-vt ${A.tune ? "on" : ""}`} aria-expanded={A.tune} onClick={() => vPanel("tune")}><Icon n="gauge" />{t("builder.av.tune")}{rate !== 1 || vol !== 100 ? <i className="b6-dot" /> : null}</button>
+                <button className={`b6-vt ch ${A.vopen ? "on" : ""}`} aria-expanded={A.vopen} onClick={() => vPanel("pick")}>{t("builder.av.change")}<Icon n="chevd" /></button>
               </div>
-            )}
-            {A.vopen && <VoicePop d={d} h={h} />}
+              {A.tune && <TunePanel d={d} />}
+              {A.vopen && <VoicePick d={d} h={h} />}
+            </div>
           </div>
           {st && (
             <div className="s3-clipbox">
@@ -156,8 +155,73 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
 
 /** 收藏过的声音在选声音时排前面 */
 const fav = (id: string) => ((S.favVoices as string[] | undefined) || []).includes(id);
-function VoicePop({ d, h }: { d: BD; h: Host }) {
+/** 主播分组锚点：点了平滑滚过去；滚动时亮当前看到的那组 */
+function jumpTo(k: string) {
+  const el = document.getElementById("b6-" + k); if (!el) return;
+  spyHold = Date.now() + 900; spyAt = k; spySubs.forEach((f) => f());
+  el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+}
+let spyAt: string | null = null, spyHold = 0;
+const spySubs = new Set<() => void>();
+function useSpy(keys: string[]) {
+  const at = useSyncExternalStore((f) => { spySubs.add(f); return () => spySubs.delete(f); }, () => spyAt, () => null);
+  const sig = keys.join();
+  useEffect(() => {
+    const calc = (e?: Event) => {
+      if (Date.now() < spyHold) return;
+      const ks = sig.split(","); let cur = ks[0]!;
+      // 只看装着主播列表的那个滚动区（声音列表自己滚动不算）
+      if (e?.target instanceof HTMLElement && !e.target.contains(document.getElementById("b6-" + ks[0]))) return;
+      for (const k of ks) { const el = document.getElementById("b6-" + k); if (el && el.getBoundingClientRect().top < 200) cur = k; }
+      // 滚到底了：最后一组再短也算看到了
+      const sc = (e?.target instanceof HTMLElement ? e.target : document.scrollingElement) as HTMLElement | null;
+      if (e && sc && sc.scrollHeight > sc.clientHeight + 8 && sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4) cur = ks[ks.length - 1]!;
+      if (cur !== spyAt) { spyAt = cur; spySubs.forEach((f) => f()); }
+    };
+    calc();
+    window.addEventListener("scroll", calc, true);
+    return () => window.removeEventListener("scroll", calc, true);
+  }, [sig]);
+  return at && keys.includes(at) ? at : keys[0];
+}
+/** 调音和更换同时只开一个 */
+function vPanel(k: "tune" | "pick") {
+  if (k === "tune") { A.tune = !A.tune; A.vopen = false; } else { A.vopen = !A.vopen; A.tune = false; A.vlang = null; A.vq = ""; }
+  render();
+}
+/** 改完自动试听：等这次重绘（会停掉正在放的声音）过去再放 */
+function hear(d: BD, key = "row") {
+  setTimeout(() => { const v = voiceOf(d.voice); if (v) play(v.id, key, { rate: d.voiceRate || 1, vol: d.voiceVol || 100 }); }, 60);
+}
+const RATES = [0.8, 0.9, 1, 1.1, 1.2, 1.3];
+function TunePanel({ d }: { d: BD }) {
+  const { t } = useTx();
+  const rate = d.voiceRate || 1, vol = d.voiceVol || 100, tuned = rate !== 1 || vol !== 100;
+  const rates = RATES.some((r) => Math.abs(r - rate) < 0.01) ? RATES : [...RATES, rate].sort((a, b) => a - b);
+  const setRate = (r: number) => { if (r === 1) delete d.voiceRate; else d.voiceRate = r; save(d); render(); hear(d); };
+  const volDone = () => { render(); hear(d); };
+  return (
+    <div className="b6-vx b6-tune">
+      <div className="b6-tr"><span>{t("builder.av.speed")}</span>
+        <div className="b6-rates" role="radiogroup" aria-label={t("builder.av.speed")}>
+          {rates.map((r) => <button key={r} role="radio" aria-checked={Math.abs(r - rate) < 0.01} className="num" onClick={() => setRate(r)}>{`${r.toFixed(1)}×`}</button>)}
+        </div>
+      </div>
+      <label className="b6-tr"><span>{t("builder.av.volume")}</span>
+        <span className="b6-vol"><input type="range" min="50" max="120" step="5" value={vol} style={{ "--p": `${((vol - 50) / 70) * 100}%` } as CSSProperties}
+          onChange={(e) => { d.voiceVol = Number(e.target.value); save(d); repaint(); }} onPointerUp={volDone} onKeyUp={volDone} /><i className="b6-v100" aria-hidden="true" /></span>
+        <b className="num">{`${vol}%`}</b></label>
+      <div className="b6-tf"><span className="small muted"><Icon n="volume" />{t("builder.av.autoHear")}</span>
+        {tuned ? <button className="link small" onClick={() => { delete d.voiceRate; delete d.voiceVol; save(d); render(); hear(d); }}>{t("builder.av.reset")}</button> : null}</div>
+      {rate !== 1 && d.products.some((p) => /⟦c:/.test(textOf(d.scripts[p]))) && (
+        <div className="s3-rateN"><Icon n="info" /><span className="grow">{t("builder.av.rateTl")}</span><button className="btn xs" onClick={() => openTimeline(d.products.find((p) => /⟦c:/.test(textOf(d.scripts[p]))))}><Icon n="layers" />{t("scripts.timeline")}</button></div>
+      )}
+    </div>
+  );
+}
+function VoicePick({ d, h }: { d: BD; h: Host }) {
   const { t, label } = useTx();
+  const o = { rate: d.voiceRate || 1, vol: d.voiceVol || 100 };
   const lang = A.vlang || d.liveLang || "English";
   let list = (VOICES as Voice[]).filter((x) => x.lang === lang);
   const none = !list.length; if (none) list = (VOICES as Voice[]).slice();
@@ -165,16 +229,16 @@ function VoicePop({ d, h }: { d: BD; h: Host }) {
   list = list.filter((x) => !A.vq || x.name.toLowerCase().includes(A.vq.toLowerCase()))
     .sort((a, b) => Number(b.id === pr) - Number(a.id === pr) || Number(fav(b.id)) - Number(fav(a.id)) || Number(a.gender !== h.gender) - Number(b.gender !== h.gender));
   return (
-    <div className="card b6-pop">
-      <div className="b6-ph"><b>{t("builder.av.chooseVoice")}</b><span className="small muted">{t("builder.av.nVoices", { n: list.length })}</span><button className="btn icon sm" onClick={() => { A.vopen = false; render(); }} aria-label={t("common.close")}><Icon n="close" /></button></div>
+    <div className="b6-vx b6-vp" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); vPanel("pick"); } }}>
       <div className="b6-flt"><Select className="b6-sel" noI18n value={lang} onChange={(v) => { A.vlang = v; render(); }} options={LANGS.map((l) => ({ v: l, l }))} />
-        <div className="search b6-vs"><Icon n="search" /><input className="input" placeholder={t("builder.av.searchVoice")} value={A.vq} onChange={(e) => { A.vq = e.target.value; render(); }} /></div></div>
+        <div className="search b6-vs"><Icon n="search" /><input className="input" placeholder={t("builder.av.searchVoice")} value={A.vq} onChange={(e) => { A.vq = e.target.value; render(); }} /></div>
+        <span className="small muted num b6-vcnt">{t("builder.av.nVoices", { n: list.length })}</span></div>
       {none && <p className="small muted" style={{ padding: "0 14px" }}>{t("builder.av.noLang", { lang })}</p>}
       <div className="b6-list">
         {!list.length && <p className="small muted b6-vnone">{t("builder.av.noVoice")}</p>}
         {list.map((x) => (
-          <div key={x.id} className={`vrow b6-vr ${d.voice === x.id ? "on" : ""}`} onClick={() => pick(x.id)}>
-            <VPlay id={x.id} k={"pop-" + x.id} cls="vplay" label={t("builder.av.playName", { name: label(x.name) })} />
+          <div key={x.id} className={`vrow b6-vr ${d.voice === x.id ? "on" : ""}`} onClick={() => { pick(x.id); hear(d, "pop-" + x.id); }}>
+            <VPlay id={x.id} k={"pop-" + x.id} cls="vplay" label={t("builder.av.playName", { name: label(x.name) })} o={o} />
             <b className="grow">{label(x.name)}<span className="small muted" style={{ fontWeight: 400 }}>{` · ${t(x.gender === "F" ? "builder.av.female" : "builder.av.male")}`}</span></b>
             {x.id === pr ? <span className="ptag"><Icon n="link" />{t("builder.av.paired")}</span> : fav(x.id) ? <span className="ptag b6-fav">{t("builder.av.favTag")}</span> : h.gender !== x.gender ? <span className="ptag b6-off">{t("builder.av.noMatchTag")}</span> : null}
             {d.voice === x.id && <span className="nm ok"><Icon n="check" /></span>}
@@ -185,18 +249,11 @@ function VoicePop({ d, h }: { d: BD; h: Host }) {
   );
 }
 
-let tuneAudio: HTMLAudioElement | null = null;
-function tunePlay(d: BD) {
-  stopAudio(); tuneAudio?.pause();
-  const v = voiceOf(d.voice); if (!v) return;
-  tuneAudio = new Audio(v.file);
-  tuneAudio.playbackRate = d.voiceRate || 1; tuneAudio.volume = Math.min(1, (d.voiceVol || 100) / 120);
-  tuneAudio.play().catch(() => {});
-}
 
 /* ---------- 换主播、换声音 ---------- */
 function pair() { const d = cur(); if (!d || lockAv(d)) return; d.voice = PAIR[d.host!] || d.voice; d.voiceManual = false; save(d); render(); }
-function pick(id: string) { const d = cur(); if (!d || lockAv(d)) return; d.voice = id; d.voiceManual = id !== PAIR[d.host!]; save(d); A.vopen = false; render(); }
+// 换声音：列表不收起，方便连着试几个；点「更换」或按 Esc 收起
+function pick(id: string) { const d = cur(); if (!d || lockAv(d)) return; d.voice = id; d.voiceManual = id !== PAIR[d.host!]; save(d); render(); }
 const setHostBase = (d: BD, id: string) => { d.host = id; if (PAIR[id]) d.voice = PAIR[id]!; save(d); render(); };
 let pendingHost: string | null = null;
 function HostModal({ kind }: { kind: "unlink" | "keep" }) {

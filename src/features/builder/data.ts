@@ -13,6 +13,8 @@ export type Layer = {
   id: string; kind: "sticker" | "banner" | "card" | "video" | "qa"; name: string; x: number; y: number; w: number;
   hidden?: boolean; locked?: boolean; op?: number; art?: string; frames?: string[]; play?: string; text?: string;
   tint?: string; dur?: string; loop?: boolean; q?: string; a?: string; u?: string;
+  /** 近景视频撑满整个画面，并且盖在所有图层最前面 */
+  fill?: boolean;
 };
 export type Vis = {
   general: { layers: Layer[] };

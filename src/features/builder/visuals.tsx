@@ -315,14 +315,13 @@ function Canvas({ d, c, prod, cls, pop }: { d: BD; c: Ctx; prod: boolean; cls: s
   if (prod) { const f = tlFrame(d); layers = f.layers; clip = cloneOn(d) ? f.clip : null; }
   else if (cloneOn(d)) clip = clipAt(slotsOf(d).slots, CL.t);
   const fx = prod && (S4.dock || TL.playing || TL.t > 0);
-  // 沿用通用画面：画布只是预览，正中放一个大的「自定义」；点画布别处让它抖一下提醒；播放时收起，不挡预览
-  const ghost = !c.custom && !c.none, playing = S4.play || (prod && TL.playing);
+  // 沿用通用画面：画布只是预览；「自定义」放在画布上方的标题行里，不挡画面，点画布时它抖一下提醒
+  const ghost = !c.custom && !c.none;
   return (
     <div className="s4-cv">
       <div className={`s4-stw ${ghost ? "ghosted" : ""}`} onClick={ghost ? nudgeCta : undefined}>
         <Stage d={d} layers={layers} o={{ edit: c.custom, sel: S4.sel, pop, pid: c.pid, ghost: !c.custom, guides: S4.guides, cls: cls + (S4.play ? "playing" : ""), frames: S4.play ? frames : undefined, clip }} />
         {fx ? <TlFx d={d} /> : null}
-        {ghost && !playing ? <CustomizeCta /> : null}
       </div>
       {prod ? <TlCap d={d} /> : null}
     </div>
@@ -336,9 +335,17 @@ function MiniDock({ d }: { d: BD }) {
 }
 
 function CtxBar({ d, c }: { d: BD; c: Ctx }) {
+  return <div className="s4-ctx"><CtxChip d={d} c={c} />{!c.custom && !c.none && S4.view !== "general" ? <GenPill key={S4.view + (c.pid || S4.qid || S4.gid)} /> : null}</div>;
+}
+/** 沿用通用画面：提示和「自定义画面」挨着标题，一眼能看到，又不压在画面上 */
+function GenPill() {
   const { t } = useTx();
-  void t;
-  return <div className="s4-ctx"><CtxChip d={d} c={c} /></div>;
+  return (
+    <span className="s4-gen">
+      <span className="s4-gent"><Icon n="layers" />{t("studio.usesGeneral")}</span>
+      <button className="s4-genb" onClick={customize}><Icon n="edit" />{t("studio.customizeCta")}</button>
+    </span>
+  );
 }
 function CtxChip({ d, c }: { d: BD; c: Ctx }) {
   const { t, label } = useTx();
@@ -501,6 +508,7 @@ export function Right({ d, c }: { d: BD; c: Ctx }) {
     ) : L.kind === "video" ? (
       <div className="s4-sec">
         <div className="s4-sh"><b>{t("studio.kind.video")}</b><button className="btn xs ghost" onClick={() => openLib("replace")}><Icon n="refresh" />{t("studio.replace")}</button></div>
+        <div className="s4-row"><span className="s4-lab">{t("studio.vshow")}</span><Seg k="vfill" opts={[["fill", t("studio.vfill")], ["box", t("studio.vbox")]]} val={L.fill ? "fill" : "box"} on={(v) => { mut(d); L.fill = v === "fill"; save(d); render(); }} /></div>
         <div className="s4-row"><span className="s4-lab">{t("studio.play")}</span><Seg k="vplay" opts={[["once", t("studio.once")], ["loop", t("studio.loop")]]} val={L.loop ? "loop" : "once"} on={(v) => { mut(d); L.loop = v === "loop"; save(d); render(); }} /></div>
       </div>
     ) : L.kind === "card" ? (
@@ -522,6 +530,7 @@ export function Right({ d, c }: { d: BD; c: Ctx }) {
         {content}
         <div className={`s4-sec ${lk ? "s4-lkd" : ""}`}>
           <div className="s4-sh"><b>{t("studio.layout")}</b>{lk ? <span className="small muted"><Icon n="lock" />{t("studio.lockedTip")}</span> : null}</div>
+          {L.fill ? <p className="small muted s4-fillt"><Icon n="info" />{t("studio.fillTip")}</p> : <>
           <div className="s4-al">
             {al.map(([k, ic, n]) => <button key={k} className="s4-alb" disabled={lk} onClick={() => align(k)} title={t(n)} aria-label={t(n)}><Icon n={ic} /></button>)}
           </div>
@@ -529,13 +538,16 @@ export function Right({ d, c }: { d: BD; c: Ctx }) {
             {(["x", "y"] as const).map((k) => <label key={k}><i>{k.toUpperCase()}</i><input className="input num" type="number" step="0.5" disabled={lk} value={L[k].toFixed(1)} data-s4n={k} onFocus={snap} onBlur={() => commit(d)} onChange={(e) => { const v = Number(e.target.value); if (!isNaN(v)) { L[k] = v; render(); } }} /><em>%</em></label>)}
           </div>
           <Sld d={d} k="w" label={t("studio.size")} min={6} max={100} step={1} val={Math.round(L.w)} dis={lk} set={(v) => { if (inSnap === null) snap(); const cx = L.x + L.w / 2; L.w = v; L.x = Math.round((cx - v / 2) * 10) / 10; }} />
+          </>}
           <Sld d={d} k="op" label={t("studio.opacity")} min={10} max={100} step={5} val={L.op == null ? 100 : L.op} set={(v) => { if (inSnap === null) snap(); L.op = v; }} />
         </div>
         <div className="s4-sec">
           <div className="s4-sh"><b>{t("studio.arrange")}</b></div>
           <div className="s4-arr">
+            {!L.fill && <>
             <button className="btn sm" onClick={() => zMove(1)}><Icon n="up" />{t("studio.forward")}</button>
             <button className="btn sm" onClick={() => zMove(-1)}><Icon n="down" />{t("studio.backward")}</button>
+            </>}
             {L.kind !== "card" && <button className="btn sm" onClick={dup}><Icon n="dup" />{t("studio.duplicate")}<kbd>⌘D</kbd></button>}
           </div>
         </div>
@@ -564,7 +576,7 @@ export function Right({ d, c }: { d: BD; c: Ctx }) {
             <div className="s4-sec"><button className="btn s4-wide" onClick={restore}><Icon n="refresh" />{t("studio.useGeneral")}</button></div>
             <div className="s4-sec">
               <div className="s4-sh"><b>{t("studio.closeUps")}</b><button className="btn xs ghost" onClick={() => openLib("close")}><Icon n="plus" />{t("studio.addCloseUp")}</button></div>
-              {closes.map((x) => <button key={x.id} className="s4-it" onClick={() => { S4.sel = x.id; render(); }}><span className="s4-ovt"><VidEl tint={x.tint} dur={x.dur} /></span><span className="grow"><b className="ellipsis">{x.name}</b><i className="num">{`${(x.dur) ?? ""}${` · ${x.loop ? t("studio.loop") : t("studio.once")}`}`}</i></span></button>)}
+              {closes.map((x) => <button key={x.id} className="s4-it" onClick={() => { S4.sel = x.id; render(); }}><span className="s4-ovt"><VidEl tint={x.tint} dur={x.dur} /></span><span className="grow"><b className="ellipsis">{x.name}</b><i className="num">{[x.dur ?? "", x.fill ? t("studio.vfill") : t("studio.vbox"), x.loop ? t("studio.loop") : t("studio.once")].filter(Boolean).join(" · ")}</i></span></button>)}
             </div>
           </>
         )}
@@ -696,20 +708,8 @@ function cardTo(id: string, pos: string) {
 }
 const zMove = (dir: number) => withL((d, c, L) => { const i = c.layers.indexOf(L), j = i + dir; if (j < 0 || j >= c.layers.length) return; mut(d); c.layers.splice(i, 1); c.layers.splice(j, 0, L); save(d); render(); })();
 const frameDel = (i: number) => withL((d, _c, L) => { if (!L.frames || L.frames.length < 2) return; mut(d); L.frames.splice(i, 1); L.art = L.frames[0]; save(d); render(); })();
-function CustomizeCta() {
-  const { t } = useTx();
-  return (
-    <div className="s4-ctaw">
-      <button className="s4-cta" onClick={(e) => { e.stopPropagation(); customize(); }}>
-        <span className="s4-ctai"><Icon n="layers" /></span>
-        <span className="s4-ctat">{t("studio.usesGeneral")}</span>
-        <span className="s4-ctab"><Icon n="edit" />{t("studio.customizeCta")}</span>
-      </button>
-    </div>
-  );
-}
 function nudgeCta() {
-  const b = document.querySelector<HTMLElement>(".s4-cta"); if (!b || reduce()) return;
+  const b = document.querySelector<HTMLElement>(".s4-genb"); if (!b || reduce()) return;
   b.classList.remove("nudge"); void b.offsetWidth; b.classList.add("nudge");
 }
 export function customize() {
@@ -784,7 +784,8 @@ function onStagePointer(e: PointerEvent) {
   // 原型 redraw 是同步的，之后才给新节点加 drag；React 要立刻提交，否则提交时会把 drag 类冲掉
   if (TL.sel) { TL.sel = null; tlBump(); }
   if (S4.sel !== L.id) { S4.sel = L.id; flushSync(render); }
-  if (L.locked) return;
+  // 撑满画面的近景不拖动：在右栏切到「小窗」再调位置
+  if (L.locked || L.fill) return;
   e.preventDefault();
   const stage = st, node = stage.querySelector<HTMLElement>(`[data-l="${L.id}"]`); if (!node) return;
   const R = stage.getBoundingClientRect(), r0 = node.getBoundingClientRect();

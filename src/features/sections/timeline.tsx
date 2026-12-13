@@ -2,7 +2,7 @@
 
 /* 话术时间轴（老版本 §8.7 高级时间轴编辑）：一个商品讲解时，话术、停顿、近景、主播片段和每个贴片按秒怎么出现。
    停在画室商品视角的底部，和画布共用播放头：收起是一条播放条，展开是完整轨道；选中的块在画室右栏改。
-   支持选中、拖动、拉边调范围、在播放头拆分、删除、播放头定位、撤销重做；改动直接写回话术和画面。 */
+   支持选中、拖动、拉边调范围、删除、播放头定位、撤销重做；改动直接写回话术和画面。 */
 import { type PointerEvent as RPE, type ReactNode, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "../../components/icon";
 import { Select } from "../../components/select";
@@ -212,12 +212,6 @@ function model(d: BD, t: TFn) {
   const clip = clipOfP(d, sj.prodId);
   const cuOpts: Array<[string, string]> = [...(clip ? ([[clip.name.replace(/\.(mp4|mov)$/i, ""), clip.name.replace(/\.(mp4|mov)$/i, "")]] as Array<[string, string]>) : []), ...CU_KINDS.map(([k, n]) => [k, t(n)] as [string, string])];
   const cuName = (k: string) => (cuOpts.find((o) => o[0] === k) || [k, k])[1];
-  const canSplit = !!sel && sel.k === "seg" && (() => { const g = segsOf(sel.id)[sel.i]; return !!g && TL.t > g[0]! + 0.1 && TL.t < g[1]! - 0.1; })();
-  const split = () => {
-    if (!sel || sel.k !== "seg") return;
-    const sg = segsOf(sel.id); const g = sg[sel.i]; if (!g || !(TL.t > g[0]! + 0.1 && TL.t < g[1]! - 0.1)) return;
-    begin(); sg.splice(sel.i, 1, [g[0]!, TL.t], [TL.t, g[1]!]); setSegs(sel.id, sg); save(d); pick({ k: "seg", id: sel.id, i: sel.i + 1 });
-  };
   const del = () => {
     if (!sel || sel.k === "b") return;
     begin();
@@ -243,12 +237,17 @@ function model(d: BD, t: TFn) {
   const hslots = clone ? clipSlots(own.length ? own : gc ? [gc] : [], total) : [], hNow = clipAt(hslots, now);
   const showL = all.map((x) => (x.hidden || segsOf(x.id).some(([a, b]) => now >= a! && now < b!) ? x : { ...x, hidden: true }));
   const wIdx = blk ? Math.min(blk.b - blk.a, Math.floor((now - blk.t0) / WD)) : -1;
-  return { pid, round, us, L, total, layers, segsOf, setSegs, begin, undo, redo, writeUnits, sel, pick, seek, addPause, addCu, cuOpts, cuName, canSplit, split, del, addSeg, now, blk, inPause, cuNow, clone, hslots, hNow, showL, wIdx, p: prodOf(sj.prodId) };
+  return { pid, round, us, L, total, layers, segsOf, setSegs, begin, undo, redo, writeUnits, sel, pick, seek, addPause, addCu, cuOpts, cuName, del, addSeg, now, blk, inPause, cuNow, clone, hslots, hNow, showL, wIdx, p: prodOf(sj.prodId) };
 }
 const idT: TFn = (k) => k;
 /** 画室画布要的：播放头这一刻显示哪些贴片、播哪段主播片段 */
+/** 新加的近景只放一段（从播放头开始、素材那么长），不整段盖住主播 */
+export function tlPlace(d: BD, id: string, dur: number) {
+  const M = model(d, idT), a = Math.max(0, Math.min(TL.t, M.total - dur));
+  M.setSegs(id, [[a, Math.min(M.total, a + dur)]]); TL.t = a; tlBump();
+}
 export function tlFrame(d: BD) { const M = model(d, idT); return { layers: M.showL, clip: M.hNow, total: M.total }; }
-/** 画室把键盘先交给时间轴，处理了返回 true：空格播放、⌫ 删除、S 拆分、←/→ 移动播放头、⌘Z、Esc 取消选中 */
+/** 画室把键盘先交给时间轴，处理了返回 true：空格播放、⌫ 删除、←/→ 移动播放头、⌘Z、Esc 取消选中 */
 export function tlKeys(ev: KeyboardEvent, d: BD): boolean {
   const M = model(d, idT), mod = ev.metaKey || ev.ctrlKey, k = ev.key, tg = ev.target as HTMLElement | null;
   const arrow = k === "ArrowLeft" || k === "ArrowRight";
@@ -259,7 +258,6 @@ export function tlKeys(ev: KeyboardEvent, d: BD): boolean {
   if (arrow && (TL.sel || !TLH.layerSel())) { ev.preventDefault(); M.seek(TL.t + (k === "ArrowLeft" ? -1 : 1) * (ev.shiftKey ? 1 : 0.1)); return true; }
   if (!TL.sel) return false;
   if (k === "Delete" || k === "Backspace") { ev.preventDefault(); M.del(); return true; }
-  if (k.toLowerCase() === "s" && !mod) { ev.preventDefault(); M.split(); return true; }
   if (k === "Escape") { ev.preventDefault(); ev.stopImmediatePropagation(); M.pick(null); return true; }
   return false;
 }
@@ -309,7 +307,6 @@ export function TlInsp({ d }: { d: BD }) {
         <div className="tl-kv"><span>{t("scripts.tl.out")}</span>{num(g[1]!, (n) => { sg[sel.i] = [g[0]!, Math.max(n, g[0]! + 0.2)]; M.setSegs(sel.id, sg); tlBump(); }, 0, total)}</div>
         <div className="tl-kv"><span>{t("scripts.tl.len")}</span><b className="num">{`${f1(g[1]! - g[0]!)} s`}</b></div>
         <div className="tl-ia">
-          <button className="btn sm" disabled={!M.canSplit} onClick={M.split}><Icon n="scissors" />{t("scripts.tl.split")}<kbd>S</kbd></button>
           <button className="btn sm" onClick={() => { M.begin(); M.setSegs(sel.id, [[0, total]]); save(d); M.pick({ k: "seg", id: sel.id, i: 0 }); }}>{t("scripts.tl.full")}</button>
           <button className="btn sm ghost danger" onClick={M.del}><Icon n="trash" />{t("scripts.remove")}</button>
         </div>
@@ -471,7 +468,6 @@ export function TlDock({ d, open, onOpen }: { d: BD; open: boolean; onOpen: (v: 
         <span className="tl-sep" />
         <button className="btn sm ghost" onClick={M.addPause} disabled={empty}><Icon n="pause" />{t("scripts.addPause")}</button>
         <button className="btn sm ghost" onClick={(ev) => cuMenu(ev.currentTarget)} disabled={empty}><Icon n="video" />{t("scripts.closeUp")}</button>
-        <button className="btn sm icon ghost" onClick={M.split} disabled={!M.canSplit} title={`${t("scripts.tl.split")}  S`} aria-label={t("scripts.tl.split")}><Icon n="scissors" /></button>
         <button className="btn sm icon ghost" onClick={M.del} disabled={!sel || sel.k === "b"} title={`${t("scripts.remove")}  ⌫`} aria-label={t("scripts.remove")}><Icon n="trash" /></button>
         <div className="grow" />
         <button className="btn sm icon ghost" disabled={!TL.hist.length} onClick={M.undo} title={`${t("scripts.tl.undo")} ⌘Z`} aria-label={t("scripts.tl.undo")}><Icon n="undo" /></button>

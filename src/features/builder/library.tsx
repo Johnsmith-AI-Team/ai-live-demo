@@ -11,6 +11,7 @@ import { ART, type Asset, assetOf, assets, clone, reduce, sticker, syncGeneral, 
 import { cur, type Layer } from "./data";
 import { undoToast } from "../library/kb-ui";
 import { ctx, mut, S4, selLayer } from "./visuals";
+import { tlPlace } from "../sections/timeline";
 import { Select } from "../../components/select";
 
 type Mode = "add" | "replace" | "frame" | "bg" | "close" | "trans" | "browse";
@@ -139,6 +140,7 @@ function conf(how: string) {
   if (how === "replace" && old) old.size = "52 KB";
   save(); redrawOverlay();
 }
+const secsOf = (x: string | number | undefined) => { if (typeof x === "number") return x; const [mm, ss] = String(x || "0:05").split(":"); return Number(mm) * 60 + Number(ss) || 5; };
 function libUse() {
   const d = cur(); if (!d) return;
   const picks = LIB.sel.map(assetOf).filter((x): x is Asset => !!x); if (!picks.length) return;
@@ -155,11 +157,15 @@ function libUse() {
   const onStudio = route()[3] === "studio", c = onStudio ? ctx(d) : { layers: vis(d).general.layers, custom: true };
   if (!c.custom) return;
   mut(d);
+  // 近景：默认撑满画面、盖在最前面；在商品画面里只占播放头开始的一小段
+  const close = mode === "close";
   picks.forEach((a, i) => {
     const wide = ["pill", "ribbon", "count"].includes((ART[a.art || ""] || { sh: "" }).sh), sw = wide ? 46 : 24;
     const L: Layer = a.kind === "sticker" ? sticker(a.art!, a.name.replace(/\.\w+$/, "").replace(/_/g, " "), 50 - sw / 2 + i * 4, 40 + i * 4, sw)
+      : close ? { id: uid(), kind: "video", name: a.name, tint: a.tint, dur: typeof a.dur === "number" ? "0:0" + a.dur : a.dur, loop: false, x: 20, y: 24, w: 60, fill: true }
       : { id: uid(), kind: "video", name: a.name, tint: a.tint, dur: typeof a.dur === "number" ? "0:0" + a.dur : a.dur, loop: false, x: 56 - i * 3, y: 34 + i * 3, w: 36 };
     c.layers.push(L); S4.sel = L.id;
+    if (close && onStudio && S4.view === "product") tlPlace(d, L.id, secsOf(a.dur));
   });
   if (!onStudio) S4.tab = "overlays";
   syncGeneral(d); save(d); render();

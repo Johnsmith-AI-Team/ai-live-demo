@@ -126,9 +126,7 @@
     "change": "更换",
     "speed": "语速",
     "volume": "音量",
-    "playTuned": "按当前设置试听",
     "reset": "恢复默认",
-    "chooseVoice": "选择声音",
     "nVoices": "{n} 个声音",
     "noLang": "还没有 {lang} 的声音，先显示全部语言。",
     "playName": "试听 {name}",
@@ -153,7 +151,9 @@
     "noVoice": "没有匹配的声音",
     "usePublic": "先换成公共主播",
     "switchedPublic": "已换成 {name}，复刻主播练好后可以再换回来",
-    "favTag": "已收藏"
+    "favTag": "已收藏",
+    "autoHear": "调一下就自动试听一句",
+    "jumpTo": "跳到分组"
   },
   "clips": {
     "title": "{name} 的短片段",
