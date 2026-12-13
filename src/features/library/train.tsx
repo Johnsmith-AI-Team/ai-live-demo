@@ -10,10 +10,11 @@ import { runAct } from "../../lib/actions";
 import { m, useTx } from "../../lib/i18n";
 import { type Clip as LibClip, clipsFor } from "../../lib/model";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
-import { render, repaint, S, save, useVersion } from "../../lib/store";
+import { fitScene, render, repaint, S, save, useVersion } from "../../lib/store";
 
 type Why = "two" | "short" | "big";
-type Clip = { id: string; name: string; dur: number; mb: number; st: "up" | "chk" | "ok" | "bad"; pg: number; why?: Why; k: number; src?: string; out?: boolean; t0?: number };
+/** bg：检查画面时顺带识别的背景，绿幕的开播可以换场景，实景的沿用视频背景 */
+type Clip = { id: string; name: string; dur: number; mb: number; st: "up" | "chk" | "ok" | "bad"; pg: number; why?: Why; k: number; src?: string; out?: boolean; t0?: number; bg: "green" | "real" };
 
 const MIN = 180, GOOD = 300, MAXN = 50, SHORT = 20;
 /* 示例视频按这个顺序给：先两段不够 3 分钟，再来一段多人的被跳过，再来一段长的够了 */
@@ -23,7 +24,12 @@ const SAMPLES: Array<[string, number, number, Why?]> = [
 ];
 /** 换训练视频：哪位主播、多少已训练的片段会跟着重练、开始时做什么 */
 export type Retrain = { host: string; n: number; onStart: (vids: Array<{ n: string; d: number }>) => void };
-const TR = { list: [] as Clip[], n: 0, dc: 0, hov: "", timer: 0 as unknown as ReturnType<typeof setInterval> | 0, re: null as Retrain | null };
+const TR = { list: [] as Clip[], n: 0, dc: 0, hov: "", timer: 0 as unknown as ReturnType<typeof setInterval> | 0, re: null as Retrain | null, bg: null as "green" | "real" | null };
+/** 示例里只有棚拍那段是绿幕；真拖进来的视频原型认不出，按实景算 */
+const bgOfName = (name: string) => (/studio|green/i.test(name) ? "green" : "real");
+/** 整位主播的背景：每段都是绿幕才能换场景，混了实景就跟着视频走；用户改过以用户的为准 */
+const detBg = () => { const u = used(); return u.length && u.every((c) => c.bg === "green") ? "green" : "real"; };
+const finalBg = () => TR.bg || detBg();
 
 const mmss = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 const live = () => TR.list.filter((c) => !c.out);
@@ -56,7 +62,7 @@ function pickSample() {
   for (let i = 0; i < take && live().length < MAXN; i++) {
     const [name, dur, mb, why] = SAMPLES[TR.n % SAMPLES.length]!;
     const r = Math.floor(TR.n / SAMPLES.length);
-    TR.list.push({ id: uid(), name: r ? name.replace(/(\.\w+)$/, `_${r + 1}$1`) : name, dur, mb, st: "up", pg: 0, why, k: TR.n % SAMPLES.length });
+    TR.list.push({ id: uid(), name: r ? name.replace(/(\.\w+)$/, `_${r + 1}$1`) : name, dur, mb, st: "up", pg: 0, why, k: TR.n % SAMPLES.length, bg: bgOfName(name) });
     TR.n++;
   }
   pump(); repaint();
@@ -69,7 +75,7 @@ function addFiles(fl: FileList) {
   if (room <= 0) { toast(m("library.train.maxN", { n: MAXN })); return; }
   vids.slice(0, room).forEach((f, i) => {
     const src = URL.createObjectURL(f), mb = Math.max(1, Math.round(f.size / 1048576));
-    const c: Clip = { id: uid(), name: f.name, dur: 0, mb, st: "up", pg: 0, k: (TR.n + i) % SAMPLES.length, src, why: f.size > 2 * 1024 ** 3 ? "big" : undefined };
+    const c: Clip = { id: uid(), name: f.name, dur: 0, mb, st: "up", pg: 0, k: (TR.n + i) % SAMPLES.length, src, why: f.size > 2 * 1024 ** 3 ? "big" : undefined, bg: bgOfName(f.name) };
     const v = document.createElement("video");
     v.preload = "metadata"; v.muted = true;
     v.onloadedmetadata = () => { c.dur = Number.isFinite(v.duration) ? Math.round(v.duration) : Math.round(mb * 0.9); if (c.st === "ok" && c.dur < SHORT) { c.st = "bad"; c.why = "short"; } repaint(); };
@@ -89,7 +95,14 @@ function removeClip(id: string) {
 }
 const hover = (id: string) => () => { if (TR.hov !== id) { TR.hov = id; repaint(); } };
 
-const clear = () => { TR.list.forEach((c) => c.src && URL.revokeObjectURL(c.src)); TR.list = []; TR.n = 0; TR.hov = ""; };
+const clear = () => { TR.list.forEach((c) => c.src && URL.revokeObjectURL(c.src)); TR.list = []; TR.n = 0; TR.hov = ""; TR.bg = null; };
+/** 训练开始时记下背景：识别结果进 hostDet，用户改过的进 hostBg */
+function keepBg(hid: string) {
+  const det = detBg(), fin = finalBg();
+  S.hostDet = { ...S.hostDet, [hid]: det };
+  const o = { ...S.hostBg }; if (fin !== det) o[hid] = fin; else delete o[hid]; S.hostBg = o;
+  S.drafts.filter((d) => d.host === hid && d.live !== "live" && d.live !== "ended").forEach(fitScene);
+}
 /** 传上来的视频进片段库：跟着主播一起训练（tr），练好一起变成就绪。新客的片段库只有自己传的这些 */
 function toLibrary(u: Clip[]) {
   const st = S as unknown as { clips?: Record<string, LibClip[]>; clipSeed?: Record<string, number> };
@@ -101,6 +114,7 @@ function startTraining() {
   const u = used(), total = sum(u), vids = u.map((c) => ({ n: c.name, d: c.dur })), re = TR.re;
   closeOverlay();
   TR.re = null;
+  keepBg(re ? re.host : "you");
   if (re) { clear(); re.onStart(vids); return; }
   S.trainStarted = true;
   S.trainClips = vids;
@@ -137,7 +151,7 @@ function Row({ c, i }: { c: Clip; i: number }) {
   const meta = c.st === "up" ? `${t("library.train.upPct", { n: Math.floor(c.pg) })} · ${c.mb} MB`
     : c.st === "chk" ? t("library.train.checking")
     : c.st === "bad" ? t("library.train.why." + c.why)
-    : `${c.mb} MB · ${t("library.train.okMeta")}`;
+    : `${c.mb} MB · ${t("library.train.okMeta")} · ${t("library.train.bg." + c.bg)}`;
   return (
     <div className={`tr-row ${c.st} ${c.out ? "out" : ""} ${TR.hov === c.id ? "hi" : ""}`} style={{ ["--i" as string]: i }} onMouseEnter={hover(c.id)} onMouseLeave={hover("")}>
       <span className="tr-th"><Thumb c={c} />{c.dur ? <em className="num">{mmss(c.dur)}</em> : null}</span>
@@ -147,6 +161,23 @@ function Row({ c, i }: { c: Clip; i: number }) {
       </span>
       <button className="btn xs icon ghost" aria-label={t("library.up.remove")} onClick={() => removeClip(c.id)}><Icon n="close" /></button>
       {c.st === "up" ? <span className="tr-pg" style={{ width: `${c.pg}%` }} /> : null}
+    </div>
+  );
+}
+
+/* 背景识别：有检查完的视频就出来，说清开播时背景能不能换；识别错了一键改，再点改回 */
+function BgBar() {
+  const { t } = useTx();
+  const n = used().length, bg = finalBg(), man = !!TR.bg && TR.bg !== detBg();
+  return (
+    <div className={`tr-bgbar ${n ? "on" : ""}`} inert={!n}>
+      <div>
+        <div className="tr-bgr" data-bg={bg}>
+          <span className="tr-bgi" key={bg}><Icon n={bg === "real" ? "lock" : "image"} /></span>
+          <span className="grow"><b key={bg}>{t("library.train.bgIs." + bg)}</b><i>{t(man ? "library.train.bgMan" : "library.train.bgAuto")}</i></span>
+          <button className="btn xs ghost" onClick={() => { const o = bg === "green" ? "real" : "green"; TR.bg = o === detBg() ? null : o; repaint(); }}>{t(bg === "green" ? "library.train.toReal" : "library.train.toGreen")}</button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -229,6 +260,7 @@ function TrainAvatarModal() {
           </>
         )}
       </div>
+      <BgBar />
       <div className="modal-f">
         <span className="tr-note small muted"><Icon n="clock" />{t("library.train.eta")}</span>
         <button className={`btn primary tr-go ${ready ? "ready" : ""}`} disabled={!ready} onClick={startTraining}>

@@ -176,5 +176,8 @@
     "bold": "Bold",
     "mini": "Mini"
   },
-  "cardAll": "Same for the whole live"
+  "cardAll": "Same for the whole live",
+  "bgLocked": "{name} was filmed in a real setting. The background comes from the video.",
+  "bgLockedTip": "Hosts filmed in a real setting keep the video’s background",
+  "bgChange": "Edit host"
 }

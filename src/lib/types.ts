@@ -79,6 +79,8 @@ export interface Draft {
   host: string | null;
   voice: string | null;
   scene: string;
+  /** 换成实景主播时背景锁成视频原背景，原来选的场景记在这里，换回能换背景的主播时恢复 */
+  sceneWas?: string;
   layout: string;
   banner: string;
   products: string[];
@@ -159,6 +161,10 @@ export interface AppState {
   /** 复刻主播训练：从 t0 时刻的 p0% 开始按时间往前走 */
   train?: { t0: number; p0: number };
   trainDone?: boolean;
+  /** 主播视频的背景：上传时自动识别，用户改过的记在这里（green 绿幕可换场景 / real 实景沿用视频背景） */
+  hostBg?: Record<string, "green" | "real">;
+  /** 训练时自动识别的背景 */
+  hostDet?: Record<string, "green" | "real">;
   /** 删除的直播内容：场次和复盘留在这里，直播记录和复盘页还能看 */
   gone?: Draft[];
   /** 老用户的 TikTok 登录过期（Flash sale 那场开播失败的原因），重新登录后为 true */

@@ -1,0 +1,89 @@
+/* 6.1 主播按能力说话：卡片上的专属片段角标、右侧「画面 / 背景」两行、背景识别更改；
+   6.6 实景主播锁住场景模板；训练弹窗里的背景识别条 */
+:root{--hc-ease:cubic-bezier(.2,.8,.2,1)}
+@keyframes hc-pop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+@keyframes hc-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes hc-nudge{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(2px)}30%,50%,70%{transform:translateX(-4px)}40%,60%{transform:translateX(4px)}}
+@keyframes hc-glow{0%{box-shadow:0 0 0 0 rgb(196 132 36 / 35%)}100%{box-shadow:0 0 0 10px rgb(196 132 36 / 0%)}}
+
+/* 卡片：有专属片段的主播，左下角一个小胶囊 */
+.b6-cc{position:absolute;left:8px;bottom:8px;display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px 0 7px;border-radius:99px;
+  background:rgb(255 255 255 / 88%);border:1px solid rgb(255 255 255 / 70%);backdrop-filter:blur(8px);color:var(--fg);font-size:11.5px;
+  box-shadow:0 2px 8px rgb(0 0 0 / 10%);animation:hc-pop .4s var(--hc-ease) both}
+.b6-cc .ico{width:12px;height:12px}
+.b6-cc b{font-weight:650}
+
+/* 右侧：画面 / 背景两张小卡并排；自己的主播可以点（画面开片段库，背景弹菜单改识别结果） */
+@keyframes hc-ring{0%{box-shadow:0 0 0 0 rgb(196 132 36 / 45%)}100%{box-shadow:0 0 0 12px rgb(196 132 36 / 0%)}}
+.b6-caps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.b6-cap{position:relative;display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:11px 12px 12px;text-align:left;
+  border:1px solid var(--border);border-radius:12px;background:var(--surface);
+  transition:border-color .2s,box-shadow .25s,transform .25s var(--hc-ease)}
+button.b6-cap{cursor:pointer}
+button.b6-cap:hover{border-color:var(--border-strong);box-shadow:0 8px 20px rgb(0 0 0 / 7%);transform:translateY(-1px)}
+button.b6-cap:active{transform:scale(.985)}
+button.b6-cap[aria-expanded="true"]{border-color:var(--fg)}
+.b6-cap.pulse{animation:hc-ring 1.1s ease-out .25s 2}
+.b6-cap b{display:block;width:100%;margin-top:9px;font-size:13px;font-weight:600;line-height:1.3}
+.b6-cap .small{display:block;width:100%;margin-top:2px;font-size:11.5px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b6-ci{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--subtle);color:var(--fg-2);
+  transition:background .3s,color .3s;animation:hc-pop .42s var(--hc-ease) both}
+.b6-ci .ico{width:15px;height:15px}
+.b6-cap[data-bg="green"] .b6-ci{background:rgb(231 243 235);color:var(--ok)}
+.b6-cap[data-bg="real"] .b6-ci{background:rgb(250 242 228);color:rgb(150 96 20)}
+.b6-cact{position:absolute;right:9px;top:11px;display:inline-flex;align-items:center;gap:1px;font-size:11.5px;color:var(--muted);transition:color .15s}
+.b6-cact .ico{width:12px;height:12px;transition:transform .2s var(--hc-ease)}
+button.b6-cap:hover .b6-cact{color:var(--fg)}
+button.b6-cap:hover .b6-cact .ico{transform:translateX(2px)}
+
+/* 背景识别菜单：两行的选项 */
+.menu.b6-bgmenu{min-width:244px}
+.menu.b6-bgmenu button{height:auto;padding:8px 10px}
+.menu.b6-bgmenu button.on{background:rgb(250 250 248)}
+.b6-bgm{display:flex;align-items:center;gap:10px;width:100%}
+.b6-bgm b{display:block;font-size:13px;font-weight:600}
+.b6-bgm i{display:block;margin-top:1px;font-style:normal;font-size:11.5px;color:var(--muted)}
+.b6-bgm > .ico{width:15px;height:15px;flex:none}
+.b6-bgi{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--subtle);color:var(--fg-2)}
+.b6-bgi[data-bg="green"]{background:rgb(231 243 235);color:var(--ok)}
+.b6-bgi[data-bg="real"]{background:rgb(250 242 228);color:rgb(150 96 20)}
+.b6-bgi .ico{width:14px;height:14px}
+
+/* 画面一步：实景主播的场景模板锁住 */
+.s4-tpl .s4-tpi{transition:filter .35s ease,opacity .35s ease}
+.s4-tpl button.off{cursor:not-allowed}
+.s4-tpl button.off .s4-tpi{filter:grayscale(.9) brightness(1.05);opacity:.4}
+.s4-tpl button.off:hover{transform:none;box-shadow:none}
+.s4-tpl.lk button.on{animation:hc-glow .9s ease-out .1s}
+.s4-lk{position:absolute;inset:0;margin:auto;width:28px;height:28px;border-radius:99px;display:grid;place-items:center;pointer-events:none;
+  background:rgb(255 255 255 / 92%);color:var(--fg-2);box-shadow:0 2px 10px rgb(0 0 0 / 14%);animation:hc-pop .38s var(--hc-ease) both;animation-delay:calc(var(--i, 0) * 35ms)}
+.s4-lk .ico{width:14px;height:14px}
+.s4-bgl{display:flex;align-items:center;gap:8px;margin-top:10px;padding:8px 6px 8px 12px;border-radius:10px;background:rgb(250 242 228);color:rgb(120 78 18);
+  font-size:12.5px;line-height:1.4;animation:hc-rise .32s var(--hc-ease) both}
+.s4-bgl > .ico{width:14px;height:14px;flex:none}
+.s4-bgl.nudge{animation:hc-nudge .48s cubic-bezier(.36,.07,.19,.97) both}
+.s4-bgc{display:inline-flex;align-items:center;gap:2px;flex:none;font-weight:600;color:inherit;padding:4px 4px 4px 8px;border-radius:7px;transition:background .15s}
+.s4-bgc:hover{background:rgb(120 78 18 / 8%)}
+.s4-bgc .ico{width:13px;height:13px;transition:transform .2s var(--hc-ease)}
+.s4-bgc:hover .ico{transform:translateX(2px)}
+
+/* 训练弹窗：检查完第一段就出来背景识别结果，识别错了一键改 */
+.tr-bgbar{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .38s var(--hc-ease),opacity .26s ease}
+.tr-bgbar.on{grid-template-rows:1fr;opacity:1}
+.tr-bgbar > div{min-height:0;overflow:hidden}
+.tr-bgr{display:flex;align-items:center;gap:10px;margin:0 28px 14px;padding:10px 8px 10px 12px;border-radius:12px;background:rgb(250 242 228);transition:background .3s}
+.tr-bgr[data-bg="green"]{background:rgb(231 243 235)}
+.tr-bgr .grow{min-width:0}
+.tr-bgr b{display:block;font-size:13px;font-weight:600;animation:hc-rise .3s var(--hc-ease) both}
+.tr-bgr i{display:block;font-style:normal;font-size:11.5px;color:var(--muted);margin-top:1px}
+.tr-bgi{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgb(255 255 255 / 75%);color:rgb(150 96 20);animation:hc-pop .4s var(--hc-ease) both}
+.tr-bgr[data-bg="green"] .tr-bgi{color:var(--ok)}
+.tr-bgi .ico{width:15px;height:15px}
+
+@media (prefers-reduced-motion:reduce){
+  .b6-cc,.b6-ci,.b6-cap.pulse,.s4-lk,.s4-bgl,.s4-bgl.nudge,.s4-tpl.lk button.on,.tr-bgr b,.tr-bgi{animation:none}
+  .b6-cap,.tr-bgbar,.s4-tpl .s4-tpi{transition:none}
+}
+
+/* 主播大图跟着窗口高度收：矮屏上也能看全下面的「画面 / 背景」两张卡（最高仍是原来的 430px） */
+.b6-insp .b6-stage{max-height:clamp(260px, calc(100vh - 470px), 430px)}

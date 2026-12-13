@@ -40,7 +40,6 @@
 .s3-as{width:220px}
 .s3-as .input{height:32px}
 .s3-grp{margin:16px 0 10px}
-.s3-cl{position:absolute;left:8px;top:8px;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:99px;background:rgb(17 17 16 / 78%);color:rgb(255 255 255)}
 .b6-k .aph{position:relative}
 /* 调音 */
 .s3-tune{display:flex;flex-direction:column;gap:10px;padding:12px 14px;margin-top:8px;border:1px solid var(--border);border-radius:var(--r-sm);background:var(--subtle)}
@@ -50,8 +49,6 @@
 .s3-tv{font-size:11.5px;color:var(--muted);margin-right:4px}
 .btn.on{background:var(--subtle)}
 /* 片段入口 */
-.s3-clipbox{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 14px;border:1px solid var(--border);border-radius:var(--r-sm)}
-.s3-clipbox b{display:block;font-size:13px}
 /* 片段库：75% 宽抽屉 */
 .drawer:has(.s3-clips){width:75vw;max-width:1100px}
 .s3-clips{display:flex;flex-direction:column;height:100%;min-height:0}

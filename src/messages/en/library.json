@@ -59,7 +59,19 @@
     "reTitle": "Replace training videos",
     "reSub": "Your host retrains on the new videos, and {n} trained clips retrain too. No going live until it's done.",
     "reStart": "Replace and retrain",
-    "reStartN": "Replace and retrain · {n} clips"
+    "reStartN": "Replace and retrain · {n} clips",
+    "bg": {
+      "green": "Green screen",
+      "real": "Real setting"
+    },
+    "bgIs": {
+      "green": "Green screen: you can pick any scene when you go live",
+      "real": "Real setting: lives keep the video’s background"
+    },
+    "bgAuto": "Detected from your videos",
+    "bgMan": "Changed by you",
+    "toGreen": "It’s green screen",
+    "toReal": "It’s a real setting"
   },
   "voices": {
     "title": "Voices",

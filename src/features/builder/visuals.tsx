@@ -12,11 +12,11 @@ import { m, useTx } from "../../lib/i18n";
 import { type Clip, clipAt, clipSlots, clipsOfEl, clipUsable, cloneOn, dropClipLink, generalClip, prodOf, type Slot, textOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openMenu, openModal, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
-import { render, repaint, save, useVersion } from "../../lib/store";
+import { hostOf, render, repaint, save, useVersion } from "../../lib/store";
 import { Room, SCENES2 } from "../create/room";
 import { ArtEl, assetOf, BREAKS, CARD_POS, CARD_STYLES, cardStyleOf, clone, customFrom, KIND_IC, ProdCard, ProdImg, QAS, reduce, reId, seedBreak, Stage, sticker, syncGeneral, uid, VidEl, vis } from "./art";
 import { SecHead } from "./avatar";
-import { type BD, cur, type Layer } from "./data";
+import { A, type BD, bgLocked, cur, type Layer } from "./data";
 import { openLib } from "./library";
 import { lineOf, PlayBar, setLine, speechOf, type Strip, TL, TlCap, TlDock, TlFx, TLH, tlBump, tlFrame, TlInsp, tlKeys, tlStart, tlStop, tlSync, tlTotal, useTlPick } from "../sections/timeline";
 import { GUIDES, qaOf } from "../sections/interact";
@@ -24,8 +24,36 @@ import type { Draft } from "../../lib/types";
 import { openClipBind } from "./clip-bind";
 
 export const TPL = ["kitchen", "cozy", "sage", "slate", "rose", "holiday"].filter((x) => SCENES2[x]);
-/** 复刻主播的场次：第一格是训练视频里的背景 */
-const tplsOf = (d: Draft) => (cloneOn(d) ? ["own", ...TPL.slice(0, 5)] : TPL);
+/** 实景主播：第一格是视频里的背景，其余场景锁住；绿幕主播和公共主播随便换 */
+const tplsOf = (d: Draft) => (bgLocked(d) ? ["own", ...TPL.slice(0, 5)] : TPL);
+/** 点了锁住的场景：下面那行说明轻轻晃一下，告诉用户为什么换不了 */
+let nudgeN = 0;
+function TplGrid({ d }: { d: Draft }) {
+  const { t, label } = useTx();
+  const lk = bgLocked(d), h = hostOf(d.host);
+  return (
+    <>
+      <div className={`s4-tpl ${lk ? "lk" : ""}`}>
+        {tplsOf(d).map((r, i) => {
+          const off = lk && r !== "own";
+          return (
+            <button key={r} className={`${d.scene === r ? "on" : ""} ${off ? "off" : ""}`} style={{ "--i": i } as CSSProperties} aria-disabled={off || undefined}
+              onClick={() => { if (off) { nudgeN++; repaint(); } else setScene(r); }} title={off ? t("studio.bgLockedTip") : label(SCENES2[r]!.name)}>
+              <span className="s4-tpi"><RoomTpl id={r} /></span>
+              {off ? <span className="s4-lk"><Icon n="lock" /></span> : null}
+            </button>
+          );
+        })}
+      </div>
+      {lk ? (
+        <div key={nudgeN} className={`s4-bgl ${nudgeN ? "nudge" : ""}`}>
+          <Icon n="lock" /><span className="grow">{t("studio.bgLocked", { name: label(h?.name || "") })}</span>
+          <button className="s4-bgc" onClick={() => { A.bgGo = true; go(`#/builder/${d.id}/avatar`); }}>{t("studio.bgChange")}<Icon n="chev" /></button>
+        </div>
+      ) : null}
+    </>
+  );
+}
 
 /* ---------- 画室状态 ---------- */
 export const S4 = { tab: "look", view: "general", sel: null as string | null, pid: null as string | null, round: 0, qid: "q0", bid: "flash", gid: "follow", guides: true, play: false, dock: false, back: "", q: "", lh: 0, hist: [] as string[], did: null as string | null };
@@ -154,8 +182,8 @@ export function VisualsSection({ d }: { d: BD }) {
               <>
                 <div className="field">
                   <label>{t("studio.template")}</label>
-                  <div className="s4-tpl">{tplsOf(d).map((r) => <button key={r} className={d.scene === r ? "on" : ""} onClick={() => setScene(r)} title={label(SCENES2[r]!.name)}><span className="s4-tpi"><RoomTpl id={r} /></span></button>)}</div>
-                  <button className="s4-lnk" onClick={() => openLib("bg")}><Icon n="image" />{t("studio.moreBg")}<Icon n="chev" /></button>
+                  <TplGrid d={d} />
+                  {bgLocked(d) ? null : <button className="s4-lnk" onClick={() => openLib("bg")}><Icon n="image" />{t("studio.moreBg")}<Icon n="chev" /></button>}
                 </div>
                 <div className="field"><label>{t("studio.productCard")}</label><Seg k="vcard" opts={[["Bottom", t("studio.bottom")], ["Side", t("studio.side")], ["Hidden", t("studio.hidden")]]} val={pos} on={setCard} />
                   {pos !== "Hidden" && <div className="s4-csr"><span className="small muted">{t("studio.cardStyle")}</span><Seg k="vcs" opts={CARD_STYLES.map((k) => [k, t("studio.cs." + k)] as [string, ReactNode])} val={cardStyleOf(d)} on={setCardStyle} /></div>}
@@ -583,8 +611,8 @@ export function Right({ d, c }: { d: BD; c: Ctx }) {
     body = (
       <>
         <div className="s4-sec">
-          <div className="s4-sh"><b>{t("studio.background")}</b><button className="btn xs ghost" onClick={() => openLib("bg")}><Icon n="folder" />{t("studio.assets")}</button></div>
-          <div className="s4-tpl">{tplsOf(d).map((r) => <button key={r} className={d.scene === r ? "on" : ""} onClick={() => setScene(r)} title={label(SCENES2[r]!.name)}><span className="s4-tpi"><RoomTpl id={r} /></span></button>)}</div>
+          <div className="s4-sh"><b>{t("studio.background")}</b>{bgLocked(d) ? null : <button className="btn xs ghost" onClick={() => openLib("bg")}><Icon n="folder" />{t("studio.assets")}</button>}</div>
+          <TplGrid d={d} />
         </div>
         <div className="s4-sec"><div className="s4-sh"><b>{t("studio.productCard")}</b></div><Seg k="scard" opts={[["Bottom", t("studio.bottom")], ["Side", t("studio.side")], ["Hidden", t("studio.hidden")]]} val={cardPos(c.layers)} on={setCard} />
           {cardPos(c.layers) !== "Hidden" && <><div className="s4-sh s4-csh"><b>{t("studio.cardStyle")}</b><span className="small muted">{t("studio.cardAll")}</span></div><CardStyles d={d} /></>}

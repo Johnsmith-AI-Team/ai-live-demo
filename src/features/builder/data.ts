@@ -2,9 +2,9 @@
 
 /* 编辑页共用的数据和判定（原型 builder2–7、v15-s3、v15-s7 叠完之后的最终口径） */
 import { HOSTS } from "../../lib/data";
-import { type Clip, isClone, linksOf, openSt, SECS, secState } from "../../lib/model";
+import { type Clip, clipUsable, isClone, linksOf, openSt, SECS, secState } from "../../lib/model";
 import { route } from "../../lib/router";
-import { draftOf, EXTRA_HOSTS, hostsAll, localISO, now, ownHosts, S } from "../../lib/store";
+import { autoBg, draftOf, EXTRA_HOSTS, fitScene, type HostBg, hostBg, hostsAll, localISO, now, ownHosts, S, save } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import "../library/voices-data";
 
@@ -66,7 +66,7 @@ export const tzOf = (d: Draft) => TZS.find((z) => `${d.region || ""} ${d.shop ||
 
 /* ---------- 主播与声音 ---------- */
 export const PAIR: Record<string, string> = { mia: "samantha", jordan: "daniel", sofia: "karen", you: "samantha", alex: "calm" };
-export type Host = (typeof HOSTS)[number] & { progress?: number };
+export type Host = (typeof HOSTS)[number] & { progress?: number; bg?: HostBg };
 EXTRA_HOSTS.forEach((h) => { PAIR[h.id] ??= h.gender === "M" ? "daniel" : "samantha"; });
 export const publicHosts = () => (hostsAll() as Host[]).filter((h) => !isClone(h));
 export const cloneHosts = () => ownHosts() as unknown as Host[];
@@ -91,7 +91,20 @@ export function clipStats(hid: string) {
   return { ready: l.filter((c) => c.st === "ready").length, review: l.filter((c) => c.st === "review" || c.st === "training" || c.st === "uploading").length, unlinked: l.filter((c) => !linksOf(c).length && !c.general).length, linked: l.filter((c) => linksOf(c).length).length };
 }
 
+/** 主播身上有专属片段的商品：片段能用、绑了商品（素材层的事实，跟哪场直播无关） */
+export const clipProds = (hid: string) => new Set(clipsOf(hid).filter(clipUsable).flatMap((c) => linksOf(c).filter((k) => k.startsWith("p:")).map((k) => k.slice(2))));
+/** 实景主播：背景跟着视频走，场景模板锁住 */
+export const bgLocked = (d: Draft) => hostBg(d.host) === "real";
+/** 改主播的背景识别结果：用这位主播、还没开播的场次跟着换背景 */
+export function setHostBg(hid: string, bg: HostBg) {
+  const o = { ...S.hostBg };
+  if (bg === autoBg(hid)) delete o[hid]; else o[hid] = bg;
+  S.hostBg = o;
+  S.drafts.filter((d) => d.host === hid && d.live !== "live" && d.live !== "ended").forEach(fitScene);
+  save();
+}
+
 /** 主播节的界面状态（离开这一节时收起换声音、调音） */
-export const A = { q: "", g: "all", tune: false, vopen: false, vlang: null as string | null, vq: "", all: {} as Record<string, boolean> };
+export const A = { q: "", g: "all", tune: false, vopen: false, vlang: null as string | null, vq: "", all: {} as Record<string, boolean>, bgGo: false };
 /** 左侧清单收起 */
 export const UI = { col: false };

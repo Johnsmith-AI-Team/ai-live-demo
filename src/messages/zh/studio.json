@@ -176,5 +176,8 @@
     "bold": "醒目",
     "mini": "迷你"
   },
-  "cardAll": "整场统一"
+  "cardAll": "整场统一",
+  "bgLocked": "{name} 是实景拍摄的，背景跟着视频走",
+  "bgLockedTip": "实景拍摄的主播换不了场景",
+  "bgChange": "去改主播"
 }

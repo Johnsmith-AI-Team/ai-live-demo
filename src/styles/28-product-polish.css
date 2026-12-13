@@ -549,18 +549,6 @@ html:not(.demo-on) .v15-demo-x {
   transition: color .2s ease;
 }
 
-/* 编辑页头像卡的「复刻」角标：和头像库的角标一个样子 */
-.s3-cl {
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 8px;
-  border: 1px solid rgb(255 255 255 / 70%);
-  background: rgb(255 255 255 / 86%);
-  color: var(--fg-2);
-  backdrop-filter: blur(6px);
-}
-
 /* 筛选胶囊选中时的计数：浅底深字 */
 .s5-fc.on i,
 .s5-fc.on em {

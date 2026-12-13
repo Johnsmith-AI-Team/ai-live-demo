@@ -12,7 +12,7 @@ export const now = () => Date.now();
 // 复刻主播（原型 Step 3 加入 HOSTS）
 const CLONE_IMG = "assets/host-clone.svg";
 if (!HOSTS.find((h) => h.id === "alex")) {
-  HOSTS.push({ id: "alex", name: "Alex (clone)", img: CLONE_IMG, gender: "F", style: "Trained from your 12.02 live", fit: "Custom", kind: "Clone", status: "Ready" } as (typeof HOSTS)[number]);
+  HOSTS.push({ id: "alex", name: "Alex (clone)", img: CLONE_IMG, gender: "F", style: "Trained from your 12.02 live", fit: "Custom", kind: "Clone", status: "Ready", bg: "green" } as (typeof HOSTS)[number]);
 }
 
 /** 演示「主播很多」时多出来的一批（图片轮流用现有三张；名字里有一个特别长的，看截断） */
@@ -28,7 +28,7 @@ export const EXTRA_HOSTS: HostRow[] = [
   ...XP.map(([id, name, g], i) => ({ id, name, gender: g, img: g === "M" ? "assets/host-1.jpg" : FIMG[i % 2]!, style: g === "M" ? "Clear and energetic" : FSTY[i % 2]!, fit: "General", kind: "Public", status: "Ready" })),
   ...([["jamie", "Jamie (clone)", "F", "assets/host-2.jpg"], ["marcus", "Marcus (clone)", "M", "assets/host-1.jpg"], ["priya", "Priya (clone)", "F", "assets/host-0.jpg"],
     ["alex-studio", "Alex · Studio look (clone)", "F", CLONE_IMG], ["alex-holiday", "Alex · Holiday sweater, warm lighting (clone)", "F", CLONE_IMG], ["dan", "Dan (clone)", "M", "assets/host-1.jpg"]] as const)
-    .map(([id, name, g, img]) => ({ id, name, gender: g, img, style: "Trained from your past live", fit: "Custom", kind: "Clone", status: "Ready" })),
+    .map(([id, name, g, img]) => ({ id, name, gender: g, img, style: "Trained from your past live", fit: "Custom", kind: "Clone", status: "Ready", bg: id === "alex-studio" ? "green" : "real" })),
   { id: "you-2", name: "Alex · Outdoor", img: null, gender: "F", style: "Trained from your past stream", fit: "Custom", kind: "Custom", status: "Training", progress: 18 },
 ] as unknown as HostRow[];
 const extra = (k: "pub" | "own") => (S.manyHosts ? EXTRA_HOSTS.filter((h) => (h.kind === "Public") === (k === "pub")) : []);
@@ -136,6 +136,21 @@ export const ownHosts = () => {
   return [...(S.trainStarted ? [CUSTOM_HOST] : []), ...extra("own")] as unknown as typeof HOSTS;
 };
 export const hostOf = (id: string | null | undefined) => (id === "you" ? CUSTOM_HOST : byId(HOSTS, id) || byId(EXTRA_HOSTS, id));
+/** 主播视频的背景：绿幕拍的开播可以换场景，实景拍的背景跟着视频走。
+    上传训练时自动识别（h.bg），识别错了用户可以改（S.hostBg）；公共主播都是绿幕拍的 */
+export type HostBg = "green" | "real";
+/** 自动识别的结果（训练时识别的记在 S.hostDet） */
+export const autoBg = (id: string | null | undefined): HostBg | null => {
+  const h = hostOf(id) as (HostRow & { bg?: HostBg }) | undefined; if (!h) return null;
+  return S.hostDet?.[h.id] || h.bg || (h.kind === "Public" ? "green" : "real");
+};
+export const hostBg = (id: string | null | undefined): HostBg | null => (id && S.hostBg?.[id]) || autoBg(id);
+/** 实景主播：场次背景锁成视频原背景（own）；换回能换背景的主播时恢复之前选的场景 */
+export function fitScene(d: Draft) {
+  const locked = hostBg(d.host) === "real";
+  if (locked && d.scene !== "own") { if (d.scene) d.sceneWas = d.scene; d.scene = "own"; }
+  else if (!locked && d.scene === "own" && d.host) { d.scene = d.sceneWas && d.sceneWas !== "own" ? d.sceneWas : "kitchen"; }
+}
 /** 列表、卡片上的主播小图：复刻主播还在训练、没有形象图时先用占位图 */
 export const hostPic = (id: string | null | undefined) => { const h = hostOf(id); return h ? h.img || (h.kind === "Clone" || h.kind === "Custom" ? CLONE_IMG : null) : null; };
 export const sceneOf = (id: string | null | undefined) => byId(SCENES, id);
@@ -300,6 +315,7 @@ export function load() {
   let st: AppState | null = null;
   try { st = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); } catch { st = null; }
   S = !st || st.v !== 1 ? seed("returning") : st;
+  S.drafts.forEach((d) => { if (d.live !== "live" && d.live !== "ended") fitScene(d); });
 }
 
 type SaveListener = (state: "saving" | "saved") => void;
@@ -311,7 +327,7 @@ const afterSave: Array<(touch?: Draft) => void> = [];
 /** 保存之后的附加动作（原型 Step 7：直播中改内容给一次「下一轮生效」提示） */
 export const onAfterSave = (fn: (touch?: Draft) => void) => afterSave.push(fn);
 export function save(touch?: Draft) {
-  if (touch) { touch.updated = now(); saveState = "saving"; saveListeners.forEach((l) => l("saving")); }
+  if (touch) { touch.updated = now(); fitScene(touch); saveState = "saving"; saveListeners.forEach((l) => l("saving")); }
   try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch { /* 存不下就算了 */ }
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => { saveState = "saved"; saveListeners.forEach((l) => l("saved")); }, 600);
