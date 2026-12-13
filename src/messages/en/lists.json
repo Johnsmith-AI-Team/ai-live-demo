@@ -1,7 +1,6 @@
 {
   "title": "Live content",
   "create": "Create live content",
-  "recreate": "Recreate a past stream",
   "noContent": "No live content yet",
   "noResults": "No results",
   "nothingMatches": "Nothing matches these filters.",

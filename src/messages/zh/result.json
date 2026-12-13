@@ -306,5 +306,6 @@
   },
   "hm": "{h} 小时 {m} 分",
   "sessionAofN": "第 {a} / {n} 场",
-  "contentGone": "内容已删除"
+  "contentGone": "内容已删除",
+  "ownHead": "这场用的是公共主播 {name}"
 }

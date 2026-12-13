@@ -1,18 +1,18 @@
 {
   "looks": {
     "title": "Hosts",
-    "createCustom": "Create custom host",
+    "createCustom": "Create from video",
     "tabLooks": "Avatars",
     "tabVoices": "Voices",
     "stillFrame": "Shows here once training is done",
     "progress": "{n}% · about 5 hr left",
     "training": "Training",
     "public": "Public",
-    "cloneTag": "Clone",
+    "cloneTag": "Yours",
     "preview": "Preview",
     "previewToast": "Opening preview…",
     "useInLive": "Use in a live",
-    "trainCustom": "Create custom host",
+    "trainCustom": "Create from video",
     "upload1to10": "Upload one or more clips, 3+ minutes in total",
     "takesHours": "Takes a few hours to a day",
     "pvVoice": "Paired voice",
@@ -20,8 +20,8 @@
     "clips": "Clip library"
   },
   "train": {
-    "title": "Train a custom host",
-    "sub": "Upload one clip or several. 3 minutes in total is enough to train; 5+ works better.",
+    "title": "Make a host from your video",
+    "sub": "Your video’s look and moves, with AI doing the talking. 3 minutes in total is enough to train; 5+ works better.",
     "drop": "Drop videos here",
     "browse": "or browse",
     "fmt": "Pick several at once · MP4 or MOV · 20 s+ each",
@@ -74,12 +74,18 @@
     "toGreen": "It’s green screen",
     "toReal": "It’s a real setting",
     "holdT": "Some videos show a product in hand",
-    "holdS": "The training video is the default general clip. Add a hands-free clip after training."
+    "holdS": "The training video is the default general clip. Add a hands-free clip after training.",
+    "rpHead": "Pick from your {pf} past lives",
+    "rpPull": "Fetching replay {n}%",
+    "rpChk": "Finding solo, face-on parts…",
+    "rpOk": "{time} cut out · solo, face clear",
+    "rpAdd": "Add a past live",
+    "rpOr": "or upload videos"
   },
   "voices": {
     "title": "Voices",
     "sub": "Listen before you choose. Each voice must match your host and live language.",
-    "createCustom": "Create custom voice",
+    "createCustom": "Create from a recording",
     "cloneToast": "Opening voice upload…",
     "voice": "Voice",
     "accent": "Accent",
@@ -237,7 +243,7 @@
     "remove": "Remove file"
   },
   "vclone": {
-    "title": "Create a custom voice",
+    "title": "Make a voice from your recording",
     "sub": "Upload a clear recording of you talking. It’s ready in about 30 minutes.",
     "drop": "Drop an audio file here",
     "fmt": "MP3, WAV or M4A · 1–3 min · one speaker, no music",

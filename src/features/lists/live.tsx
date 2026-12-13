@@ -60,7 +60,7 @@ export function LivePage() {
   if (!st.drafts.length) {
     table = (
       <div className="table-wrap"><div className="empty"><Icon n="video" /><h3 className="h-sec">{t("lists.noContent")}</h3>
-        <div className="row"><button className="btn primary" onClick={() => runAct("create")}><Icon n="plus" />{t("lists.create")}</button><button className="btn" onClick={() => runAct("goal:clone")}>{t("lists.recreate")}</button></div></div></div>
+        <div className="row"><button className="btn primary" onClick={() => runAct("create")}><Icon n="plus" />{t("lists.create")}</button></div></div></div>
     );
   } else if (!rows.length) {
     table = (

@@ -19,6 +19,7 @@ import { Select } from "../../components/select";
 import { openTimeline } from "../sections/timeline";
 import { ClipFrame, ClipTag, ProdImg } from "./art";
 import { openClipBind } from "./clip-bind";
+import { OwnCard, pitchOn } from "../home/own-host";
 
 // 原型滑条：拖动时只改旁边的数字，松手（原生 change）才整页重绘
 const onRelease = (el: HTMLInputElement | null) => {
@@ -93,7 +94,8 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
         <div className="s3-grp"><b className="h-card">{title}</b><span className="b6-n num">{l.length}</span><span className="grow" />
           {more && <button className={`b6-more ${n <= LIM + 2 ? "upto10" : ""}`} aria-expanded={open} onClick={() => { A.all[k] = !open; render(); }}>{open ? t("builder.av.less") : t("builder.av.allN", { n: l.length })}<Icon n="chev" /></button>}
         </div>
-        <div className={`b6-grid ${more && !open ? "clamp" : ""}`}>{!filt && lead}{items.map(tile)}</div>
+        {k === "mine" && !filt && !l.length && pitchOn("host") ? <OwnCard spot="host" />
+          : <div className={`b6-grid ${more && !open ? "clamp" : ""}`}>{!filt && lead}{items.map(tile)}</div>}
       </section>
     );
   };

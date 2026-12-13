@@ -9,7 +9,7 @@ import { Plat } from "../../components/plat";
 import { registerAction, runAct } from "../../lib/actions";
 import { INTERACTION_MODES, samplesOf } from "../../lib/data";
 import { m as msg, uiLocale, useTx } from "../../lib/i18n";
-import { customVis, flagged, fmtTime, money, prodOf, voiceOf } from "../../lib/model";
+import { customVis, flagged, fmtTime, isClone, money, prodOf, voiceOf } from "../../lib/model";
 import { closeOverlay, openMenu, openModal, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { anyDraft, byId, hostOf, isGone, now, render, S, save, sceneOf, useApp, useVersion } from "../../lib/store";
@@ -20,6 +20,7 @@ import { b2first, money0, num, pct, ProdImg, rawStyle } from "../control/bits";
 import { qaOf } from "../control/reply";
 import { pullReview } from "../library/kb-data";
 import { Room } from "../create/room";
+import { firstResult, OwnCard, pitchOn } from "../home/own-host";
 import { setTips } from "../builder/tips";
 import { Shell } from "../shell/shell";
 import { openConnect, relogin } from "../shell/overlays";
@@ -332,7 +333,9 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
     return (
       <div key={p.pid} className={`fp ${op ? "open" : ""}`}>
         <button className="fp-r" onClick={() => { R.pOpen = op ? null : p.pid; render(); }}><ProdImg p={q} /><span className="fp-n"><b className="ellipsis">{q.name}</b><i>{money(q.price)}</i></span><span>{r("mins", { n: onS(p.pid) })}</span><span>{p.clicks}</span><span>{p.orders}</span><span>{pct(conv)}</span><b className="num">{money0(p.sales)}</b><Icon n={op ? "chevd" : "chev"} /></button>
-        {op ? <div className="fp-d"><b>{r("scriptUsed")}</b>{([["open", "open"], ["points", "points"], ["use", "use"]] as const).map(([l, k]) => <div key={k} className="rsp"><span>{r("part." + l)}</span><p>{was[k] || ""}</p></div>)}</div> : null}
+        {op ? <div className="fp-d"><b>{r("scriptUsed")}</b>{([["open", "open"], ["points", "points"], ["use", "use"]] as const).map(([l, k]) => <div key={k} className="rsp"><span>{r("part." + l)}</span><p>{was[k] || ""}</p></div>)}
+          {/* 会议议题 3.3：复盘时觉得这件商品画面不够，直接去给它定制（下一场用） */}
+          {d.products.includes(p.pid) && d.live !== "live" && d.live !== "preparing" ? <button className={`rvis ${customVis(d).includes(p.pid) ? "on" : ""}`} onClick={() => runAct("s4Open:product:" + p.pid)}><Icon n="layers" /><span>{r(customVis(d).includes(p.pid) ? "pt.visOn" : "pt.visCta")}</span><Icon n="chev" /></button> : null}</div> : null}
       </div>
     );
   });
@@ -381,10 +384,12 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
     </div></aside>
   );
 
+  // 会议议题 5：第一场用公共主播播完，复盘时提一次换成自己的主播
+  const own = firstResult() && pitchOn("result") && !isClone(hh) ? <OwnCard spot="result" head={r("ownHead", { name: hh?.name || "" })} /> : null;
   return (
     <div className={`page ${off ? "s7-noff" : ""} rp rp3`}>
       {head}{base}{fail}{pinAt === "fail" ? pin : null}
-      <div className="rgrid"><div style={{ minWidth: 0 }}>{official}{pinAt === "ofw" ? pin : null}{prodSec}{pinned ? null : unSec}{repSec}{replay}</div>{rail}</div>
+      <div className="rgrid"><div style={{ minWidth: 0 }}>{official}{pinAt === "ofw" ? pin : null}{own}{prodSec}{pinned ? null : unSec}{repSec}{replay}</div>{rail}</div>
     </div>
   );
 }

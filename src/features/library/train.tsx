@@ -4,17 +4,18 @@
    原型里点一下当作从电脑选了示例视频；真把视频文件拖进来，用的是真实的文件名、大小和时长。
    开始训练后：传上来的视频进复刻主播的片段库（跟着主播一起训练，训练中就能绑到商品上），
    然后直接接着用复刻主播建一场直播。片段库里「换训练视频」也用这个窗口（重新训练）。 */
-import { useEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 import { Icon } from "../../components/icon";
-import { runAct } from "../../lib/actions";
+import { registerAction, runAct } from "../../lib/actions";
 import { m, useTx } from "../../lib/i18n";
 import { type Clip as LibClip, clipsFor } from "../../lib/model";
-import { closeOverlay, openModal, toast } from "../../lib/overlay";
+import { closeOverlay, openMenu, openModal, toast } from "../../lib/overlay";
+import { money0, pfName, REPLAYS, replayDate, replayPf } from "../home/own-host";
 import { fitScene, render, repaint, S, save, useVersion } from "../../lib/store";
 
 type Why = "two" | "short" | "big";
 /** bg：检查画面时顺带识别的背景，绿幕的开播可以换场景，实景的沿用视频背景 */
-type Clip = { id: string; name: string; dur: number; mb: number; st: "up" | "chk" | "ok" | "bad"; pg: number; why?: Why; k: number; src?: string; out?: boolean; t0?: number; bg: "green" | "real" };
+type Clip = { id: string; name: string; dur: number; mb: number; st: "up" | "chk" | "ok" | "bad"; pg: number; why?: Why; k: number; src?: string; out?: boolean; t0?: number; bg: "green" | "real"; rp?: string };
 
 const MIN = 180, GOOD = 300, MAXN = 50, SHORT = 20;
 /* 示例视频按这个顺序给：先两段不够 3 分钟，再来一段多人的被跳过，再来一段长的够了 */
@@ -46,7 +47,7 @@ function tick() {
   const t = Date.now();
   TR.list.forEach((c) => {
     if (c.st === "up") {
-      c.pg = Math.min(100, c.pg + 100 / (Math.min(6, Math.max(2.6, c.mb / 80)) * 8));
+      c.pg = Math.min(100, c.pg + 100 / ((c.rp ? 2.4 : Math.min(6, Math.max(2.6, c.mb / 80))) * 8));
       if (c.pg >= 100) { c.st = "chk"; c.t0 = t; }
     } else if (c.st === "chk" && t - (c.t0 || t) > 1100) {
       c.st = c.why || (c.dur && c.dur < SHORT) ? "bad" : "ok";
@@ -68,6 +69,20 @@ function pickSample() {
     TR.n++;
   }
   pump(); repaint();
+}
+
+/* 会议议题 5：从店铺的往期直播里挑。拉回放（不用本地上传），再从整场里截出单人正脸能用的部分 */
+const rpIn = (id: string) => live().some((c) => c.rp === id);
+function addReplay(id: string) {
+  const r = REPLAYS.find((x) => x.id === id); if (!r || rpIn(id)) return;
+  if (live().length >= MAXN) { toast(m("library.train.maxN", { n: MAXN })); return; }
+  TR.list.push({ id: uid(), name: `${r.title} · ${replayDate(r)}`, dur: r.cut, mb: 0, st: "up", pg: 0, k: r.k, bg: "real", rp: r.id });
+  pump(); repaint();
+}
+registerAction("trainReplay", (id) => { trainAvatarModal(); addReplay(id); });
+function rpMenu(el: Element) {
+  openMenu(el, REPLAYS.filter((r) => !rpIn(r.id)).map((r) => ({ on: () => addReplay(r.id),
+    label: <span className="tr-rpm"><img src="assets/host-clone.svg" alt="" className={`k${r.k}`} /><span className="grow"><b data-no-i18n="1">{r.title}</b><i>{`${replayDate(r)} · ${money0(r.sales)}`}</i></span></span> })), { cls: "tr-rpmenu" });
 }
 
 function addFiles(fl: FileList) {
@@ -150,13 +165,14 @@ function Ring({ pg }: { pg: number }) {
 
 function Row({ c, i }: { c: Clip; i: number }) {
   const { t } = useTx();
-  const meta = c.st === "up" ? `${t("library.train.upPct", { n: Math.floor(c.pg) })} · ${c.mb} MB`
+  const meta = c.rp ? (c.st === "up" ? t("library.train.rpPull", { n: Math.floor(c.pg) }) : c.st === "chk" ? t("library.train.rpChk") : `${t("library.train.rpOk", { time: mmss(c.dur) })} · ${t("library.train.bg." + c.bg)}`)
+    : c.st === "up" ? `${t("library.train.upPct", { n: Math.floor(c.pg) })} · ${c.mb} MB`
     : c.st === "chk" ? t("library.train.checking")
     : c.st === "bad" ? t("library.train.why." + c.why)
     : `${c.mb} MB · ${t("library.train.okMeta")} · ${t("library.train.bg." + c.bg)}`;
   return (
     <div className={`tr-row ${c.st} ${c.out ? "out" : ""} ${TR.hov === c.id ? "hi" : ""}`} style={{ ["--i" as string]: i }} onMouseEnter={hover(c.id)} onMouseLeave={hover("")}>
-      <span className="tr-th"><Thumb c={c} />{c.dur ? <em className="num">{mmss(c.dur)}</em> : null}</span>
+      <span className="tr-th"><Thumb c={c} />{c.dur ? <em className="num">{mmss(c.dur)}</em> : null}{c.rp ? <i className="tr-rpb"><Icon n="video" /></i> : null}</span>
       <span className="tr-tx"><b className="ellipsis" data-no-i18n="1">{c.name}</b><i>{meta}</i></span>
       <span className="tr-st">
         {c.st === "up" ? <Ring pg={c.pg} /> : c.st === "chk" ? <span className="tr-spin" /> : c.st === "ok" ? <span className="tr-ok"><Icon n="check" /></span> : <span className="tr-bad"><Icon n="alert" /></span>}
@@ -238,7 +254,7 @@ function TrainAvatarModal() {
     onDragLeave: (e: React.DragEvent) => { if (!isFiles(e)) return; TR.dc = Math.max(0, TR.dc - 1); if (!TR.dc) repaint(); },
     onDrop: (e: React.DragEvent) => { e.preventDefault(); TR.dc = 0; if (e.dataTransfer.files?.length) addFiles(e.dataTransfer.files); else repaint(); },
   };
-  const drag = TR.dc > 0, re = TR.re;
+  const drag = TR.dc > 0, re = TR.re, rpOn = re ? null : replayPf();
   return (
     <>
       <div className="modal-h">
@@ -250,14 +266,29 @@ function TrainAvatarModal() {
           <>
             <Meter />
             <div className="tr-list" ref={box}>{list.map((c, i) => <Row key={c.id} c={c} i={i} />)}</div>
-            <button type="button" className="tr-add" onClick={pickSample} disabled={live().length >= MAXN}>
-              <Icon n="plus" /><b>{t("library.train.add")}</b><span className="small muted">{t("library.train.addHint", { n: live().length, max: MAXN })}</span>
-            </button>
+            <div className={`tr-adds ${rpOn && REPLAYS.some((r) => !rpIn(r.id)) ? "two" : ""}`}>
+              <button type="button" className="tr-add" onClick={pickSample} disabled={live().length >= MAXN}>
+                <Icon n="plus" /><b>{t("library.train.add")}</b><span className="small muted">{t("library.train.addHint", { n: live().length, max: MAXN })}</span>
+              </button>
+              {rpOn && REPLAYS.some((r) => !rpIn(r.id)) ? <button type="button" className="tr-add rp" onClick={(e) => rpMenu(e.currentTarget)}><Icon n="video" /><b>{t("library.train.rpAdd")}</b><Icon n="chevd" /></button> : null}
+            </div>
             <div className="tr-dz" aria-hidden="true"><Icon n="upload" />{t("library.train.dropHere")}</div>
           </>
         ) : (
           <>
-            <button type="button" className={`tr-drop ${drag ? "drag" : ""}`} onClick={pickSample}>
+            {rpOn ? (
+              <div className="tr-rps">
+                <div className="tr-rph"><span className="small muted">{t("library.train.rpHead", { pf: pfName(rpOn) })}</span></div>
+                <div className="tr-rpl">{REPLAYS.slice(0, 4).map((r, i) => (
+                  <button key={r.id} type="button" className="tr-rp" style={{ "--i": i } as CSSProperties} onClick={() => addReplay(r.id)}>
+                    <span className="tr-rpi"><img src="assets/host-clone.svg" alt="" className={`k${r.k}`} /><em className="num">{t("home.own.mins", { n: r.mins })}</em></span>
+                    <b className="ellipsis" data-no-i18n="1">{r.title}</b><i className="num">{`${replayDate(r)} · ${money0(r.sales)}`}</i>
+                  </button>
+                ))}</div>
+                <div className="tr-or"><span>{t("library.train.rpOr")}</span></div>
+              </div>
+            ) : null}
+            <button type="button" className={`tr-drop ${drag ? "drag" : ""} ${rpOn ? "slim" : ""}`} onClick={pickSample}>
               <span className="tr-fan" aria-hidden="true"><i><img src="assets/host-clone.svg" alt="" /></i><i><img src="assets/host-clone.svg" alt="" /></i><i><img src="assets/host-clone.svg" alt="" /><Icon n="play" /></i></span>
               <span className="tr-dt"><b>{drag ? t("library.train.dropHere") : t("library.train.drop")}</b>{drag ? null : ` ${t("library.train.browse")}`}</span>
               <span className="small muted">{t("library.train.fmt")}</span>

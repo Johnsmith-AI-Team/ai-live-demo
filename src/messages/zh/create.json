@@ -58,14 +58,14 @@
   "sigRising": "家居生活类上升中",
   "layoutBottom": "商品卡在底部",
   "connectShop": "连接店铺",
-  "cloneTitle": "用复刻主播创建直播",
-  "cloneTpls": "适合复刻主播的模板",
+  "cloneTitle": "用你的主播创建直播",
+  "cloneTpls": "适合你的主播的模板",
   "ownTag": "你的视频",
   "ownMeta": "用训练视频里的背景",
-  "labOwn": "复刻主播模板",
+  "labOwn": "你的主播的模板",
   "trainingN": "训练中 {n}%",
   "cloneHint": "现在就能配置，开播要等它练好",
   "cloneReady": "已就绪",
-  "toastClone": "已用复刻主播创建",
-  "toastCloneN": "已用复刻主播创建，{n} 件有片段的商品已选好"
+  "toastClone": "已用你的主播创建",
+  "toastCloneN": "已用你的主播创建，{n} 件有片段的商品已选好"
 }

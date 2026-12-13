@@ -19,9 +19,9 @@ import { homeNeeds, type NeedRow } from "./needs";
 import { missed } from "../lists/shared";
 import { endMins } from "../shell/clock";
 import { Room } from "../create/room";
+import { ReplayBanner } from "./own-host";
 
 registerAction("report", (k) => { const [id, i] = k.split(":"); go(`#/result/${id}/${i}`); });
-registerAction("spotHide", () => { S.spotHidden = true; save(); render(); toast(m("home.spotHidden")); });
 registerAction("goal", (g) => { S.goal = g; S.dismissedGuide = false; save(); go("#/home"); render(); });
 registerAction("s1HideGuide", () => { S.dismissedGuide = true; save(); render(); toast(m("home.guideHidden")); });
 registerAction("s1ShowGuide", () => { S.dismissedGuide = false; save(); render(); });
@@ -135,7 +135,6 @@ function LastLive({ s, first }: { s: Sx; first: boolean }) {
       </div>
       <div className="hh-kpi">{kpi.map(([k, v]) => <div key={k}><span>{k}</span><b className="num">{v}</b></div>)}</div>
       <div className="hh-last-f">
-        {first ? <button className="btn ghost" onClick={act("trainAvatar")}><Icon n="copy" />{t("home.cloneHost")}</button> : null}
         <span className="grow" />
         <button className="btn" onClick={act(`s2Reuse:${s.d.id}`)}>{t("home.hh.again")}</button>
         <button className="btn primary" onClick={act(`report:${s.key}`)}>{t("home.hh.seeReport")}</button>
@@ -236,15 +235,8 @@ function ReturningHome() {
     </section>
   );
 
-  // 推荐复刻：顶上已经有直播或结果卡时不再叠一条横幅
-  const spot = st.spotHidden || heroes.length || fresh ? null : (
-    <section className="he-spot">
-      <div className="he-img"><img src={hostOf("mia")!.img!} alt="" /></div>
-      <div className="grow"><span className="eyebrow">{t("home.suggested")}</span><b>{t("home.cloneBest")}</b></div>
-      <button className="btn primary" onClick={act("trainAvatar")}><Icon n="upload" />{t("home.uploadRec")}</button>
-      <button className="he-x" aria-label={t("home.dismiss")} onClick={act("spotHide")}><Icon n="close" /></button>
-    </section>
-  );
+  // 会议议题 5：用你的直播视频做主播——只在能拉到店铺往期回放时出；顶上已经有直播或结果卡时不再叠
+  const spot = heroes.length || fresh ? null : <ReplayBanner />;
 
   const hour = new Date().getHours();
   const hello = t(hour < 12 ? "home.morning" : hour < 18 ? "home.afternoon" : "home.evening");
@@ -274,7 +266,7 @@ function ReturningHome() {
 /* ---------- 新客首页（首播前） ---------- */
 const firstDraft = () => S.drafts.filter((d) => d.live !== "live" && d.live !== "ended").sort((a, b) => b.updated - a.updated)[0];
 
-const GOAL_IC: Record<string, string> = { quick: "video", clone: "copy", assets: "user" };
+const GOAL_IC: Record<string, string> = { quick: "video", clone: "film", assets: "user" };
 /** 新手第一步：直接挑一个热门模板；最后一格是其余模板叠成一摞，悬停散开，点开看全部 */
 const TOP = ["kitchen", "tech", "beauty"];
 function Tpls() {
@@ -436,6 +428,7 @@ function NewHome() {
       <div className="page">
         <div className="page-head hg-head"><div><h1 className="h-page">{st.brandName ? t("home.welcomeBrand", { brand: st.brandName }) : t("home.welcome")}</h1><p className="muted">{t("home.firstOnAir")}{st.quotaMins > 0 ? <span className="s1-pill hg-pill"><Icon n="sparkle" />{t(st.persona === "new_self" && !st.paid ? "home.trialLeft" : "home.minsLeft", { n: st.quotaMins })}</span> : null}</p></div><button className="btn primary lg" onClick={act("create")}><Icon n="plus" />{t("home.create")}</button></div>
         <AdminBanner />
+        {prepping.length || (!st.dismissedGuide && st.goal === "clone") ? null : <ReplayBanner />}
         {prepping.length ? <div className="hh-heroes">{prepping.map((d) => <LiveHero key={d.id} d={d} />)}</div> : null}
         {st.dismissedGuide || prepping.length ? null : <GuideCard />}
         <div className="home-grid s1-grid2"><div className="stack"><NeedsCard rows={homeNeeds()} /><ContentList /></div><div className="stack"><HelpCard /></div></div>

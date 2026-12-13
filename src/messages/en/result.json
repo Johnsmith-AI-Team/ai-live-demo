@@ -306,5 +306,6 @@
   },
   "hm": "{h}h {m}m",
   "sessionAofN": "Live {a} of {n}",
-  "contentGone": "Content deleted"
+  "contentGone": "Content deleted",
+  "ownHead": "This live used {name}, a public host"
 }

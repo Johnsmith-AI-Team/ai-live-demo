@@ -22,6 +22,7 @@ import { clipOfP, cloneOn, cur, draftScript, isLocal, P5, probs, removedProds, s
 import { openAi, openBatchAi, openComp, openFind, openPick, openStrat, openTimeline, pauseEd, sayEd, sayNew, tokenMenu, flagMenu } from "./product-overlays";
 import { Chip, Head, PImg, Sw, Thumb } from "./ui";
 import { Basis } from "./basis";
+import { OwnClipHint } from "../home/own-host";
 
 type T = ReturnType<typeof useTx>;
 
@@ -61,6 +62,7 @@ export function ProductsSection({ d }: { d: Draft; view?: string }) {
       <Head title={tx.label("Products")} desc="">
         <button className="btn primary" onClick={() => openPick()}><Icon n="plus" />{t("scripts.addProducts")}</button>
       </Head>
+      <OwnClipHint d={d} />
       <div className="s5-pane" data-t="products"><ProductsTab d={d} tx={tx} /></div>
     </>
   );
