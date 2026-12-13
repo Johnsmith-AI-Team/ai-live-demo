@@ -16,26 +16,9 @@ import { Shell } from "../shell/shell";
 import { playVoice, stopAudio, usePlaying } from "./audio";
 import "./voices-data";
 import { DropPick, Removed } from "./common";
+import { trainAvatarModal } from "./train";
 
-const UP: { av: boolean; vo: boolean; ok: boolean } = { av: false, vo: false, ok: false };
-function TrainAvatarModal() {
-  useApp();
-  const { t } = useTx();
-  return (
-    <>
-      <div className="modal-h">
-        <div><h2 style={{ fontSize: 20 }}>{t("library.train.title")}</h2><p className="muted small" style={{ marginTop: 4 }}>{t("library.train.sub")}</p></div>
-        <button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button>
-      </div>
-      <div className="modal-b stack" style={{ gap: 16 }}>
-        <DropPick file={UP.av ? "past_stream_1206.mp4" : null} meta="6:42 · 412 MB" icon="film" drop={t("library.train.drop")} fmt={t("library.train.fmt")} onPick={() => { UP.av = true; render(); }} onClear={() => { UP.av = false; render(); }} />
-        <div className="notice"><Icon n="info" /><div><b>{t("library.train.noWait")}</b>{t("library.train.noWaitBody")}</div></div>
-      </div>
-      <div className="modal-f"><span /><button className="btn primary" disabled={!UP.av} onClick={() => { closeOverlay(); UP.av = false; S.trainStarted = true; save(); render(); toast(m("library.train.started")); }}>{t("library.train.start")}</button></div>
-    </>
-  );
-}
-export const trainAvatarModal = () => { UP.av = false; openModal(() => <TrainAvatarModal />, "sm"); };
+const UP: { vo: boolean; ok: boolean } = { vo: false, ok: false };
 
 /* 形象预览：大图 + 搭配的声音试听一句开场话术 */
 const FIT_PROD: Record<string, string> = { "Home & living": "p1", Electronics: "p5", Beauty: "p8" };
