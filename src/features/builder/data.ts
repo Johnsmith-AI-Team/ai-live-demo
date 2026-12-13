@@ -42,11 +42,10 @@ export const b3goLabel = (d: Draft) => (d.platform !== "TikTok" && d.timing === 
 export const goLabel = (d: Draft) => (d.platform === "Shopee" && d.timing === "schedule" ? "scheduleLive" : "goLiveNow");
 export const isLive = (d: Draft | undefined) => !!d && (d.live === "live" || d.live === "preparing");
 
-/** 先排期：Shopee 草稿默认明天 19:00 开播（builder4 rv3Def，每次渲染编辑页都跑） */
+/** 新建的内容默认「准备好就开播」（不再强制改成定时）；选了定时但还没填时间的，补成明天 19:00。每次渲染编辑页都跑 */
 export function rv3Def(d: Draft) {
-  if (d.platform !== "TikTok" && !d.timingSet && d.live !== "live") {
-    d.timing = "schedule";
-    if (!d.time) { const x = new Date(now() + 86400e3); x.setHours(19, 0, 0, 0); d.time = localISO(x.getTime()); }
+  if (d.platform !== "TikTok" && d.timing === "schedule" && !d.time && d.live !== "live") {
+    const x = new Date(now() + 86400e3); x.setHours(19, 0, 0, 0); d.time = localISO(x.getTime());
   }
 }
 

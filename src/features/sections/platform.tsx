@@ -13,7 +13,7 @@ import { localISO, now, onBeforeRender, render, repaint, S, save, useApp, useVer
 import type { Draft } from "../../lib/types";
 import { openDesktopHandoff } from "../shell/overlays";
 import { connectFor } from "./products";
-import { cur, isLive, PF, PLAT_LABEL, shopProds } from "./core";
+import { cur, defStart, isLive, PF, PLAT_LABEL, shopProds } from "./core";
 import { CloseX, Head, PImg, Sw } from "./ui";
 import { DateTimeField, Select } from "../../components/select";
 
@@ -98,7 +98,7 @@ export function PlatformSection({ d }: { d: Draft; view?: string }) {
   if (!d.platform) return <>{head}<div className="b3stack">{top}</div></>;
   const timing = (v: "now" | "schedule") => {
     if (isLive(d)) { toast(m("launch.lock.pf")); return; }
-    d.timingSet = true; d.timing = v; if (v === "schedule" && !d.time) d.time = localISO(now() + 86400e3); save(d); render();
+    d.timingSet = true; d.timing = v; if (v === "schedule" && !d.time) d.time = defStart(); save(d); render();
   };
   if (d.platform === "TikTok") {
     return (

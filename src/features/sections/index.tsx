@@ -8,9 +8,9 @@ import { m } from "../../lib/i18n";
 import { toast } from "../../lib/overlay";
 import { useRoute } from "../../lib/router";
 import { registerRoot } from "../../lib/slots";
-import { draftOf, localISO, now, onBeforeRender, render, S, save } from "../../lib/store";
+import { draftOf, onBeforeRender, render, S, save } from "../../lib/store";
 import type { Draft } from "../../lib/types";
-import { cur, draftScript, restoreLocal, UI } from "./core";
+import { cur, defStart, draftScript, restoreLocal, UI } from "./core";
 import { InteractSection, openGen, openImp } from "./interact";
 import { PlatformSection, openEnds } from "./platform";
 import { b2script, connectFor, moveProd, ProductsSection } from "./products";
@@ -54,7 +54,7 @@ registerAction("s7Ends", withDraft(openEnds));
 registerAction("timing", (v) => {
   const d = cur(); if (!d) return;
   if (d.live === "live" || d.live === "preparing") { toast(m("launch.lock.pf")); return; }
-  d.timingSet = true; d.timing = v === "schedule" ? "schedule" : "now"; if (v === "schedule" && !d.time) d.time = localISO(now() + 86400e3); save(d); render();
+  d.timingSet = true; d.timing = v === "schedule" ? "schedule" : "now"; if (v === "schedule" && !d.time) d.time = defStart(); save(d); render();
 });
 
 

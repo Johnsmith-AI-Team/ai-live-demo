@@ -5,7 +5,7 @@
 import { PRODUCTS, SCRIPTS } from "../../lib/data";
 import { clipOfP, clipsFor, cloneOn, plain, prodOf, type Product, probs, textOf } from "../../lib/model";
 import { route } from "../../lib/router";
-import { draftOf, S } from "../../lib/store";
+import { draftOf, localISO, now, S } from "../../lib/store";
 import type { Draft, Script } from "../../lib/types";
 
 export type Sc = Script & { text?: string; carried?: boolean; changed?: string };
@@ -14,6 +14,8 @@ export const reduceM = () => typeof window !== "undefined" && !!window.matchMedi
 export const PF = (d: Draft): "Shopee" | "TikTok" => (d.platform === "TikTok" ? "TikTok" : "Shopee");
 export const PLAT_LABEL = (p: string | null | undefined) => (p === "TikTok" ? "TikTok Shop" : p || "");
 export const isLive = (d: Draft | undefined) => !!d && (d.live === "live" || d.live === "preparing");
+/** 切到「定一个开播时间」时的默认时间：明天 19:00 */
+export const defStart = () => { const x = new Date(now() + 86400e3); x.setHours(19, 0, 0, 0); return localISO(x.getTime()); };
 
 /* ---------- 话术文本 ---------- */
 /** 整段写入，同时拆回 open / points / use（1.0 的口径还在用） */
