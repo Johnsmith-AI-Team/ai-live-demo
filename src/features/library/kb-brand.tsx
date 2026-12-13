@@ -55,11 +55,11 @@ export function BrandPage() {
   return (
     <Shell active="kb" sub="brand">
       <div className="page kn-page">
-        <div className="page-head">
+        <div className="page-head kn-bw">
           <div><h1 className="h-page">{t("shell.nav.brand")}</h1></div>
           <SavedPill on={saved} />
         </div>
-        <div className="kn-brand">
+        <div className="kn-brand kn-bw">
           <div className="kn-bf card">
             <div className="kn-row2">
               <div className="field"><label>{t("kb.b.name")}</label><input className="input" data-no-i18n="1" value={name} placeholder="Juniper Home" onChange={(e) => { S.brandName = e.target.value; save(); ping(); repaint(); }} /></div>

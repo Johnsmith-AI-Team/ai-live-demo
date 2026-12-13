@@ -44,13 +44,16 @@ function DocDrawer({ id }: { id: string }) {
     <>
       <div className="drawer-h kn-dh">
         <span className="kn-gic"><Icon n={d.ic} /></span>
-        <div className="grow"><span className="eyebrow">{t("shell.nav.gk")}</span><input className="kn-title-in" autoFocus={!d.t} aria-label={t("kb.g.title")} data-no-i18n="1" value={d.t} placeholder={t("kb.g.untitled")} onChange={(e) => set(() => { d.t = e.target.value; })} /></div>
+        <div className="grow">
+          <span className="eyebrow kn-gsrc"><Icon n={d.src === "link" ? "link" : d.src === "upload" ? "folder" : "edit"} /><span data-no-i18n="1">{d.ref || t("kb.g.src.manual")}</span><em>· {tx(ago(d.at))}</em></span>
+          <input className="kn-title-in" autoFocus={!d.t} aria-label={t("kb.g.title")} data-no-i18n="1" value={d.t} placeholder={t("kb.g.untitled")} onChange={(e) => set(() => { d.t = e.target.value; })} />
+        </div>
         <CloseX onClick={() => closeOverlay()} label={t("common.close")} />
       </div>
-      <div className="drawer-b stack" style={{ gap: 16 }}>
-        <div className="field"><label>{t("kb.g.body")}</label><AutoTa value={d.body} minRows={12} placeholder={t("kb.g.bodyPh")} onChange={(e) => set(() => { d.body = e.target.value; })} /></div>
+      {/* 正文框撑满抽屉，开关贴在底部 */}
+      <div className="drawer-b kn-gd-b">
+        <div className="field"><label>{t("kb.g.body")}</label><AutoTa fill value={d.body} minRows={10} placeholder={t("kb.g.bodyPh")} onChange={(e) => set(() => { d.body = e.target.value; })} /></div>
         <div className="kn-gsw"><Sw on={d.on} label={t("kb.g.use")} onClick={() => set(() => { d.on = !d.on; })} /><span>{t(d.on ? "kb.g.useOn" : "kb.g.useOff")}</span></div>
-        <p className="small muted kn-gsrc"><Icon n={d.src === "link" ? "link" : d.src === "upload" ? "folder" : "edit"} /><span data-no-i18n="1">{d.ref || t("kb.g.src.manual")}</span> · {tx(ago(d.at))}</p>
       </div>
       <div className="drawer-f kn-df"><button className="btn ghost kn-rm" onClick={del}><Icon n="trash" />{t("kb.g.del")}</button><button className="btn primary" onClick={() => closeOverlay()}>{t("common.done")}</button></div>
     </>

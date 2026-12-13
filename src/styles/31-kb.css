@@ -9,7 +9,8 @@
   color: var(--faint);
 }
 
-.kn-ring svg {
+/* 只转圆环本身；里面的对勾图标不能跟着转（转了会变成「›」） */
+.kn-ring > svg:not(.ico) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -922,9 +923,17 @@ textarea.kn-ta.typing { caret-color: transparent; }
 .kn-pl-k kbd + kbd { margin-right: 4px; }
 
 .kn-pe {
+  display: flex;
+  flex-direction: column;
   min-height: max(420px, calc(100vh - 210px));
   padding: 20px 22px 22px;
   animation: kn-swap .34s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+/* 编辑区撑满右栏：最后一行常见问答把剩下的高度吃掉，底部不留空 */
+.kn-pe > .kn-know.big {
+  flex: 1;
+  grid-template-rows: auto auto 1fr;
 }
 
 .kn-pe-h {
@@ -935,6 +944,13 @@ textarea.kn-ta.typing { caret-color: transparent; }
 }
 
 .kn-pe-h .grow { min-width: 0; }
+
+.kn-pe-h .grow > span {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 .kn-pe-h b {
   display: block;
@@ -976,6 +992,9 @@ textarea.kn-ta.typing { caret-color: transparent; }
 }
 
 /* ---------- 品牌资料 ---------- */
+/* 宽屏下表单别拉太长；靠左和其他几页标题对齐，切页时不跳 */
+.kn-bw { max-width: 1180px; }
+
 .kn-brand {
   display: grid;
   grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 380px);
@@ -1242,7 +1261,8 @@ textarea.kn-ta.typing { caret-color: transparent; }
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) 64px 88px 40px 16px;
   align-items: center;
   gap: 16px;
-  padding: 14px 16px;
+  min-height: 54px;
+  padding: 0 16px;
   cursor: pointer;
   border-radius: 14px;
 }
@@ -1293,6 +1313,14 @@ textarea.kn-ta.typing { caret-color: transparent; }
   align-items: center;
   justify-content: flex-end;
   padding-left: 6px;
+  transition: opacity .2s;
+}
+
+/* 展开后回答和商品就在下面，标题行里不再重复 */
+.kn-fr.open .kn-fr-a,
+.kn-fr.open .kn-fr-p {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .kn-fr-p .prod-img {
@@ -1535,12 +1563,31 @@ textarea.kn-ta.typing { caret-color: transparent; }
 }
 
 .kn-gsrc {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 6px;
+  min-width: 0;
 }
 
-.kn-gsrc .ico { width: 13px; height: 13px; }
+.kn-gsrc .ico { width: 13px; height: 13px; flex: none; }
+
+.kn-gsrc > span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kn-gsrc > em { flex: none; font-style: normal; }
+
+.kn-gd-b {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kn-gd-b > .field { flex: 1; }
+.kn-gd-b textarea.kn-ta.fill { flex: 1; overflow: auto; }
 
 /* ---------- 动画 ---------- */
 @keyframes kn-up {

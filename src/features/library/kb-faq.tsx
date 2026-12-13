@@ -18,11 +18,11 @@ const FQ = { q: "", f: "all" as "all" | FaqSrc, add: false, open: "", was: "", f
 const toggle = (id: string) => { FQ.was = FQ.open; FQ.open = FQ.open === id ? "" : id; render(); };
 const flash = (ids: string[]) => { FQ.fresh = ids; setTimeout(() => { FQ.fresh = []; }, 1600); };
 
-/** 问答编辑字段（新增和展开编辑共用）：左边问法和商品，右边回答 */
-function Fields({ x }: { x: Faq }) {
+/** 问答编辑字段（新增和展开编辑共用）：左边问法和商品，右边回答；onEdit 让展开行的标题跟着改 */
+function Fields({ x, onEdit }: { x: Faq; onEdit?: () => void }) {
   const { t } = useTx();
   const [, force] = useState(0);
-  const set = (fn: () => void) => { fn(); save(); force((n) => n + 1); };
+  const set = (fn: () => void) => { fn(); save(); if (onEdit) onEdit(); else force((n) => n + 1); };
   const ids = libProds().map((p) => p.id);
   return (
     <div className="kn-ff">
@@ -61,6 +61,7 @@ function AddCard() {
 
 function Row({ x, i }: { x: Faq; i: number }) {
   const { t, tx } = useTx();
+  const [, bump] = useState(0);
   const open = FQ.open === x.id;
   const del = () => {
     const k = kb(), at = k.faq.indexOf(x); k.faq.splice(at, 1); FQ.open = ""; save(); render();
@@ -78,7 +79,7 @@ function Row({ x, i }: { x: Faq; i: number }) {
       </div>
       <div className="kn-fr-b"><div>
         {open || FQ.was === x.id ? <>
-          <Fields x={x} />
+          <Fields x={x} onEdit={() => bump((n) => n + 1)} />
           <div className="kn-fr-f">
             <span className="small muted">{x.from ? <>{t("kb.f.fromLive")} · <b data-no-i18n="1">{x.from}</b> · </> : null}{tx(ago(x.at))}</span>
             <button className="btn sm ghost kn-rm" onClick={del}><Icon n="trash" />{t("kb.f.del")}</button>
