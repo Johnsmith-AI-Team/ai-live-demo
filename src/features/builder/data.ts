@@ -43,6 +43,8 @@ export const CONTENT = ["avatar", "visuals", "products", "scripts", "interact"] 
 export const b2first = (d: Draft) => (SECS5.find((s) => openSt(secState(d, s.id).st)) || { id: "review" }).id;
 /** 都配好了就能进「预览开播」；只剩主播在训练也算，开播那一步再拦 */
 export const rv2Ready = (d: Draft) => SECS5.every((s) => !openSt(secState(d, s.id).st));
+/** 汇总页能不能进：只看有没有待完成、待修改的节。「待确认」不拦——开播前检查也不拦它，已定时的场次也可能带着它 */
+export const rvOpen = (d: Draft) => SECS5.every((s) => { const x = secState(d, s.id).st; return x !== "warn" && x !== "todo"; });
 export const b3goLabel = (d: Draft) => (d.platform !== "TikTok" && d.timing === "schedule" ? "reviewSchedule" : "reviewGoLive");
 export const goLabel = (d: Draft) => (d.platform === "Shopee" && d.timing === "schedule" ? "scheduleLive" : "goLiveNow");
 export const isLive = (d: Draft | undefined) => !!d && (d.live === "live" || d.live === "preparing");

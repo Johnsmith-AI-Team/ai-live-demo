@@ -328,7 +328,9 @@
     "keepsCurrent": "Keeps current footage",
     "clipMine": "Picked by you",
     "clipAuto": "Picked by the question",
-    "kPkThin": "Product info · {n} thin"
+    "kPkThin": "Product info · {n} thin",
+    "kFillN": "Fill these {n} with AI",
+    "kOpenPk": "Open product info"
   },
   "readyMark": "✓ Ready",
   "fr": {

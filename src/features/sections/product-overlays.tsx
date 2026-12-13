@@ -61,6 +61,7 @@ function Pick() {
     <div key={p.id} className={`s5-pr ${inB(p.id) ? "on" : ""}`} onClick={() => tog(p.id)}>
       <span className={`s5-cb ${inB(p.id) ? "on" : ""} ${d.products.includes(p.id) ? "dis" : ""}`}><Icon n="check" /></span><PImg p={p} cls="s5-pi" />
       <span className="grow"><b data-no-i18n="1">{p.name}</b><span className="small muted" data-no-i18n="1">{`${p.variant || ""}${p.sku ? " · " + p.sku : ""}`}</span></span>{extra}
+      {p.stock === 0 ? <span className="s5-oost"><Icon n="alert" />{t("scripts.oosTag")}</span> : null}
       <span className="num s5-pp">{p.price ? money(p.price) : "—"}</span>
     </div>
   );
@@ -494,7 +495,12 @@ function FindView() {
 export function openFind() { if (ED.dirty) { ED.dirty = false; commitEd(); } openModal(() => <FindView />, "fr-modal"); }
 export function openComp() { openDrawer(() => <Comp />); }
 const isDrawer = () => currentOverlay()?.type === "drawer";
-export function doFix(pid: string, w: string) { const d = cur()!; fixWord(d, pid, w); ED.gen++; save(d); render(); toast(m("scripts.wordReplaced")); }
+export function doFix(pid: string, w: string) {
+  const d = cur()!; fixWord(d, pid, w); ED.gen++; save(d); render(); toast(m("scripts.wordReplaced"));
+  // 走查：敏感词抽屉里最后一个处理完，停一下自己收起，不用再点一次关闭
+  const left = d.products.some((p) => { const s = d.scripts[p]; return !!s && s.enabled && flagged(scriptText(s)).length > 0; });
+  if (isDrawer() && !left) { const ov = currentOverlay(); setTimeout(() => { if (currentOverlay() === ov) closeOverlay(); }, 900); }
+}
 export function doAllow(w: string) { S.allow = [...new Set([...(S.allow || []), w])]; ED.gen++; save(); render(); toast(m("scripts.wordAllowed")); }
 function Comp() {
   useVersion();

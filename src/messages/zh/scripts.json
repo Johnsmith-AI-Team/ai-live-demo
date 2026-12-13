@@ -328,7 +328,9 @@
     "keepsCurrent": "接着播当前画面",
     "clipMine": "你指定的",
     "clipAuto": "按问题挑的",
-    "kPkThin": "商品知识 · {n} 件偏少"
+    "kPkThin": "商品知识 · {n} 件偏少",
+    "kFillN": "AI 补全这 {n} 件",
+    "kOpenPk": "去商品知识页看看"
   },
   "readyMark": "✓ 已就绪",
   "fr": {

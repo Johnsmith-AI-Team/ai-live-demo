@@ -311,10 +311,17 @@ export let S: AppState = undefined as unknown as AppState;
 export function setState(next: AppState) {
   S = next;
 }
+/** 旧版本存在本机的通知还带「复刻」的叫法（第 43 轮起统一叫「你的主播」），读出来时顺手改掉 */
+const OLD_WORDS: Array<[string, string]> = [
+  ["复刻主播训练完成 · Your avatar", "你的主播练好了"], ["复刻主播训练完成", "你的主播练好了"], ["复刻主播", "你的主播"], ["复刻声音", "你的声音"], ["复刻短片段", "片段"],
+  ["Custom avatar ready · Your avatar", "Your host is ready"], ["Your custom host", "Your host"], ["Your custom voice", "Your voice"], ["Cloned clip", "Clip"],
+];
+const reword = <T extends string | undefined>(x: T): T => (x ? (OLD_WORDS.reduce((v, [a, b]) => v.split(a).join(b), x as string) as T) : x);
 export function load() {
   let st: AppState | null = null;
   try { st = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); } catch { st = null; }
   S = !st || st.v !== 1 ? seed("returning") : st;
+  (S.notifications || []).forEach((n) => { n.titleZh = reword(n.titleZh); n.titleEn = reword(n.titleEn); n.descZh = reword(n.descZh); n.descEn = reword(n.descEn); });
   S.drafts.forEach((d) => { if (d.live !== "live" && d.live !== "ended") fitScene(d); });
 }
 
@@ -408,7 +415,7 @@ function syncTrain() {
   const dd = S.drafts.filter((x) => x.host === "you" && x.live !== "live" && x.live !== "ended").sort((a, b) => b.updated - a.updated)[0];
   (S.notifications ||= []).unshift({
     id: "n_tr" + Date.now().toString(36), type: "avatar_ready", read: false, time: "Just now",
-    titleEn: "Your custom host is ready", titleZh: "复刻主播练好了",
+    titleEn: "Your host is ready", titleZh: "你的主播练好了",
     ...(dd
       ? { descEn: `${dd.name} can go live now. Preview it first.`, descZh: `「${dd.name}」可以开播了，先预览一下。`, target: `#/builder/${dd.id}/review` }
       : { descEn: "Training finished. Pick it in Host & voice for your next live.", descZh: "训练完成，在「主播和声音」里就能选。", target: "#/avatars" }),
@@ -455,7 +462,7 @@ function syncVoice() {
   if (!has) (VOICES as unknown as (typeof MY_VOICE)[]).unshift(MY_VOICE);
   if (x.done) return false;
   x.done = true;
-  (S.notifications ||= []).unshift({ id: "n_vo" + Date.now().toString(36), type: "avatar_ready", read: false, time: "Just now", titleEn: "Your custom voice is ready", titleZh: "复刻声音处理好了", descEn: "Pick “My voice” in Host & voice.", descZh: "在「主播和声音」里选「My voice」就能用。", target: "#/avatars/voices" });
+  (S.notifications ||= []).unshift({ id: "n_vo" + Date.now().toString(36), type: "avatar_ready", read: false, time: "Just now", titleEn: "Your voice is ready", titleZh: "你的声音处理好了", descEn: "Pick “My voice” in Host & voice.", descZh: "在「主播和声音」里选「My voice」就能用。", target: "#/avatars/voices" });
   save();
   return true;
 }

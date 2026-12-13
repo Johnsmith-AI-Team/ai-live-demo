@@ -26,7 +26,6 @@
     "stream": "Stream",
     "desktopApp": "Desktop app",
     "autoEnd": "Auto end",
-    "onlyManual": "Only manual start on TikTok",
     "schedStart": "Schedule a start time",
     "whenReady": "Go live when ready",
     "starts": "Starts (your time zone)",
@@ -91,7 +90,10 @@
     "nowSub": "Starts about a minute after you click Go live and checks pass.",
     "clash": "“{name}” on the same shop is set for {time}. A shop can only run one live at a time.",
     "endAtPick": "At a set time",
-    "endAtEarly": "Pick a time at least 10 minutes after the live starts"
+    "endAtEarly": "Pick a time at least 10 minutes after the live starts",
+    "nowSubTk": "TikTok starts manually: click Go live, then finish in the desktop app once checks pass.",
+    "pickShopee": "Starts on schedule",
+    "pickTikTok": "You start it manually"
   },
   "rv": {
     "reviewSchedule": "Review & schedule",
@@ -112,7 +114,7 @@
     "notSince": "Not checked since your last change",
     "notYet": "Not checked yet",
     "weCheck": "We check everything again when you go live.",
-    "runChecks": "Run checks",
+    "runChecks": "Check again",
     "scheduled": "Before it goes live",
     "schedSub": "Everything is set. You can still change things until it starts.",
     "sub": "Everything for this live in one place. Edit any part before you start.",
@@ -147,7 +149,9 @@
     "trainWaitSub": "Everything else is set. Go live once it's done; we'll let you know.",
     "perProd": "Product visuals",
     "perProdN": "{n} custom",
-    "perProdNone": "All general · Customise"
+    "perProdNone": "All general · Customise",
+    "runFirst": "Run checks",
+    "setTime": "Set a time"
   },
   "pv": {
     "title": "Preview",

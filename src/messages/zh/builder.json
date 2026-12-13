@@ -17,9 +17,9 @@
   },
   "now": {
     "title": "改成立即开播？",
-    "body": "会取消原定 {time} 的预约，配置保持不变。",
-    "keep": "保留预约",
-    "go": "取消预约并开播"
+    "body": "会取消原定 {time} 的定时，配置保持不变。",
+    "keep": "保留定时",
+    "go": "取消定时并开播"
   },
   "rail": {
     "title": "直播配置",
@@ -76,7 +76,7 @@
     "lang": "直播语言",
     "affects": "这次改动会影响",
     "affProducts": "商品要从 {platform} 店铺里选",
-    "affTikTok": "TikTok Shop 不能预约，开播时间先保留，切回 Shopee 还在。",
+    "affTikTok": "TikTok Shop 不能定时，开播时间先保留，切回 Shopee 还在。",
     "affVoice": "声音：{name} 说的是 {lang}",
     "affScripts": "{n} 个商品的话术",
     "affQa": "问答回复",

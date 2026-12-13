@@ -79,7 +79,7 @@ function readAll() {
 function pushNotif() {
   S.notifications.unshift({
     id: "n_" + Math.random().toString(36).slice(2, 7), type: "avatar_ready", read: false, time: "Just now",
-    titleEn: "Custom avatar ready · Your avatar", titleZh: "复刻主播训练完成 · Your avatar",
+    titleEn: "Your host is ready", titleZh: "你的主播练好了",
     descEn: "Approved and ready to use in your next live.", descZh: "审核已通过，下一场直播就能用。",
     target: "#/avatars",
   });

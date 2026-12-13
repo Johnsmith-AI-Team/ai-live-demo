@@ -590,7 +590,7 @@ function RunModal() {
 }
 function resRun() {
   const [, id, idx] = route(); const d = anyDraft(id)!, snap = snapOf(d, Number(idx)), ch = resChanges(d, snap);
-  if (!ch.length) { setTips(d, d.id, Number(idx)); save(d); go(`#/builder/${d.id}/review`); toast(msg("result.run.same")); return; }
+  if (!ch.length) { setTips(d, d.id, Number(idx)); save(d); go(`#/builder/${d.id}/review`); toast(d.live === "scheduled" && d.time ? msg("result.run.already", { time: fmtTime(d.time) }) : msg("result.run.same")); return; }
   openModal(() => <RunModal />, "rmodal");
 }
 function resRunRestore() { const [, id, idx] = route(); const d = anyDraft(id)!; applySnap(d, snapOf(d, Number(idx))); setTips(d, d.id, Number(idx)); save(d); closeOverlay(true); go(`#/builder/${d.id}/review`); toast(msg("result.run.restored")); }

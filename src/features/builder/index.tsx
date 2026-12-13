@@ -18,7 +18,7 @@ import type { Draft } from "../../lib/types";
 import { HOSTIMG, Room } from "../create/room";
 import { InteractSection, LaunchSection, openChecks, openGoLive, openPreview, PlatformSection, ProductsSection, ReviewSection, ScriptsSection } from "../sections";
 import { AvatarSection, avatarStats } from "./avatar";
-import { A, b2first, b3goLabel, type BD, CONTENT, cur, goLabel, isLive, rv2Ready, rv3Def, SECS5, UI } from "./data";
+import { A, b2first, b3goLabel, type BD, CONTENT, cur, goLabel, isLive, rv2Ready, rv3Def, rvOpen, SECS5, UI } from "./data";
 import { openPf } from "./platform";
 import { Studio, VisualsSection } from "./visuals";
 import { LastTips } from "./tips";
@@ -192,7 +192,8 @@ function Footer({ d, id }: { d: BD; id: string }) {
   const to = (x: string) => () => go(`#/builder/${d.id}/${x}`);
   let primary: ReactNode;
   if (st === "pre") primary = <button className="btn primary navb" onClick={() => b2ok(id)}><Icon n="check" />{t("builder.foot.looksGood")}</button>;
-  else if (next) primary = <button className="btn primary navb" onClick={to(next.id)}>{t("builder.foot.next", { name: label(next.name) })}<Icon n="chev" /></button>;
+  // 走查：这一节还有事没做完（待完成 / 待修改）时「下一步」降成普通按钮，主按钮留给页面里要做的那件事
+  else if (next) primary = <button className={`btn navb ${st === "todo" || st === "warn" ? "" : "primary"}`} onClick={to(next.id)}>{t("builder.foot.next", { name: label(next.name) })}<Icon n="chev" /></button>;
   else primary = <button className="btn primary navb" onClick={to("review")}>{rv2Ready(d) && d.live !== "live" && d.live !== "scheduled" ? t("builder.foot." + b3goLabel(d)) : t("builder.foot.review")}<Icon n="chev" /></button>;
   if (!next && st !== "pre") {
     if (d.live !== "live" && d.live !== "scheduled") {
@@ -294,7 +295,8 @@ export function BuilderPage({ id, sec, view }: { id: string; sec: string; view?:
   if (s === "script" || (s === "products" && (v === "scripts" || v === "script"))) { s = "scripts"; v = undefined; }
   if (s === "visuals" && view === "studio") return <Studio d={d} />;
   if (!SECS5.some((x) => x.id === s) && s !== "review" && s !== "launch") s = b2first(d);
-  if ((s === "review" || s === "launch") && !rv2Ready(d) && d.live !== "scheduled") s = b2first(d);
+  // 走查：原来有「待确认」的节就进不了汇总页，于是列表点「开播」、汇总页取消定时都会被甩到「主播和声音」；改成只在有待完成 / 待修改时才挡回去
+  if ((s === "review" || s === "launch") && !rvOpen(d) && d.live !== "scheduled") s = b2first(d);
   if (s === "review" || s === "launch") {
     // 总览页：main 里的内容和底栏由 sections 模块出（原型 builder4 rv2Page / rv2Foot）
     const Sec = s === "review" ? ReviewSection : LaunchSection;

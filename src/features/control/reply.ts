@@ -38,7 +38,7 @@ export function fromProduct(pid: string, text: string, ws: string[] = words(text
   let qa = null as (typeof k.qa)[number] | null, sc = 0;
   k.qa.forEach((x) => { const v = score(ask, x.q); if (v > sc) { sc = v; qa = x; } });
   if (qa && sc >= 50) return (qa as (typeof k.qa)[number]).a;
-  if (/how much|price|cost|\$/i.test(text) && p.price) return `It’s ${money(p.price)} today.`;
+  if (/how much|price|cost|\$/i.test(text) && p.price) return p.stock === 0 ? `It’s ${money(p.price)}, but it’s sold out right now.` : `It’s ${money(p.price)} today.`;
   if (/\b(colou?rs?|black|white|size|sizes|come in|variant)\b/i.test(text) && p.variant) { const v = p.variant.replace(/\s*·\s*/g, ", "); return `This one is ${v.charAt(0).toLowerCase() + v.slice(1)}.`; }
   if (!k.points.length) return null;
   const hit = (x: string) => words(x).filter((w) => ask.some((y) => y.slice(0, 5) === w.slice(0, 5))).length;

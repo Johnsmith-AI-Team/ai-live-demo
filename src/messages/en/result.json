@@ -289,7 +289,8 @@
     "restore": "Restore this setup",
     "same": "Same setup as this live. Pick a time to go live.",
     "restored": "Setup restored. Pick a time to go live.",
-    "copied": "Copy created with this setup"
+    "copied": "Copy created with this setup",
+    "already": "Already scheduled for {time}, with the same setup."
   },
   "stripEm": "{lead}",
   "bandTitle": "{name} · {a}–{b} min",

@@ -60,9 +60,10 @@ export function ProductsSection({ d }: { d: Draft; view?: string }) {
   return (
     <>
       <Head title={tx.label("Products")} desc="">
-        <button className="btn primary" onClick={() => openPick()}><Icon n="plus" />{t("scripts.addProducts")}</button>
+        {/* 走查：没商品时空状态里已有「添加商品」，页头不重复；示例商品时主按钮让给提示条上的那一个 */}
+        {d.products.length ? <button className={`btn ${d.sample ? "" : "primary"}`} onClick={() => openPick()}><Icon n="plus" />{t("scripts.addProducts")}</button> : null}
       </Head>
-      <OwnClipHint d={d} />
+      {d.sample ? null : <OwnClipHint d={d} />}
       <div className="s5-pane" data-t="products"><ProductsTab d={d} tx={tx} /></div>
     </>
   );

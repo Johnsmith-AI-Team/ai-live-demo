@@ -26,7 +26,6 @@
     "stream": "推流方式",
     "desktopApp": "桌面客户端",
     "autoEnd": "自动关播",
-    "onlyManual": "TikTok 只能手动开播",
     "schedStart": "定一个开播时间",
     "whenReady": "准备好就开播",
     "starts": "开播时间（你的时区）",
@@ -91,7 +90,10 @@
     "nowSub": "点「立即开播」后，检查通过就开始，大约 1 分钟。",
     "clash": "同一店铺的「{name}」也定在 {time}，同一时间只能开一场。",
     "endAtPick": "指定时间",
-    "endAtEarly": "关播时间要比开播晚至少 10 分钟"
+    "endAtEarly": "关播时间要比开播晚至少 10 分钟",
+    "nowSubTk": "TikTok 只能手动开：点「立即开播」，检查通过后到桌面客户端里开。",
+    "pickShopee": "可定时，到点自动开播",
+    "pickTikTok": "到点提醒，手动开播"
   },
   "rv": {
     "reviewSchedule": "检查和定时",
@@ -147,7 +149,9 @@
     "trainWaitSub": "别的都配好了，练好就能开播，到时会通知你",
     "perProd": "单品画面",
     "perProdN": "{n} 件专属",
-    "perProdNone": "都用通用 · 去定制"
+    "perProdNone": "都用通用 · 去定制",
+    "runFirst": "现在检查",
+    "setTime": "定个时间"
   },
   "pv": {
     "title": "预览",
@@ -184,12 +188,12 @@
     "paused": "已暂停小窗试播，释放推流资源"
   },
   "ck": {
-    "beforeSched": "预约前检查",
+    "beforeSched": "定时前检查",
     "beforeGo": "开播前检查",
     "checking": "检查中…",
     "schedLive": "定时开播",
     "goNow": "立即开播",
-    "schedAnyway": "仍然预约",
+    "schedAnyway": "仍然定时",
     "goAnyway": "仍然开播",
     "run_sections": "各节配置",
     "run_shop": "店铺与授权",
@@ -301,13 +305,13 @@
   },
   "go": {
     "future": "请选一个未来的时间",
-    "scheduled": "已预约，店铺时间 {time} 开播",
+    "scheduled": "已定时，店铺时间 {time} 开播",
     "howStream": "用什么方式推流？",
     "start": "确认开始直播",
     "nowTitle": "改成立即开播？",
-    "nowSub": "会取消原定 {time} 的预约，配置保持不变。",
-    "keep": "保留预约",
-    "cancelAndGo": "取消预约并开播",
+    "nowSub": "会取消原定 {time} 的定时，配置保持不变。",
+    "keep": "保留定时",
+    "cancelAndGo": "取消定时并开播",
     "cancelled": "已取消定时"
   }
 }

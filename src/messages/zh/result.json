@@ -289,7 +289,8 @@
     "restore": "恢复这套配置",
     "same": "配置和这场直播一样，选个时间开播吧。",
     "restored": "配置已恢复，选个时间开播吧。",
-    "copied": "已用这套配置创建副本"
+    "copied": "已用这套配置创建副本",
+    "already": "这场已定在 {time} 开播，配置和上次一样。"
   },
   "stripEm": "{lead}",
   "bandTitle": "{name} · 第 {a}–{b} 分钟",

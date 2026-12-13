@@ -31,13 +31,15 @@ function events(): Ev[] {
   return ev.sort((a, b) => a.t - b.t);
 }
 const evAct = (e: Ev) => (e.kind === "live" || e.kind === "error" ? `go:#/control/${e.d.id}` : e.kind === "ended" ? `go:#/result/${e.d.id}/${Math.max(0, (e.d.sessions || []).indexOf(e.s!))}` : `qv:${e.d.id}`);
+/** 已定时、但还有要修改的（敏感词、商品下架……）：到点开不了，和首页、列表一样标「待修改」 */
+const fix = (e: Ev) => e.kind === "scheduled" && !readiness(e.d).ready;
 const dayStart = (dt: Date | number) => { const x = new Date(dt); x.setHours(0, 0, 0, 0); return x; };
 const clock = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" });
 
 function EvBtn({ e }: { e: Ev }) {
   return (
-    <button className={`cal-ev ${e.kind === "planned" ? `scheduled s2-planned ${missed(e.d) ? "pl-missed" : ""}` : e.kind}`} onClick={(x) => { x.stopPropagation(); runAct(evAct(e)); }} title={e.d.name}>
-      {e.kind === "planned" ? <Icon n="bell" cls="pl-evi" /> : null}<span className="num">{clock(e.t)}</span>{` ${e.d.name}`}
+    <button className={`cal-ev ${e.kind === "planned" ? `scheduled s2-planned ${missed(e.d) ? "pl-missed" : ""}` : e.kind}${fix(e) ? " cal-fix" : ""}`} onClick={(x) => { x.stopPropagation(); runAct(evAct(e)); }} title={e.d.name}>
+      {e.kind === "planned" ? <Icon n="bell" cls="pl-evi" /> : fix(e) ? <Icon n="alert" cls="pl-evi" /> : null}<span className="num">{clock(e.t)}</span>{` ${e.d.name}`}
     </button>
   );
 }
@@ -94,6 +96,7 @@ export function CalendarPage() {
   const upcoming = ev.filter((e) => e.kind !== "ended" && e.kind !== "error" && e.t >= now() - 6 * 3600e3);
   const upLabel = (e: Ev) => (e.kind === "live" ? <span className="pill dark"><span className="d" />{t("lists.st.live")}</span>
     : e.kind === "planned" ? <LiveCell d={e.d} />
+    : fix(e) ? <span className="sdot warn"><i />{t("home.needsFix")}</span>
     : <span className="sdot s2-sched"><i />{t("lists.st.scheduled")}</span>);
   const setView = (v: string) => { S.calView = v; save(); render(); };
 

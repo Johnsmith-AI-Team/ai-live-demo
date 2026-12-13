@@ -1,0 +1,25 @@
+/* 第 44 轮（核心流程走查）：定时页直接选平台、日历「待修改」、选品窗口「没库存」、互动步就地补商品知识 */
+
+/* 定时页：还没选平台时，两个平台直接摆出来 */
+.pf-pk .pf-pks{margin-top:14px}
+.option.b3pf.pf-pko{align-items:center;animation:oh-in .36s var(--s5-ease, ease) both;animation-delay:calc(var(--i, 0) * 60ms);transition:border-color .18s,box-shadow .18s,transform .18s var(--s5-spring, ease)}
+.option.b3pf.pf-pko>.ico{width:16px;height:16px;flex:none;color:var(--faint);transition:transform .2s var(--s5-spring, ease),color .2s}
+.option.b3pf.pf-pko:hover{border-color:var(--fg);box-shadow:0 6px 18px rgb(0 0 0 / 6%);transform:translateY(-1px)}
+.option.b3pf.pf-pko:hover>.ico{transform:translateX(3px);color:var(--fg)}
+.option.b3pf.pf-pko:active{transform:scale(.99)}
+
+/* 日历：已定时但还有要修改的 */
+.cal-ev.scheduled.cal-fix{border-color:var(--warn-bd);background:var(--warn-bg);color:var(--warn)}
+
+/* 选品窗口：没库存 */
+.s5-oost{display:inline-flex;align-items:center;gap:4px;flex:none;padding:2px 8px;border-radius:99px;background:var(--warn-bg);color:var(--warn);font-size:11.5px;font-weight:600;white-space:nowrap}
+.s5-oost .ico{width:11px;height:11px}
+
+/* 互动步：商品知识偏少的 chip 现在是按钮（点开就地补） */
+button.s6-kc{cursor:pointer;font-family:inherit}
+button.s6-kc .ico:last-child{width:11px;height:11px;margin-left:-2px;opacity:.7;transition:transform .2s}
+button.s6-kc[aria-expanded="true"] .ico:last-child,button.s6-kc:hover .ico:last-child{transform:translateY(1px)}
+
+@media (prefers-reduced-motion:reduce){
+  .option.b3pf.pf-pko{animation:none;transition:none}
+}

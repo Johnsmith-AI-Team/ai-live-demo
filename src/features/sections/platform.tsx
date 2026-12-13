@@ -5,6 +5,7 @@
 import { flushSync } from "react-dom";
 import { Fragment } from "react";
 import { Icon } from "../../components/icon";
+import { Plat } from "../../components/plat";
 import { runAct } from "../../lib/actions";
 import { m, uiLocale, useTx } from "../../lib/i18n";
 import { bagCount, bagExtra, clashOf, defEnd, endAtOf, fmtTime, liveIdOf, prodOf } from "../../lib/model";
@@ -88,8 +89,17 @@ export function PlatformSection({ d }: { d: Draft; view?: string }) {
   const head = <Head title={label("Schedule & live settings")} desc={t("launch.pf.desc")} />;
   if (d.platform && isLive(d)) return <>{head}<div className="b3stack"><Locked d={d} /></div></>;
   const conn = d.platform && S.conn[d.platform];
+  // 走查：没选平台时不再只给一个按钮，两个平台直接摆出来，各写一句「怎么开播」，点了就选好
   const top = !d.platform ? (
-    <div className="card pad b3conn"><div className="grow"><b className="h-card">{t("launch.pf.choosePf")}</b></div><button className="btn primary" onClick={() => runAct("s3Pf")}>{t("launch.pf.pfShop")}</button></div>
+    <div className="card pad pf-pk"><b className="h-card">{t("launch.pf.choosePf")}</b>
+      <div className="s3-pfs pf-pks">{(["Shopee", "TikTok"] as const).map((p, i) => (
+        <button key={p} className="option b3pf pf-pko" style={{ ["--i" as string]: i }} onClick={() => runAct("s3PfPick:" + p)}>
+          <div className="grow"><b><Plat name={p} label={PLAT_LABEL(p)} size={18} /></b>
+            <div className="small muted">{`${S.conn[p] ? S.conn[p]!.shop : t("builder.pf.notConnected")} · ${t(p === "Shopee" ? "launch.pf.pickShopee" : "launch.pf.pickTikTok")}`}</div></div>
+          <Icon n="chev" />
+        </button>
+      ))}</div>
+    </div>
   ) : conn && d.shop ? null : conn ? (
     <div className="card pad b3conn"><div className="grow"><b className="h-card">{t("launch.pf.noShop")}</b></div><button className="btn primary" onClick={() => runAct("s3Pf")}>{t("launch.pf.pfShop")}</button></div>
   ) : (
@@ -125,7 +135,7 @@ export function PlatformSection({ d }: { d: Draft; view?: string }) {
                 <div className="s7-tz"><Icon n="globe" /><span>{`${t("launch.pf.shopTime")} · ${tzOf(d)[0]} (${tzOf(d)[2]})`}</span><b data-no-i18n="1">{d.planTime ? inTz(d.planTime, d) : ""}</b></div>
                 <PlanCk d={d} />
               </div>
-            ) : <p className="small muted" style={{ marginTop: 10 }}>{t("launch.pf.nowSub")}</p>}
+            ) : <p className="small muted" style={{ marginTop: 10 }}>{t(S.runtime !== "electron" ? "launch.pf.nowSubTk" : "launch.pf.nowSub")}</p>}
           </div>
           <div className="card pad"><b className="h-card">{t("launch.pf.settingsOf", { pf: PLAT_LABEL(d.platform) })}</b>
             <div className="grid-2" style={{ marginTop: 14 }}>
@@ -133,14 +143,14 @@ export function PlatformSection({ d }: { d: Draft; view?: string }) {
               <div className="field"><label>{t("launch.pf.topic")}</label><Select value={pfTopic} onChange={(v) => { pfTopic = v; repaint(); }} options={[{ v: "home", l: t("launch.pf.tHome") }, { v: "beauty", l: t("launch.pf.tBeauty") }, { v: "elec", l: t("launch.pf.tElec") }]} /></div>
               <div className="field"><label>{t("launch.pf.whoComment")}</label><Select value={pfAud} onChange={(v) => { pfAud = v; repaint(); }} options={[{ v: "all", l: t("launch.pf.everyone") }, { v: "fans", l: t("launch.pf.followers") }]} /></div>
             </div></div>
-        </div>
         {S.runtime !== "electron" ? (
           <div className="card pad s7-st web"><span className="s7-sti"><Icon n="laptop" /></span><div className="grow"><b className="h-card">{t("launch.pf.streamDesk")}</b><p className="small muted">{t("launch.pf.goesDesk")}</p></div>
             <button className="btn" onClick={() => openDesktopHandoff("tiktok_live", () => render())}><Icon n="external" />{t("launch.pf.openDesk")}</button></div>
         ) : (
           <div className="card pad s7-st"><div className="s7-ch"><b className="h-card">{t("launch.pf.stream")}</b><span className="pill"><Icon n="laptop" />{t("launch.pf.desktopApp")}</span></div><StreamFields d={d} /></div>
         )}
-        <div className="card pad s7-endc"><div className="s7-ch"><b className="h-card">{t("launch.pf.autoEnd")}</b><span className="small muted">{t("launch.pf.onlyManual")}</span></div><EndsField d={d} /></div>
+        <div className="card pad s7-endc"><div className="s7-ch"><b className="h-card">{t("launch.pf.autoEnd")}</b></div><EndsField d={d} /></div>
+        </div>
       </>
     );
   }
@@ -259,6 +269,12 @@ function Locked({ d }: { d: Draft }) {
       <div className="card pad s7-endc"><div className="s7-ch"><b className="h-card">{t("launch.pf.autoEnd")}</b><span className="small muted" data-no-i18n="1">{endsText(d, t)}</span></div><button className="btn" onClick={() => openEnds(d)}><Icon n="clock" />{t("launch.pf.changeEnd")}</button></div>
     </>
   );
+}
+/** 汇总页用：关播设置的原话（1 小时后 / 所有商品讲完 3 遍后 / 指定的时间） */
+export function endsLabel(d: Draft, t: ReturnType<typeof useTx>["t"]) {
+  const e = endsOf(d), at = endAtOf(e);
+  if (at !== null) return fmtTime(at);
+  return t("launch.pf." + (ENDS.find(([k]) => k === e) || ENDS[ENDS.length - 1]!)[1]);
 }
 export function endsText(d: Draft, t: ReturnType<typeof useTx>["t"]) {
   const e = endsOf(d);

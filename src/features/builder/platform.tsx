@@ -126,4 +126,6 @@ export function openPf(d: BD) {
   openDrawer(() => <PfDrawer />);
 }
 registerAction("s3Pf", () => { const d = cur(); if (d) openPf(d); });
+// 定时页空状态上直接选平台（不开抽屉）
+registerAction("s3PfPick", (p) => { const d = cur(); if (d && (p === "Shopee" || p === "TikTok")) pickPlatform(d, p); });
 registerAction("connectFor", (id) => { const d = cur(); if (d && d.id === id) runConnect(d); });

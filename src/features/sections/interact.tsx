@@ -8,13 +8,15 @@ import { INTERACTION_MODES, qaSeed, samplesOf, SCRIPTS } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
 import { cloneOn, prodOf, qaPick } from "../../lib/model";
 import { runAct } from "../../lib/actions";
-import { closeOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
+import { closeOverlay, openMenu, openModal, redrawOverlay, toast } from "../../lib/overlay";
+import { go } from "../../lib/router";
 import { render, repaint, save, useApp, useVersion } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { cur, reduceM } from "./core";
 import { CloseX, Head, PImg, Sw } from "./ui";
 import { ClipCell } from "../builder/art";
 import { ProdPick } from "./prod-pick";
+import { fillKnow } from "./basis";
 import { downloadCsv, kb, kFull } from "../library/kb-data";
 
 /* ---------- 本场问答数据（与中控台的自动回复共用 d.qa / d.rules） ---------- */
@@ -78,7 +80,12 @@ function KnowStrip({ d }: { d: Draft }) {
   return (
     <div className="s6-know">
       <span className="small muted">{t("scripts.ia.kUses")}</span>
-      {items.map(([ic, href, l, ok, warn]) => <a key={href} className={`s6-kc ${warn ? "thin" : ok ? "" : "none"}`} href={href}><Icon n={warn ? "alert" : ic} /><span>{l}</span></a>)}
+      {items.map(([ic, href, l, ok, warn]) => (warn
+        ? <button key={href} className="s6-kc thin" onClick={(e) => openMenu(e.currentTarget, [
+          { label: <span className="s5-mi"><Icon n="sparkle" /><span>{t("scripts.ia.kFillN", { n: thin })}</span></span>, on: () => { fillKnow(d.products.filter((p) => !kFull(p))); } },
+          { label: <span className="s5-mi"><Icon n="external" /><span>{t("scripts.ia.kOpenPk")}</span></span>, on: () => go(href) },
+        ])}><Icon n="alert" /><span>{l}</span><Icon n="chevd" /></button>
+        : <a key={href} className={`s6-kc ${ok ? "" : "none"}`} href={href}><Icon n={ic} /><span>{l}</span></a>))}
     </div>
   );
 }

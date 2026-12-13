@@ -15,7 +15,8 @@ import { onStopAudio, stopAudio } from "../library/audio";
 import type { Draft } from "../../lib/types";
 import { Phone } from "../control/bits";
 import { PLAT_LABEL } from "./core";
-import { cancelSchedule, ckSig, openChecks } from "./golive";
+import { cancelSchedule, ckSig, openChecks, openGoLive } from "./golive";
+import { endsLabel } from "./platform";
 import { go } from "../../lib/router";
 import { promptsText, qaOf } from "./interact";
 import { PImg } from "./ui";
@@ -136,14 +137,18 @@ export function ReviewSection({ d }: { d: Draft; view?: string }) {
   } else {
     chk = (
       <div className="card pad rv2chk s6-re"><span className="rvok"><Icon n="refresh" /></span><b>{t(ck ? "launch.rv.notSince" : "launch.rv.notYet")}</b>
-        <span className="grow small muted">{t("launch.rv.weCheck")}</span><button className="btn sm" onClick={() => openChecks()}>{t("launch.rv.runChecks")}</button></div>
+        <span className="grow small muted">{t("launch.rv.weCheck")}</span><button className="btn sm" onClick={() => openChecks()}>{t(ck ? "launch.rv.runChecks" : "launch.rv.runFirst")}</button></div>
     );
   }
   const last = SECS[SECS.length - 1]!;
+  // 走查：这一页就是「检查并开播」，底栏要有开播这个动作；没经过定时设置的新商家也能在这里看到可以定时间
+  const canGo = !sched && d.live !== "live" && d.live !== "preparing" && !(d.live === "error" && !!d.prep);
+  const timed = d.platform === "TikTok" ? !!d.planTime : d.timing === "schedule";
+  const gl = d.platform === "Shopee" && d.timing === "schedule" ? "scheduleLive" : "goLiveNow";
   /* 原型 builder5：这张卡按清单顺序放最后 */
   const planCard = (
           <Card d={d} sec="platform" title={t("launch.rv.plan")}>
-            <Dl rows={[[t("launch.rv.platform"), <Plat key="p" name={d.platform} label={PLAT_LABEL(d.platform)} empty="" />], [t("launch.rv.shop"), d.shop || ""], [t("launch.rv.starts"), when], [t("launch.rv.ends"), t("launch.pf.end120")], [t("launch.rv.title"), (d.roomTitle as string) || d.name]]} />
+            <Dl rows={[[t("launch.rv.platform"), <Plat key="p" name={d.platform} label={PLAT_LABEL(d.platform)} empty="" />], [t("launch.rv.shop"), d.shop || ""], [t("launch.rv.starts"), when], [t("launch.rv.ends"), endsLabel(d, t)], [t("launch.rv.title"), (d.roomTitle as string) || d.name]]} />
           </Card>
   );
   return (
@@ -173,7 +178,9 @@ export function ReviewSection({ d }: { d: Draft; view?: string }) {
       </div>
       </div>
       <footer className="f4 b3f"><button className="btn navb" onClick={() => go(`#/builder/${d.id}/${last.id}`)}><Icon n="back" />{t("launch.rv.back")}</button><div className="grow" />
-        {sched ? <><button className="btn navb" onClick={() => cancelSchedule(d)}>{t("launch.rv.cancelSched")}</button><button className="btn primary navb" onClick={() => go(`#/builder/${d.id}/platform`)}>{t("launch.rv.changeTime")}</button></> : null}</footer>
+        {sched ? <><button className="btn navb" onClick={() => cancelSchedule(d)}>{t("launch.rv.cancelSched")}</button><button className="btn primary navb" onClick={() => go(`#/builder/${d.id}/platform`)}>{t("launch.rv.changeTime")}</button></> : null}
+        {canGo ? <><button className="btn navb" onClick={() => go(`#/builder/${d.id}/platform`)}><Icon n="clock" />{t(timed ? "launch.rv.changeTime" : "launch.rv.setTime")}</button>
+          <button className="btn primary navb" onClick={() => openGoLive(d)}><Icon n={gl === "scheduleLive" ? "calendar" : "video"} />{t("builder.top." + gl)}</button></> : null}</footer>
     </>
   );
 }
