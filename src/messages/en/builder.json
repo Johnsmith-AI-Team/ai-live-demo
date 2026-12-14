@@ -54,11 +54,8 @@
     "marked": "Marked as checked"
   },
   "live": {
-    "now": "Live now",
-    "starting": "Starting",
     "nextRound": "Edits apply from the next round",
     "locked": "Platform, shop, language, host, voice and product list are locked",
-    "back": "Back to live control",
     "savedNext": "Saved · the host uses it from the next round",
     "lockAv": "Host and voice are locked while live",
     "lockPf": "Platform, shop and language are locked while live"

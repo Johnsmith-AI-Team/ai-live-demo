@@ -95,14 +95,17 @@ main.s7-m .s7-in {
 }
 
 main.s7-m .s7-cg {
+  /* 手机按窗口高度定大小，左栏宽度跟着它走；窗口矮的时候左栏也留够两个按钮和状态行的宽度 */
+  --phw: clamp(208px, calc((100vh - 292px) * .5625), 288px);
+
   flex: 1;
-  grid-template-columns: 296px minmax(0, 1fr);
+  grid-template-columns: max(calc(var(--phw) + 44px), 316px) minmax(0, 1fr);
   gap: 14px;
   align-items: stretch;
   min-height: 0;
 }
 
-/* 左栏：画面、正在讲什么、两个按钮、推流状态 */
+/* 左栏：画面、两个按钮、推流状态 */
 main.s7-m .s7-vw {
   position: relative;
   top: auto;
@@ -112,15 +115,7 @@ main.s7-m .s7-vw {
 }
 
 main.s7-m .s7-ph .phone {
-  width: clamp(196px, calc((100vh - 352px) * .5625), 252px);
-}
-
-.s7-vw .s7-np {
-  padding: 0 4px;
-}
-
-.s7-vw .s7-np b {
-  font-size: 14.5px;
+  width: var(--phw);
 }
 
 .s7-hl {
@@ -148,6 +143,7 @@ main.s7-m .s7-ph .phone {
 }
 
 .s7-hl .s7-kv > b {
+  overflow: hidden;
   font-weight: 550;
 }
 
@@ -172,10 +168,7 @@ main.s7-m .s7-mts {
 
 main.s7-m .s7-mt {
   position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 3px 8px;
-  align-items: baseline;
+  gap: 3px;
   padding: 12px 18px 13px;
   border: 0;
   border-radius: 0;
@@ -193,19 +186,13 @@ main.s7-m .s7-mt {
 }
 
 .s7-mt > span {
-  grid-area: 1 / 1;
-}
-
-.s7-mt > i {
-  grid-area: 1 / 2;
-  justify-self: start;
-  max-width: 100%;
-  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   white-space: nowrap;
 }
 
 main.s7-m .s7-mt > b {
-  grid-area: 2 / 1 / auto / -1;
   font-size: 24px;
   line-height: 1.15;
 }
@@ -221,6 +208,12 @@ main.s7-m .s7-cmc {
   flex-direction: column;
   min-height: 0;
   overflow: hidden;
+}
+
+/* 商品少的时候讲解顺序这张卡跟着内容收短，不留一大块空白 */
+.s7-ord {
+  align-self: start;
+  max-height: 100%;
 }
 
 .s7-mid .s7-ch {
@@ -279,23 +272,43 @@ main.s7-m .s7-or .grow {
 main.s7-m .s7-or .grow > span {
   grid-area: 2 / 3;
   justify-self: start;
+  max-width: 100%;
+  overflow: hidden;
   line-height: 26px;
-  transition: opacity .2s ease;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.s7-or:hover .grow > span {
-  opacity: 0;
+main.s7-m .s7-or .grow > .s7-ont {
+  color: var(--live);
+  font-weight: 600;
 }
 
+main.s7-m .s7-or .grow > .s7-ont.pz {
+  color: var(--muted);
+}
+
+/* 悬停才出现的按钮盖在价格上面，左边渐隐，放不下时不会和文字叠在一起 */
 main.s7-m .s7-or .s7-oa {
   grid-area: 2 / 3;
   justify-self: end;
   min-height: 26px;
+  padding-left: 28px;
+  background: linear-gradient(90deg, rgb(240 240 237 / 0%), var(--subtle) 24px);
 }
 
-main.s7-m .s7-or.now .s7-oa {
-  justify-content: space-between;
-  justify-self: stretch;
+main.s7-m .s7-or.done:hover,
+main.s7-m .s7-or.done:has(:focus-visible) {
+  opacity: 1;
+}
+
+/* 用键盘走到行内按钮时和鼠标悬停一样显示出来 */
+main.s7-m .s7-or:has(:focus-visible) {
+  background: var(--subtle);
+}
+
+main.s7-m .s7-or:has(:focus-visible) .s7-oa {
+  opacity: 1;
 }
 
 main.s7-m .s7-or.now {
@@ -377,6 +390,34 @@ main.s7-m .s7-feed {
   min-width: 0;
 }
 
+.s7-missb {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 6px 0 10px;
+  border: 1px solid var(--warn-bd);
+  border-radius: 999px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter .2s ease;
+}
+
+.s7-missb:hover {
+  filter: brightness(.97);
+}
+
+.s7-missb .ico {
+  width: 12px;
+  height: 12px;
+}
+
 .s7-mode {
   display: inline-flex;
   align-items: center;
@@ -419,10 +460,6 @@ main.s7-m .s7-feed {
   main.s7-m .s7-feed {
     flex: none;
     max-height: 380px;
-  }
-
-  .s7-mt > i {
-    display: none;
   }
 }
 
@@ -525,11 +562,17 @@ main.s7-m .s7-feed {
 }
 
 /* ---------- 正在开播：一张卡，摆在页面中间 ---------- */
-.s7-in:has(> .s7-prep) {
+.s7-in:has(> .s7-prep),
+.s7-in:has(> .s7-empty) {
   display: flex;
   align-items: center;
   justify-content: center;
   padding-bottom: 8vh;
+}
+
+main.s7-m .s7-empty {
+  margin: 0;
+  padding-bottom: 6vh;
 }
 
 main.s7-m .s7-prep {

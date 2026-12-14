@@ -8,7 +8,8 @@
     "watching": "● 1.2k watching",
     "noPlatform": "No platform",
     "sample": "Sample",
-    "link": "Link {n}"
+    "link": "Link {n}",
+    "watchingN": "● {n} watching"
   },
   "steps": {
     "auth": "Checking shop authorization",
@@ -91,8 +92,6 @@
     "comments": "Comments",
     "answered": "Reply rate"
   },
-  "xiaoxiao": "Johnsmith.ai",
-  "nowPresenting": "Now presenting",
   "resume": "Resume",
   "pause": "Pause host",
   "next": "Next product",
@@ -101,9 +100,7 @@
   "orderMeta": "Round {n} · {k} products",
   "st": {
     "presented": "Presented",
-    "now": "Now",
-    "upNext": "Up next",
-    "later": "Later"
+    "upNext": "Up next"
   },
   "presentingNow": "Presenting now",
   "presentNow": "Present now",
@@ -112,9 +109,7 @@
   "popShort": "Pop up",
   "comments": "Comments",
   "answeredOf": "{ok} of {n} answered",
-  "sys": "Host status",
   "system": "System",
-  "runSheet": "Running order",
   "heartbeat": "Desktop app",
   "every5": "connected",
   "sAgo": "{n} s ago",
@@ -123,14 +118,9 @@
   "stable": "Stable",
   "bagPop": "Shopping bag",
   "popped": "Popped {name} · {n} s ago",
-  "ready": "Ready",
-  "replies": "Replies",
-  "pfReports": "What {pf} reports",
-  "liveStatus": "Live status",
   "testLive": "Test live",
   "liveRoom": "Live room",
   "liveSession": "Live session",
-  "viewersNow": "Viewers now",
   "synced": "Synced",
   "autoEnd": "Auto end",
   "change": "Change time",
@@ -199,5 +189,6 @@
   "nProds": "{n} products",
   "roundN": "Round {n} started",
   "clipTo": "Footage",
-  "pausedRow": "Paused"
+  "pausedRow": "Paused",
+  "unanswered": "{n} unanswered"
 }

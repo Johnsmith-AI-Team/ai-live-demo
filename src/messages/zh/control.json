@@ -8,7 +8,8 @@
     "watching": "● 1.2k 人在看",
     "noPlatform": "未选平台",
     "sample": "示例",
-    "link": "{n} 号链接"
+    "link": "{n} 号链接",
+    "watchingN": "● {n} 人在看"
   },
   "steps": {
     "auth": "校验店铺授权",
@@ -91,8 +92,6 @@
     "comments": "评论",
     "answered": "回复率"
   },
-  "xiaoxiao": "Johnsmith.ai",
-  "nowPresenting": "正在讲解",
   "resume": "继续",
   "pause": "暂停主播",
   "next": "切换下一品",
@@ -101,9 +100,7 @@
   "orderMeta": "第 {n} 轮 · {k} 个商品",
   "st": {
     "presented": "已讲解",
-    "now": "当前",
-    "upNext": "待讲解",
-    "later": "稍后讲解"
+    "upNext": "待讲解"
   },
   "presentingNow": "讲解中",
   "presentNow": "立即讲解",
@@ -112,9 +109,7 @@
   "popShort": "弹购物袋",
   "comments": "评论",
   "answeredOf": "已回复 {ok} / {n}",
-  "sys": "主播运行状态",
   "system": "系统",
-  "runSheet": "讲解顺序",
   "heartbeat": "桌面端",
   "every5": "已连接",
   "sAgo": "{n} 秒前",
@@ -123,14 +118,9 @@
   "stable": "稳定",
   "bagPop": "购物袋弹出",
   "popped": "已弹 {name} · {n} 秒前",
-  "ready": "已就绪",
-  "replies": "回复",
-  "pfReports": "{pf} 平台状态",
-  "liveStatus": "直播状态",
   "testLive": "测试直播",
   "liveRoom": "直播间",
   "liveSession": "场次",
-  "viewersNow": "当前观看",
   "synced": "同步",
   "autoEnd": "自动关播",
   "change": "改时间",
@@ -199,5 +189,6 @@
   "nProds": "{n} 个商品",
   "roundN": "开始第 {n} 轮讲解",
   "clipTo": "画面切到",
-  "pausedRow": "已暂停"
+  "pausedRow": "已暂停",
+  "unanswered": "{n} 条未回复"
 }

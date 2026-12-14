@@ -1,10 +1,10 @@
 "use client";
 
 /* 中控台（#/control/<id>，原型 v15-s7.js「4. 中控台」）：和配置页同一套外壳；
-   准备中 → 分步进度（失败时单步重试）；直播中 → 左栏手机画面和推流状态，右边一行指标、讲解顺序、评论；自动关播在顶栏时钟旁；其余状态给一张说明卡。 */
+   准备中 → 分步进度（失败时单步重试）；直播中 → 左栏手机画面、暂停 / 下一品和推流状态，右边一行指标、讲解顺序、评论；自动关播在顶栏时钟旁；其余状态给一张说明卡。 */
 import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "../../components/icon";
-import { Plat } from "../../components/plat";
+import { Plat, PlatMark } from "../../components/plat";
 import { brkAfter, stratOf } from "../sections/product-overlays";
 import { BREAKS } from "../builder/art";
 import { registerAction, runAct } from "../../lib/actions";
@@ -48,9 +48,14 @@ const poolOf = (d: Draft): [string, string][] => {
 function ctSeed(d: Draft) {
   if (CT.did === d.id) return;
   Object.assign(CT, { did: d.id, feed: [], k: 0, pop: null, t: 0, to: null });
+  SAY.v = "";
   poolOf(d).slice(0, 3).forEach(([u, q]) => { const r = reply(d, u, q); CT.feed.unshift(Object.assign({ k: CT.k++, u, q, st: "ok" as const }, r)); });
 }
 const comments = () => CT.feed.filter((c) => !c.sys);
+/** 评论框里还没发出去的那句：暂停、切商品会整页重绘，输入框重新挂载时接着用 */
+const SAY = { v: "" };
+/** 手机画面右上角的观看人数，和指标条是同一个数 */
+const kfmt = (n: number) => (n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n));
 const okCount = () => comments().filter((c) => c.st === "ok" && c.kind !== "none").length;
 const SRC: Record<string, string> = { qa: "qa", ai: "ai", talk: "talk", fb: "fb", none: "none", human: "human" };
 
@@ -107,7 +112,8 @@ function FeedRow({ c, now: cutNow }: { c: FeedItem; now?: boolean }) {
 /** 评论区底部：人工回复某条评论，或者让主播临时插播一句。都排在当前这句之后（规则设成「马上打断」时立刻播） */
 function SayBox({ d }: { d: Draft }) {
   const { t } = useTx();
-  const [v, setV] = useState("");
+  const [v, setV0] = useState(SAY.v);
+  const setV = (x: string) => { SAY.v = x; setV0(x); };
   const to = CT.to === null ? null : CT.feed.find((c) => c.k === CT.to) || null;
   const cutNow = rulesOf(d).cut === "now";
   const send = () => {
@@ -190,6 +196,7 @@ function LiveView({ d }: { d: Draft }) {
       if (!x || x.live !== "live") { clearInterval(timer); return; }
       n++;
       if (n % 3 === 0) CT.v = Math.max(300, CT.v + Math.round((Math.random() - 0.35) * 40));
+      if (n % 4 === 1) CT.likes += Math.floor(Math.random() * 7);
       if (n % 6 === 3) {
         const pool = poolOf(x), [u, q] = pool[CT.k % pool.length]!;
         const c: FeedItem = { k: CT.k++, u, q, st: "wait", fresh: true }; CT.feed.unshift(c);
@@ -202,9 +209,12 @@ function LiveView({ d }: { d: Draft }) {
   }, [d.id]);
   const pf = PF(d), q = queueOf(d);
   if (CTL.idx >= q.length) CTL.idx = 0;
-  const pid = q[CTL.idx]!, p = prodOf(pid)!, bagOff = d.bag === false && pf === "Shopee";
+  const pid = q[CTL.idx]!, bagOff = d.bag === false && pf === "Shopee";
   const ok = okCount();
-  const metric = (l: string, v: ReactNode, src: ReactNode, attr?: Record<string, string>) => <div className="s7-mt"><span>{t("control.m." + l)}</span><Tick v={v} attr={attr} /><i>{src}</i></div>;
+  // 没回复上的评论（只用匹配问答、或者关了回复时会有）：最早的排最后
+  const miss = CT.feed.slice(0, 30).filter((c) => !c.sys && c.st === "ok" && c.kind === "none");
+  // 观看和点赞是平台报的数，标签旁带平台图标；评论和回复率是这边自己数的
+  const metric = (l: string, v: ReactNode, fromPf: boolean, attr?: Record<string, string>) => <div className="s7-mt"><span>{t("control.m." + l)}{fromPf ? <PlatMark name={pf} size={12} /> : null}</span><Tick v={v} attr={attr} /></div>;
   const kv = (k: ReactNode, v: ReactNode, cls = "", key?: string) => <div key={key} className={`s7-kv ${cls}`}><span>{k}</span><b>{v}</b></div>;
   const ago = (n: number) => (n ? t("control.sAgo", { n }) : t("control.justNow"));
   const loc = uiLocale();
@@ -214,8 +224,7 @@ function LiveView({ d }: { d: Draft }) {
       {liveOver(d) > 0 ? <div className="notice warn s7-over"><Icon n="clock" /><div className="grow"><b>{t("control.overTitle")}</b><span className="small">{t("control.overSub", { n: liveOver(d) })}</span></div></div> : null}
       <div className="s7-cg">
         <div className={`card pad s7-vw ${CTL.paused ? "paused" : ""}`}>
-          <div className="s7-ph"><Phone d={d} pid={pid} live id="phone" comment={phoneC} />{CTL.paused ? <div className="s7-pz"><Icon n="pause" />{t("control.pausedTag")}</div> : null}</div>
-          <div className="s7-np"><span className="eyebrow">{t(CTL.paused ? "control.pausedTag" : "control.nowPresenting")}</span><b className="ellipsis" data-no-i18n="1">{`${pad2(CTL.idx + 1)} · ${p.name}`}</b><span className="small muted">{money(p.price)}</span></div>
+          <div className="s7-ph"><Phone d={d} pid={pid} live id="phone" comment={phoneC} watching={t("control.phone.watchingN", { n: kfmt(CT.v) })} />{CTL.paused ? <div className="s7-pz"><Icon n="pause" />{t("control.pausedTag")}</div> : null}</div>
           <div className="grid-2 s7-pn">
             <button className="btn" onClick={() => runAct("ctrlPause")}><Icon n={CTL.paused ? "play" : "pause"} />{t(CTL.paused ? "control.resume" : "control.pause")}</button>
             <button className="btn" onClick={() => runAct("ctrlNext")}>{t("control.next")}<Icon n="chev" /></button>
@@ -225,26 +234,26 @@ function LiveView({ d }: { d: Draft }) {
             {pf === "TikTok"
               ? kv(<>{t("control.heartbeat")}<i>{t("control.every5")}</i></>, <><span className="s7-hb" /><span data-s7hb="1">{ago(tk % 5)}</span></>, "ok")
               : kv(t("control.cloud"), <><span className="s7-hb" />{`${t("control.stable")} · 1080p`}</>, "ok")}
-            {kv(<Plat name={pf} size={12} label={t(pf === "TikTok" ? "control.liveRoom" : "control.liveSession")} />, <><span className="num" data-no-i18n="1">{liveIdOf(d)}</span><em className="s7-popt" data-s7sy="1">{ago(tk % 3)}</em></>)}
+            {kv(<Plat name={pf} size={12} label={t(pf === "TikTok" ? "control.liveRoom" : "control.liveSession")} />, <><span className="num" data-no-i18n="1">{liveIdOf(d)}</span><em className="s7-popt">{t("control.synced")} <span data-s7sy="1">{ago(tk % 3)}</span></em></>)}
           </div>
         </div>
         <div className="s7-mid">
           <div className="s7-mts">
-            {metric("watching", CT.v.toLocaleString(loc), <Plat name={pf} size={11} />, { "data-s7v": "1" })}
-            {metric("likes", CT.likes.toLocaleString(loc), <Plat name={pf} size={11} />)}
-            {metric("comments", comments().length, t("control.xiaoxiao"), { "data-s7c": "1" })}
-            {metric("answered", `${comments().length ? Math.round((ok / comments().length) * 100) : 0}%`, t("control.xiaoxiao"), { "data-s7a": "1" })}
+            {metric("watching", CT.v.toLocaleString(loc), true, { "data-s7v": "1" })}
+            {metric("likes", CT.likes.toLocaleString(loc), true)}
+            {metric("comments", comments().length, false, { "data-s7c": "1" })}
+            {metric("answered", `${comments().length ? Math.round((ok / comments().length) * 100) : 0}%`, false, { "data-s7a": "1" })}
           </div>
           <div className="card s7-ord">
             <div className="s7-ch pad2"><b className="h-card">{t("control.order")}</b><span className="small muted">{roundTxt(d, t)}</span></div>
             <div className="s7-ol" ref={olRef} onScroll={(e) => { VIEW.ol = e.currentTarget.scrollTop; }}>{q.map((x, i) => {
               const ins = brkAfter(d, i, q.length);
-              const pp = prodOf(x)!, isNow = i === CTL.idx, stt = i < CTL.idx ? "presented" : isNow ? "now" : i === CTL.idx + 1 ? "upNext" : "later";
+              const pp = prodOf(x)!, isNow = i === CTL.idx, stt = i < CTL.idx ? "presented" : i === CTL.idx + 1 ? "upNext" : "";
               return (
                 <Fragment key={x}>
-                <div className={`s7-or ${isNow ? "now" : ""} ${i < CTL.idx ? "done" : ""}`} style={{ "--k": i } as React.CSSProperties}><span className="s7-on num">{isNow && !CTL.paused ? <span className="s7-eq"><i /><i /><i /></span> : pad2(i + 1)}</span><ProdImg p={pp} /><div className="grow"><b className="ellipsis" data-no-i18n="1">{pp.name}</b>{isNow ? null : <span>{t("control.st." + stt)}</span>}</div>
+                <div className={`s7-or ${isNow ? "now" : ""} ${i < CTL.idx ? "done" : ""}`} style={{ "--k": i } as React.CSSProperties}><span className="s7-on num">{isNow && !CTL.paused ? <span className="s7-eq"><i /><i /><i /></span> : pad2(i + 1)}</span><ProdImg p={pp} /><div className="grow"><b className="ellipsis" data-no-i18n="1">{pp.name}</b>{isNow ? <span className={`s7-ont ${CTL.paused ? "pz" : ""}`}>{t(CTL.paused ? "control.pausedRow" : "control.presentingNow")}</span> : <span>{money(pp.price)}{stt ? ` · ${t("control.st." + stt)}` : ""}</span>}</div>
                   <div className="s7-oa">
-                    {isNow ? <span className={`s7-onow ${CTL.paused ? "pz" : ""}`}><i />{t(CTL.paused ? "control.pausedRow" : "control.presentingNow")}</span> : <button className="btn xs" onClick={() => runAct(`s7Cur:${x}`)}>{t("control.presentNow")}</button>}
+                    {isNow ? null : <button className="btn xs" onClick={() => runAct(`s7Cur:${x}`)}>{t("control.presentNow")}</button>}
                     <button className={`btn xs s7-popb ${CT.pop && CT.pop.pid === x ? "on" : ""}`} disabled={bagOff} title={bagOff ? t("control.notInBag") : undefined} onClick={() => runAct(`s7Pop:${x}`)}><Icon n="bag" />{t("control.popShort")}</button>
                   </div>
                 </div>
@@ -252,10 +261,12 @@ function LiveView({ d }: { d: Draft }) {
                 </Fragment>
               );
             })}</div>
-            {bagOff ? null : <div className="s7-bagl"><Icon n="bag" /><span>{t("control.bagPop")}</span><b>{CT.pop ? <><span data-s7pop="1" data-no-i18n="1">{prodOf(CT.pop.pid)!.name}</span><em className="s7-popt">{ago(Math.round((now() - CT.pop.at) / 1000))}</em></> : t("control.ready")}</b></div>}
+            {CT.pop && !bagOff ? <div className="s7-bagl"><Icon n="bag" /><span>{t("control.bagPop")}</span><b><span data-s7pop="1" data-no-i18n="1">{prodOf(CT.pop.pid)!.name}</span><em className="s7-popt">{ago(Math.round((now() - CT.pop.at) / 1000))}</em></b></div> : null}
           </div>
           <div className="card s7-cmc">
-            <div className="s7-ch pad2"><span className="s7-cht"><b className="h-card">{t("control.comments")}</b>{mode ? <span className="s7-mode">{label(mode.name)}</span> : null}</span><span className="small muted" data-s7cn="1">{t("control.answeredOf", { ok, n: comments().length })}</span></div>
+            <div className="s7-ch pad2"><span className="s7-cht"><b className="h-card">{t("control.comments")}</b>{mode ? <span className="s7-mode">{label(mode.name)}</span> : null}</span>{miss.length
+              ? <button className="s7-missb" data-s7cn="1" onClick={() => { CT.to = miss[miss.length - 1]!.k; liveEmit(); setTimeout(() => { document.querySelector(".s7-cm.to")?.scrollIntoView({ block: "nearest" }); (document.getElementById("s7say") as HTMLInputElement | null)?.focus(); }); }}>{t("control.unanswered", { n: miss.length })}<Icon n="chev" /></button>
+              : <span className="small muted" data-s7cn="1">{t("control.answeredOf", { ok, n: comments().length })}</span>}</div>
             <div className="s7-feed" id="s7feed">{CT.feed.slice(0, 30).map((c) => <FeedRow key={c.k} c={c} now={rulesOf(d).cut === "now"} />)}</div>
             <SayBox d={d} />
           </div>
@@ -288,7 +299,7 @@ function PrepView({ d }: { d: Draft }) {
         </div>
       </div>
       <div className="s7-pm">
-        <div className="s7-pmh"><div className="grow"><span className="eyebrow"><Plat name={pf} size={13} /> · <span data-no-i18n="1">{d.shop || ""}</span></span><h2>{t(failed ? "control.didntStart" : "control.startingLive")}</h2></div><span className="s7-pn num" data-s7pn="1">{t("control.nOf", { i: Math.min(P.i + 1, st.length), n: st.length })}</span></div>
+        <div className="s7-pmh"><div className="grow"><span className="eyebrow"><Plat name={pf} size={13} />{d.shop ? <> · <span data-no-i18n="1">{d.shop}</span></> : null}</span><h2>{t(failed ? "control.didntStart" : "control.startingLive")}</h2></div><span className="s7-pn num" data-s7pn="1">{t("control.nOf", { i: Math.min(P.i + 1, st.length), n: st.length })}</span></div>
         <div className="s7-pl" data-s7prep="1">{st.map((s, k) => {
           const c = k < P.i ? "ok" : k === P.i ? (failed ? "bad" : "run") : "wait";
           return (
@@ -301,7 +312,7 @@ function PrepView({ d }: { d: Draft }) {
             </div>
           );
         })}</div>
-        <div className="s7-pfoot"><span className="small muted">{t(pf === "TikTok" ? "control.keepOpen" : "control.runsCloud")}</span><span className="grow" />
+        <div className="s7-pfoot">{failed ? null : <span className="small muted">{t(pf === "TikTok" ? "control.keepOpen" : "control.runsCloud")}</span>}<span className="grow" />
           <a className="btn ghost" href="#/live">{t("control.backList")}</a>{failed ? null : <button className="btn" onClick={() => runAct("s7Cancel")}>{t("control.cancelStart")}</button>}</div>
       </div>
     </div>

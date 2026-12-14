@@ -19,8 +19,8 @@ export function ProdImg({ p, cls = "prod-img" }: { p: Product | undefined; cls?:
   );
 }
 
-/** 手机竖屏画面；comment 为直播中最新一条弹幕 */
-export function Phone({ d, pid: pidIn, live, id, comment, caption: capIn }: { d: Draft; pid?: string; live?: boolean; id?: string; comment?: { u: string; q: string } | null; caption?: string }) {
+/** 手机竖屏画面；comment 为直播中最新一条弹幕；watching 为右上角的观看人数（不传就用示例文案） */
+export function Phone({ d, pid: pidIn, live, id, comment, caption: capIn, watching }: { d: Draft; pid?: string; live?: boolean; id?: string; comment?: { u: string; q: string } | null; caption?: string; watching?: string }) {
   const { t } = useTx();
   const h = hostOf(d.host), sc = sceneOf(d.scene) || SCENES[4]!;
   const pid = pidIn || d.products[0];
@@ -37,7 +37,7 @@ export function Phone({ d, pid: pidIn, live, id, comment, caption: capIn }: { d:
         <div className="training"><div style={{ textAlign: "center", color: "rgb(255 255 255)" }}><div className="pill" style={{ background: "rgba(255,255,255,.9)" }}>{h ? t("control.phone.training", { n: (h as { progress?: number }).progress ?? 0 }) : t("control.phone.noAvatar")}</div></div></div>
       )}
       <div className="tint" {...rawStyle(`background:${sc.tint};opacity:.35`)} />
-      <div className="frame-top"><span className={`live-badge ${live ? "" : "prev"}`}>{t(live ? "control.phone.live" : "control.phone.preview")}</span><span className="viewer">{live ? t("control.phone.watching") : d.platform || t("control.phone.noPlatform")}</span></div>
+      <div className="frame-top"><span className={`live-badge ${live ? "" : "prev"}`}>{t(live ? "control.phone.live" : "control.phone.preview")}</span><span className="viewer">{live ? watching ?? t("control.phone.watching") : d.platform || t("control.phone.noPlatform")}</span></div>
       {d.banner ? <div className="banner">{d.banner}</div> : null}
       <div className="comments" data-comments="">{comment ? <div><b>{comment.u}</b>{` ${comment.q}`}</div> : null}</div>
       <div className="caption" data-caption="">{caption}</div>

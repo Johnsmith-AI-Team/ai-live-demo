@@ -79,7 +79,8 @@ function tick() {
 function failStep(d: Draft, s: Step) {
   const P = d.prep!; P.fail = s.id; d.live = "error"; d.error = s.fail!.why;
   save(d); notify(d, false, s.fail!.why);
-  if (onCtl(d)) render();
+  // 不在这场的中控页：列表、编辑页顶栏上的「开播中」跟着变（别的场次的中控页不动，免得打断正在打的字）
+  if (onCtl(d)) render(); else if (route()[0] !== "control") repaint();
 }
 function done(d: Draft) {
   d.live = "live"; d.liveStart = now(); CTL.idx = 0; CTL.paused = false; d.reviewed = true; S.firstLive = true;
@@ -89,7 +90,7 @@ function done(d: Draft) {
     const r = document.getElementById("phone")?.getBoundingClientRect();
     CTL.from = r && r.width ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
     CTL.enter = true; render();
-  } else if (location.hash.startsWith("#/home")) repaint();
+  } else if (route()[0] !== "control") repaint();
 }
 export function beginLive(d: Draft) {
   const r = (n: number) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join("");

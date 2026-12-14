@@ -20,17 +20,6 @@ button.s6-kc[aria-expanded="true"] .ico:last-child,button.s6-kc:hover .ico:last-
   .option.b3pf.pf-pko{animation:none;transition:none}
 }
 
-/* 第 45 轮：中控暂停时，讲解顺序当前行不再闪红点 */
-.s7-or.now .s7-onow.pz {
-  background: var(--subtle-2);
-  color: var(--muted);
-}
-
-.s7-onow.pz i {
-  background: var(--muted);
-  animation: none;
-}
-
 /* 第 45 轮：日历选日期——「现在定在哪天」的说明行；列表行能用键盘选 */
 .cal-ckr.mv {
   background: var(--subtle);

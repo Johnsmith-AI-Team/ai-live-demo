@@ -703,10 +703,6 @@ html:not(.demo-on) .v15-demo-only {
   height: 14px;
 }
 
-.s7-vw.paused .s7-np .eyebrow {
-  color: var(--warn);
-}
-
 @keyframes s7-pz-in {
   from {
     opacity: 0;
@@ -902,36 +898,7 @@ html:not(.demo-on) .v15-demo-only {
 
 /* ---------- Step 7 走查：开播、中控、复盘 ---------- */
 
-/* 讲解顺序：当前一行是状态，不是按钮；弹出购物袋带文字，不再只有一个像垃圾桶的图标 */
-.s7-onow {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 26px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: var(--danger-bg);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.s7-or.now .s7-onow {
-  color: var(--live);
-}
-
-.s7-onow i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--live);
-  animation: s7-onow-p 1.6s ease-in-out infinite;
-}
-
-@keyframes s7-onow-p {
-  50% { opacity: .35; }
-}
-
+/* 讲解顺序：弹出购物袋带文字，不再只有一个像垃圾桶的图标 */
 .s7-oa .s7-popb {
   gap: 5px;
 }
@@ -987,16 +954,7 @@ html:not(.demo-on) .v15-demo-only {
   font-size: inherit !important;
 }
 
-/* 运行状态里「已弹出 商品名 · n 秒前」太长时省略，不撑出卡片 */
-.s7-sys .s7-kv > b {
-  overflow: hidden;
-}
-
-.s7-sys .s7-kv > b > [data-s7pop] {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
+/* 中控里跟在后面的「n 秒前」小字 */
 .s7-popt {
   flex: none;
   font-style: normal;
