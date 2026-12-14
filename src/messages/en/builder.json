@@ -221,7 +221,6 @@
     "kq": "Q&A",
     "kg": "Interaction",
     "kb": "Break-in",
-    "todoN": "{n, plural, one {# clip is} other {# clips are}} waiting to be trained",
     "todoEta": "About {n} min to train, then review starts automatically",
     "trainAll": "Train all",
     "upHint": "Drop MP4 files or click · 60 s max each",
@@ -273,7 +272,10 @@
     "dropHere": "Drop to upload",
     "genHow": "To use another clip, open its ⋯ menu and choose Set as general.",
     "swap": "Replace",
-    "unlinkHere": "Remove from this product"
+    "unlinkHere": "Remove from this product",
+    "secTodo": "Needs attention",
+    "secReady": "Ready to use",
+    "moreProds": "{n} more without clips"
   },
   "tips": {
     "title": "From your last live",

@@ -16,12 +16,11 @@
 .s3-ni > .ico{width:15px;height:15px;flex:none;color:var(--muted)}
 .s3-ni[aria-current] > .ico{color:var(--fg)}
 .s3-ni > i{flex:none;font-size:12px;font-style:normal;font-weight:500;color:var(--muted)}
-.s3-ni.none > i{color:var(--faint)}
+.s3-ni.none{color:var(--muted)}
+.s3-nmore{margin-top:2px;font-size:12.5px;color:var(--muted)}
+.s3-nmore > .ico{width:14px;height:14px;transition:transform .2s var(--s4-ease)}
+.s3-nmore:not([aria-expanded="true"]) > .ico{transform:rotate(-90deg)}
 .s3-npi{width:22px;height:22px;flex:none;border-radius:6px;overflow:hidden}
-.s3-nd{width:7px;height:7px;flex:none;margin:0 4px;border-radius:50%;background:var(--faint)}
-.s3-nd.notcloned{background:rgb(201 138 27)}
-.s3-nd.training{background:var(--s4-acc)}
-.s3-nd.failed{background:var(--danger)}
 .s3-sf{display:flex;flex-direction:column;gap:12px;padding:14px 16px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
 .s3-tv{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 8px}
 .s3-tv > b,.s3-tv > span:last-child{grid-column:1 / -1}
@@ -52,15 +51,29 @@
 .s3-cp:hover,.s3-cp[aria-expanded]{background:rgb(20 20 19 / 6%);color:var(--fg)}
 .s3-cpi{width:16px;height:16px;flex:none;border-radius:4px;overflow:hidden}
 .s3-cp > i{flex:none;font-style:normal}
-.s3-cadd{color:var(--faint)}
+.s3-cadd{color:var(--muted)}
 .s3-cadd .ico{width:12px;height:12px;flex:none}
-.s3-clips .s3-cact{display:flex;margin-top:8px}
+.s3-clips .s3-cact{display:flex;min-height:28px;margin-top:8px}
 .s3-how{display:flex;align-items:center;gap:6px;margin-top:22px;font-size:12.5px;color:var(--muted)}
 .s3-how .ico{width:14px;height:14px;flex:none}
 
-/* 待训练提示：安静一点，不用渐变 */
-.s3-clips .s3-todo{flex-wrap:wrap;margin:0 0 18px;padding:10px 10px 10px 14px;border-color:rgb(236 226 200);background:rgb(253 250 241)}
-.s3-clips .s3-optrow{flex:0 0 100%;margin:4px 0 2px;padding:10px 0 0;border-top:1px solid rgb(236 226 200);border-radius:0;background:none}
+/* 分组标题：需要处理 / 可以使用 */
+.s3-sh{display:flex;align-items:center;gap:6px;min-height:28px;margin:0 0 12px;font-size:12.5px;color:var(--muted)}
+.s3-sh > b{font-weight:600;color:var(--fg-2)}
+.s3-sh > i{font-style:normal}
+.s3-sh .btn .ico{width:14px;height:14px}
+.s3-cgrid + .s3-sh{margin-top:28px;padding-top:20px;border-top:1px solid var(--border)}
+.s3-clips .s3-optrow{margin:-2px 0 14px;padding:10px 14px}
+
+/* 状态标签：一种样子，前面的小点分颜色 */
+.s3-clips .s3-cst{gap:6px;padding:3px 8px 3px 7px;background:rgb(255 255 255 / 94%);box-shadow:0 1px 2px rgb(0 0 0 / 10%);font-weight:500;color:var(--fg);backdrop-filter:none}
+.s3-dot{width:6px;height:6px;flex:none;border-radius:50%;background:rgb(201 138 27)}
+.st-failed .s3-dot{background:var(--danger)}
+.s3-clips .s3-spin{border-color:rgb(61 90 254 / 25%);border-top-color:var(--s4-acc)}
+
+/* 「⋯」和「关联商品」平时收着，鼠标移到卡片上或键盘聚焦时出现 */
+.s3-cn > .btn,.s3-cadd{opacity:0;transition:opacity .15s,background-color .15s,color .15s}
+.s3-clip:hover .s3-cn > .btn,.s3-clip:focus-within .s3-cn > .btn,.s3-clip:hover .s3-cadd,.s3-clip:focus-within .s3-cadd,.s3-cadd[aria-expanded]{opacity:1}
 
 /* 空状态 */
 .s3-empty{display:flex;flex-direction:column;align-items:center;gap:6px;padding:72px 24px;text-align:center}
@@ -79,6 +92,10 @@
 
 /* 把文件拖进来 */
 .s3-clips[data-drop]::after{position:absolute;inset:10px;z-index:6;display:grid;border:2px dashed var(--fg);border-radius:18px;background:rgb(255 255 255 / 88%);font-size:17px;font-weight:650;content:attr(data-drop-t);pointer-events:none;place-items:center}
+
+@media (hover:none){
+  .s3-cn > .btn,.s3-cadd{opacity:1}
+}
 
 @media (width <= 1100px){
   .s3-lib{grid-template-columns:204px minmax(0,1fr)}
