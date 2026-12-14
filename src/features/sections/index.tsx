@@ -55,7 +55,7 @@ registerAction("s7Ends", withDraft(openEnds));
 registerAction("timing", (v) => {
   const d = cur(); if (!d) return;
   if (d.live === "live" || d.live === "preparing") { toast(m("launch.lock.pf")); return; }
-  d.timingSet = true; d.timing = v === "schedule" ? "schedule" : "now"; if (v === "schedule" && !d.time) d.time = defStart(); save(d); render();
+  d.timingSet = true; d.timing = v === "schedule" ? "schedule" : "now"; if (v === "schedule" && !d.time) d.time = defStart(d); save(d); render();
 });
 
 

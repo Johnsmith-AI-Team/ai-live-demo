@@ -8,7 +8,7 @@ import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
 import { lb, m, type Msg, useTx } from "../../lib/i18n";
 import { endMins } from "../shell/clock";
-import { endAtOf, flagged, fmtTime, plain, prodOf, SECS, secState, scriptText, textOf, voiceOf } from "../../lib/model";
+import { clashOf, endAtOf, flagged, fmtTime, plain, prodOf, SECS, secState, scriptText, textOf, voiceOf } from "../../lib/model";
 import { closeMenu, closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { hostOf, now, render, requestTemp, S, save, shopeeExpAt, TEMP_MINS, topUp, useVersion } from "../../lib/store";
@@ -63,6 +63,9 @@ function runChecks(d: Draft) {
   const other = d.platform && S.drafts.find((x) => x.id !== d.id && x.live === "live" && x.platform === d.platform && x.shop === d.shop);
   if (other) B.push({ ic: "video", t: "shopLive", sRaw: other.name, s: "oneShop", act: () => go(`#/control/${other.id}`), b: "openCtl" });
   else P.push({ k: "pNoOther" });
+  // 走查：定时页上提示了「同店铺这个时段已有一场」，检查里也要列出来——到点只能开一场，不拦，但要看见，能直接去改时间
+  const clash = isSched(d) ? clashOf(d, d.time) : undefined;
+  if (clash) W.push({ ic: "calendar", t: "clash", sm: m("launch.pf.clash", { name: clash.name, time: fmtTime(clash.time) }), act: () => secGo("platform"), b: "changeTime" });
   const pres = pvQueue(d);
   if (!pres.length && !secs.find((s) => s.id === "products" || s.id === "scripts")) B.push({ ic: "box", t: "noPresent", s: "addScript", act: () => secGo("products"), b: "open" });
   else if (pres.length) P.push({ k: "pReady", v: { n: pres.length } });
@@ -181,7 +184,7 @@ function Checks() {
   }
   const { B, W, P } = CK.res;
   const tone = B.length ? "b" : W.length ? "w" : "ok";
-  const sum = B.length ? (B.length === 1 ? t("launch.ck.fix1") : t("launch.ck.fixN", { n: B.length })) : W.length ? (W.length === 1 ? t("launch.ck.warn1") : t("launch.ck.warnN", { n: W.length })) : t("launch.ck.allPassed");
+  const sum = B.length ? (B.length === 1 ? t("launch.ck.fix1") : t("launch.ck.fixN", { n: B.length })) : W.length ? (W.length === 1 ? t(sched ? "launch.ck.warn1Sched" : "launch.ck.warn1") : t(sched ? "launch.ck.warnNSched" : "launch.ck.warnN", { n: W.length })) : t("launch.ck.allPassed");
   const grp = (cls: string, title: string, list: Row[]) => (list.length ? <section className={`s6-grp ${cls}`}><h4>{t("launch.ck." + title)}<i className="num">{list.length}</i></h4>{list.map((x, i) => <CkRow key={i} x={x} tone={cls} />)}</section> : null);
   const warnOnly = W.length && !B.length;
   const btn = sched ? (warnOnly ? "schedAnyway" : "schedLive") : warnOnly ? "goAnyway" : "goNow";
@@ -257,6 +260,7 @@ let quotaRetry: (() => void) | null = null;
 export function startLive(d: Draft) {
   if (S.quotaMins <= 0) { quotaRetry = () => startLive(d); openModal(() => <NoQuota />, "sm s6-nqm"); return; }
   if (d.platform === "TikTok" && S.runtime === "web") { openDesktopHandoff("tiktok_live", () => startLive(d)); return; }
+  d.confirmed = Object.assign({}, d.confirmed, { avatar: true, visuals: true, interact: true });
   if (isSched(d)) { schedule(d); return; }
   if (GO.now === d.id) { d.timing = "now"; d.timingSet = true; d.live = "none"; GO.now = ""; save(d); }
   if (d.platform === "TikTok") { S7.keyErr = false; openModal(() => <StreamM />, "sm s7-stm"); return; }

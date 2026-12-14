@@ -198,5 +198,6 @@
   "roundOf": "Round {n} of {total}",
   "nProds": "{n} products",
   "roundN": "Round {n} started",
-  "clipTo": "Footage"
+  "clipTo": "Footage",
+  "pausedRow": "Paused"
 }

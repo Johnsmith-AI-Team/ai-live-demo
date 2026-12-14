@@ -18,7 +18,7 @@ import { runAct } from "../../lib/actions";
 import { openClipBind } from "../builder/clip-bind";
 import { clipsOfEl } from "../../lib/model";
 import { ClipCell } from "../builder/art";
-import { clipOfP, cloneOn, cur, draftScript, isLocal, P5, probs, removedProds, setText, SRC_LABEL, UI } from "./core";
+import { clipOfP, cloneOn, cur, draftScript, isLive, isLocal, P5, probs, removedProds, setText, SRC_LABEL, UI } from "./core";
 import { openAi, openBatchAi, openComp, openFind, openPick, openStrat, openTimeline, pauseEd, sayEd, sayNew, tokenMenu, flagMenu } from "./product-overlays";
 import { Chip, Head, PImg, Sw, Thumb } from "./ui";
 import { Basis } from "./basis";
@@ -60,8 +60,8 @@ export function ProductsSection({ d }: { d: Draft; view?: string }) {
   return (
     <>
       <Head title={tx.label("Products")} desc="">
-        {/* 走查：没商品时空状态里已有「添加商品」，页头不重复；示例商品时主按钮让给提示条上的那一个 */}
-        {d.products.length ? <button className={`btn ${d.sample ? "" : "primary"}`} onClick={() => openPick()}><Icon n="plus" />{t("scripts.addProducts")}</button> : null}
+        {/* 走查：没商品时空状态里已有「添加商品」，页头不重复；有商品后这一步的主按钮是底栏「下一步」，这里是普通按钮；直播中商品清单锁定，不显示 */}
+        {d.products.length && !isLive(d) ? <button className="btn" onClick={() => openPick()}><Icon n="plus" />{t("scripts.addProducts")}</button> : null}
       </Head>
       {d.sample ? null : <OwnClipHint d={d} />}
       <div className="s5-pane" data-t="products"><ProductsTab d={d} tx={tx} /></div>
@@ -163,7 +163,7 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
       {fresh.length ? (
         <div className="notice s5-fresh"><Icon n="sparkle" /><div className="grow"><b>{t("scripts.fresh.t", { n: fresh.length })}</b>{t("scripts.fresh.d")}</div>
           <button className="btn sm ghost" onClick={() => { UI.fresh = []; repaint(); }}>{t("scripts.fresh.later")}</button>
-          <button className="btn sm primary" onClick={() => b2script(fresh[0]!)}>{t("scripts.fresh.go")}<Icon n="chev" /></button></div>
+          <button className="btn sm" onClick={() => b2script(fresh[0]!)}>{t("scripts.fresh.go")}<Icon n="chev" /></button></div>
       ) : null}
       <div className="s5-tools">
         <div className="search s5-q"><Icon n="search" /><input className="input" placeholder={t("scripts.searchProducts")} value={P5.q} onChange={(e) => { P5.q = e.target.value; render(); }} /></div>

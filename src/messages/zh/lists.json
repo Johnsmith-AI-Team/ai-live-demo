@@ -104,7 +104,6 @@
     "useExisting": "用已有的直播内容",
     "nothingToPlan": "还没有可安排的内容，先新建一场。",
     "orNew": "或者新建一场",
-    "alreadySched": "已定在 {time} 开播，要改时间在这里改。",
     "startSet": "开播时间已设为 {time}，在这里确认定时。",
     "choosePlatform": "先选平台。Shopee 可以定时，TikTok Shop 只能手动开播。",
     "plannedSaved": "计划时间已保存，提前 15 分钟提醒你",
@@ -121,7 +120,9 @@
     "ckOk": "检查都通过了",
     "schedOk": "确认定时",
     "schedAnyway": "仍然定时",
-    "ckHostTt": "{name} 还在训练，到点前要练好"
+    "ckHostTt": "{name} 还在训练，到点前要练好",
+    "moveFrom": "现在定在 {time}，确认后改到这一天。",
+    "moveOk": "改到这天"
   },
   "h": {
     "d7": "7 天",

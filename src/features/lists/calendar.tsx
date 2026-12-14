@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Icon } from "../../components/icon";
 import { fmtSlot, Select, SLOTS } from "../../components/select";
 import { runAct } from "../../lib/actions";
+import { inTz } from "../sections/platform";
 import { m, uiLocale, useTx } from "../../lib/i18n";
 import { clashOf, failedAt, fmtTime, readiness } from "../../lib/model";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
@@ -188,9 +189,10 @@ function calChecks(d: Draft, time: string, t: (k: string, v?: Record<string, str
 }
 function schedConfirm(d: Draft, time: string) {
   d.timing = "schedule"; d.timingSet = true; d.time = time; d.live = "scheduled";
+  d.confirmed = Object.assign({}, d.confirmed, { avatar: true, visuals: true, interact: true });
   d.schedSnap = { at: now(), title: d.roomTitle || d.name, n: d.products.length };
   save(d); closeOverlay(); render();
-  toast(m("launch.go.scheduled", { time: fmtTime(time) }));
+  toast(m("launch.go.scheduled", { time: inTz(time, d) }));
 }
 /* TikTok（会议议题 4）：和 Shopee 用同一个弹窗，到点提醒你开，所以只有「时间太近」会拦；桌面端、登录、推流有问题提醒去修 */
 function ttCalChecks(d: Draft, time: string, t: (k: string, v?: Record<string, string | number>) => string, lb_: (s: string) => string): CalCk[] {
@@ -209,26 +211,29 @@ function SchedStep({ d, lbl }: { d: Draft; lbl: string }) {
   const [pt, setPt] = useState(dayCtx.time || "20:00");
   const time = `${dayCtx.date}T${pt}`, tt = d.platform === "TikTok";
   const ck = (tt ? ttCalChecks : calChecks)(d, time, t, label), bad = ck.some((x) => x.tone === "b");
+  const was = d.live === "scheduled" ? d.time : d.planTime, move = !!was && was !== time;
   return (
     <>
       <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("launch.pf.schedStart")}</h2><p className="small muted" style={{ marginTop: 4 }}>{`${d.name} · ${lbl}`}</p></div><button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div>
       <div className="modal-b stack" style={{ gap: 14 }}>
         <div className="field" style={{ maxWidth: 220 }}><label htmlFor="s2st">{t("launch.pf.starts")}</label><Select id="s2st" value={pt} onChange={(v) => { dayCtx.time = v; setPt(v); }} options={SLOTS.map((s) => ({ v: s, l: fmtSlot(s) }))} /></div>
         <Outcome manual={tt} />
+        {move ? <div className="cal-ckr mv"><Icon n="clock" /><span className="grow">{t("lists.cal.moveFrom", { time: fmtTime(was) })}</span></div> : null}
         <div className="cal-ck" key={pt}>
           {ck.length ? ck.map((x, i) => (
             <div key={i} className={`cal-ckr ${x.tone}`} style={{ ["--i" as string]: i }}><Icon n={x.tone === "b" ? "alert" : "info"} /><span className="grow">{x.text}</span>{x.act ? <button className="btn xs" onClick={x.act}>{x.b}</button> : null}</div>
           )) : <div className="cal-ckr ok"><Icon n="check" /><span className="grow">{t("lists.cal.ckOk")}</span></div>}
         </div>
       </div>
-      <div className="modal-f"><button className="btn" onClick={dayBack}>{t("lists.cal.back")}</button><button className="btn primary" disabled={bad} onClick={() => (tt ? planSave(d, time) : schedConfirm(d, time))}><Icon n={tt ? "bell" : "calendar"} />{t(tt ? "lists.cal.savePlanned" : ck.length && !bad ? "lists.cal.schedAnyway" : "lists.cal.schedOk")}</button></div>
+      <div className="modal-f"><button className="btn" onClick={dayBack}>{t("lists.cal.back")}</button><button className="btn primary" disabled={bad} onClick={() => (tt ? planSave(d, time) : schedConfirm(d, time))}><Icon n={tt ? "bell" : "calendar"} />{t(tt ? "lists.cal.savePlanned" : ck.length && !bad ? "lists.cal.schedAnyway" : move ? "lists.cal.moveOk" : "lists.cal.schedOk")}</button></div>
     </>
   );
 }
 function dayPick(id: string) {
   const d = draftOf(id)!;
-  if (d.live === "scheduled") { closeOverlay(); go(`#/builder/${d.id}/launch`); toast(m("lists.cal.alreadySched", { time: fmtTime(d.time) })); return; }
-  if (d.platform) { dayCtx.sched = d.id; dayCtx.time = "20:00"; openModal(() => <DayModal />, "sm"); return; }
+  // 走查：已定时的也进同一步，确认后改到点的这一天（原来直接跳去汇总页，点的日期就丢了）；默认沿用它原来的钟点
+  const was = (d.live === "scheduled" ? d.time : d.planTime) || "";
+  if (d.platform) { dayCtx.sched = d.id; dayCtx.time = SLOTS.includes(was.slice(11, 16)) ? was.slice(11, 16) : "20:00"; openModal(() => <DayModal />, "sm"); return; }
   save(d); closeOverlay(); go(`#/builder/${d.id}/platform`);
   toast(m("lists.cal.choosePlatform"));
 }
@@ -249,10 +254,11 @@ function DayModal() {
         <b className="h-card">{t("lists.cal.useExisting")}</b>
         <div className="card s2-daylist">
           {list.length ? list.map((d) => { const hh = hostOf(d.host); return (
-            <div key={d.id} className="prod-row s2-dayrow" onClick={() => dayPick(d.id)}>
+            <div key={d.id} className="prod-row s2-dayrow" role="button" tabIndex={0} onClick={() => dayPick(d.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); dayPick(d.id); } }}>
               <div className="thumb-xs">{hh && hostPic(hh.id) ? <img src={hostPic(hh.id)!} alt="" /> : null}</div>
               <div style={{ minWidth: 0 }}><b className="ellipsis" style={{ display: "block" }}>{d.name}</b><span className="small"><ShopLine d={d} /></span></div>
-              <span>{d.live === "scheduled" || planned(d) ? <LiveCell d={d} /> : <SetupCell d={d} />}</span><Icon n="chev" />
+              {/* 已定时的写出现在定在哪天（待修改的标黄），选它就是改到这一天 */}
+              <span>{d.live === "scheduled" && d.time ? <span className={`sdot ${readiness(d).ready ? "s2-sched" : "warn"}`}><i />{fmtTime(d.time)}</span> : planned(d) ? <LiveCell d={d} /> : <SetupCell d={d} />}</span><Icon n="chev" />
             </div>
           ); }) : <p className="small muted" style={{ padding: 16 }}>{t("lists.cal.nothingToPlan")}</p>}
         </div>

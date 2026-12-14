@@ -93,7 +93,8 @@
     "endAtEarly": "Pick a time at least 10 minutes after the live starts",
     "nowSubTk": "TikTok starts manually: click Go live, then finish in the desktop app once checks pass.",
     "pickShopee": "Starts on schedule",
-    "pickTikTok": "You start it manually"
+    "pickTikTok": "You start it manually",
+    "endNowLive": "Counted from when you went live at {time}. Applies as soon as you save."
   },
   "rv": {
     "reviewSchedule": "Review & schedule",
@@ -151,7 +152,9 @@
     "perProdN": "{n} custom",
     "perProdNone": "All general · Customise",
     "runFirst": "Run checks",
-    "setTime": "Set a time"
+    "setTime": "Set a time",
+    "shopTime": "{time} shop time",
+    "passedW1": "Checks passed with 1 warning"
   },
   "pv": {
     "title": "Preview",
@@ -283,7 +286,11 @@
     "kThinN": "{n} products have thin info",
     "kThinSub": "AI may not have answers for them",
     "b_kFill": "Fill with AI",
-    "pKnow": "Enough product info for AI answers"
+    "pKnow": "Enough product info for AI answers",
+    "warn1Sched": "1 warning · you can still schedule",
+    "warnNSched": "{n} warnings · you can still schedule",
+    "clash": "Another live is scheduled for this slot",
+    "b_changeTime": "Change time"
   },
   "buy": {
     "added": "{n} min added",

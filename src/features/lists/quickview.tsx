@@ -42,7 +42,7 @@ function QuickView({ id }: { id: string }) {
       </div>
       <div className="drawer-b stack" style={{ gap: 20 }}>
         {d.live === "error" ? (
-          <div className="notice danger"><Icon n="alert" /><div className="grow"><b>{t("lists.st.attn")}</b>{d.error ? tx(whyMsg(d.error)) : ""}</div>{d.error === SETUP_LATE ? <button className="btn sm" onClick={() => go(`#/builder/${d.id}/${firstStep(d)}`)}>{t("common.pa.continueSetup")}</button> : <button className="btn sm" onClick={() => go(`#/builder/${d.id}/platform`)}>{t("lists.reconnect")}</button>}</div>
+          <div className="notice danger"><Icon n="alert" /><div className="grow"><b>{t("lists.st.attn")}</b>{d.error ? tx(whyMsg(d.error)) : ""}</div>{d.error === SETUP_LATE ? <button className="btn sm" onClick={() => go(`#/builder/${d.id}/${firstStep(d)}`)}>{t("common.pa.continueSetup")}</button> : <button className="btn sm" onClick={() => runAct(a.act)}>{tx(a.label)}</button>}</div>
         ) : null}
         {fl ? (
           <div className="notice warn"><Icon n="edit" /><div className="grow">{tx(m(fl > 1 ? "common.sec.flaggedN" : "common.sec.flagged1", { n: fl }))}</div><button className="btn sm" onClick={() => go(`#/builder/${d.id}/scripts`)}>{t("lists.fixScript")}</button></div>

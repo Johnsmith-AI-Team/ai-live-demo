@@ -2,7 +2,7 @@
    需要给用户看的说明一律返回 Msg（见 i18n.tsx），由组件翻译。 */
 import { FLAG_WORDS, HOSTS, INTERACTION_MODES, MORE_SHOPS, PRODUCTS, SCRIPTS, SHOP_OPTIONS, VOICES } from "./data";
 import { lb, m, type Msg, uiLocale } from "./i18n";
-import { byId, hostOf, now, S, sceneOf } from "./store";
+import { byId, hostOf, localISO, now, S, sceneOf } from "./store";
 import type { Draft, Platform, Script, ShopOption } from "./types";
 
 export type Product = (typeof PRODUCTS)[number] & { local?: boolean; points?: string; src?: string };
@@ -346,7 +346,9 @@ function secStateBase(d: Draft, id: string): SecSt {
     : id === "visuals" ? (d.scene ? [sceneOf(d.scene) ? lb(sceneOf(d.scene)!.name) : m("common.sec.room"), ...(customVis(d).length ? [" · ", m("common.sec.visN", { n: customVis(d).length })] : [])] : m("common.sec.pickRoom"))
     : (d.interaction ? lb(byId(INTERACTION_MODES, d.interaction)!.name) : m("common.st.chooseReplies"));
   if (!st.done) return { st: st.wait ? "wait" : st.attn ? "warn" : "todo", val: st.wait ? [lb(hostOf(d.host)!.name), " · ", st.msg!] : st.msg || val };
-  if (fromSetup && !conf) return { st: "pre", val };
+  // 走查：已经开过播 / 定了时 / 有往期场次的内容，等于商家认过这套配置，不再写「待你确认」
+  const ran = (!!d.live && d.live !== "none") || (d.sessions || []).length > 0;
+  if (fromSetup && !conf && !ran) return { st: "pre", val };
   return { st: "ok", val };
 }
 /** 有专属画面的商品（会议议题 3.2：画面卡、话术步、预览、复盘都用它回显） */
@@ -427,4 +429,10 @@ export function clashOf(d: Draft, time: string | null | undefined) {
   if (!time || !d.platform) return undefined;
   const t0 = new Date(time).getTime();
   return S.drafts.find((x) => x.id !== d.id && x.live === "scheduled" && !!x.time && x.platform === d.platform && (x.shop || "") === (d.shop || "") && Math.abs(new Date(x.time).getTime() - t0) < 2 * 3600e3);
+}
+/** 切到定时的默认开播时间：明天 19:00；同店铺那个时段已有一场就顺延到后一天（走查：默认值不该一进来就撞车） */
+export function freeStart(d?: Draft) {
+  const x = new Date(now() + 86400e3); x.setHours(19, 0, 0, 0);
+  for (let i = 0; d && i < 14 && clashOf(d, localISO(x.getTime())); i++) x.setDate(x.getDate() + 1);
+  return localISO(x.getTime());
 }

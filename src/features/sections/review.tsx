@@ -16,7 +16,7 @@ import type { Draft } from "../../lib/types";
 import { Phone } from "../control/bits";
 import { PLAT_LABEL } from "./core";
 import { cancelSchedule, ckSig, openChecks, openGoLive } from "./golive";
-import { endsLabel } from "./platform";
+import { endsLabel, shopTimeIfDiff } from "./platform";
 import { go } from "../../lib/router";
 import { promptsText, qaOf } from "./interact";
 import { PImg } from "./ui";
@@ -131,7 +131,7 @@ export function ReviewSection({ d }: { d: Draft; view?: string }) {
     );
   } else if (ok) {
     chk = (
-      <div className="card pad rv2chk"><span className="rvok"><Icon n="check" /></span><b>{ck!.w ? t("launch.rv.passedW", { n: ck!.w }) : t("launch.ck.allPassed")}</b>
+      <div className="card pad rv2chk"><span className="rvok"><Icon n="check" /></span><b>{ck!.w ? t(ck!.w === 1 ? "launch.rv.passedW1" : "launch.rv.passedW", { n: ck!.w }) : t("launch.ck.allPassed")}</b>
         <span className="grow small muted">{t("launch.rv.checkList")}</span><span className="small muted">{mins < 1 ? t("launch.rv.justNow") : t("launch.rv.minsAgo", { n: mins })}</span></div>
     );
   } else {
@@ -156,7 +156,7 @@ export function ReviewSection({ d }: { d: Draft; view?: string }) {
       <div className="in4">
       <LastTips d={d} />
       <div className="h4"><div><h1>{sched ? t("launch.rv.scheduled") : t(goLabelKey(d))}</h1><p>{t(sched && !bad.length ? "launch.rv.schedSub" : "launch.rv.sub")}</p></div></div>
-      {sched ? <div className="notice"><Icon n="calendar" /><div className="grow"><b>{t("launch.rv.schedFor", { time: fmtTime(d.time) })}</b>{t("launch.pf.startsOwn")}</div></div> : null}
+      {sched ? <div className="notice"><Icon n="calendar" /><div className="grow"><b>{t("launch.rv.schedFor", { time: fmtTime(d.time) })}</b>{t("launch.pf.startsOwn")}{d.time && shopTimeIfDiff(d.time, d) ? ` · ${t("launch.rv.shopTime", { time: shopTimeIfDiff(d.time, d) })}` : ""}</div></div> : null}
       {/* 会议议题 4：TikTok 的计划时间也写在这里，说清到点要你自己开 */}
       {!sched && planned(d) ? <div className={`notice ${missed(d) ? "warn" : ""}`}><Icon n={missed(d) ? "clock" : "bell"} /><div className="grow"><b>{t(missed(d) ? "lists.missedAt" : "lists.plannedAt", { time: fmtTime(d.planTime) })}</b>{t(missed(d) ? "lists.missedSub" : "lists.pl.manualSub")}</div></div> : null}
       {chk}

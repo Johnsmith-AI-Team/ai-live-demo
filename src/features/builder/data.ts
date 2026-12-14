@@ -2,9 +2,9 @@
 
 /* 编辑页共用的数据和判定（原型 builder2–7、v15-s3、v15-s7 叠完之后的最终口径） */
 import { HOSTS } from "../../lib/data";
-import { type Clip, clipUsable, isClone, linksOf, openSt, SECS, secState } from "../../lib/model";
+import { type Clip, clipUsable, freeStart, isClone, linksOf, openSt, SECS, secState } from "../../lib/model";
 import { route } from "../../lib/router";
-import { autoBg, draftOf, EXTRA_HOSTS, fitScene, type HostBg, hostBg, hostsAll, localISO, now, ownHosts, S, save } from "../../lib/store";
+import { autoBg, draftOf, EXTRA_HOSTS, fitScene, type HostBg, hostBg, hostsAll, ownHosts, S, save } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import "../library/voices-data";
 
@@ -52,7 +52,7 @@ export const isLive = (d: Draft | undefined) => !!d && (d.live === "live" || d.l
 /** 新建的内容默认「准备好就开播」（不再强制改成定时）；选了定时但还没填时间的，补成明天 19:00。每次渲染编辑页都跑 */
 export function rv3Def(d: Draft) {
   if (d.platform !== "TikTok" && d.timing === "schedule" && !d.time && d.live !== "live") {
-    const x = new Date(now() + 86400e3); x.setHours(19, 0, 0, 0); d.time = localISO(x.getTime());
+    d.time = freeStart(d);
   }
 }
 

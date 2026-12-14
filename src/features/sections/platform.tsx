@@ -32,6 +32,8 @@ const TZS: Array<[string, string, string]> = [["Singapore", "Asia/Singapore", "G
   ["United Kingdom", "Europe/London", "GMT+0"], ["US", "America/Los_Angeles", "GMT-8"], ["United States", "America/Los_Angeles", "GMT-8"]];
 export const tzOf = (d: Draft) => TZS.find((z) => `${d.region || ""} ${d.shop || ""}`.includes(z[0])) || TZS[0]!;
 export const inTz = (t: string | number, d: Draft) => new Date(t).toLocaleString(uiLocale(), { timeZone: tzOf(d)[1], weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+/** 店铺时区和本机时区不一样时才有值：用来在只写了本机时间的地方补一句店铺时间 */
+export const shopTimeIfDiff = (t: string | number, d: Draft) => { const s = inTz(t, d), l = new Date(t).toLocaleString(uiLocale(), { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); return s === l ? "" : s; };
 const hm = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit" });
 const hms = (t: number) => new Date(t).toLocaleTimeString(uiLocale(), { hour: "numeric", minute: "2-digit", second: "2-digit" });
 export const ENDS: Array<[string, string]> = [["30", "end30"], ["60", "end60"], ["120", "end120"], ["240", "end240"], ["all3", "endAll3"], ["never", "endNever"]];
@@ -108,12 +110,12 @@ export function PlatformSection({ d }: { d: Draft; view?: string }) {
   if (!d.platform) return <>{head}<div className="b3stack">{top}</div></>;
   const timing = (v: "now" | "schedule") => {
     if (isLive(d)) { toast(m("launch.lock.pf")); return; }
-    d.timingSet = true; d.timing = v; if (v === "schedule" && !d.time) d.time = defStart(); save(d); render();
+    d.timingSet = true; d.timing = v; if (v === "schedule" && !d.time) d.time = defStart(d); save(d); render();
   };
   const plan = !!d.planTime;
   const setPlan = (on: boolean) => {
     if (isLive(d)) { toast(m("launch.lock.pf")); return; }
-    if (on) d.planTime = d.planTime || defStart(); else delete d.planTime;
+    if (on) d.planTime = d.planTime || defStart(d); else delete d.planTime;
     d.timingSet = true; save(d); render();
   };
   if (d.platform === "TikTok") {
@@ -291,7 +293,7 @@ function EndsM() {
   const d = cur(); if (!d) return null;
   return (
     <>
-      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("launch.pf.changeEnd")}</h2><p className="small muted" style={{ marginTop: 4 }}>{t("launch.pf.endNow")}</p></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
+      <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t("launch.pf.changeEnd")}</h2><p className="small muted" style={{ marginTop: 4 }}>{d.liveStart && isLive(d) ? t("launch.pf.endNowLive", { time: hm(d.liveStart as number) }) : t("launch.pf.endNow")}</p></div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
       <div className="modal-b stack" style={{ gap: 8 }}>{ENDS.map(([k, n]) => {
         // 直播中：已经过了的时间点不能再选
         const at = /^\d+$/.test(k) && d.liveStart ? d.liveStart + Number(k) * 60e3 : null, past = at !== null && at <= now() + 60e3;

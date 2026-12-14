@@ -93,7 +93,8 @@
     "endAtEarly": "关播时间要比开播晚至少 10 分钟",
     "nowSubTk": "TikTok 只能手动开：点「立即开播」，检查通过后到桌面客户端里开。",
     "pickShopee": "可定时，到点自动开播",
-    "pickTikTok": "到点提醒，手动开播"
+    "pickTikTok": "到点提醒，手动开播",
+    "endNowLive": "时长从开播时间 {time} 算起，保存后立即生效。"
   },
   "rv": {
     "reviewSchedule": "检查和定时",
@@ -151,7 +152,9 @@
     "perProdN": "{n} 件专属",
     "perProdNone": "都用通用 · 去定制",
     "runFirst": "现在检查",
-    "setTime": "定个时间"
+    "setTime": "定个时间",
+    "shopTime": "店铺时间 {time}",
+    "passedW1": "检查通过，有 1 条提醒"
   },
   "pv": {
     "title": "预览",
@@ -200,7 +203,7 @@
     "run_other": "同店铺在播",
     "run_products": "商品和话术",
     "run_avatar": "主播和声音",
-    "run_flagged": "有敏感词",
+    "run_flagged": "敏感词",
     "run_time": "直播时长",
     "fix1": "开播前有 1 项必须处理",
     "fixN": "开播前有 {n} 项必须处理",
@@ -283,7 +286,11 @@
     "kThinN": "{n} 件商品知识偏少",
     "kThinSub": "AI 回答这几件时可能说不上来",
     "b_kFill": "AI 补全",
-    "pKnow": "商品知识够 AI 回答"
+    "pKnow": "商品知识够 AI 回答",
+    "warn1Sched": "1 条提醒 · 仍可定时",
+    "warnNSched": "{n} 条提醒 · 仍可定时",
+    "clash": "这个时段已有一场定时",
+    "b_changeTime": "改时间"
   },
   "buy": {
     "added": "已充值 {n} 分钟",

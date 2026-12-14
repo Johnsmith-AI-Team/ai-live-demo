@@ -104,7 +104,6 @@
     "useExisting": "Use live content you already have",
     "nothingToPlan": "Nothing to plan yet. Create live content first.",
     "orNew": "Or start something new",
-    "alreadySched": "Already scheduled for {time}. Change the time here.",
     "startSet": "Start time set to {time}. Confirm the schedule here.",
     "choosePlatform": "Choose a platform first. Shopee can be scheduled; TikTok Shop goes live manually.",
     "plannedSaved": "Planned time saved. We’ll remind you 15 minutes before.",
@@ -121,7 +120,9 @@
     "ckOk": "All checks passed",
     "schedOk": "Schedule",
     "schedAnyway": "Schedule anyway",
-    "ckHostTt": "{name} is still training. It needs to finish before then."
+    "ckHostTt": "{name} is still training. It needs to finish before then.",
+    "moveFrom": "Currently set for {time}. Confirming moves it to this day.",
+    "moveOk": "Move to this day"
   },
   "h": {
     "d7": "7 days",

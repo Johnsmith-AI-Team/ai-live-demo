@@ -196,7 +196,7 @@ function LiveView({ d }: { d: Draft }) {
                 <Fragment key={x}>
                 <div className={`s7-or ${isNow ? "now" : ""} ${i < CTL.idx ? "done" : ""}`}><span className="s7-on num">{pad2(i + 1)}</span><ProdImg p={pp} /><div className="grow"><b className="ellipsis" data-no-i18n="1">{pp.name}</b>{isNow ? null : <span>{t("control.st." + stt)}</span>}</div>
                   <div className="s7-oa">
-                    {isNow ? <span className="s7-onow"><i />{t("control.presentingNow")}</span> : <button className="btn xs" onClick={() => runAct(`s7Cur:${x}`)}>{t("control.presentNow")}</button>}
+                    {isNow ? <span className={`s7-onow ${CTL.paused ? "pz" : ""}`}><i />{t(CTL.paused ? "control.pausedRow" : "control.presentingNow")}</span> : <button className="btn xs" onClick={() => runAct(`s7Cur:${x}`)}>{t("control.presentNow")}</button>}
                     <button className={`btn xs s7-popb ${CT.pop && CT.pop.pid === x ? "on" : ""}`} disabled={bagOff} title={bagOff ? t("control.notInBag") : undefined} onClick={() => runAct(`s7Pop:${x}`)}><Icon n="bag" />{t("control.popShort")}</button>
                   </div>
                 </div>
