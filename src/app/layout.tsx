@@ -35,6 +35,7 @@ import "../styles/40-host-step.css";
 import "../styles/41-talk-brand.css";
 import "../styles/42-login.css";
 import "../styles/43-home.css";
+import "../styles/45-clips.css";
 
 export const metadata: Metadata = { title: "Johnsmith.ai · v1.5" };
 

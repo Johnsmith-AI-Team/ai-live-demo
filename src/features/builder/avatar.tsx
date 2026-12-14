@@ -6,9 +6,9 @@
 import { type CSSProperties, Fragment, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "../../components/icon";
 import { registerAction, runAct } from "../../lib/actions";
-import { HOSTS, VOICES } from "../../lib/data";
+import { HOSTS, PRODUCTS, VOICES } from "../../lib/data";
 import { lb, m, type Msg, useTx } from "../../lib/i18n";
-import { type Clip, clipSecs, dropAsk, isClone, linksOf, mainClip, prodOf, setGeneral, textOf, voiceOf, whatOf } from "../../lib/model";
+import { addClipLink, type Clip, clipSecs, dropAsk, dropClipLink, isClone, linksOf, mainClip, prodOf, setGeneral, textOf, voiceOf, whatOf } from "../../lib/model";
 import { closeOverlay, openDrawer, openMenu, openModal, toast } from "../../lib/overlay";
 import { blankDraft, type HostBg, hostBg, hostOf, now, sceneOf, render, repaint, retrainHost, retrainPct, S, save, trainPct, useVersion } from "../../lib/store";
 import { trainAvatarModal } from "../library/train";
@@ -318,10 +318,11 @@ registerAction("s3Pair", pair);
 registerAction("s3Pick", pick);
 registerAction("voice", (id) => play(id, "act"));
 
-/* ---------- 片段库（75% 宽抽屉） ----------
+/* ---------- 片段库（宽抽屉：左边按「在哪播」导航，右边一屏紧凑网格） ----------
    一段片段的过程：上传中 → 待训练 →（提交训练）训练中 → 审核中 → 已就绪；训练失败写原因，可重新训练。
    原型里没有真上传和训练：进度按时间模拟，刷新后照样接着走。 */
-const C = { f: "all", v: 0, pv: "", opt: false, hid: "", at: "" };
+// f 左边选中的一项：all 全部 / unlinked 没关联商品 / notcloned、training、failed 按状态 / gen 通用片段 / p:商品
+const C = { f: "all", v: 0, pv: "", opt: false, hid: "", q: "" };
 /** 片段库对应的主播：从「主播」页打开时是那位主播，从配置页打开时是这场的主播 */
 const libHost = () => hostOf(C.hid || cur()?.host || "");
 /** 从「主播」页打开时没有直播：用一份只用来画画面的草稿（场景按主播背景） */
@@ -339,7 +340,10 @@ const redrawClips = () => { C.v++; clipSubs.forEach((f) => f()); };
 const useClipsV = () => useSyncExternalStore((f) => { clipSubs.add(f); return () => { clipSubs.delete(f); }; }, () => C.v, () => 0);
 const ST_CLS: Record<Clip["st"], string> = { ready: "ok", review: "todo", failed: "warn", notcloned: "muted-d", uploading: "todo", training: "todo" };
 const busy = (c: Clip) => c.st === "uploading" || c.st === "training" || c.st === "review";
-const inF = (c: Clip, f: string) => f === "all" || (f === "unlinked" ? c.st === "ready" && !linksOf(c).length && !c.general : f === "training" ? busy(c) : c.st === f);
+const linkP = (c: Clip) => linksOf(c).filter((k) => k.startsWith("p:")).map((k) => k.slice(2));
+const inF = (c: Clip, f: string) => f === "all" || (f === "unlinked" ? c.st === "ready" && !linksOf(c).length && !c.general : f === "training" ? busy(c) : f === "gen" ? !!c.general : f.startsWith("p:") ? linkP(c).includes(f.slice(2)) : c.st === f);
+// 要处理的排前面：刚上传、待训练、失败、训练中，最后是能用的
+const RANK: Record<Clip["st"], number> = { uploading: 0, notcloned: 1, failed: 2, training: 3, review: 3, ready: 4 };
 const nameOf = (c: Clip) => c.name.replace(/\.(mp4|mov)$/i, "");
 
 /* 模拟进度：上传约 3 秒，训练约 8 秒，审核约 3 秒（界面上按真实时长显示剩余时间） */
@@ -368,81 +372,109 @@ function ClipsDrawer() {
   const d = libDraft(h.id), l = clipsOf(h.id);
   if (l.some((c) => c.st === "uploading" || c.auto)) pump();
   const cnt = (k: string) => l.filter((c) => inF(c, k)).length;
-  const tabs = ["all", "notcloned", "training", "ready", "failed", "unlinked"];
-  const shown = l.filter((c) => inF(c, C.f));
   const used = l.reduce((a, c) => a + c.mb, 0) / 1024;
   const todo = l.filter((c) => c.st === "notcloned");
   const pv = C.pv === "main" ? mainClip(h.id) : l.find((c) => c.id === C.pv);
-  /* 按商品分组（会议 6.8）：通用片段 → 这场的商品 → 其他商品 → 没关联商品；一段关联了几件商品就出现在几组里 */
-  const linkP = (c: Clip) => linksOf(c).filter((k) => k.startsWith("p:")).map((k) => k.slice(2));
-  const live = C.hid ? [] : d.products, pids = [...new Set(shown.flatMap(linkP))];
-  const order = [...live.filter((p) => C.f === "all" || pids.includes(p)), ...pids.filter((p) => !live.includes(p))].filter((p) => prodOf(p));
-  const reopen = () => { const f = C.f; openClips(C.hid || undefined); C.f = f; };
-  const gen = shown.filter((c) => c.general), loose = shown.filter((c) => !c.general && !linkP(c).length);
-  const showMain = C.f === "all" || C.f === "ready", mainOn = !setGeneral(h.id);
-  const upTile = C.f === "all" || C.f === "notcloned" ? (
-    <button key="up" className="s3-up" onClick={() => upload()}>
-      <span className="s3-upi"><Icon n="upload" /></span><b>{t("builder.clips.upload")}</b><span className="small muted">{t("builder.clips.upHint").split(" · ").map((x, i) => <span key={i}>{x}<br /></span>)}</span>
+  // 左边的商品：这场的商品按讲的顺序，再是别的有片段的商品；从「主播」页打开时没有直播，只列有片段的商品
+  const live = C.hid ? [] : d.products.filter((p) => prodOf(p));
+  const rest = [...new Set(l.flatMap(linkP))].filter((p) => !live.includes(p) && prodOf(p));
+  // 选中的商品已经不在左边了（片段都解除了关联）：回到全部
+  const f = C.f.startsWith("p:") && ![...live, ...rest].includes(C.f.slice(2)) ? "all" : C.f;
+  const prod = f.startsWith("p:") ? prodOf(f.slice(2)) : undefined;
+  const q = C.q.trim().toLowerCase();
+  const hit = (c: Clip) => !q || [c.name, whatOf(c), ...linkP(c).map((p) => prodOf(p)?.name || "")].some((x) => x.toLowerCase().includes(q));
+  const shown = l.filter((c) => inF(c, f) && hit(c)).sort((x, y) => RANK[x.st] - RANK[y.st]);
+  const reopen = () => { const k = C.f; openClips(C.hid || undefined); C.f = k; };
+  const pick = () => { if (prod) openClipBind("p:" + prod.id, { d, back: reopen }); };
+  const mainOn = !setGeneral(h.id);
+  // 从片段这头关联商品时列哪些：有直播列这场的，没有就列全部商品
+  const linkable = live.length ? live : PRODUCTS.map((p) => p.id);
+  const nav = (k: string, ic: ReactNode, text: ReactNode, n?: number | string, cls = "") => (
+    <button key={k} className={`s3-ni ${cls}`} aria-current={f === k ? "true" : undefined} onClick={() => { C.f = k; C.q = ""; redrawClips(); }}>
+      {ic}<span className="grow ellipsis">{text}</span>{n !== undefined ? <i className="num">{n}</i> : null}
     </button>
-  ) : null;
-  let gi = 0;
-  const grp = (k: string, head: ReactNode, items: ReactNode[], empty?: ReactNode) => (
-    <section key={k} className={`s3-pg ${C.at && k === "p" + C.at ? "at" : ""}`} data-pg={k} style={{ "--gi": gi++ } as CSSProperties}>
-      <div className="s3-gh">{head}</div>
-      {items.length ? <div className="s3-cgrid">{items}</div> : empty}
-    </section>
   );
+  const pnav = (pid: string) => { const p = prodOf(pid)!, n = cnt("p:" + pid); return nav("p:" + pid, <ProdImg p={p} cls="s3-npi" />, <span data-no-i18n="1">{p.name}</span>, n || "–", n ? "" : "none"); };
+  const files = (e: { dataTransfer: DataTransfer }) => [...e.dataTransfer.types].includes("Files");
+  const cards = shown.map((c, i) => <ClipCard key={c.id} d={d} c={c} i={i} prods={linkable} gv={f === "gen"} at={prod?.id} />);
   return (
-    <div className="s3-clips" onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); upload([...e.dataTransfer.files].filter((f) => /\.mp4$/i.test(f.name)).map((f) => f.name)); }}>
-      <div className="drawer-h">
-        <div className="between"><div><h2 style={{ fontSize: 20 }}>{t("builder.clips.title", { name: label(h.name) })}</h2></div><button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div>
-        <div className="s3-cbar">
-          <div className="s3-cap"><span className="small">{t("builder.clips.cap", { n: l.length, gb: used.toFixed(1) })}</span><div className="bar2"><i style={{ width: `${Math.min(100, (used / 5) * 100)}%` }} /></div></div>
-          <span className="grow" />
-          {/* 会议议题 1.2：「批量匹配片段」从商品表挪到这里，片段在主播身上管 */}
-          {live.length ? <button className="btn" onClick={() => runAct("s5Match:clips")}><Icon n="link" />{t("scripts.matchClips")}</button> : null}
-          <button className="btn primary" onClick={() => upload()}><Icon n="upload" />{t("builder.clips.upload")}</button>
-        </div>
+    <div className="s3-clips" data-drop-t={t("builder.clips.dropHere")}
+      onDragOver={(e) => { if (!files(e)) return; e.preventDefault(); e.currentTarget.dataset.drop = "1"; }}
+      onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) delete e.currentTarget.dataset.drop; }}
+      onDrop={(e) => { if (!files(e)) return; e.preventDefault(); delete e.currentTarget.dataset.drop; upload([...e.dataTransfer.files].filter((x) => /\.mp4$/i.test(x.name)).map((x) => x.name)); }}>
+      <div className="drawer-h s3-lh">
+        <div className="grow"><h2>{t("builder.clips.title", { name: label(h.name) })}</h2><p>{t("builder.clips.sub")}</p></div>
+        <button className="btn primary" onClick={() => upload()}><Icon n="upload" />{t("builder.clips.upload")}</button>
+        <button className="btn icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button>
       </div>
-      <div className="drawer-b">
-        {todo.length ? (
-          <div className="s3-todo">
-            <span className="s3-todoi"><Icon n="sparkle" /></span>
-            <div className="grow"><b>{t("builder.clips.todoN", { n: todo.length })}</b><span className="small muted">{t("builder.clips.todoEta", { n: Math.max(5, todo.length * 4) })}</span></div>
-            <button className={`btn sm ghost ${C.opt ? "on" : ""}`} aria-expanded={C.opt} onClick={() => { C.opt = !C.opt; redrawClips(); }}><Icon n="settings" />{t("builder.clips.opts")}</button>
-            <button className="btn sm primary" onClick={() => train(todo.map((c) => c.id))}>{t("builder.clips.trainAll")}</button>
+      <div className="s3-lib">
+        <aside className="s3-side">
+          <nav className="s3-nav">
+            {nav("all", <Icon n="film" />, t("builder.clips.nav.all"), l.length)}
+            {nav("unlinked", <Icon n="link" />, t("builder.clips.nav.unlinked"), cnt("unlinked"))}
+            {nav("gen", <Icon n="layers" />, t("builder.clips.general"))}
+            {/* 状态只在有东西要看时出现 */}
+            {(["notcloned", "training", "failed"] as const).filter((k) => cnt(k) || f === k).map((k) => nav(k, <span className={`s3-nd ${k}`} />, t("builder.clips.f." + k), cnt(k)))}
+            {live.length ? <><p className="s3-nl">{t("builder.clips.nav.live")}</p>{live.map(pnav)}</> : null}
+            {rest.length ? <><p className="s3-nl">{t(live.length ? "builder.clips.nav.other" : "builder.clips.nav.prods")}</p>{rest.map(pnav)}</> : null}
+          </nav>
+          <div className="s3-sf">
+            <div className="s3-tv" data-train="">
+              <span className="s3-sfl">{t("builder.clips.main")}</span>
+              <button className="btn xs ghost" onClick={replaceMain}>{t("builder.clips.swap")}</button>
+              <b className="ellipsis">{mainVid(h.id, t)}</b>
+              <span className="ellipsis">{t("builder.av.bgHow." + (hostBg(h.id) || "real"))}{h.status !== "Ready" && S.retrain && (S.retrain as Record<string, unknown>)[h.id] ? <span className="s3-rt">{" · " + t("builder.clips.retraining", { n: retrainPct(h.id) })}</span> : null}</span>
+            </div>
+            <div className="s3-cap"><div className="s3-meter"><i style={{ width: `${Math.min(100, (used / 5) * 100)}%` }} /></div><span>{t("builder.clips.store", { gb: used.toFixed(1) })}</span></div>
           </div>
-        ) : null}
-        {todo.length && C.opt ? (
-          <div className="s3-optrow">
-            {(["key", "sync", "multi"] as const).map((k) => (
-              <label key={k} className="row s3-opt"><input type="checkbox" defaultChecked={!!((S.clipOpts as Record<string, boolean>) || {})[k]} onChange={(e) => { S.clipOpts = Object.assign({}, S.clipOpts, { [k]: e.target.checked }); save(); }} />{t("builder.clips.opt." + k)}</label>
-            ))}
+        </aside>
+        <section className="s3-pane">
+          <div className="s3-ph">
+            {prod ? <ProdImg p={prod} cls="s3-phi" /> : null}
+            <div className="grow">
+              <h3>{prod ? <span data-no-i18n="1">{prod.name}</span> : f === "gen" ? t("builder.clips.general") : f === "all" || f === "unlinked" ? t("builder.clips.nav." + f) : t("builder.clips.f." + f)}</h3>
+              {f === "gen" || f === "unlinked" ? <p>{t(f === "gen" ? "builder.clips.genSub" : "builder.clips.looseSub")}</p> : null}
+            </div>
+            {f === "gen" || !cnt(f) ? null : <div className="search s3-q"><Icon n="search" /><input className="input sm" placeholder={t("builder.clips.search")} value={C.q} onChange={(e) => { C.q = e.target.value; redrawClips(); }} /></div>}
+            {/* 会议议题 1.2：按名字批量匹配片段和商品，片段在主播身上管 */}
+            {live.length && (f === "all" || f === "unlinked") ? <button className="btn sm" onClick={() => runAct("s5Match:clips")}><Icon n="wand" />{t("builder.clips.autoMatch")}</button> : null}
+            {prod && cnt(f) ? <button className="btn sm" onClick={pick}><Icon n="link" />{t("builder.clips.linkTo")}</button> : null}
           </div>
-        ) : null}
-        <div className="seg sm s3-cf">{tabs.map((k) => <button key={k} aria-pressed={C.f === k} onClick={() => { C.f = k; redrawClips(); }}>{t("builder.clips.f." + k)}<i>{cnt(k)}</i></button>)}</div>
-        <div className="s3-pgs" key={C.f}>
-          {showMain || gen.length ? grp("gen", <><span className="s3-gi"><Icon n="layers" /></span><span className="grow"><b>{t("builder.clips.general")}</b><i>{t("builder.clips.genSub")}</i></span></>,
-            [...(showMain ? [<MainCard key="main" d={d} hid={h.id} on={mainOn} />] : []), ...gen.map((c) => <ClipCard key={c.id} d={d} c={c} />)]) : null}
-          {order.map((pid) => {
-            const p = prodOf(pid)!, cs = shown.filter((c) => linkP(c).includes(pid));
-            return grp("p" + pid, <><ProdImg p={p} cls="s3-gpi" /><span className="grow"><b data-no-i18n="1">{p.name}</b><i>{cs.length ? t("builder.clips.gN", { n: cs.length }) : t("builder.clips.gNone")}</i></span>
-              {live.includes(pid) ? <span className="s3-glive">{t("builder.clips.inLive")}</span> : null}
-              <button className="btn xs ghost" onClick={() => openClipBind("p:" + pid, { d, back: reopen })}><Icon n="link" />{t("builder.clips.linkTo")}</button></>,
-            cs.map((c) => <ClipCard key={c.id} d={d} c={c} />), <p className="s3-gempty"><Icon n="info" />{t("builder.clips.gEmpty")}</p>);
-          })}
-          {loose.length || upTile ? grp("loose", <><span className="s3-gi"><Icon n="link" /></span><span className="grow"><b>{t("builder.clips.loose")}</b><i>{t("builder.clips.looseSub")}</i></span></>,
-            [...(upTile ? [upTile] : []), ...loose.map((c) => <ClipCard key={c.id} d={d} c={c} />)]) : null}
-        </div>
-        {!shown.length && C.f !== "all" && C.f !== "notcloned" ? <p className="small muted">{t("builder.clips.none")}</p> : null}
-        <div className="s3-main" data-train=""><div className="grow"><b>{t("builder.clips.main")}</b><span className="small muted">{mainVid(h.id, t)}{` · ${t("builder.av.bgHow." + (hostBg(h.id) || "real"))}`}{h.status !== "Ready" && S.retrain && (S.retrain as Record<string, unknown>)[h.id] ? <span className="s3-rt">{" · " + t("builder.clips.retraining", { n: retrainPct(h.id) })}</span> : null}</span></div><button className="btn sm ghost danger" onClick={replaceMain}>{t("builder.clips.replace")}</button></div>
+          <div className="s3-pb">
+            {todo.length && (f === "all" || f === "notcloned") ? (
+              <div className="s3-todo">
+                <span className="s3-nd notcloned" />
+                <div className="grow"><b>{t("builder.clips.todoN", { n: todo.length })}</b><span className="small muted">{t("builder.clips.todoEta", { n: Math.max(5, todo.length * 4) })}</span></div>
+                <button className={`btn sm ghost ${C.opt ? "on" : ""}`} aria-expanded={C.opt} onClick={() => { C.opt = !C.opt; redrawClips(); }}><Icon n="settings" />{t("builder.clips.opts")}</button>
+                <button className="btn sm primary" onClick={() => train(todo.map((c) => c.id))}>{t("builder.clips.trainAll")}</button>
+                {C.opt ? (
+                  <div className="s3-optrow">
+                    {(["key", "sync", "multi"] as const).map((k) => (
+                      <label key={k} className="row s3-opt"><input type="checkbox" defaultChecked={!!((S.clipOpts as Record<string, boolean>) || {})[k]} onChange={(e) => { S.clipOpts = Object.assign({}, S.clipOpts, { [k]: e.target.checked }); save(); }} />{t("builder.clips.opt." + k)}</label>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : null}
+            {f === "gen" ? (
+              <>
+                <div className="s3-cgrid" key="gen"><MainCard d={d} hid={h.id} on={mainOn} />{cards}</div>
+                <p className="s3-how"><Icon n="info" />{t("builder.clips.genHow")}</p>
+              </>
+            ) : cards.length ? <div className="s3-cgrid" key={f}>{cards}</div>
+              : q ? <p className="s3-none">{t("builder.clips.noMatch", { q: C.q.trim() })}</p>
+              : prod ? <div className="s3-empty"><ProdImg p={prod} cls="s3-ei" /><b>{t("builder.clips.gNone")}</b><p>{t("builder.clips.gEmpty")}</p><button className="btn sm" onClick={pick}><Icon n="link" />{t("builder.clips.linkTo")}</button></div>
+              : f === "all" ? <div className="s3-empty"><span className="s3-ei"><Icon n="upload" /></span><b>{t("builder.clips.gNone")}</b><p>{t("builder.clips.upHint")}</p><button className="btn sm primary" onClick={() => upload()}><Icon n="upload" />{t("builder.clips.upload")}</button></div>
+              : <p className="s3-none">{t("builder.clips.none")}</p>}
+          </div>
+        </section>
       </div>
       {pv ? <ClipPreview d={d} c={pv} list={shown.filter((x) => x.st !== "uploading")} /> : null}
     </div>
   );
 }
 
-/** 训练视频：没设通用片段时就播它（会议 6.9） */
+/** 训练视频：没设通用片段时就播它（会议 6.9）。只出现在「通用片段」里，和设成通用的那段并排，哪段在用一眼能看出来 */
 function MainCard({ d, hid, on }: { d: BD; hid: string; on: boolean }) {
   const { t } = useTx();
   const c = mainClip(hid);
@@ -451,54 +483,70 @@ function MainCard({ d, hid, on }: { d: BD; hid: string; on: boolean }) {
       <button className="s3-cth" onClick={() => { C.pv = "main"; redrawClips(); }} aria-label={t("builder.clips.preview")}>
         <span className="s3-cfr"><ClipFrame d={d} c={c} t={1} /></span>
         <span className="s3-cplay"><Icon n="play" /></span>
-        <span className="s3-cst ok"><Icon n="video" />{t("builder.clips.main")}</span>
+        <span className="s3-cst muted-d"><Icon n="video" />{t("builder.clips.main")}</span>
         <span className="s3-cdur num">{c.dur}</span>
       </button>
-      <b className="ellipsis" title={c.name} data-no-i18n="1">{nameOf(c)}</b>
-      <span className="small muted ellipsis s3-csub"><span>{t(on ? "builder.clips.mainOn" : "builder.clips.mainOff")}</span></span>
-      <div className="row s3-cact">
+      <div className="s3-cn"><b className="ellipsis" title={c.name} data-no-i18n="1">{nameOf(c)}</b></div>
+      <div className="s3-cact">
         {on ? <span className="s3-cdef"><Icon n="check" />{t("builder.clips.mainDefault")}</span>
           : <button className="btn xs" onClick={() => { clipsOf(hid).forEach((x) => { delete x.general; }); save(); redrawClips(); toast(m("builder.clips.mainBack")); }}>{t("builder.clips.useMain")}</button>}
       </div>
     </div>
   );
 }
-function ClipCard({ d, c }: { d: BD; c: Clip }) {
+/** 从片段这头关联商品：点一下关联，再点一下取消 */
+function linkMenu(el: Element, c: Clip, prods: string[]) {
+  openMenu(el, prods.filter((pid) => prodOf(pid)).map((pid) => {
+    const p = prodOf(pid)!, on = linkP(c).includes(pid);
+    return { label: <span className="s3-lm"><ProdImg p={p} cls="s3-lmi" /><span data-no-i18n="1">{p.name}</span>{on ? <Icon n="check" /> : null}</span>,
+      on: () => { if (on) dropClipLink(c, "p:" + pid); else addClipLink(c, "p:" + pid); save(); redrawClips(); toast(m(on ? "builder.clips.unlinkedFrom" : "builder.clips.linkedTo", { name: p.name })); } };
+  }), { cls: "s3-lmenu", start: true });
+}
+function ClipCard({ d, c, i, prods, gv, at }: { d: BD; c: Clip; i: number; prods: string[]; gv: boolean; at?: string }) {
   const { t } = useTx();
-  const lk = linksOf(c), p = c.pid ? prodOf(c.pid) : undefined, first = p ? p.name : lk[0] ? t("builder.clips.k" + lk[0].slice(0, 1)) : "";
+  const lk = linksOf(c), p = c.pid ? prodOf(c.pid) : undefined;
   const pg = Math.round(c.tr ? trainPct() : c.pg || 0);
   const stTxt = c.st === "uploading" ? t("builder.clips.upPct", { n: pg }) : c.st === "training" ? t("builder.clips.trainPct", { n: pg }) : t("builder.clips.f." + c.st);
+  // 名字下面一行：能用的写它在哪播，别的写现在卡在哪
   const sub = c.st === "failed" ? <span className="s3-cwhy">{c.why === "Face not clear in 0:12–0:18" ? t("builder.clips.whyFace") : c.why}</span>
     : c.st === "training" ? <span>{c.tr ? t("builder.clips.withHost") : t("builder.clips.left", { n: Math.max(1, Math.ceil(((100 - pg) / 100) * 12)) })}</span>
     : c.st === "review" ? <span>{t("builder.clips.reviewing")}</span>
     : c.st === "notcloned" || c.st === "uploading" ? <span>{t("builder.clips.notTrained")}</span>
-    : <span>{lk.length > 1 ? t("builder.clips.linkedN", { name: first, n: lk.length - 1 }) : lk.length ? t("builder.clips.linked", { name: first }) : c.general ? t("builder.clips.general") : t("builder.clips.notLinked")}{!c.general && whatOf(c) ? <i className="s3-cw" data-no-i18n="1">{" · " + whatOf(c)}</i> : null}{c.asks?.length ? <i className="s3-cak"><Icon n="chat" />{c.asks.length}</i> : null}</span>;
+    : c.general ? (gv ? null : <span>{t("builder.clips.general")}</span>)
+    : p ? <button className="s3-cp" onClick={(e) => linkMenu(e.currentTarget, c, prods)}><ProdImg p={p} cls="s3-cpi" /><span className="ellipsis" data-no-i18n="1">{p.name}</span>{lk.length > 1 ? <i className="num">{`+${lk.length - 1}`}</i> : null}</button>
+    : lk[0] ? <span>{t("builder.clips.k" + lk[0].slice(0, 1))}</span>
+    : <button className="s3-cp s3-cadd" onClick={(e) => linkMenu(e.currentTarget, c, prods)}><Icon n="plus" />{t("builder.clips.linkProd")}</button>;
   const op = (o: string) => () => clipOp(o, c.id);
+  // 名字下面那行就是「在哪播」，点它改关联的商品；只有要用户动手的状态才在卡片上放按钮，其余操作都在「⋯」里
   const act = c.st === "uploading" ? <button className="btn xs ghost" onClick={op("del")}>{t("builder.clips.cancelUp")}</button>
     : c.st === "notcloned" ? <button className="btn xs primary" onClick={() => train([c.id])}>{t("builder.clips.clone")}</button>
-    : c.st === "training" ? (c.tr ? null : <button className="btn xs ghost" onClick={op("withdraw")}>{t("builder.clips.cancelTrain")}</button>)
-    : c.st === "review" ? <button className="btn xs ghost" onClick={op("withdraw")}>{t("builder.clips.withdraw")}</button>
     : c.st === "failed" ? <button className="btn xs" onClick={op("retry")}><Icon n="refresh" />{t("builder.clips.retry")}</button>
-    : <button className={`btn xs ${c.general ? "on" : ""}`} onClick={op("general")}>{t(c.general ? "builder.clips.unsetGeneral" : "builder.clips.setGeneral")}</button>;
+    : gv && c.general ? <span className="s3-cdef"><Icon n="check" />{t("builder.clips.mainDefault")}</span> : null;
+  const mi = (n: string, text: string, danger?: boolean) => <span className="s5-mi" style={danger ? { color: "var(--danger)" } : undefined}><Icon n={n} /><span>{text}</span></span>;
+  const more = (e: { currentTarget: Element }) => { const el = e.currentTarget; openMenu(el, [
+    ...(c.st !== "uploading" ? [{ label: mi("play", t("builder.clips.preview")), on: () => { C.pv = c.id; redrawClips(); } }] : []),
+    ...(c.st === "ready" && !c.general ? [{ label: mi("link", t("builder.clips.linkProd")), on: () => linkMenu(el, c, prods) }] : []),
+    ...(at && linkP(c).includes(at) ? [{ label: mi("close", t("builder.clips.unlinkHere")), on: () => { dropClipLink(c, "p:" + at); save(); redrawClips(); toast(m("builder.clips.unlinkedFrom", { name: prodOf(at)?.name || "" })); } }] : []),
+    ...(c.st === "ready" ? [{ label: mi("layers", t(c.general ? "builder.clips.unsetGeneral" : "builder.clips.setGeneral")), on: op("general") }] : []),
+    ...(c.st === "training" && !c.tr ? [{ label: mi("close", t("builder.clips.cancelTrain")), on: op("withdraw") }] : []),
+    ...(c.st === "review" ? [{ label: mi("close", t("builder.clips.withdraw")), on: op("withdraw") }] : []),
+    "-" as const,
+    { label: mi("trash", t("builder.clips.del"), true), on: op("del") },
+  ], { start: true }); };
   return (
-    <div className={`s3-clip st-${c.st}`}>
+    <div className={`s3-clip st-${c.st}`} style={{ "--i": Math.min(i, 14) } as CSSProperties}>
       <button className="s3-cth" disabled={c.st === "uploading"} onClick={() => { C.pv = c.id; redrawClips(); }} aria-label={t("builder.clips.preview")}>
         <span className="s3-cfr"><ClipFrame d={d} c={c} t={Math.min(2, clipSecs(c) / 3)} pid={c.pid} /></span>
         {c.st !== "uploading" ? <span className="s3-cplay"><Icon n="play" /></span> : null}
-        <span className={`s3-cst ${ST_CLS[c.st]}`}>{c.st === "training" || c.st === "uploading" || c.st === "review" ? <i className="s3-spin" /> : c.st === "failed" ? <Icon n="alert" /> : c.st === "ready" ? <Icon n="check" /> : null}{stTxt}</span>
+        {/* 能用是常态，不挂标签；只有还不能用的才写状态 */}
+        {c.st !== "ready" ? <span className={`s3-cst ${ST_CLS[c.st]}`}>{busy(c) ? <i className="s3-spin" /> : c.st === "failed" ? <Icon n="alert" /> : null}{stTxt}</span> : null}
         {c.general ? <span className="s3-cgen">{t("builder.clips.general")}</span> : null}
         <span className="s3-cdur num">{c.dur}</span>
         {busy(c) ? <span className="s3-cpg"><i style={{ width: `${c.st === "review" ? 100 : pg}%` }} className={c.st === "review" ? "rv" : ""} /></span> : null}
       </button>
-      <b className="ellipsis" title={c.name} data-no-i18n="1">{nameOf(c)}</b>
-      <span className="small muted ellipsis s3-csub">{sub}</span>
-      <div className="row s3-cact">
-        {act}
-        <button className="btn xs icon ghost" aria-label={t("scripts.more")} onClick={(e) => openMenu(e.currentTarget, [
-          ...(c.st !== "uploading" ? [{ label: <span className="s5-mi"><Icon n="play" /><span>{t("builder.clips.preview")}</span></span>, on: () => { C.pv = c.id; redrawClips(); } }] : []),
-          { label: <span className="s5-mi" style={{ color: "var(--danger)" }}><Icon n="trash" /><span>{t("builder.clips.del")}</span></span>, on: op("del") },
-        ])}><Icon n="more" /></button>
-      </div>
+      <div className="s3-cn"><b className="ellipsis" title={c.name} data-no-i18n="1">{nameOf(c)}</b><button className="btn xs icon ghost" aria-label={t("scripts.more")} onClick={more}><Icon n="more" /></button></div>
+      {sub ? <span className="s3-csub">{sub}</span> : null}
+      {act ? <div className="s3-cact">{act}</div> : null}
     </div>
   );
 }
@@ -577,13 +625,8 @@ const elLabel = (d: BD, k: string, t: (k: string) => string) => {
 
 function openClips(hid?: string, at?: string) {
   const id = hid || cur()?.host || ""; if (!isClone(hostOf(id))) { closeOverlay(); return; }
-  C.hid = hid || ""; C.f = "all"; C.pv = ""; C.at = at || ""; openDrawer(() => <ClipsDrawer />);
-  // 从商品表点进来：滚到这件商品那一组并闪一下
-  if (at) setTimeout(() => {
-    const el = document.querySelector(`.s3-pg[data-pg="p${at}"]`);
-    el?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    setTimeout(() => { C.at = ""; }, 2400);
-  }, 320);
+  // 从商品表点进来：直接停在这件商品上
+  C.hid = hid || ""; C.f = at ? "p:" + at : "all"; C.pv = ""; C.q = ""; openDrawer(() => <ClipsDrawer />);
 }
 /** 提交训练：按当前训练设置，进入训练中 */
 function train(ids: string[]) {
@@ -610,6 +653,7 @@ function upload(names?: string[]) {
   const l = clipsOf(h.id), list = names && names.length ? names : [`Clip_${String(l.length + 1).padStart(2, "0")}.mp4`];
   list.forEach((n, i) => l.unshift({ id: "c" + Date.now() + i, name: n, dur: `0:${String(12 + ((l.length * 7) % 30)).padStart(2, "0")}`, st: "uploading", pg: 0, pid: null, mb: 40 + ((l.length * 13) % 60) }));
   if (C.f !== "all" && C.f !== "notcloned") C.f = "all";
+  C.q = "";
   save(); redrawClips(); pump();
 }
 /* 换训练视频：用训练窗口重新选（可以多段）；开始后主播重新训练，已训练的片段跟着重练 */

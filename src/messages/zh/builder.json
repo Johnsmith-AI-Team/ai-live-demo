@@ -181,9 +181,8 @@
     "listen": "试听"
   },
   "clips": {
-    "title": "{name} 的短片段",
-    "cap": "{n} 段 · 已用 {gb} / 5 GB",
-    "upload": "上传 MP4",
+    "title": "{name} 的片段",
+    "upload": "上传片段",
     "f": {
       "all": "全部",
       "notcloned": "待训练",
@@ -195,8 +194,7 @@
       "uploading": "上传中"
     },
     "general": "通用片段",
-    "linked": "已关联：{name}",
-    "notLinked": "未关联",
+    "notLinked": "未关联商品",
     "whyFace": "0:12–0:18 人脸不清晰",
     "clone": "提交训练",
     "withdraw": "撤回审核",
@@ -204,7 +202,7 @@
     "setGeneral": "设为通用",
     "unsetGeneral": "取消通用",
     "del": "删除",
-    "none": "这个筛选下没有片段。",
+    "none": "这里还没有片段。",
     "opts": "训练设置",
     "opt": {
       "key": "绿幕抠像",
@@ -212,7 +210,6 @@
       "multi": "多人脸训练"
     },
     "main": "训练视频",
-    "replace": "换训练视频",
     "withdrawn": "已撤回",
     "retrying": "已重新提交训练",
     "deleted": "已删除",
@@ -220,7 +217,6 @@
     "rBody": "主播会按新视频重新训练，大约 1 分钟，期间不能开播；{n} 个已训练的片段也会跟着重新训练。",
     "rOk": "替换并重新训练",
     "rToast": "已换成新视频，开始重新训练",
-    "linkedN": "已关联：{name} +{n}",
     "kp": "商品",
     "kq": "问答",
     "kg": "互动",
@@ -252,18 +248,32 @@
     "asks": "被这样问时播它",
     "askDropped": "已移除这个问法",
     "genSub": "讲到没片段的商品、插播时播",
-    "gN": "{n} 段",
     "gNone": "还没有片段",
     "gEmpty": "这件商品还没有片段，讲到它时播通用片段",
-    "inLive": "本场",
-    "linkTo": "关联片段",
-    "loose": "没关联商品",
+    "linkTo": "选择片段",
     "looseSub": "关联到商品后，讲到它、被问到它时播",
-    "mainOn": "默认的通用片段",
-    "mainOff": "已设了别的通用片段",
     "mainDefault": "在用",
-    "useMain": "改用训练视频",
-    "mainBack": "通用片段改回训练视频"
+    "useMain": "改用这段",
+    "mainBack": "通用片段改回训练视频",
+    "sub": "讲到某件商品时，画面切到主播拿着它的这一段。",
+    "nav": {
+      "all": "全部片段",
+      "unlinked": "未关联商品",
+      "live": "本场商品",
+      "other": "其他商品",
+      "prods": "商品"
+    },
+    "store": "已用 {gb} / 5 GB",
+    "search": "搜索片段",
+    "noMatch": "没有找到「{q}」",
+    "autoMatch": "自动匹配商品",
+    "linkProd": "关联商品",
+    "linkedTo": "已关联到 {name}",
+    "unlinkedFrom": "已取消关联 {name}",
+    "dropHere": "松手上传",
+    "genHow": "想换一段：在片段的「⋯」里选「设为通用」。",
+    "swap": "更换",
+    "unlinkHere": "从这件商品移除"
   },
   "tips": {
     "title": "上一场的建议",

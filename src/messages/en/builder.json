@@ -181,9 +181,8 @@
     "listen": "Listen"
   },
   "clips": {
-    "title": "Clips for {name}",
-    "cap": "{n} clips · {gb} of 5 GB",
-    "upload": "Upload MP4",
+    "title": "{name}’s clips",
+    "upload": "Upload clips",
     "f": {
       "all": "All",
       "notcloned": "To train",
@@ -195,7 +194,6 @@
       "uploading": "Uploading"
     },
     "general": "General clip",
-    "linked": "Linked: {name}",
     "notLinked": "Not linked",
     "whyFace": "Face not clear in 0:12–0:18",
     "clone": "Train",
@@ -204,7 +202,7 @@
     "setGeneral": "Set as general",
     "unsetGeneral": "Unset general",
     "del": "Delete",
-    "none": "No clips in this filter.",
+    "none": "No clips here yet.",
     "opts": "Training settings",
     "opt": {
       "key": "Green screen keying",
@@ -212,7 +210,6 @@
       "multi": "Train with several faces"
     },
     "main": "Training videos",
-    "replace": "Replace videos",
     "withdrawn": "Withdrawn",
     "retrying": "Sent for training again",
     "deleted": "Deleted",
@@ -220,7 +217,6 @@
     "rBody": "The host retrains from the new video (about a minute) and can’t go live meanwhile. {n} trained clips retrain too.",
     "rOk": "Replace and retrain",
     "rToast": "New video in. Retraining has started.",
-    "linkedN": "Linked: {name} +{n}",
     "kp": "Product",
     "kq": "Q&A",
     "kg": "Interaction",
@@ -252,18 +248,32 @@
     "asks": "Plays when asked",
     "askDropped": "Question removed",
     "genSub": "Plays for products without clips and for break-ins",
-    "gN": "{n} clips",
     "gNone": "No clips yet",
     "gEmpty": "No clips for this product yet. It plays the general clip.",
-    "inLive": "This live",
-    "linkTo": "Link clips",
-    "loose": "Not linked to a product",
+    "linkTo": "Choose clips",
     "looseSub": "Link one to play it when the product is presented or asked about",
-    "mainOn": "Default general clip",
-    "mainOff": "Another clip is set as general",
     "mainDefault": "In use",
-    "useMain": "Use training video",
-    "mainBack": "General clip is back to the training video"
+    "useMain": "Use this one",
+    "mainBack": "General clip is back to the training video",
+    "sub": "Short videos of the host with a product. Each plays when its product comes up.",
+    "nav": {
+      "all": "All clips",
+      "unlinked": "Not linked",
+      "live": "In this live",
+      "other": "Other products",
+      "prods": "Products"
+    },
+    "store": "{gb} of 5 GB used",
+    "search": "Search clips",
+    "noMatch": "No clips match “{q}”",
+    "autoMatch": "Auto-match",
+    "linkProd": "Link product",
+    "linkedTo": "Linked to {name}",
+    "unlinkedFrom": "Unlinked from {name}",
+    "dropHere": "Drop to upload",
+    "genHow": "To use another clip, open its ⋯ menu and choose Set as general.",
+    "swap": "Replace",
+    "unlinkHere": "Remove from this product"
   },
   "tips": {
     "title": "From your last live",
