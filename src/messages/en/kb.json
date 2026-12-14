@@ -96,13 +96,7 @@
     "custom": "Custom",
     "callPh": "e.g. Juniper fam",
     "tonePh": "e.g. Playful, like chatting with a friend",
-    "pv": "How your host sounds",
-    "pvOpen": "Opening",
-    "pvReply": "Replying",
-    "pvListen": "Listen",
-    "pvStop": "Stop",
-    "pvMore": "Try another",
-    "pvHint": "Add your story and keywords so replies sound like you."
+    "customEdit": "Click to edit"
   },
   "tone": {
     "warm": "Warm",

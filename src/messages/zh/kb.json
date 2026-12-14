@@ -96,13 +96,7 @@
     "custom": "自定义",
     "callPh": "比如 Juniper fam",
     "tonePh": "比如：俏皮一点，像跟朋友聊天",
-    "pv": "主播会这样说",
-    "pvOpen": "开场",
-    "pvReply": "回复评论",
-    "pvListen": "试听",
-    "pvStop": "停止",
-    "pvMore": "换一句",
-    "pvHint": "补上品牌故事和关键词，回答会更像你"
+    "customEdit": "点一下改"
   },
   "tone": {
     "warm": "温暖",
