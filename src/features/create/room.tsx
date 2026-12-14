@@ -2,6 +2,7 @@
    编辑页画面、复盘页也用同一份，可以直接从这里 import { Room, HOSTIMG, SCENES2 }。 */
 import { type ReactNode, type SVGProps, useId } from "react";
 import { HOSTS } from "../../lib/data";
+import { hostOf } from "../../lib/store";
 
 type A = SVGProps<SVGRectElement> & SVGProps<SVGCircleElement>;
 const alexImg = () => (HOSTS as Array<{ id: string; img: string | null }>).find((h) => h.id === "alex")?.img ?? undefined;
@@ -12,6 +13,9 @@ export const HOSTIMG: Record<string, string | undefined> = {
   get alex() { return alexImg() ? CLONE_P : undefined; },
   get you() { return alexImg() ? CLONE_P : undefined; },
 };
+/** 其余主播（多主播演示、复刻出来的几位）按头像找同一张立绘，场景里也能站上人 */
+const CUT: Record<string, string> = { "assets/host-0.jpg": "assets/h0.png", "assets/host-1.jpg": "assets/h1.png", "assets/host-2.jpg": "assets/h2.png", "assets/host-clone.svg": CLONE_P };
+const cutOf = (id: string) => (id in HOSTIMG ? HOSTIMG[id] : CUT[(hostOf(id) as { img?: string | null } | undefined)?.img || ""]);
 
 const R = (x: number, y: number, w: number, h: number, f: string, a: A = {}) => <rect x={x} y={y} width={w} height={h} fill={f} {...(a as SVGProps<SVGRectElement>)} />;
 const C = (x: number, y: number, r: number, f: string, a: A = {}) => <circle cx={x} cy={y} r={r} fill={f} {...(a as SVGProps<SVGCircleElement>)} />;
@@ -116,7 +120,7 @@ export function Room({ id, fmt = "p", host = null }: { id: string; fmt?: "p" | "
     const mw = P_ ? 560 : 520, mh = P_ ? 760 : 560, mx = W / 2 - mw / 2, my = P_ ? 140 : 40;
     mirror = F(R(mx, my, mw, mh, "#f8f3f8", { rx: 24, stroke: "#e5d3a0", strokeWidth: 10 }), ring(5, (i) => C(mx + (mw * (i + 0.5)) / 5, my, 18, "#fff7d6", { stroke: "#e5d3a0", strokeWidth: 4 })));
   }
-  const himg = host ? HOSTIMG[host] : undefined;
+  const himg = host ? cutOf(host) : undefined;
   let hostSvg: ReactNode = null;
   if (host && himg) {
     const hw = P_ ? 580 : 430, hh = (hw * 900) / 512, hx = W / 2 - hw / 2, hy = P_ ? 410 : 60;

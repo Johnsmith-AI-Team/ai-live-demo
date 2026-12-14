@@ -177,7 +177,8 @@
     "swSep": "，",
     "swUndone": "已换回 {name}",
     "capShort": "{n} 件商品有片段",
-    "noCap": "还没绑商品片段"
+    "noCap": "还没绑商品片段",
+    "listen": "试听"
   },
   "clips": {
     "title": "{name} 的短片段",

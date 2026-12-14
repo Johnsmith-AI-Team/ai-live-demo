@@ -10,7 +10,7 @@ import { HOSTS, VOICES } from "../../lib/data";
 import { lb, m, type Msg, useTx } from "../../lib/i18n";
 import { type Clip, clipSecs, dropAsk, isClone, linksOf, mainClip, prodOf, setGeneral, textOf, voiceOf, whatOf } from "../../lib/model";
 import { closeOverlay, openDrawer, openMenu, openModal, toast } from "../../lib/overlay";
-import { blankDraft, type HostBg, hostBg, hostOf, now, render, repaint, retrainHost, retrainPct, S, save, trainPct, useVersion } from "../../lib/store";
+import { blankDraft, type HostBg, hostBg, hostOf, now, sceneOf, render, repaint, retrainHost, retrainPct, S, save, trainPct, useVersion } from "../../lib/store";
 import { trainAvatarModal } from "../library/train";
 import { undoToast } from "../library/kb-ui";
 import { playVoice, usePlaying } from "../library/audio";
@@ -20,6 +20,8 @@ import { openTimeline } from "../sections/timeline";
 import { ClipFrame, ClipTag, ProdImg } from "./art";
 import { openClipBind } from "./clip-bind";
 import { OwnCard, pitchOn } from "../home/own-host";
+import { Room } from "../create/room";
+import { go } from "../../lib/router";
 
 // 原型滑条：拖动时只改旁边的数字，松手（原生 change）才整页重绘
 const onRelease = (el: HTMLInputElement | null) => {
@@ -38,9 +40,9 @@ function usePlayKey(id: string, key: string) {
   const k = useSyncExternalStore((f) => { pkSubs.add(f); return () => pkSubs.delete(f); }, () => pk, () => null);
   return p === id && k === key;
 }
-function VPlay({ id, k, cls, label, o }: { id: string; k: string; cls: string; label: string; o?: Tune }) {
+function VPlay({ id, k, cls, label, o, text }: { id: string; k: string; cls: string; label: string; o?: Tune; text?: string }) {
   const on = usePlayKey(id, k);
-  return <button className={`${cls}${on ? " on" : ""}`} onClick={(e) => { e.stopPropagation(); play(id, k, o); }} aria-label={label}><Icon n={on ? "pause" : "play"} /></button>;
+  return <button className={`${cls}${on ? " on" : ""}`} onClick={(e) => { e.stopPropagation(); play(id, k, o); }} aria-label={label}><Icon n={on ? "pause" : "play"} />{text ? <span>{text}</span> : null}{text ? <i className="b6-eq" aria-hidden="true"><i /><i /><i /></i> : null}</button>;
 }
 /** 按当前设置试听：再点一下停 */
 function TunePlay({ id, o, text }: { id: string; o: Tune; text: string }) {
@@ -107,6 +109,9 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
   const line = d.products.length && d.scripts[d.products[0]!] ? d.scripts[d.products[0]!]!.open : t("builder.av.hi");
   const rate = d.voiceRate || 1, vol = d.voiceVol || 100;
   const mism = h.gender !== v.gender;
+  // 右侧预览：这位主播站在这场的场景里（和「画面和贴片」同一套竖屏画面）；背景跟着视频走的自己的主播，就用视频里的背景
+  const real = isClone(h) && hostBg(h.id) === "real", scn = real ? "own" : d.scene || "kitchen";
+  const talk = usePlayKey(v.id, "stage");
   return (
     <>
       <SecHead title={t("builder.av.title")} desc={t("builder.av.desc")} />
@@ -124,10 +129,17 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
           ) : <>{order.map((k) => <Fragment key={k}>{group(k, G[k].title, G[k].l, G[k].lead)}</Fragment>)}</>}
         </div>
         <aside className="card insp b6-insp">
-          <div className="b6-stage">
-            {h.img ? <img src={h.img} alt="" /> : <div className="avph" data-train=""><Icon n="clock" /><span>{t("builder.av.training", { n: h.progress ?? 0 })}</span></div>}
-            <VPlay id={v.id} k="stage" cls="avplay" label={t("builder.av.previewAv")} />
-            <div className="avcap">{`“${line}”`}</div>
+          <div className={`b6-stage b6-room${talk ? " on" : ""}`}>
+            <div className="b6-phn" key={h.id + scn}>
+              <Room id={scn} fmt="p" host={h.img ? h.id : null} />
+              {h.img ? <span className="b6-sub" data-no-i18n="1">{line}</span> : <div className="avph" data-train=""><Icon n="clock" /><span>{t("builder.av.training", { n: h.progress ?? 0 })}</span></div>}
+            </div>
+            <div className="b6-ctx">
+              {real ? <span className="s4-chip b6-scn"><Icon n="lock" /><b>{t("builder.av.bgReal")}</b></span>
+                : <button type="button" className="s4-chip b6-scn" onClick={() => go(`#/builder/${d.id}/visuals`)}><Icon n="image" /><b>{label(sceneOf(scn)?.name || scn)}</b></button>}
+              <span className="grow" />
+              {h.img ? <VPlay id={v.id} k="stage" cls="s4-chip b6-lis" label={t("builder.av.previewAv")} text={t("builder.av.listen")} /> : null}
+            </div>
           </div>
           <div className="b6-who"><b>{label(h.name)}</b><span className="muted small">{label(h.style)}</span></div>
           {mism && <div className="notice danger b6-n"><Icon n="alert" /><div className="grow"><b>{t("builder.av.mismatch")}</b></div><button className="btn sm" onClick={pair}>{t("builder.av.usePaired")}</button></div>}
@@ -138,7 +150,6 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
               <VPlay id={v.id} k="row" cls="vplay" label={t("builder.av.playVoice")} o={{ rate, vol }} />
               <b className="grow ellipsis" title={label(v.name)}>{label(v.name)}</b>
               {(rate !== 1 || vol !== 100) && <span className="s3-tv num">{`${rate.toFixed(1)}× · ${vol}%`}</span>}
-              {mism && <span className="ptag b6-off">{t("builder.av.noMatchTag")}</span>}
               <button className={`btn sm ghost ${A.tune ? "on" : ""}`} aria-expanded={A.tune} onClick={() => { A.tune = !A.tune; A.vopen = false; render(); }}>{t("builder.av.tune")}</button>
               <button className="btn sm" aria-expanded={A.vopen} onClick={() => { A.vopen = !A.vopen; A.tune = false; A.vlang = null; A.vq = ""; render(); }}>{t("builder.av.change")}</button>
             </div>

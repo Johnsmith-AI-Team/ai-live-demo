@@ -177,7 +177,8 @@
     "swSep": " · ",
     "swUndone": "Switched back to {name}",
     "capShort": "Clips for {n} products",
-    "noCap": "No product clips yet"
+    "noCap": "No product clips yet",
+    "listen": "Listen"
   },
   "clips": {
     "title": "Clips for {name}",
