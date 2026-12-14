@@ -145,11 +145,8 @@
     "linkedN": "{n} clips linked"
   },
   "ai": {
-    "style": "Style",
+    "style": "Tone",
     "structure": "Structure",
-    "warm": "Warm",
-    "energetic": "Energetic",
-    "expert": "Expert",
     "hook": "Hook → benefits → use",
     "problem": "Problem → fix",
     "story": "Story",
@@ -386,5 +383,9 @@
     "rewrite": "Rewrite from new info",
     "thinAi": "This product has little info, so AI can only work from the name and specs."
   },
-  "visCustomTip": "This product has custom visuals"
+  "visCustomTip": "This product has custom visuals",
+  "talk": {
+    "title": "Speaking style",
+    "redo": "Rewrite all scripts in this style"
+  }
 }

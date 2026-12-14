@@ -23,6 +23,7 @@ import { openAi, openBatchAi, openComp, openFind, openPick, openStrat, openTimel
 import { Chip, Head, PImg, Sw, Thumb } from "./ui";
 import { Basis } from "./basis";
 import { OwnClipHint } from "../home/own-host";
+import { TalkBtn } from "./talk";
 
 type T = ReturnType<typeof useTx>;
 
@@ -83,7 +84,7 @@ export function ScriptsSection({ d }: { d: Draft; view?: string }) {
   return (
     <>
       <Head title={tx.label("Scripts")} desc="">
-        {d.products.length ? <><button className="btn" onClick={() => openStrat()}><Icon n="settings" />{t("scripts.strategy")}</button><button className="btn" onClick={() => openBatchAi()}><Icon n="sparkle" />{t("scripts.writeAiAll")}</button>
+        {d.products.length ? <><TalkBtn d={d} onRedo={() => openBatchAi("all")} /><button className="btn" onClick={() => openStrat()}><Icon n="settings" />{t("scripts.strategy")}</button><button className="btn" onClick={() => openBatchAi()}><Icon n="sparkle" />{t("scripts.writeAiAll")}</button>
           <button className="btn icon" aria-label={t("scripts.more")} onClick={(e) => openMenu(e.currentTarget, [{ label: <span className="s5-mi"><Icon n="search" /><span>{t("scripts.fr.title")}</span></span>, on: () => openFind() }])}><Icon n="more" /></button></> : null}
       </Head>
       <div className="s5-pane" data-t="scripts"><ScriptsTab d={d} tx={tx} /></div>
@@ -321,9 +322,19 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
   };
   const confirmAll = () => { let n = 0; unconfirmed(d).forEach((x) => { if (!probs(d, x).length) { d.scripts[x]!.ready = true; n++; } }); save(d); render(); toast(m("scripts.confirmedN", { n })); };
   const cvs = customVis(d);
+  // 清单每行：名字 + 大概讲多久；只有要处理的（待确认、有问题、不讲、示例）才出状态，已就绪的不再每行挂一个绿胶囊
   const item = (x: string) => {
-    const q = prodOf(x)!;
-    return <button key={x} className={`sl ${x === pid ? "on" : ""}`} onClick={() => { UI.sel = x; render(); }}><span className="pnum num">{d.products.indexOf(x) + 1}</span><Thumb p={q} /><span className="grow"><b data-no-i18n="1">{q.name}</b><span><ChipFor d={d} pid={x} />{cvs.includes(x) ? <i className="s5-vmk" title={t("scripts.visCustomTip")}><Icon n="layers" />{t("scripts.custom")}</i> : null}</span></span></button>;
+    const q = prodOf(x)!, sx = d.scripts[x];
+    const ok = !!sx && sx.enabled && sx.ready !== false && !probs(d, x).length && !d.sample;
+    const w = sx ? plain(textOf(sx)).split(/\s+/).filter(Boolean).length : 0;
+    return (
+      <button key={x} className={`sl ${x === pid ? "on" : ""}${sx && !sx.enabled ? " off" : ""}`} onClick={() => { UI.sel = x; render(); }}>
+        <span className="pnum num">{d.products.indexOf(x) + 1}</span><Thumb p={q} />
+        <span className="grow s5-slt"><b data-no-i18n="1">{q.name}</b>
+          <span className="s5-slm">{ok ? <span className="num">{w ? t("scripts.aboutSec", { n: Math.max(1, Math.round(w / 2.6)) }) : "—"}</span> : <ChipFor d={d} pid={x} />}{cvs.includes(x) ? <i className="s5-vmk" title={t("scripts.visCustomTip")}><Icon n="layers" />{t("scripts.custom")}</i> : null}</span>
+        </span>
+      </button>
+    );
   };
   const text = textOf(s), words = plain(text).split(/\s+/).filter(Boolean).length;
   const fl = flagged(plain(text));

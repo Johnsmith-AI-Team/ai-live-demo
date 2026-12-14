@@ -19,8 +19,9 @@ import { clipOfP, clipSay, cur, draftScript, FIX, fixWord, isLocal, newLocal, re
 import { commitEd, ED, edEl } from "./products";
 import { Chip, CloseX, PImg, Sw } from "./ui";
 import { qaOf } from "./interact";
-import { kFull, kParts } from "../library/kb-data";
+import { CUSTOM, kFull, kParts, TONES } from "../library/kb-data";
 import { fillKnow } from "./basis";
+import { callWord, talkLine, talkOf } from "./talk";
 import { Select } from "../../components/select";
 
 const ovCls = () => { const o = currentOverlay(); return o && o.type === "modal" ? o.cls || "" : ""; };
@@ -335,21 +336,22 @@ function Match() {
 }
 
 /* ================= AI 帮写 ================= */
-const STY: Record<string, [string, string]> = { warm: ["Hi friends, ", " You’ll love having it around."], energetic: ["Okay everyone, look at this! ", " Grab it while the deal is on!"], expert: ["Let’s look at the details. ", " That’s why it holds up so well."] };
 /** 按商品知识写（会议议题 2）：卖点取知识里的前两条，用法取知识里的护理 / 用法问答；资料太少写出来就会很空 */
 function aiDraft(pid: string, sty: string, str: string) {
+  const d = cur();
   const p = prodOf(pid)!, seed = SCRIPTS[pid as keyof typeof SCRIPTS], k = kParts(pid);
   const b = {
     open: seed?.open || `Meet the ${p.name.toLowerCase()}.`,
     points: k.points.slice(0, 2).join(" ") || `${p.variant || "A simple everyday piece"}, made to last.`,
     use: k.qa.find((x) => /care|use|clean|wash|store/i.test(x.q))?.a || (k.points.length && seed?.use) || "Easy to care for and easy to love.",
   };
-  const [a, z] = STY[sty] || STY.warm!;
+  // 开场怎么称呼观众、用什么语气，跟这场的「说话风格」走（话术页右上角）
+  const [a, z] = talkLine(d ? talkOf(d) : { call: "everyone", tone: "warm" }, sty);
   const body = str === "problem" ? `Tired of things that don’t last? ${b.points} ⟦p:0.8⟧ ${b.use}` : str === "story" ? `This one started on my own kitchen shelf. ⟦p:0.6⟧ ${b.points} ${b.use}` : `${b.open} ⟦p:0.8⟧ ${b.points} ⟦p:0.5⟧ ${b.use}`;
   return (a + body + z).replace(/best ever/gi, "a favourite").replace(/guaranteed/gi, "designed");
 }
 const AI = { pid: "", sty: "warm", str: "hook", st: 0, out: "" };
-export function openAi(pid?: string) { Object.assign(AI, { pid: pid || UI.sel || "", sty: "warm", str: "hook", st: 0 }); openModal(() => <AiOne />, "s5-aim"); }
+export function openAi(pid?: string) { const d = cur(); Object.assign(AI, { pid: pid || UI.sel || "", sty: d ? talkOf(d).tone : "warm", str: "hook", st: 0 }); openModal(() => <AiOne />, "s5-aim"); }
 function aiGen() { AI.st = 1; redrawOverlay(); setTimeout(() => { AI.out = aiDraft(AI.pid, AI.sty, AI.str); AI.st = 2; redrawOverlay(); }, reduceM() ? 30 : 900); }
 function AiOne() {
   useVersion();
@@ -357,8 +359,10 @@ function AiOne() {
   const d = cur(); if (!d) return null;
   const s = d.scripts[AI.pid];
   const seg = (k: "sty" | "str", opts: Array<[string, string]>) => (
-    <div className="seg sm full">{opts.map(([v, n]) => <button key={v} aria-pressed={AI[k] === v} onClick={() => { AI[k] = v; if (AI.st === 2) AI.st = 0; redrawOverlay(); }}>{t("scripts.ai." + n)}</button>)}</div>
+    <div className="seg sm full">{opts.map(([v, n]) => <button key={v} aria-pressed={AI[k] === v} onClick={() => { AI[k] = v; if (AI.st === 2) AI.st = 0; redrawOverlay(); }} data-no-i18n={v === CUSTOM ? "1" : undefined}>{n}</button>)}</div>
   );
+  // 语气默认是这场的说话风格，这里改只影响这一次
+  const tk = talkOf(d), tones: Array<[string, string]> = [...TONES.map((x) => [x, t("kb.tone." + x)] as [string, string]), ...(tk.tone === CUSTOM && tk.toneX?.trim() ? [[CUSTOM, tk.toneX.trim()] as [string, string]] : [])];
   const thin = !kFull(AI.pid);
   const use = () => { const sc = d.scripts[AI.pid]!; setText(sc, AI.out); delete (sc as { changed?: string }).changed; delete (sc as { kNew?: boolean }).kNew; sc.ready = !probs(d, AI.pid).length; ED.gen++; save(d); closeOverlay(); render(); toast(m("scripts.updated")); };
   return (
@@ -367,7 +371,7 @@ function AiOne() {
       <div className="modal-b">
         {/* 资料太少时提醒一句：AI 是照着商品知识写的（会议议题 2.3） */}
         {thin ? <div className="notice warn s5-kthin"><Icon n="book" /><div className="grow">{t("scripts.kb.thinAi")}</div><button className="btn sm" onClick={() => { fillKnow([AI.pid]); if (AI.st === 2) AI.st = 0; redrawOverlay(); }}><Icon n="sparkle" />{t("scripts.kb.fill")}</button></div> : null}
-        <div className="s5-aio"><div className="field"><label>{t("scripts.ai.style")}</label>{seg("sty", [["warm", "warm"], ["energetic", "energetic"], ["expert", "expert"]])}</div><div className="field"><label>{t("scripts.ai.structure")}</label>{seg("str", [["hook", "hook"], ["problem", "problem"], ["story", "story"]])}</div></div>
+        <div className="s5-aio"><div className="field"><label>{t("scripts.ai.style")}</label>{seg("sty", tones)}</div><div className="field"><label>{t("scripts.ai.structure")}</label>{seg("str", [["hook", t("scripts.ai.hook")], ["problem", t("scripts.ai.problem")], ["story", t("scripts.ai.story")]])}</div></div>
         {AI.st === 1 ? <div className="s5-gen"><span className="s5-spin" />{t("scripts.ai.writing")}</div> : AI.st === 2 ? (
           <div className="s5-cmp"><div><span className="s5-ch">{t("scripts.ai.current")}</span><p data-no-i18n="1">{plain(textOf(s)) || "—"}</p></div><div className="new"><span className="s5-ch"><Icon n="sparkle" />{t("scripts.ai.newDraft")}</span><p data-no-i18n="1">{plain(AI.out)}</p></div></div>
         ) : null}
@@ -382,14 +386,14 @@ function AiOne() {
 /* ---------- 批量 AI：逐个生成，失败可单独重试 ---------- */
 type BaRow = { pid: string; st: "wait" | "run" | "ok" | "fail" | "skip"; retry?: boolean };
 const BA = { mode: "skip", go: false, rows: [] as BaRow[] };
-export function openBatchAi() { Object.assign(BA, { mode: "skip", go: false, rows: [] }); openModal(() => <Batch />, "s5-bam"); }
+export function openBatchAi(mode: "skip" | "all" = "skip") { Object.assign(BA, { mode, go: false, rows: [] }); openModal(() => <Batch />, "s5-bam"); }
 function baRun() {
   const d = cur()!, r = BA.rows.find((x) => x.st === "wait"); if (!r) return;
   r.st = "run"; redrawOverlay();
   setTimeout(() => {
     const p = prodOf(r.pid)!;
     if (isLocal(p) && !p.points && !r.retry) r.st = "fail";
-    else { r.st = "ok"; const s = d.scripts[r.pid]!; setText(s, aiDraft(r.pid, "warm", "hook")); s.ready = false; delete (s as { changed?: string }).changed; delete (s as { kNew?: boolean }).kNew; ED.gen++; }
+    else { r.st = "ok"; const s = d.scripts[r.pid]!; setText(s, aiDraft(r.pid, talkOf(d).tone, "hook")); s.ready = false; delete (s as { changed?: string }).changed; delete (s as { kNew?: boolean }).kNew; ED.gen++; }
     // r2：弹窗还开着只重画弹窗并接着跑下一条；弹窗关了才整页重绘
     save(d); if (ovCls() === "s5-bam") { redrawOverlay(); baRun(); } else render();
   }, reduceM() ? 30 : 380);
@@ -411,6 +415,7 @@ function Batch() {
         ); })}</div>
       ) : (
         <div className="stack" style={{ gap: 8 }}>
+          <p className="s5-ba-st"><Icon n="chat" /><span>{t("scripts.talk.title")}</span><b data-no-i18n="1">{(() => { const k = talkOf(d); return `${callWord(k)} · ${k.tone === CUSTOM ? (k.toneX || "").trim() : t("kb.tone." + k.tone)}`; })()}</b></p>
           <button className="option" role="radio" aria-checked={BA.mode === "skip"} onClick={() => { BA.mode = "skip"; redrawOverlay(); }}><span className="radio" /><b>{t("scripts.ba.skip")}</b></button>
           <button className="option" role="radio" aria-checked={BA.mode === "all"} onClick={() => { BA.mode = "all"; redrawOverlay(); }}><span className="radio" /><b>{t("scripts.ba.all")}</b></button>
         </div>
