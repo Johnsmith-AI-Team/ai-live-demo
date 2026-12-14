@@ -1,7 +1,8 @@
 "use client";
 
-/* 知识库 › 通用知识：发货、退换、付款、售后这类店铺规则。上传文件或贴链接 → 识别成卡片，可编辑、可停用 */
-import { useState } from "react";
+/* 知识库 › 通用知识：发货、退换、付款、售后这类店铺规则。上传文件或贴链接 → 识别成卡片，可编辑、可停用。
+   批量：鼠标移到卡片上，左上角的图标换成勾选框；选了之后底部升起操作条（启用、停用、删除），这时点卡片是选中而不是打开 */
+import { useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
 import { m, useTx } from "../../lib/i18n";
 import { ago } from "../../lib/model";
@@ -10,10 +11,12 @@ import { render, repaint, save, useApp } from "../../lib/store";
 import { CloseX, Sw } from "../sections/ui";
 import { Shell } from "../shell/shell";
 import { DOC_TPL, kb, newDoc, type Doc } from "./kb-data";
-import { AutoTa, shake, Skel, stag, undoToast } from "./kb-ui";
+import { AutoTa, BulkBar, BulkBtn, Ck, pickToggle, shake, Skel, stag, undoToast } from "./kb-ui";
 
 type Job = { id: string; src: "upload" | "link"; ref: string };
-const GK = { jobs: [] as Job[], link: false, fresh: [] as string[] };
+const GK = { jobs: [] as Job[], link: false, fresh: [] as string[], sel: [] as string[], last: "" };
+const pick = (id: string, shift: boolean) => { pickToggle(GK, kb().docs.map((d) => d.id), id, shift); render(); };
+const unpick = () => { GK.sel = []; GK.last = ""; };
 /* 原型：上传和链接各识别出固定的一份 */
 const PARSED: Record<Job["src"], { t: string; ic: string; body: string; ref: string }> = {
   upload: { t: "Store hours & contact", ic: "clock", ref: "store_faq.pdf", body: "Our team replies to messages from 9 am to 9 pm, every day. Live chat is fastest. For order changes, message us within 2 hours of buying." },
@@ -77,9 +80,12 @@ function LinkIn() {
 
 function Card({ d, i }: { d: Doc; i: number }) {
   const { t, tx } = useTx();
+  const picked = GK.sel.includes(d.id);
+  // 已经在选了：点卡片就是选中 / 取消（按住 Shift 连选），不打开
+  const tap = (shift: boolean) => (GK.sel.length ? pick(d.id, shift) : openDoc(d.id));
   return (
-    <div className={`kn-gc ${d.on ? "" : "off"} ${GK.fresh.includes(d.id) ? "fresh" : ""}`} style={stag(i)} role="button" tabIndex={0} onClick={() => openDoc(d.id)} onKeyDown={(e) => { if (e.key === "Enter") openDoc(d.id); }}>
-      <div className="kn-gc-h"><span className="kn-gic"><Icon n={d.ic} /></span><b data-no-i18n="1">{d.t || t("kb.g.untitled")}</b><span onClick={(e) => e.stopPropagation()}><Sw on={d.on} label={t("kb.g.use")} onClick={() => { d.on = !d.on; save(); render(); }} /></span></div>
+    <div className={`kn-gc ${d.on ? "" : "off"} ${picked ? "pick" : ""} ${GK.fresh.includes(d.id) ? "fresh" : ""}`} style={stag(i)} role="button" tabIndex={0} onMouseDown={(e) => { if (e.shiftKey && GK.sel.length) e.preventDefault(); }} onClick={(e) => tap(e.shiftKey)} onKeyDown={(e) => { if (e.target === e.currentTarget && e.key === "Enter") tap(e.shiftKey); }}>
+      <div className="kn-gc-h"><span className="kn-gic kn-gpk"><Icon n={d.ic} /><Ck on={picked} onPick={(shift) => pick(d.id, shift)} /></span><b data-no-i18n="1">{d.t || t("kb.g.untitled")}</b><span onClick={(e) => e.stopPropagation()}><Sw on={d.on} label={t("kb.g.use")} onClick={() => { d.on = !d.on; save(); render(); }} /></span></div>
       <p className="kn-gc-b" data-no-i18n="1">{d.body || "—"}</p>
       <div className="kn-gc-f"><Icon n={d.src === "link" ? "link" : d.src === "upload" ? "folder" : "edit"} /><span className="ellipsis" data-no-i18n="1">{d.ref || t("kb.g.src.manual")}</span><i>{tx(ago(d.at))}</i></div>
     </div>
@@ -97,6 +103,17 @@ export function GkPage() {
   const blank = () => { const d = newDoc({}); k.docs.push(d); save(); render(); openDoc(d.id); };
   const used = Object.keys(DOC_TPL).filter((x) => !k.docs.some((d) => d.t === DOC_TPL[x]![0])) as Array<keyof typeof DOC_TPL>;
   const none = !k.docs.length && !GK.jobs.length;
+  // 批量：删掉的、不在了的不算；离开页面清掉
+  GK.sel = GK.sel.filter((id) => k.docs.some((d) => d.id === id));
+  useEffect(() => unpick, []);
+  const sel = k.docs.filter((d) => GK.sel.includes(d.id));
+  const setOn = (v: boolean) => { sel.forEach((d) => { d.on = v; }); save(); render(); };
+  const delSel = () => {
+    const at = sel.map((d) => [k.docs.indexOf(d), d] as const).sort((a, b) => a[0] - b[0]);
+    at.slice().reverse().forEach(([i]) => k.docs.splice(i, 1));
+    unpick(); save(); render();
+    undoToast(m("kb.g.deletedN", { n: at.length }), () => { at.forEach(([i, d]) => kb().docs.splice(i, 0, d)); GK.fresh = at.map(([, d]) => d.id); setTimeout(() => { GK.fresh = []; }, 1600); save(); render(); });
+  };
   return (
     <Shell active="kb" sub="gk">
       <div className="page kn-page">
@@ -118,7 +135,7 @@ export function GkPage() {
             </div>
           </div>
         ) : (
-          <div className="kn-grid">
+          <div className={`kn-grid ${sel.length ? "picking" : ""}`}>
             {GK.jobs.map((j) => (
               <div key={j.id} className="kn-gc parsing">
                 <div className="kn-gc-h"><span className="kn-gic"><span className="kn-spin" /></span><b>{t("kb.g.reading")}</b></div>
@@ -133,6 +150,11 @@ export function GkPage() {
             </div>
           </div>
         )}
+        <BulkBar n={sel.length} all={sel.length === k.docs.length} onAll={() => { GK.sel = k.docs.map((d) => d.id); render(); }} onClear={() => { unpick(); render(); }}>
+          {sel.some((d) => !d.on) ? <BulkBtn onClick={() => setOn(true)}>{t("kb.g.on")}</BulkBtn> : null}
+          {sel.some((d) => d.on) ? <BulkBtn onClick={() => setOn(false)}>{t("kb.g.off")}</BulkBtn> : null}
+          <BulkBtn icon="trash" danger onClick={delSel}>{t("kb.g.del")}</BulkBtn>
+        </BulkBar>
       </div>
     </Shell>
   );

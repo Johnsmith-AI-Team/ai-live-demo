@@ -1,6 +1,8 @@
 "use client";
 
 /* 知识库 › 品牌资料：只放品牌本身的事实（名字、一句话、故事、关键词），AI 讲到品牌时照着说。
+   版式：顶部名片；下面左边是故事，把卡片剩下的高度占满（和商品知识一样一屏放完，底下不留一大片空白），右边一栏放关键词。
+   故事还空着时「AI 起草」在框中间，写了字以后退到右上角变成「重写」。
    主播怎么称呼观众、用什么语气是「怎么说话」，只在写话术时起作用，挪到了每场的话术页（sections/talk.tsx），这里的 Opts 也给那边用 */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../../components/icon";
@@ -79,11 +81,16 @@ export function BrandPage() {
               <span className="kn-bl-w"><input className="kn-bl" data-no-i18n="1" aria-label={t("kb.b.line")} maxLength={80} value={b.line} placeholder={t("kb.b.linePh")} onChange={(e) => upd((x) => { x.line = e.target.value; })} /><em className="kn-cnt num">{b.line.length}/80</em></span>
             </div>
           </div>
-          <div className="field">
-            <label className="kn-lab">{t("kb.b.story")}{busy ? null : <button className="kn-ai" onClick={draft}><Icon n="sparkle" />{t(b.story.trim() ? "kb.b.rewrite" : "kb.b.draft")}</button>}</label>
-            {busy === "skel" ? <div className="kn-ta-sk"><Skel lines={4} /></div> : <AutoTa value={b.story} minRows={4} typing={busy === "type"} placeholder={t("kb.b.storyPh")} onChange={(e) => upd((x) => { x.story = e.target.value; })} />}
+          <div className="kn-bb">
+            <div className="field">
+              <label className="kn-lab">{t("kb.b.story")}{busy || !b.story.trim() ? null : <button className="kn-ai" onClick={draft}><Icon n="sparkle" />{t("kb.b.rewrite")}</button>}</label>
+              <div className="kn-bsw">
+                {busy === "skel" ? <div className="kn-ta-sk"><Skel lines={4} /></div> : <AutoTa fill value={b.story} minRows={4} typing={busy === "type"} placeholder={t("kb.b.storyPh")} onChange={(e) => upd((x) => { x.story = e.target.value; })} />}
+                {!busy && !b.story.trim() ? <button className="kn-ai kn-bai" onClick={draft}><Icon n="sparkle" />{t("kb.b.draft")}</button> : null}
+              </div>
+            </div>
+            <div className="field"><label>{t("kb.b.keys")}{b.keys.length ? <em className="kn-cnt num">{b.keys.length}</em> : null}</label><ChipsEd value={b.keys} ph={t("kb.b.keysPh")} onChange={(v) => upd((x) => { x.keys = v; })} /></div>
           </div>
-          <div className="field"><label>{t("kb.b.keys")}</label><ChipsEd value={b.keys} ph={t("kb.b.keysPh")} onChange={(v) => upd((x) => { x.keys = v; })} /></div>
         </div>
       </div>
     </Shell>

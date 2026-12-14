@@ -1,6 +1,7 @@
 "use client";
 
-/* 知识库 › 商品知识：左边商品列表（完整度），右边编辑；↑↓ 换商品；一键补全逐件走一遍 */
+/* 知识库 › 商品知识：左边商品列表，右边编辑；↑↓ 换商品；一键补全逐件走一遍。
+   列表里只标要处理的：没写够的带进度环和「待补全」，写够的什么也不放（都完整时不再是一整列对勾） */
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../../components/icon";
 import { m, useTx } from "../../lib/i18n";
@@ -20,6 +21,17 @@ function step() {
   r.i++;
   if (r.i >= r.list.length) { PK.run = null; render(); toast(m("kb.pk.doneN", { n: r.list.length })); return; }
   PK.sel = r.list[r.i]!; render();
+}
+
+/** 行尾的状态：没写够是进度环；刚补全的绿色对勾闪一下就退场；本来就完整的不放东西 */
+function Mark({ len }: { len: number }) {
+  const miss = len < KMIN;
+  const [prev, setPrev] = useState(miss);
+  const [bye, setBye] = useState(false);
+  if (prev !== miss) { setPrev(miss); setBye(prev && !miss); }
+  useEffect(() => { if (!bye) return; const h = setTimeout(() => setBye(false), 2000); return () => clearTimeout(h); }, [bye]);
+  if (miss) return <Ring n={len} of={KMIN} />;
+  return bye ? <span className="kn-pi-ok"><Ring n={KMIN} of={KMIN} /></span> : null;
 }
 
 function Editor({ pid }: { pid: string }) {
@@ -47,6 +59,9 @@ export function PkPage() {
   const { t } = useTx();
   kb();
   const lib = libProds(), todo = lib.filter((p) => !kFull(p.id));
+  // 最后一件也补全了：筛选回到「全部」，筛选条跟着收起来
+  if (!todo.length && PK.f === "todo") PK.f = "all";
+  const allOk = !!lib.length && !todo.length;
   const q = PK.q.trim().toLowerCase();
   const list = (PK.f === "todo" && !PK.run ? todo : lib).filter((p) => !q || `${p.name} ${p.sku}`.toLowerCase().includes(q));
   const sel = list.find((p) => p.id === PK.sel)?.id || list[0]?.id || "";
@@ -77,10 +92,11 @@ export function PkPage() {
     <Shell active="kb" sub="pk">
       <div className="page kn-page">
         <div className="page-head">
-          <div><h1 className="h-page">{t("shell.nav.pk")}</h1><p className="muted">{t("kb.pk.sub", { a: lib.length - todo.length, n: lib.length })}</p></div>
-          {lib.length ? (
-            <button className={`btn primary lg kn-run ${PK.run ? "on" : ""}`} disabled={!todo.length && !PK.run} onClick={run}>
-              {PK.run ? <><span className="kn-spin" />{t("kb.pk.running", { i: PK.run.i + 1, n: PK.run.list.length })}<span className="kn-stop">{t("kb.pk.stop")}</span></> : <><Icon n={todo.length ? "sparkle" : "check"} />{todo.length ? t("kb.pk.fillN", { n: todo.length }) : t("kb.pk.allFull")}</>}
+          <div><h1 className="h-page">{t("shell.nav.pk")}</h1><p className={`muted ${allOk ? "kn-allok" : ""}`}>{allOk ? <Icon n="check" /> : null}{t("kb.pk.sub", { a: lib.length - todo.length, n: lib.length })}</p></div>
+          {/* 都完整了就不留一个按不动的按钮，副标题上的对勾已经说了 */}
+          {todo.length || PK.run ? (
+            <button className={`btn primary lg kn-run ${PK.run ? "on" : ""}`} onClick={run}>
+              {PK.run ? <><span className="kn-spin" />{t("kb.pk.running", { i: PK.run.i + 1, n: PK.run.list.length })}<span className="kn-stop">{t("kb.pk.stop")}</span></> : <><Icon n="sparkle" />{t("kb.pk.fillN", { n: todo.length })}</>}
             </button>
           ) : null}
         </div>
@@ -91,7 +107,7 @@ export function PkPage() {
             <aside className="kn-pl card">
               <div className="kn-pl-t">
                 <label className="search"><Icon n="search" /><input className="input" value={PK.q} placeholder={t("kb.p.search")} onChange={(e) => { PK.q = e.target.value; render(); }} /></label>
-                <div className="seg kn-seg sm">{(["all", "todo"] as const).map((x) => <button key={x} aria-pressed={PK.f === x} onClick={() => { PK.f = x; render(); }}>{t("kb.p.f." + x)}<em className="num">{x === "all" ? lib.length : todo.length}</em></button>)}</div>
+                {todo.length ? <div className="seg kn-seg sm">{(["all", "todo"] as const).map((x) => <button key={x} aria-pressed={PK.f === x} onClick={() => { PK.f = x; render(); }}>{t("kb.p.f." + x)}<em className="num">{x === "all" ? lib.length : todo.length}</em></button>)}</div> : null}
               </div>
               <div className="kn-pl-l" ref={listRef}>
                 {hl ? <i className="kn-pl-hl" style={{ transform: `translateY(${hl[0]}px)`, height: hl[1] }} /> : null}
@@ -99,10 +115,10 @@ export function PkPage() {
                   <button key={p.id} data-pid={p.id} className={`kn-pi ${p.id === sel ? "on" : ""}`} onClick={() => { if (!PK.run) { PK.sel = p.id; render(); } }}>
                     <ProdImg p={p} />
                     <span className="grow"><b data-no-i18n="1">{p.name}</b>{miss ? <i className="miss">{t("kb.p.miss")}</i> : <i data-no-i18n="1">{p.variant}</i>}</span>
-                    <Ring n={Math.min(len, KMIN)} of={KMIN} />
+                    <Mark len={Math.min(len, KMIN)} />
                   </button>
                 ); })}
-                {!list.length ? <p className="kn-pl-no">{t(PK.f === "todo" && !q ? "kb.pk.noneTodo" : "kb.p.noMatch")}</p> : null}
+                {!list.length ? <p className="kn-pl-no">{t("kb.p.noMatch")}</p> : null}
               </div>
               <div className="kn-pl-k"><kbd>↑</kbd><kbd>↓</kbd>{t("kb.pk.keys")}</div>
             </aside>

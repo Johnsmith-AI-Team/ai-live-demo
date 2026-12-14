@@ -1,0 +1,297 @@
+/* 第 61 轮：知识库四页收拾——商品知识只标要处理的；通用问答、通用知识能批量选；品牌资料一屏放完 */
+
+/* ---------- 商品知识：都完整时副标题带一个对勾，列表里不再一整列对勾 ---------- */
+.kn-allok {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kn-allok .ico {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.6;
+  color: var(--ok);
+}
+
+/* 刚补全的那一行：对勾亮一下再退场 */
+.kn-pi-ok {
+  display: inline-flex;
+  flex: none;
+  animation: kn-ok-bye 2s ease both;
+}
+
+@keyframes kn-ok-bye {
+  0%,
+  72% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: scale(.6); }
+}
+
+/* ---------- 勾选框（通用问答行首、通用知识卡片左上角） ---------- */
+.kn-ck {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: rgb(255 255 255);
+  opacity: 0;
+  transition: opacity .16s, border-color .16s, background .16s, transform .22s cubic-bezier(.3, 1.6, .5, 1);
+}
+
+/* 点的范围比看到的大一圈 */
+.kn-ck::after {
+  content: "";
+  position: absolute;
+  inset: -9px;
+}
+
+.kn-ck .ico {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3.2;
+  opacity: 0;
+  transform: scale(.4);
+  transition: opacity .12s, transform .24s cubic-bezier(.3, 1.6, .5, 1);
+}
+
+.kn-ck:hover { border-color: var(--fg); }
+.kn-ck:active { transform: scale(.9); }
+.kn-ck:focus-visible { opacity: 1; }
+
+.kn-ck.on {
+  border-color: var(--fg);
+  background: var(--fg);
+  opacity: 1;
+}
+
+.kn-ck.on .ico {
+  opacity: 1;
+  transform: none;
+}
+
+/* ---------- 通用问答：行首留一格给勾选框 ---------- */
+.kn-fr-h {
+  grid-template-columns: 18px minmax(0, 1.15fr) minmax(0, 1fr) 64px 88px 40px 16px;
+  gap: 14px;
+  padding: 0 16px 0 14px;
+}
+
+.kn-fr:hover .kn-ck,
+.kn-fl.picking .kn-ck { opacity: 1; }
+
+.kn-fr.pick,
+.kn-fr.pick:hover { border-color: var(--fg); }
+
+/* 在选的时候点行是选中，不展开：箭头收起来，文字不被拖选 */
+.kn-fl.picking .kn-fr-h { user-select: none; }
+
+.kn-fl.picking .kn-fr-c {
+  opacity: 0;
+  transition: opacity .16s;
+}
+
+/* ---------- 通用知识：左上角的图标换成勾选框 ---------- */
+.kn-gpk { position: relative; }
+
+.kn-gpk > .ico { transition: opacity .16s, transform .22s cubic-bezier(.2, .8, .2, 1); }
+
+.kn-gpk > .kn-ck {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+.kn-gc:hover .kn-gpk > .ico,
+.kn-grid.picking .kn-gpk > .ico {
+  opacity: 0;
+  transform: scale(.6);
+}
+
+.kn-gc:hover .kn-ck,
+.kn-grid.picking .kn-ck { opacity: 1; }
+
+/* 停用的卡片图标是半透明的，换成勾选框时要看得清 */
+.kn-gc.off:hover .kn-gic,
+.kn-grid.picking .kn-gc.off .kn-gic { opacity: 1; }
+
+.kn-gc.pick,
+.kn-gc.pick:hover:not(.add, .parsing) {
+  border-color: var(--fg);
+  box-shadow: 0 10px 24px rgb(0 0 0 / 6%);
+}
+
+.kn-grid.picking .kn-gc { user-select: none; }
+.kn-grid.picking .kn-gc:hover:not(.add, .parsing) { transform: none; }
+
+.kn-grid.picking .kn-gc.add {
+  opacity: .45;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+
+/* ---------- 批量操作条：选了东西之后从底部升上来 ---------- */
+.kn-bulk {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 69;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 14px;
+  background: rgb(20 20 19);
+  box-shadow: 0 18px 40px rgb(0 0 0 / 24%);
+  font-size: 13.5px;
+  color: rgb(255 255 255);
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: kn-undo-in .42s cubic-bezier(.2, .9, .25, 1.15) both;
+}
+
+.kn-bulk.out {
+  pointer-events: none;
+  animation: kn-bulk-out .2s ease both;
+}
+
+.kn-bulk-n {
+  padding: 0 8px 0 12px;
+  font-weight: 600;
+  animation: kn-bulk-n .28s cubic-bezier(.2, .8, .2, 1);
+}
+
+.kn-bulk-b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-weight: 550;
+  color: rgb(255 255 255 / 84%);
+  transition: background .15s, color .15s;
+}
+
+.kn-bulk-b .ico {
+  width: 14px;
+  height: 14px;
+}
+
+.kn-bulk-b:hover {
+  background: rgb(255 255 255 / 14%);
+  color: rgb(255 255 255);
+}
+
+.kn-bulk-b.danger { color: rgb(255 142 132); }
+
+.kn-bulk-b.danger:hover {
+  background: rgb(222 44 56 / 28%);
+  color: rgb(255 176 168);
+}
+
+.kn-bulk-d {
+  width: 1px;
+  height: 18px;
+  margin: 0 6px;
+  background: rgb(255 255 255 / 18%);
+}
+
+.kn-bulk-x {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-left: 4px;
+  border-radius: 9px;
+  color: rgb(255 255 255 / 56%);
+  transition: background .15s, color .15s;
+}
+
+.kn-bulk-x .ico {
+  width: 14px;
+  height: 14px;
+}
+
+.kn-bulk-x:hover {
+  background: rgb(255 255 255 / 14%);
+  color: rgb(255 255 255);
+}
+
+/* 操作条浮在底部，列表最后一行别被它挡住 */
+.kn-page:has(.picking) { padding-bottom: 112px; }
+
+@keyframes kn-bulk-out {
+  to { opacity: 0; transform: translate(-50%, 16px) scale(.97); }
+}
+
+@keyframes kn-bulk-n {
+  from { opacity: .4; transform: translateY(3px); }
+}
+
+/* ---------- 品牌资料：卡片占满一屏，名片下面左边故事（占满高度）、右边一栏关键词 ---------- */
+.kn-bf {
+  display: flex;
+  flex-direction: column;
+  height: calc(100vh - 183px);
+  min-height: 460px;
+}
+
+.kn-bb {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) clamp(240px, 26%, 320px);
+  gap: 24px;
+  min-height: 0;
+}
+
+.kn-bb > .field { min-height: 0; }
+
+.kn-bsw {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.kn-bsw textarea.kn-ta.fill,
+.kn-bsw .kn-ta-sk {
+  flex: 1;
+  min-height: 0;
+  padding: 14px 16px;
+  overflow: auto;
+}
+
+/* 故事还空着：「AI 起草」放在框中间 */
+.kn-bai {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 36px;
+  margin: -18px 0 0;
+  padding: 0 16px;
+  font-size: 13.5px;
+  translate: -50% 0;
+  animation: kn-up .35s .1s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.kn-bai .ico {
+  width: 15px;
+  height: 15px;
+}
+
+@container (width < 720px) {
+  .kn-bb { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kn-pi-ok,
+  .kn-bulk,
+  .kn-bulk.out,
+  .kn-bulk-n,
+  .kn-bai { animation: none; }
+}

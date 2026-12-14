@@ -2,6 +2,12 @@
   "remove": "Remove",
   "undo": "Undo",
   "saved": "Saved",
+  "sel": {
+    "pick": "Select",
+    "n": "{n} selected",
+    "all": "Select all",
+    "exit": "Clear selection"
+  },
   "k": {
     "doc": "Description & specs",
     "cnt": "{n}/{max} characters",
@@ -72,13 +78,11 @@
   "pk": {
     "sub": "{a} of {n} complete",
     "fillN": "Fill {n} with AI",
-    "allFull": "All complete",
     "running": "Filling {i}/{n}",
     "stop": "Stop",
     "doneN": "Filled {n, plural, one {# product} other {# products}}",
     "detail": "Details",
     "keys": "to switch",
-    "noneTodo": "All complete",
     "emptyT": "No products yet"
   },
   "b": {
@@ -137,7 +141,10 @@
       "excel": "Imported",
       "tpl": "Template"
     },
-    "needA": "Needs an answer"
+    "needA": "Needs an answer",
+    "autoOn": "Turn on auto-reply",
+    "autoOff": "Turn off auto-reply",
+    "deletedN": "{n, plural, one {# Q&A} other {# Q&As}} deleted"
   },
   "g": {
     "sub": "{n, plural, one {# doc} other {# docs}} · {a} in use",
@@ -167,6 +174,9 @@
     "deleted": "Deleted “{t}”",
     "src": {
       "manual": "Written here"
-    }
+    },
+    "on": "Turn on",
+    "off": "Turn off",
+    "deletedN": "{n, plural, one {# doc} other {# docs}} deleted"
   }
 }
