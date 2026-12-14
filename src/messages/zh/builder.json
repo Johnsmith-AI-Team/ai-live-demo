@@ -146,7 +146,6 @@
     "usePublic": "先换成公共主播",
     "switchedPublic": "已换成 {name}，你的主播练好后可以再换回来",
     "favTag": "已收藏",
-    "jumpTo": "跳到分组",
     "capN": "{n} 件商品有专属片段",
     "capNSub": "讲到这些商品时自动切过去",
     "capLive": "本场 {k}/{m} 件用得上",
@@ -176,7 +175,9 @@
     "swBgOwn": "背景换成 {name} 视频里的",
     "swBgBack": "背景换回你之前选的场景",
     "swSep": "，",
-    "swUndone": "已换回 {name}"
+    "swUndone": "已换回 {name}",
+    "capShort": "{n} 件商品有片段",
+    "noCap": "还没绑商品片段"
   },
   "clips": {
     "title": "{name} 的短片段",

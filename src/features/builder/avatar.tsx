@@ -52,7 +52,7 @@ export function SecHead({ title, desc }: { title: string; desc: string }) {
   return <div className="h4"><div><h1>{title}</h1><p>{desc}</p></div><div className="row" /></div>;
 }
 
-const LIM = 8;
+const LIM = 10;
 /** 复刻主播还在训练：先换成同性别的公共主播和默认声音，训练好了再换回来 */
 export function swapToPublic(d: BD) {
   const g = hostOf(d.host)?.gender === "M" ? "jordan" : "mia";
@@ -73,37 +73,37 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
       <div className={`aph ${x.img ? "" : "tr"}`}>
         {x.img ? <img src={x.img} alt="" loading="lazy" /> : <><Icon n="clock" /><span data-train="">{t("builder.av.training", { n: x.progress ?? 0 })}</span><i className="b6-pg"><i style={{ width: `${x.progress ?? 0}%` }} /></i></>}
         {d.host === x.id && <span className="cm-tick"><Icon n="check" /></span>}
-        {isClone(x) && clipProds(x.id).size ? <span className="b6-cc" title={t("builder.av.capN", { n: clipProds(x.id).size })}><Icon n="film" /><b className="num">{clipProds(x.id).size}</b></span> : null}
       </div>
       <b>{label(x.name)}</b>
+      <span className="b6-km">{isClone(x) ? (x.img && clipProds(x.id).size ? <><Icon n="film" />{t("builder.av.capShort", { n: clipProds(x.id).size })}</> : x.img ? t("builder.av.noCap") : null) : label(x.style)}</span>
     </button>
   );
   const pub = publicHosts().filter(match), mine = cloneHosts().filter(match);
   const filt = !!A.q || A.g !== "all";
-  // 从视频复刻：就地打开训练窗口，开始训练后这场直接换成复刻主播
-  const add = <button key="add" className="b6-k add" onClick={() => runAct("trainAvatar")}><div className="aph tr"><Icon n="plus" /><span>{t("builder.av.fromVideo")}</span></div><b>{t("builder.av.newAvatar")}</b></button>;
+  // 用视频创建：就地打开训练窗口，开始训练后这场直接换成新主播；放在「我的主播」标题右边，不占一格
+  const add = <button key="add" className="btn sm ghost b6-add" onClick={() => runAct("trainAvatar")}><Icon n="plus" />{t("builder.av.fromVideo")}</button>;
   // 每组默认两行（4 列 8 个，宽屏 5 列 10 个），多了点「全部」展开；筛选时全部列出，没有结果的组不出
   const group = (k: string, title: string, l: Host[], lead?: ReactNode) => {
     if (filt && !l.length) return null;
-    const n = l.length + (lead && !filt ? 1 : 0), more = !filt && n > LIM, open = filt || !!A.all[k];
+    const n = l.length, more = !filt && n > LIM, open = filt || !!A.all[k];
     let items = l;
     const i = l.findIndex((x) => x.id === d.host);
-    if (more && !open && i >= LIM - (lead ? 1 : 0)) items = [l[i]!, ...l.filter((_, j) => j !== i)];
+    if (more && !open && i >= LIM) items = [l[i]!, ...l.filter((_, j) => j !== i)];
     return (
       <section className="b6-sec" id={"b6-" + k}>
         <div className="s3-grp"><b className="h-card">{title}</b><span className="b6-n num">{l.length}</span><span className="grow" />
-          {more && <button className={`b6-more ${n <= LIM + 2 ? "upto10" : ""}`} aria-expanded={open} onClick={() => { A.all[k] = !open; render(); }}>{open ? t("builder.av.less") : t("builder.av.allN", { n: l.length })}<Icon n="chev" /></button>}
+          {more && <button className={`b6-more ${n <= LIM + 2 ? "upto12" : ""}`} aria-expanded={open} onClick={() => { A.all[k] = !open; render(); }}>{open ? t("builder.av.less") : t("builder.av.allN", { n: l.length })}<Icon n="chev" /></button>}
+          {!filt && !(k === "mine" && !l.length && pitchOn("host")) ? lead : null}
         </div>
         {k === "mine" && !filt && !l.length && pitchOn("host") ? <OwnCard spot="host" />
-          : <div className={`b6-grid ${more && !open ? "clamp" : ""}`}>{!filt && lead}{items.map(tile)}</div>}
+          : l.length ? <div className={`b6-grid ${more && !open ? "clamp" : ""}`}>{items.map(tile)}</div> : null}
       </section>
     );
   };
-  // 有复刻主播就排在前面（公共主播多了也不会被压到底下）；分组标题旁可以一点跳过去
-  const order: Array<"mine" | "pub"> = cloneHosts().length ? ["mine", "pub"] : ["pub", "mine"];
+  // 这场用的主播在哪组，哪组排前面；都不在就有自己的主播时「我的」在前
+  const inMine = cloneHosts().some((x) => x.id === d.host), inPub = publicHosts().some((x) => x.id === d.host);
+  const order: Array<"mine" | "pub"> = inMine || (!inPub && cloneHosts().length) ? ["mine", "pub"] : ["pub", "mine"];
   const G = { pub: { title: t("builder.av.public"), l: pub, lead: undefined as ReactNode }, mine: { title: t("builder.av.mine"), l: mine, lead: add as ReactNode } };
-  const shown = order.filter((k) => !filt || G[k].l.length);
-  const at = useSpy(shown);
   const line = d.products.length && d.scripts[d.products[0]!] ? d.scripts[d.products[0]!]!.open : t("builder.av.hi");
   const rate = d.voiceRate || 1, vol = d.voiceVol || 100;
   const mism = h.gender !== v.gender;
@@ -116,11 +116,6 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
             <div className="search s3-as"><Icon n="search" /><input className="input" placeholder={t("builder.av.search")} value={A.q} onChange={(e) => { A.q = e.target.value; render(); }} onKeyDown={(e) => { if (e.key === "Escape" && A.q) { e.stopPropagation(); A.q = ""; render(); } }} />
               {A.q && <button className="b6-qx" aria-label={t("builder.av.clearSearch")} onClick={() => { A.q = ""; render(); }}><Icon n="close" /></button>}</div>
             <div className="seg sm">{([["all", "all"], ["F", "female"], ["M", "male"]] as const).map(([k, n]) => <button key={k} aria-pressed={A.g === k} onClick={() => { A.g = k; render(); }}>{t("builder.av." + n)}</button>)}</div>
-            {shown.length > 1 && (
-              <nav className="b6-jump" aria-label={t("builder.av.jumpTo")}>
-                {shown.map((k) => <button key={k} className={at === k ? "on" : ""} aria-current={at === k ? "true" : undefined} onClick={() => jumpTo(k)}>{G[k].title}<span className="num">{G[k].l.length}</span></button>)}
-              </nav>
-            )}
             <span className="grow" />
             <a className="link small" href="#/avatars/looks">{t("builder.av.manage")}</a>
           </div>
@@ -213,35 +208,6 @@ function HostCaps({ d, h, own }: { d: BD; h: Host; own: boolean }) {
 
 /** 收藏过的声音在选声音时排前面 */
 const fav = (id: string) => ((S.favVoices as string[] | undefined) || []).includes(id);
-/** 主播分组锚点：点了平滑滚过去；滚动时亮当前看到的那组 */
-function jumpTo(k: string) {
-  const el = document.getElementById("b6-" + k); if (!el) return;
-  spyHold = Date.now() + 900; spyAt = k; spySubs.forEach((f) => f());
-  el.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-}
-let spyAt: string | null = null, spyHold = 0;
-const spySubs = new Set<() => void>();
-function useSpy(keys: string[]) {
-  const at = useSyncExternalStore((f) => { spySubs.add(f); return () => spySubs.delete(f); }, () => spyAt, () => null);
-  const sig = keys.join();
-  useEffect(() => {
-    const calc = (e?: Event) => {
-      if (Date.now() < spyHold) return;
-      const ks = sig.split(","); let cur = ks[0]!;
-      // 只看装着主播列表的那个滚动区（声音列表自己滚动不算）
-      if (e?.target instanceof HTMLElement && !e.target.contains(document.getElementById("b6-" + ks[0]))) return;
-      for (const k of ks) { const el = document.getElementById("b6-" + k); if (el && el.getBoundingClientRect().top < 200) cur = k; }
-      // 滚到底了：最后一组再短也算看到了
-      const sc = (e?.target instanceof HTMLElement ? e.target : document.scrollingElement) as HTMLElement | null;
-      if (e && sc && sc.scrollHeight > sc.clientHeight + 8 && sc.scrollTop + sc.clientHeight >= sc.scrollHeight - 4) cur = ks[ks.length - 1]!;
-      if (cur !== spyAt) { spyAt = cur; spySubs.forEach((f) => f()); }
-    };
-    calc();
-    window.addEventListener("scroll", calc, true);
-    return () => window.removeEventListener("scroll", calc, true);
-  }, [sig]);
-  return at && keys.includes(at) ? at : keys[0];
-}
 function VoicePop({ d, h }: { d: BD; h: Host }) {
   const { t, label } = useTx();
   const lang = A.vlang || d.liveLang || "English";

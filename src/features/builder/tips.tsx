@@ -70,9 +70,10 @@ function useTips(d: Draft): { tips: Tip[]; src: Draft | null; when: string } {
 
 /** 先播收起动画再真正移除 */
 const LEAVE = 260;
-export function LastTips({ d }: { d: Draft }) {
+/** only：编辑页每一步只出跟这一步有关的建议（问答 → 互动和问答，商品顺序 → 商品）；汇总页不传，全出 */
+export function LastTips({ d, only }: { d: Draft; only?: string[] }) {
   const { t } = useTx();
-  const { tips, src, when } = useTips(d);
+  const r = useTips(d), { src, when } = r, tips = only ? r.tips.filter((x) => only.includes(x.k)) : r.tips;
   const [out, setOut] = useState<string[]>([]);
   if (!src || !tips.length) return null;
   const tp = d.tips as TipsSrc;
@@ -85,7 +86,7 @@ export function LastTips({ d }: { d: Draft }) {
         <b>{t("builder.tips.title")}</b>
         <span className="lt-from" data-no-i18n="1">{t("builder.tips.from", { name: src.name, date: when })}</span>
         <span className="grow" />
-        <button className="btn sm ghost" onClick={() => leave(tips.map((x) => x.k), () => { tp.done = ["unans", "top", "weak"]; save(d); render(); })}>{t("builder.tips.hideAll")}</button>
+        <button className="btn sm ghost" onClick={() => leave(tips.map((x) => x.k), () => { tp.done = [...new Set([...tp.done, ...tips.map((x) => x.k)])]; save(d); render(); })}>{t("builder.tips.hideAll")}</button>
       </div>
       <ul className="lt-l">
         {tips.map((x) => (

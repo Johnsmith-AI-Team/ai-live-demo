@@ -95,6 +95,8 @@ function Vis({ d, id }: { d: Draft; id: string }) {
   const c = samplesOf(d.products)[0]!;
   return <div className="tv qa"><span>{c.q}</span><span className="a">{d.interaction && d.interaction !== "off" ? c.a : t("builder.rail.repliesOff")}</span></div>;
 }
+/** 上一场的建议放在它要改的那一步：没答上的问题 → 互动和问答；商品顺序 → 商品 */
+const TIPS_AT: Record<string, string[]> = { interact: ["unans"], products: ["top", "weak"] };
 const SEC_IC: Record<string, string> = { platform: "calendar", products: "box", scripts: "edit", avatar: "user", visuals: "layers", interact: "chat" };
 
 function PlatCard({ d, live }: { d: BD; live: boolean }) {
@@ -307,7 +309,7 @@ export function BuilderPage({ id, sec, view }: { id: string; sec: string; view?:
   return (
     <BuilderFrame d={d} active={s}>
       <main className="m4">
-        <div className="in4">{isLive(d) ? <LiveBanner d={d} /> : <LastTips d={d} />}{body}</div>
+        <div className="in4">{isLive(d) ? <LiveBanner d={d} /> : <LastTips d={d} only={TIPS_AT[s] || []} />}{body}</div>
         <Footer d={d} id={s} />
       </main>
     </BuilderFrame>
