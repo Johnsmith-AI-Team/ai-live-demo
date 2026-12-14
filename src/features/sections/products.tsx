@@ -142,15 +142,15 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
   const fl: Record<string, (p: string) => boolean> = {
     all: () => true,
     noclip: (p) => !clipOfP(d, p),
-    oos: (p) => prodOf(p)?.stock === 0 || removedProds().includes(p),
+    gone: (p) => removedProds().includes(p),
   };
   const cnt = (k: string) => d.products.filter(fl[k]!).length;
-  if (!fl[P5.f] || (!clone && P5.f === "noclip") || (P5.f === "oos" && !cnt("oos"))) P5.f = "all";
+  if (!fl[P5.f] || (!clone && P5.f === "noclip") || (P5.f === "gone" && !cnt("gone"))) P5.f = "all";
   const q = P5.q.toLowerCase();
   const fresh = UI.fresh.filter((x) => d.products.includes(x));
   const list = d.products.filter((pid) => { const p = prodOf(pid)!; return fl[P5.f]!(pid) && (!q || p.name.toLowerCase().includes(q) || (p.sku || "").toLowerCase().includes(q)); });
   P5.sel = P5.sel.filter((x) => d.products.includes(x));
-  const chips: Array<[string, string]> = [["all", "chipAll"], ...(clone ? ([["noclip", "chipNoLive"]] as Array<[string, string]>) : []), ...(cnt("oos") ? ([["oos", "chipOos"]] as Array<[string, string]>) : [])];
+  const chips: Array<[string, string]> = [["all", "chipAll"], ...(clone ? ([["noclip", "chipNoLive"]] as Array<[string, string]>) : []), ...(cnt("gone") ? ([["gone", "goneTag"]] as Array<[string, string]>) : [])];
   const nSel = P5.sel.length;
   const cols = clone ? "s5-g s5-gp clone" : "s5-g s5-gp";
   const rm1 = (pid: string) => { d.products = d.products.filter((x) => x !== pid); save(d); render(); toast(m("scripts.removedN", { n: 1 })); };
@@ -182,8 +182,7 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
               <div key={pid} className={`${cols} s5-r ${on ? "on" : ""}`} style={{ ["--k" as string]: Math.min(i, 12) }}>
                 <span className={`s5-cb ${on ? "on" : ""}`} onClick={() => { P5.sel = on ? P5.sel.filter((x) => x !== pid) : [...P5.sel, pid]; render(); }}><Icon n="check" /></span>
                 <span className="pnum num">{i + 1}</span><PImg p={p} cls="s5-pi" />
-                <span className="s5-pn"><b className="ellipsis" data-no-i18n="1">{p.name}</b><span className="small muted"><span className="num">{p.price ? money(p.price) : "—"}</span>{p.sku ? <> · <span data-no-i18n="1">{p.sku}</span></> : null}{d.sample ? ` · ${t("scripts.sampleTag")}` : ""}{isLocal(p) ? <em className="s5-src">{label(SRC_LABEL[String(p.local)])}</em> : null}</span>{removedProds().includes(pid) ? <span className="s5-gone"><Icon n="alert" />{t("scripts.goneTag")}<button className="link small" onClick={() => rm1(pid)}>{t("scripts.goneRm")}</button></span>
-                  : p.stock === 0 ? <span className="s5-gone s5-oos"><Icon n="alert" />{t("scripts.oosTag")}<button className="link small" onClick={() => rm1(pid)}>{t("scripts.goneRm")}</button></span> : null}</span>
+                <span className="s5-pn"><b className="ellipsis" data-no-i18n="1">{p.name}</b><span className="small muted"><span className="num">{p.price ? money(p.price) : "—"}</span>{p.sku ? <> · <span data-no-i18n="1">{p.sku}</span></> : null}{d.sample ? ` · ${t("scripts.sampleTag")}` : ""}{isLocal(p) ? <em className="s5-src">{label(SRC_LABEL[String(p.local)])}</em> : null}</span>{removedProds().includes(pid) ? <span className="s5-gone"><Icon n="alert" />{t("scripts.goneTag")}<button className="link small" onClick={() => rm1(pid)}>{t("scripts.goneRm")}</button></span> : null}</span>
                 {/* 复刻主播：只读，点开是片段库里这件商品那一组（片段在主播身上管，会议 6.x） */}
                 {clone ? <span><ClipCell d={d} cs={clipsOfEl(d, "p:" + pid)} pid={pid} cls="ro" on={() => runAct("openClipsAt:" + pid)} /></span> : null}
                 <span className="s5-mv">

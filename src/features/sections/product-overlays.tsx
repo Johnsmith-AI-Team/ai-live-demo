@@ -61,7 +61,6 @@ function Pick() {
     <div key={p.id} className={`s5-pr ${inB(p.id) ? "on" : ""}`} onClick={() => tog(p.id)}>
       <span className={`s5-cb ${inB(p.id) ? "on" : ""} ${d.products.includes(p.id) ? "dis" : ""}`}><Icon n="check" /></span><PImg p={p} cls="s5-pi" />
       <span className="grow"><b data-no-i18n="1">{p.name}</b><span className="small muted" data-no-i18n="1">{`${p.variant || ""}${p.sku ? " · " + p.sku : ""}`}</span></span>{extra}
-      {p.stock === 0 ? <span className="s5-oost"><Icon n="alert" />{t("scripts.oosTag")}</span> : null}
       <span className="num s5-pp">{p.price ? money(p.price) : "—"}</span>
     </div>
   );
