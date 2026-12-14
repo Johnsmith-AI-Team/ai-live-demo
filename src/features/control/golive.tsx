@@ -85,7 +85,11 @@ function done(d: Draft) {
   d.live = "live"; d.liveStart = now(); CTL.idx = 0; CTL.paused = false; d.reviewed = true; S.firstLive = true;
   CT.did = null;
   save(d); notify(d, true);
-  if (onCtl(d)) { CTL.enter = true; render(); } else if (location.hash.startsWith("#/home")) repaint();
+  if (onCtl(d)) {
+    const r = document.getElementById("phone")?.getBoundingClientRect();
+    CTL.from = r && r.width ? { x: r.left, y: r.top, w: r.width, h: r.height } : null;
+    CTL.enter = true; render();
+  } else if (location.hash.startsWith("#/home")) repaint();
 }
 export function beginLive(d: Draft) {
   const r = (n: number) => Array.from({ length: n }, () => Math.floor(Math.random() * 10)).join("");

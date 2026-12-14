@@ -230,12 +230,12 @@ function b2ok(id: string) {
 }
 registerAction("b2ok", b2ok);
 
-function LiveBanner({ d }: { d: Draft }) {
+/* 直播中在编辑页顶上的提示：状态和回中控的入口顶栏已经有了，这里只留「改了什么时候生效、哪些锁了」一行小字 */
+function LiveBanner() {
   const { t } = useTx();
   return (
     <div className="s7-lb">
-      <span className="s7-ld" /><b>{t(d.live === "live" ? "builder.live.now" : "builder.live.starting")}</b><span className="grow">{t("builder.live.nextRound")}</span>
-      <span className="s7-lbk"><Icon n="lock" />{t("builder.live.locked")}</span><a className="btn sm" href={`#/control/${d.id}`}>{t("builder.live.back")}</a>
+      <Icon n="refresh" /><b>{t("builder.live.nextRound")}</b><span className="s7-lbk"><Icon n="lock" />{t("builder.live.locked")}</span>
     </div>
   );
 }
@@ -273,7 +273,7 @@ export function BuilderFrame({ d: d0, active, children, control, head }: { d: Dr
         <div className="b-title grow">
           <div className="name">
             <input defaultValue={d.name} key={d.id} maxLength={40} aria-label={t("builder.nameLabel")} onInput={(e) => { d.name = (e.target as HTMLInputElement).value || "Untitled live"; save(d); }} />
-            {d.live === "live" && !rv ? <span className="pill dark"><span className="d" />{t("builder.pillLive")}</span> : d.live === "scheduled" ? <span className="pill">{t("builder.pillScheduled")}</span> : null}
+            {d.live === "live" && !rv && !control ? <span className="pill dark"><span className="d" />{t("builder.pillLive")}</span> : d.live === "scheduled" ? <span className="pill">{t("builder.pillScheduled")}</span> : null}
           </div>
         </div>
         {control ? head : <><Saved />{!(rv && d.live === "live") && <TopBtns d={d} />}</>}
@@ -309,7 +309,7 @@ export function BuilderPage({ id, sec, view }: { id: string; sec: string; view?:
   return (
     <BuilderFrame d={d} active={s}>
       <main className="m4">
-        <div className="in4">{isLive(d) ? <LiveBanner d={d} /> : <LastTips d={d} only={TIPS_AT[s] || []} />}{body}</div>
+        <div className="in4">{isLive(d) ? <LiveBanner /> : <LastTips d={d} only={TIPS_AT[s] || []} />}{body}</div>
         <Footer d={d} id={s} />
       </main>
     </BuilderFrame>

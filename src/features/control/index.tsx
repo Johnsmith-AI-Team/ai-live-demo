@@ -1,8 +1,8 @@
 "use client";
 
 /* 中控台（#/control/<id>，原型 v15-s7.js「4. 中控台」）：和配置页同一套外壳；
-   准备中 → 分步进度（失败时单步重试）；直播中 → 指标、手机画面、讲解顺序、弹幕流、系统与平台状态、自动关播；其余状态给一张说明卡。 */
-import { Fragment, type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+   准备中 → 分步进度（失败时单步重试）；直播中 → 左栏手机画面和推流状态，右边一行指标、讲解顺序、评论；自动关播在顶栏时钟旁；其余状态给一张说明卡。 */
+import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
 import { brkAfter, stratOf } from "../sections/product-overlays";
@@ -66,9 +66,12 @@ function CtlHead({ d }: { d: Draft }) {
   const { t } = useTx();
   useLive();
   const pf = PF(d);
+  // 刚开播的那一下：时钟轻轻弹出来（ControlPage 按直播状态给了 key，这里只在挂载时取一次）
+  const [enter] = useState(CTL.enter);
   if (d.live === "live") return (
     <>
-      <div className="s7-clk"><span className="s7-ld" />{t("control.live")}<b className="num" id="elapsed">{elapsed(d)}</b></div>
+      <div className={`s7-clk ${enter ? "in" : ""}`}><span className="s7-ld" />{t("control.live")}<b className="num" id="elapsed">{elapsed(d)}</b>{d.testLive ? <i className="s7-tst">{t("control.testLive")}</i> : null}</div>
+      <button className="s7-endc" onClick={() => runAct("s7Ends")} title={t("control.change")}><Icon n="clock" /><span>{t("control.autoEnd")}</span><b data-no-i18n="1"><EndsText d={d} /></b><Icon n="chevd" /></button>
       <button className="btn" onClick={() => runAct("s7View")}><Icon n="external" />{t("control.viewOn", { pf })}</button>
       <button className="btn s7-endb" onClick={() => runAct("s7End")}><Icon n="power" />{t("control.endLive")}</button>
     </>
@@ -136,12 +139,49 @@ function SayBox({ d }: { d: Draft }) {
   );
 }
 
+/** 指标数字：值变了才播一次上浮，整页重绘（重新挂载）时不播 */
+function Tick({ v, attr }: { v: ReactNode; attr?: Record<string, string> }) {
+  const prev = useRef(v);
+  const ch = prev.current !== v;
+  useEffect(() => { prev.current = v; });
+  return <b key={String(v)} className={`num ${ch ? "tk" : ""}`} {...attr}>{v}</b>;
+}
+
+/** 讲解顺序列表的滚动位置：整页重绘会重新挂载，这里记住位置；切了商品再把当前那一行带进视野 */
+const VIEW = { ol: 0, idx: -1 };
+
 function LiveView({ d }: { d: Draft }) {
   const { t, label } = useTx();
   const [tk, setTk] = useState(0);
   useLive();
   const [phoneC, setPhoneC] = useState<{ u: string; q: string } | null>(null);
+  // 入场只在这次挂载里播：之后每秒的刷新不会把动画掐掉
+  const [enter] = useState(CTL.enter);
+  const olRef = useRef<HTMLDivElement>(null);
   ctSeed(d);
+  useLayoutEffect(() => {
+    const ol = olRef.current;
+    if (ol) {
+      ol.scrollTop = VIEW.ol;
+      const n = ol.querySelector<HTMLElement>(".s7-or.now");
+      if (n && VIEW.idx !== CTL.idx) {
+        const top = n.offsetTop, bot = top + n.offsetHeight;
+        if (top < ol.scrollTop) ol.scrollTop = top - 8;
+        else if (bot > ol.scrollTop + ol.clientHeight) ol.scrollTop = bot - ol.clientHeight + 8;
+      }
+      VIEW.ol = ol.scrollTop; VIEW.idx = CTL.idx;
+    }
+    // 刚开播：手机从开播页的位置滑到中控左栏，同一台手机亮起来
+    const from = CTL.from; CTL.from = null;
+    const el = document.getElementById("phone");
+    if (!enter || !from || !el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const to = el.getBoundingClientRect();
+    if (!to.width) return;
+    el.animate([
+      { transform: `translate(${from.x + from.w / 2 - (to.left + to.width / 2)}px, ${from.y + from.h / 2 - (to.top + to.height / 2)}px) scale(${from.w / to.width})` },
+      { transform: "none" },
+    ], { duration: 780, easing: "cubic-bezier(.22,.8,.2,1)" });
+  }, [enter]);
   // 原型 startControlLoop：每秒走一次；每次整页重绘都从 0 重新数
   useEffect(() => {
     const id = d.id; let n = 0;
@@ -164,19 +204,14 @@ function LiveView({ d }: { d: Draft }) {
   if (CTL.idx >= q.length) CTL.idx = 0;
   const pid = q[CTL.idx]!, p = prodOf(pid)!, bagOff = d.bag === false && pf === "Shopee";
   const ok = okCount();
-  const metric = (l: string, v: ReactNode, src: ReactNode, attr?: Record<string, string>) => <div className="s7-mt"><span>{t("control.m." + l)}</span><b className="num" {...attr}>{v}</b><i>{src}</i></div>;
+  const metric = (l: string, v: ReactNode, src: ReactNode, attr?: Record<string, string>) => <div className="s7-mt"><span>{t("control.m." + l)}</span><Tick v={v} attr={attr} /><i>{src}</i></div>;
   const kv = (k: ReactNode, v: ReactNode, cls = "", key?: string) => <div key={key} className={`s7-kv ${cls}`}><span>{k}</span><b>{v}</b></div>;
   const ago = (n: number) => (n ? t("control.sAgo", { n }) : t("control.justNow"));
   const loc = uiLocale();
   const mode = byId(INTERACTION_MODES, d.interaction);
   return (
-    <div className={`s7-ctl ${CTL.enter ? "enter" : ""}`}>
-      <div className="s7-mts">
-        {metric("watching", CT.v.toLocaleString(loc), <Plat name={pf} size={11} />, { "data-s7v": "1" })}
-        {metric("likes", CT.likes.toLocaleString(loc), <Plat name={pf} size={11} />)}
-        {metric("comments", comments().length, t("control.xiaoxiao"), { "data-s7c": "1" })}
-        {metric("answered", `${comments().length ? Math.round((ok / comments().length) * 100) : 0}%`, t("control.xiaoxiao"), { "data-s7a": "1" })}
-      </div>
+    <div className={`s7-ctl ${enter ? "enter" : ""}`}>
+      {liveOver(d) > 0 ? <div className="notice warn s7-over"><Icon n="clock" /><div className="grow"><b>{t("control.overTitle")}</b><span className="small">{t("control.overSub", { n: liveOver(d) })}</span></div></div> : null}
       <div className="s7-cg">
         <div className={`card pad s7-vw ${CTL.paused ? "paused" : ""}`}>
           <div className="s7-ph"><Phone d={d} pid={pid} live id="phone" comment={phoneC} />{CTL.paused ? <div className="s7-pz"><Icon n="pause" />{t("control.pausedTag")}</div> : null}</div>
@@ -185,16 +220,29 @@ function LiveView({ d }: { d: Draft }) {
             <button className="btn" onClick={() => runAct("ctrlPause")}><Icon n={CTL.paused ? "play" : "pause"} />{t(CTL.paused ? "control.resume" : "control.pause")}</button>
             <button className="btn" onClick={() => runAct("ctrlNext")}>{t("control.next")}<Icon n="chev" /></button>
           </div>
+          {/* 推流和平台状态：平时只是两行小字，出问题才需要看 */}
+          <div className="s7-hl">
+            {pf === "TikTok"
+              ? kv(<>{t("control.heartbeat")}<i>{t("control.every5")}</i></>, <><span className="s7-hb" /><span data-s7hb="1">{ago(tk % 5)}</span></>, "ok")
+              : kv(t("control.cloud"), <><span className="s7-hb" />{`${t("control.stable")} · 1080p`}</>, "ok")}
+            {kv(<Plat name={pf} size={12} label={t(pf === "TikTok" ? "control.liveRoom" : "control.liveSession")} />, <><span className="num" data-no-i18n="1">{liveIdOf(d)}</span><em className="s7-popt" data-s7sy="1">{ago(tk % 3)}</em></>)}
+          </div>
         </div>
         <div className="s7-mid">
+          <div className="s7-mts">
+            {metric("watching", CT.v.toLocaleString(loc), <Plat name={pf} size={11} />, { "data-s7v": "1" })}
+            {metric("likes", CT.likes.toLocaleString(loc), <Plat name={pf} size={11} />)}
+            {metric("comments", comments().length, t("control.xiaoxiao"), { "data-s7c": "1" })}
+            {metric("answered", `${comments().length ? Math.round((ok / comments().length) * 100) : 0}%`, t("control.xiaoxiao"), { "data-s7a": "1" })}
+          </div>
           <div className="card s7-ord">
             <div className="s7-ch pad2"><b className="h-card">{t("control.order")}</b><span className="small muted">{roundTxt(d, t)}</span></div>
-            <div className="s7-ol">{q.map((x, i) => {
+            <div className="s7-ol" ref={olRef} onScroll={(e) => { VIEW.ol = e.currentTarget.scrollTop; }}>{q.map((x, i) => {
               const ins = brkAfter(d, i, q.length);
               const pp = prodOf(x)!, isNow = i === CTL.idx, stt = i < CTL.idx ? "presented" : isNow ? "now" : i === CTL.idx + 1 ? "upNext" : "later";
               return (
                 <Fragment key={x}>
-                <div className={`s7-or ${isNow ? "now" : ""} ${i < CTL.idx ? "done" : ""}`}><span className="s7-on num">{pad2(i + 1)}</span><ProdImg p={pp} /><div className="grow"><b className="ellipsis" data-no-i18n="1">{pp.name}</b>{isNow ? null : <span>{t("control.st." + stt)}</span>}</div>
+                <div className={`s7-or ${isNow ? "now" : ""} ${i < CTL.idx ? "done" : ""}`} style={{ "--k": i } as React.CSSProperties}><span className="s7-on num">{isNow && !CTL.paused ? <span className="s7-eq"><i /><i /><i /></span> : pad2(i + 1)}</span><ProdImg p={pp} /><div className="grow"><b className="ellipsis" data-no-i18n="1">{pp.name}</b>{isNow ? null : <span>{t("control.st." + stt)}</span>}</div>
                   <div className="s7-oa">
                     {isNow ? <span className={`s7-onow ${CTL.paused ? "pz" : ""}`}><i />{t(CTL.paused ? "control.pausedRow" : "control.presentingNow")}</span> : <button className="btn xs" onClick={() => runAct(`s7Cur:${x}`)}>{t("control.presentNow")}</button>}
                     <button className={`btn xs s7-popb ${CT.pop && CT.pop.pid === x ? "on" : ""}`} disabled={bagOff} title={bagOff ? t("control.notInBag") : undefined} onClick={() => runAct(`s7Pop:${x}`)}><Icon n="bag" />{t("control.popShort")}</button>
@@ -204,34 +252,12 @@ function LiveView({ d }: { d: Draft }) {
                 </Fragment>
               );
             })}</div>
+            {bagOff ? null : <div className="s7-bagl"><Icon n="bag" /><span>{t("control.bagPop")}</span><b>{CT.pop ? <><span data-s7pop="1" data-no-i18n="1">{prodOf(CT.pop.pid)!.name}</span><em className="s7-popt">{ago(Math.round((now() - CT.pop.at) / 1000))}</em></> : t("control.ready")}</b></div>}
           </div>
           <div className="card s7-cmc">
-            <div className="s7-ch pad2"><b className="h-card">{t("control.comments")}</b><span className="small muted" data-s7cn="1">{t("control.answeredOf", { ok, n: comments().length })}</span></div>
+            <div className="s7-ch pad2"><span className="s7-cht"><b className="h-card">{t("control.comments")}</b>{mode ? <span className="s7-mode">{label(mode.name)}</span> : null}</span><span className="small muted" data-s7cn="1">{t("control.answeredOf", { ok, n: comments().length })}</span></div>
             <div className="s7-feed" id="s7feed">{CT.feed.slice(0, 30).map((c) => <FeedRow key={c.k} c={c} now={rulesOf(d).cut === "now"} />)}</div>
             <SayBox d={d} />
-          </div>
-        </div>
-        <div className="s7-side">
-          <div className="card pad s7-sys">
-            <div className="s7-ch"><b className="h-card">{t("control.sys")}</b></div>
-            {kv(t("control.runSheet"), <span className="num">{`${t("control.round", { n: CTL.round })} · ${pad2(CTL.idx + 1)} / ${pad2(q.length)}`}</span>)}
-            {pf === "TikTok"
-              ? kv(<>{t("control.heartbeat")}<i>{t("control.every5")}</i></>, <><span className="s7-hb" /><span data-s7hb="1">{ago(tk % 5)}</span></>, "ok")
-              : kv(t("control.cloud"), <><span className="s7-hb" />{`${t("control.stable")} · 1080p`}</>, "ok")}
-            {kv(t("control.bagPop"), CT.pop ? <><span data-s7pop="1" data-no-i18n="1">{prodOf(CT.pop.pid)!.name}</span><em className="s7-popt">{ago(Math.round((now() - CT.pop.at) / 1000))}</em></> : t("control.ready"))}
-            {kv(t("control.replies"), label(mode?.name || ""))}
-          </div>
-          <div className="card pad s7-plt">
-            <div className="s7-ch"><b className="h-card">{t("control.pfReports", { pf })}</b><span className="s7-tag"><Plat name={pf} size={13} /></span></div>
-            {kv(t("control.liveStatus"), <><span className="s7-ld" />{`${t("control.live")}${d.testLive ? ` · ${t("control.testLive")}` : ""}`}</>, "ok")}
-            {kv(t(pf === "TikTok" ? "control.liveRoom" : "control.liveSession"), <span className="num" data-no-i18n="1">{liveIdOf(d)}</span>)}
-            {kv(t("control.viewersNow"), <span className="num" data-s7v2="1">{CT.v.toLocaleString(loc)}</span>)}
-            {kv(t("control.synced"), <span data-s7sy="1">{ago(tk % 3)}</span>)}
-          </div>
-          {liveOver(d) > 0 ? <div className="notice warn s7-over"><Icon n="clock" /><div className="grow"><b>{t("control.overTitle")}</b><span className="small">{t("control.overSub", { n: liveOver(d) })}</span></div></div> : null}
-          <div className="card pad s7-endl">
-            <div className="grow"><span className="small muted">{t("control.autoEnd")}</span><b data-no-i18n="1"><EndsText d={d} /></b></div>
-            <button className="btn sm" onClick={() => runAct("s7Ends")}>{t("control.change")}</button>
           </div>
         </div>
       </div>
@@ -251,12 +277,18 @@ function PrepView({ d }: { d: Draft }) {
   usePrep();
   const { t, tx } = useTx();
   const P = d.prep!, st = stepsOf(d), pf = PF(d), failed = d.live === "error";
+  // 进度：走完的步数，加上当前这一步走了多少；手机画面跟着一点点亮起来
+  const pr = Math.min(1, (P.i + (failed ? 0 : Math.min(P.n, 2) * 0.3)) / st.length);
   return (
     <div className={`s7-prep ${failed ? "bad" : ""}`}>
-      <div className="card pad s7-pc"><div className="s7-ph dim"><Phone d={d} pid={d.products[0]} id="phone" /><span className="s7-pov">{failed ? <Icon n="alert" /> : <span className="s7-spin lg" />}</span></div></div>
-      <div className="card pad s7-pm">
-        <div className="s7-pmh"><div className="grow"><span className="eyebrow"><Plat name={pf} size={13} /> · <span data-no-i18n="1">{d.shop || ""}</span></span><h2>{t(failed ? "control.didntStart" : "control.startingLive")}</h2></div><span className="small muted num" data-s7pn="1">{t("control.nOf", { i: Math.min(P.i + 1, st.length), n: st.length })}</span></div>
-        <div className={`s7-pbar ${failed ? "bad" : ""}`}><i style={{ width: `${Math.round((P.i / st.length) * 100)}%` }} /></div>
+      <div className="s7-pc">
+        <i className="s7-pg" /><i className="s7-pg wave" />
+        <div className="s7-ph dim" style={{ "--p": pr } as React.CSSProperties}><Phone d={d} pid={d.products[0]} id="phone" />
+          <span className="s7-pov">{failed ? <Icon n="alert" /> : <span className="s7-ring"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="32" /><circle className="v" cx="36" cy="36" r="32" style={{ strokeDashoffset: 201.1 * (1 - pr) }} /></svg><b className="num">{Math.round(pr * 100)}<i>%</i></b></span>}</span>
+        </div>
+      </div>
+      <div className="s7-pm">
+        <div className="s7-pmh"><div className="grow"><span className="eyebrow"><Plat name={pf} size={13} /> · <span data-no-i18n="1">{d.shop || ""}</span></span><h2>{t(failed ? "control.didntStart" : "control.startingLive")}</h2></div><span className="s7-pn num" data-s7pn="1">{t("control.nOf", { i: Math.min(P.i + 1, st.length), n: st.length })}</span></div>
         <div className="s7-pl" data-s7prep="1">{st.map((s, k) => {
           const c = k < P.i ? "ok" : k === P.i ? (failed ? "bad" : "run") : "wait";
           return (
@@ -296,7 +328,7 @@ export function ControlPage({ id }: { id: string }) {
   if (!d) return <Shell active="live" sub="content"><div className="page"><div className="empty"><h3 className="h-sec">{t("control.gone")}</h3><a className="btn" href="#/live">{t("control.backContent")}</a></div></div></Shell>;
   const body = d.live === "live" && queueOf(d).length ? <LiveView key={ver} d={d} /> : d.prep && (d.live === "preparing" || d.live === "error") ? <PrepView d={d} /> : <StateView d={d} />;
   return (
-    <BuilderFrame d={d} active={b2first(d)} control head={<CtlHead d={d} />}>
+    <BuilderFrame d={d} active={b2first(d)} control head={<CtlHead key={d.live} d={d} />}>
       <main className="m4 s7-m"><div className="in4 s7-in">{body}</div></main>
     </BuilderFrame>
   );
