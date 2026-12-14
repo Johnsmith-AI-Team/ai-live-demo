@@ -33,6 +33,7 @@ import "../styles/38-own-host.css";
 import "../styles/39-flow-polish.css";
 import "../styles/40-host-step.css";
 import "../styles/41-talk-brand.css";
+import "../styles/42-login.css";
 
 export const metadata: Metadata = { title: "Johnsmith.ai · v1.5" };
 

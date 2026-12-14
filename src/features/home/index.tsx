@@ -12,7 +12,8 @@ import { m, uiLocale, useTx } from "../../lib/i18n";
 import { failedAt, firstStep, readiness, secState, voiceOf } from "../../lib/model";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
-import { byId, hostOf, hostPic, now, render, S, save, useApp } from "../../lib/store";
+import { byId, hostOf, hostPic, now, ownHosts, render, S, save, useApp } from "../../lib/store";
+import { publicHosts } from "../builder/data";
 import type { Draft, Session } from "../../lib/types";
 import { Shell } from "../shell/shell";
 import { homeNeeds, type NeedRow } from "./needs";
@@ -210,21 +211,22 @@ function ReturningHome() {
     </section>
   ) : null;
 
+  const againRows = again.length ? <>
+    <span className="eyebrow">{t("home.readyAgain")}</span>
+    {again.map((d) => { const last = d.sessions && d.sessions[0]; return (
+      <div className="hc-row" style={{ gridTemplateColumns: "28px 1fr auto" }} key={d.id}>
+        <Thumb cls="thumb-xs" img={hostPic(d.host)} />
+        <div><b style={{ fontWeight: 600 }}>{d.name}</b><span className="small muted" style={{ display: "block" }}>{d.platform ? <Plat name={d.platform} size={14} /> : null}{last ? " · " + t("home.lastLive", { date: fmtMD(last.start) }) : ""}</span></div>
+        <button className="btn sm" onClick={act(`go:#/builder/${d.id}/launch`)}>{t("home.schedule")}</button>
+      </div>
+    ); })}
+    <div className="divider" />
+  </> : null;
   const quick = (
     <section className="card">
       <div className="card-h"><h2 className="h-sec">{t("home.planNext")}</h2></div>
       <div className="card-b">
-        {again.length ? <>
-          <span className="eyebrow">{t("home.readyAgain")}</span>
-          {again.map((d) => { const last = d.sessions && d.sessions[0]; return (
-            <div className="hc-row" style={{ gridTemplateColumns: "28px 1fr auto" }} key={d.id}>
-              <Thumb cls="thumb-xs" img={hostPic(d.host)} />
-              <div><b style={{ fontWeight: 600 }}>{d.name}</b><span className="small muted" style={{ display: "block" }}>{d.platform ? <Plat name={d.platform} size={14} /> : null}{last ? " · " + t("home.lastLive", { date: fmtMD(last.start) }) : ""}</span></div>
-              <button className="btn sm" onClick={act(`go:#/builder/${d.id}/launch`)}>{t("home.schedule")}</button>
-            </div>
-          ); })}
-          <div className="divider" />
-        </> : null}
+        {againRows}
         <span className="eyebrow">{t(again.length ? "home.orPreset" : "home.fromPreset")}</span>
         <div className="hc-quick" style={{ marginTop: 10 }}>
           {["kitchen", "tech", "beauty"].map((id) => { const p = byId(PRESETS, id)!, h = hostOf(p.host)!; return (
@@ -235,6 +237,14 @@ function ReturningHome() {
     </section>
   );
 
+  const thin = !ag.length && !sess.length;
+  const plan = (
+    <section className="card hh-plan">
+      <div className="card-h"><div><h2 className="h-sec">{t("home.planNext")}</h2><p className="small muted" style={{ marginTop: 2 }}>{`${t(heroes.length ? "home.hh.weekOnlyLive" : "home.nothingThisWeek")} · ${t("home.hh.weekEmptySub")}`}</p></div><a className="link small" href="#/calendar">{t("shell.nav.calendar")}</a></div>
+      <div className="card-b">{againRows}<Tpls /></div>
+    </section>
+  );
+
   // 会议议题 5：用你的直播视频做主播——只在能拉到店铺往期回放时出；顶上已经有直播或结果卡时不再叠
   const spot = heroes.length || fresh ? null : <ReplayBanner />;
 
@@ -242,6 +252,7 @@ function ReturningHome() {
   const hello = t(hour < 12 ? "home.morning" : hour < 18 ? "home.afternoon" : "home.evening");
   const liveD = heroes.find((a) => a.st === "live");
   const sub = [
+    new Date(tn).toLocaleDateString(uiLocale(), { weekday: "long", month: "long", day: "numeric" }),
     liveD ? t("home.hh.subLive", { name: liveD.d.name }) : all.length ? t(all.length === 1 ? "home.livesWeek1" : "home.livesWeekN", { n: all.length }) : "",
     needs.length ? t(needs.length === 1 ? "home.thingsNeed1" : "home.thingsNeedN", { n: needs.length }) : "",
   ].filter(Boolean).join(" · ");
@@ -253,11 +264,10 @@ function ReturningHome() {
         {heroes.length ? <div className="hh-heroes">{heroes.map((a) => <LiveHero key={a.d.id} d={a.d} />)}</div> : null}
         {fresh ? <LastLive s={fresh} first={first} /> : null}
         {spot}
-        <div className="hc-grid"><div className="stack">{week}{res}</div><div className="stack">{needsCard}{quick}</div></div>
-        <div className="hc-foot">
-          <span className="row"><Icon n="user" />{t("home.footAvatars")}</span><a className="link" href="#/avatars/looks">{t("home.manage")}</a><span className="grow" />
-          <a className="link" href="#/connections">{t("home.prepareShop")}</a><a className="link" onClick={() => runAct("homeReq")}>{t("home.avatarReq")}</a><a className="link" onClick={() => toast(t("home.guideToast"))}>{t("home.gsGuide")}</a>
-        </div>
+        {thin
+          ? <div className={`hc-grid hh-cols${needsCard ? "" : " hh-solo"}`}><div className="stack">{plan}</div>{needsCard ? <div className="stack">{needsCard}</div> : null}</div>
+          : <div className="hc-grid hh-cols"><div className="stack">{week}{res}</div><div className="stack">{needsCard}{quick}</div></div>}
+        <HomeFoot />
       </div>
     </Shell>
   );
@@ -388,19 +398,16 @@ function ContentList() {
   );
 }
 
-function HelpCard() {
+/** 底部一条细线：主播和声音的数量、几个常用入口；老客、新客同一条（新客原来的「帮助」卡就是这几项） */
+function HomeFoot() {
   const st = useApp();
   const { t } = useTx();
   return (
-    <section className="card">
-      <div className="card-h"><h2 className="h-sec">{t("home.help")}</h2></div>
-      <div className="card-b help-list hg-help">
-        {st.dismissedGuide && !st.firstLive ? <a href="#" onClick={act("s1ShowGuide")}><span className="hg-hi"><Icon n="sparkle" /></span><span className="grow">{t("home.showGuide")}</span><Icon n="chev" /></a> : null}
-        <a href="#/connections"><span className="hg-hi"><Icon n="store" /></span><span className="grow">{t("home.prepareShopLong")}</span><Icon n="chev" /></a>
-        <a href="#" onClick={(e) => { e.preventDefault(); toast(t("home.reqGuideToast")); }}><span className="hg-hi"><Icon n="user" /></span><span className="grow">{t("home.reqLong")}</span><Icon n="chev" /></a>
-        <a href="#" onClick={(e) => { e.preventDefault(); toast(t("home.videoToast")); }}><span className="hg-hi"><Icon n="play" /></span><span className="grow">{t("home.video3")}</span><Icon n="chev" /></a>
-      </div>
-    </section>
+    <div className="hc-foot">
+      <span className="row"><Icon n="user" />{t("home.footAvatars", { p: publicHosts().length, o: ownHosts().length })}</span><a className="link" href="#/avatars/looks">{t("home.manage")}</a><span className="grow" />
+      {st.dismissedGuide && !st.firstLive ? <a className="link" href="#" onClick={act("s1ShowGuide")}>{t("home.showGuide")}</a> : null}
+      <a className="link" href="#/connections">{t("home.prepareShop")}</a><a className="link" onClick={() => runAct("homeReq")}>{t("home.avatarReq")}</a><a className="link" onClick={() => toast(t("home.guideToast"))}>{t("home.gsGuide")}</a>
+    </div>
   );
 }
 
@@ -431,7 +438,9 @@ function NewHome() {
         {prepping.length || (!st.dismissedGuide && st.goal === "clone") ? null : <ReplayBanner />}
         {prepping.length ? <div className="hh-heroes">{prepping.map((d) => <LiveHero key={d.id} d={d} />)}</div> : null}
         {st.dismissedGuide || prepping.length ? null : <GuideCard />}
-        <div className="home-grid s1-grid2"><div className="stack"><NeedsCard rows={homeNeeds()} /><ContentList /></div><div className="stack"><HelpCard /></div></div>
+        {/* 引导下面东西不多：要处理的、你的直播内容一行一张铺满，不再分两栏（右边帮助卡太短，对不齐） */}
+        <div className="stack s1-grid2"><NeedsCard rows={homeNeeds()} /><ContentList /></div>
+        <HomeFoot />
       </div>
     </Shell>
   );

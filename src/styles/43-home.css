@@ -1,0 +1,25 @@
+/* 第 52 轮：首页各种状态都对得齐——老客、新客同一个两栏比例，两栏底边对齐；内容少时不分栏，模板铺开；底部链接改成一条细线 */
+
+/* 两栏：每栏最后一张卡撑到底，左右底边齐 */
+.hh-cols{grid-template-columns:minmax(0,1fr) 420px;gap:24px;align-items:stretch}
+.hh-cols.hh-solo{grid-template-columns:minmax(0,1fr)}
+.hh-cols > .stack > :last-child{flex:1 1 auto}
+
+@media (width >= 1680px){
+  .hh-cols{grid-template-columns:minmax(0,1fr) 460px}
+  .hh-cols.hh-solo{grid-template-columns:minmax(0,1fr)}
+}
+
+@media (width <= 1100px){
+  .hh-cols{grid-template-columns:minmax(0,1fr)}
+}
+
+/* 内容少时的「规划下一场」：本周没安排写在标题下面，模板和新手引导是同一套卡 */
+.hh-plan .card-h{align-items:flex-start}
+.hh-plan .hg-tpls{margin-top:2px}
+.hh-plan .divider{margin:14px 0 12px}
+
+/* 底部：主播和声音、几个入口，一条细线隔开，不再是灰底条 */
+.hc-foot{margin-top:32px;padding:18px 2px 0;border-top:1px solid var(--border);border-radius:0;background:none;color:var(--muted)}
+.hc-foot .row{gap:8px}
+.hc-foot .ico{width:15px;height:15px}
