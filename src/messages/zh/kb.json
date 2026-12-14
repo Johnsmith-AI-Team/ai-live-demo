@@ -92,7 +92,17 @@
     "keys": "品牌关键词",
     "keysPh": "输入后回车",
     "call": "称呼观众",
-    "tone": "主播语气"
+    "tone": "主播语气",
+    "custom": "自定义",
+    "callPh": "比如 Juniper fam",
+    "tonePh": "比如：俏皮一点，像跟朋友聊天",
+    "pv": "主播会这样说",
+    "pvOpen": "开场",
+    "pvReply": "回复评论",
+    "pvListen": "试听",
+    "pvStop": "停止",
+    "pvMore": "换一句",
+    "pvHint": "补上品牌故事和关键词，回答会更像你"
   },
   "tone": {
     "warm": "温暖",

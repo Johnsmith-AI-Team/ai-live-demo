@@ -8,7 +8,8 @@ import type { Draft } from "../../lib/types";
 import { CHANGED, know, newLocal, st, type Know } from "../sections/core";
 import { resModel, resQuestions } from "../result/model";
 
-export type Brand = { line: string; story: string; keys: string[]; call: string; tone: string };
+/** call / tone 是预设之一，或 "custom"（这时用 callX / toneX 里商家自己写的） */
+export type Brand = { line: string; story: string; keys: string[]; call: string; tone: string; callX?: string; toneX?: string };
 export type FaqSrc = "manual" | "review" | "excel" | "tpl";
 export type Faq = { id: string; q: string; sim: string[]; a: string; prods: string[]; auto: boolean; src: FaqSrc; from?: string; at: number };
 export type DocSrc = "upload" | "link" | "manual";
@@ -200,6 +201,53 @@ export const TONES = ["warm", "lively", "calm", "expert"] as const;
 export const CALLS = ["everyone", "friends", "lovelies", "guys"] as const;
 export const STORY = (name: string, keys: string[]) =>
   `${name || "We"} started with a simple idea: everyday things should feel good to use. ${keys.length ? `Everything we make is ${keys.slice(0, 2).map((k) => k.toLowerCase()).join(" and ")}, ` : "We work with small workshops, "}tested at home before it reaches you, and made to last for years.`;
+export const CUSTOM = "custom";
+/** 实际生效的称呼：选了自定义但没写字，就按第一个预设 */
+export const callOf = (b: Brand) => (b.call === CUSTOM ? (b.callX || "").trim() || CALLS[0] : b.call);
+
+/* ---------- 品牌资料右侧预览：主播开场和回复评论各一句，表单里的字段用 k 标出来 ---------- */
+export type PvSeg = { t: string; k?: "call" | "name" | "line" | "keys" | "story" };
+const PV_OPEN: Record<string, [string, string]> = {
+  warm: ["Hi {C}, so glad you’re here. Welcome to {N}! {L}", "Welcome in, {C}. Grab something warm and stay a while, this is {N}. {L}"],
+  lively: ["Hey {C}! Welcome, welcome to {N}! {L} Let’s get into it!", "Hi {C}, you made it! It’s {N} and we’ve got so much to show you today!"],
+  calm: ["Hello {C}, and welcome to {N}. {L} Take your time, there’s no rush.", "Welcome, {C}. This is {N}. Settle in, we’ll go slowly today."],
+  expert: ["Hello {C}, welcome to {N}. {L} I’ll walk you through what makes each piece worth it.", "Welcome, {C}. I’m here for {N} to answer anything on materials, care and size."],
+  custom: ["Hi {C}, welcome to {N}! {L}", "Welcome, {C}! This is {N}, so glad you’re here."],
+};
+const PV_Q: [string, string] = ["What makes your stuff different?", "Is it worth the price?"];
+const PV_REPLY: Record<string, [string, string]> = {
+  warm: ["Love that question, {C}! {F} We really hope you feel the difference.", "Good one, {C}. {F} It’s made to be used every day, for years."],
+  lively: ["Ooh, great question, {C}! {F} That’s why people keep coming back!", "Totally, {C}! {F} You’re going to love it!"],
+  calm: ["Good question, {C}. {F} You’ll notice it the first time you use it.", "Fair question, {C}. {F} It’s built to last, so it pays off over time."],
+  expert: ["Good question, {C}. {F} Happy to go into the details on any piece.", "Let’s look at it, {C}. {F} Per year of use, it costs less than the cheap version."],
+  custom: ["Great question, {C}! {F}", "Good question, {C}. {F}"],
+};
+const dot = (x: string) => (x && !/[.!?…]$/.test(x) ? x + "." : x);
+function fill(tpl: string, v: Record<string, PvSeg | null>): PvSeg[] {
+  const out: PvSeg[] = [];
+  for (const p of tpl.split(/(\{[A-Z]\})/)) {
+    const tok = /^\{([A-Z])\}$/.exec(p);
+    const s = tok ? v[tok[1]!] : p ? { t: p } : null;
+    if (!s || !s.t) continue;
+    // 缺字段时去掉多出来的空格
+    const prev = out[out.length - 1];
+    if (!s.k && /^\s/.test(s.t) && (!prev || /\s$/.test(prev.t))) { const t = s.t.replace(/^\s+/, ""); if (t) out.push({ t }); continue; }
+    out.push(s);
+  }
+  const last = out[out.length - 1];
+  if (last && !last.k) last.t = last.t.replace(/\s+$/, "");
+  return out;
+}
+/** i：换一句的序号；返回开场、观众提问、回复 */
+export function pvLines(b: Brand, name: string, i: number) {
+  const k = i % 2, tone = b.tone in PV_OPEN ? b.tone : CUSTOM;
+  const keys = b.keys.slice(0, 3).map((x) => x.toLowerCase());
+  const ks = keys.length ? `We’re all about ${keys.length > 1 ? keys.slice(0, -1).join(", ") + " and " + keys[keys.length - 1] : keys[0]}.` : "";
+  const st1 = dot((b.story.trim().split(/(?<=[.!?])\s+/)[0] || "").trim());
+  const fact: PvSeg = (k ? ks || st1 : st1 || ks) ? { t: k ? ks || st1 : st1 || ks, k: (k ? ks : !st1) ? "keys" : "story" } : { t: "We pick every piece ourselves and test it at home first." };
+  const v = { C: { t: callOf(b), k: "call" as const }, N: name.trim() ? { t: name.trim(), k: "name" as const } : { t: "our shop" }, L: b.line.trim() ? { t: dot(b.line.trim()), k: "line" as const } : null, F: fact };
+  return { open: fill(PV_OPEN[tone]![k]!, v), q: PV_Q[k]!, reply: fill(PV_REPLY[tone]![k]!, v), thin: !b.story.trim() && !b.keys.length };
+}
 
 /* ---------- 表格导入：示例表 6 行，其中 2 行按 SKU 更新已有商品 ---------- */
 export const SHEET = [
