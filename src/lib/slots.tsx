@@ -8,13 +8,14 @@ import type { ComponentType } from "react";
 type Slot = { order: number; C: ComponentType };
 const demo: { top: Slot[]; bottom: Slot[] } = { top: [], bottom: [] };
 const roots: Slot[] = [];
-export function registerDemoSection(where: "top" | "bottom", order: number, C: ComponentType) {
-  demo[where].push({ order, C });
-  demo[where].sort((a, b) => a.order - b.order);
+/** 同一个位置（order）只放一个：开发时模块热更新会重新执行注册，换掉旧的，不再一份份叠上去 */
+function put(list: Slot[], order: number, C: ComponentType) {
+  const i = list.findIndex((x) => x.order === order);
+  if (i >= 0) list[i] = { order, C };
+  else list.push({ order, C });
+  list.sort((a, b) => a.order - b.order);
 }
-export function registerRoot(order: number, C: ComponentType) {
-  roots.push({ order, C });
-  roots.sort((a, b) => a.order - b.order);
-}
+export function registerDemoSection(where: "top" | "bottom", order: number, C: ComponentType) { put(demo[where], order, C); }
+export function registerRoot(order: number, C: ComponentType) { put(roots, order, C); }
 export const demoSections = (where: "top" | "bottom") => demo[where];
 export const rootSlots = () => roots;
