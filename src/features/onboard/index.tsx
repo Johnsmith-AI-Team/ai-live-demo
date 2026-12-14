@@ -11,6 +11,7 @@ import { go } from "../../lib/router";
 import { render, repaint, S, save, useApp } from "../../lib/store";
 import { Select } from "../../components/select";
 import { Wordmark } from "../../components/wordmark";
+import { LoginBg, usePointer } from "./login-bg";
 
 /** 市场与直播语言（框架文档里的 10 个目标地区） */
 export const MARKETS = [
@@ -55,7 +56,7 @@ async function signedIn(via: string) {
   AU.busy = ""; AU.done = true; AU.via = via; repaint();
   await wait(520);
   AU.out = true; repaint();
-  await wait(380);
+  await wait(640);
   clearInterval(tick);
   Object.assign(AU, { step: "email", code: Array(6).fill(""), pwd: "", err: "", done: false, out: false, left: 0 });
   if (S.signedOut) { S.signedOut = false; save(); go("#/home"); return; }
@@ -136,6 +137,7 @@ export function SignupPage() {
   const st = useApp();
   const { t } = useTx();
   const lang = useLang();
+  const root = usePointer();
   useEffect(() => () => clearInterval(tick), []);
   const code = AU.mode === "code";
   const gDone = AU.done && AU.via === "google";
@@ -186,7 +188,8 @@ export function SignupPage() {
     </div>
   );
   return (
-    <div className="s1-auth2">
+    <div ref={root} className={`s1-auth2${AU.done ? " lg-done" : ""}${AU.out ? " lg-out" : ""}`}>
+      <LoginBg />
       <header className="s1-bar"><Logo /><button className="s1-lang" onClick={() => setLang(lang === "zh" ? "en" : "zh")}><Icon n="globe" /><span data-no-i18n="1">{lang === "zh" ? "English" : "中文"}</span></button></header>
       <main className="s1-main">
         <div className={`s1-form ${AU.out ? "out" : ""}`}>{body}</div>

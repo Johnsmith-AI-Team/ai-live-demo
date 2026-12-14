@@ -1,0 +1,48 @@
+/* 登录页：浅灰底、黑白点阵、实心白卡片。表单结构不变（见 29-onboard-home.css），这里只管背景、卡片和进出场。 */
+
+@property --lgx{syntax:"<number>";inherits:false;initial-value:0}
+@property --lgy{syntax:"<number>";inherits:false;initial-value:0}
+@property --lgr{syntax:"<number>";inherits:false;initial-value:0}
+
+.s1-auth2{--e:cubic-bezier(.2,.7,.2,1);position:relative;isolation:isolate;background:radial-gradient(ellipse 58% 56% at 50% 45%,rgb(255 255 255),rgb(255 255 255 / 0%) 74%),rgb(244 244 242)}
+.s1-auth2 .s1-bar,.s1-auth2 .s1-terms{transition:opacity .45s ease}
+.s1-auth2.lg-out .s1-bar,.s1-auth2.lg-out .s1-terms{opacity:0}
+
+/* 点阵：鼠标到哪亮到哪；隔几秒从卡片往外荡一圈，登录成功时再荡一次 */
+.lg-bg{position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.lg-grid{position:absolute;inset:0;display:block;background-image:radial-gradient(rgb(20 20 19 / 13%) 1px,transparent 1.6px);background-size:24px 24px;animation:lg-in 1.6s .3s ease both;-webkit-mask-image:radial-gradient(ellipse 62% 58% at 50% 46%,rgb(0 0 0),transparent 78%);mask-image:radial-gradient(ellipse 62% 58% at 50% 46%,rgb(0 0 0),transparent 78%)}
+.lg-grid.hot{background-image:radial-gradient(rgb(20 20 19 / 46%) 1.1px,transparent 1.7px);-webkit-mask-image:radial-gradient(230px circle at calc(50% + var(--lgx) * 50%) calc(50% + var(--lgy) * 50%),rgb(0 0 0),transparent);mask-image:radial-gradient(230px circle at calc(50% + var(--lgx) * 50%) calc(50% + var(--lgy) * 50%),rgb(0 0 0),transparent)}
+.lg-grid.wave{background-image:radial-gradient(rgb(20 20 19 / 44%) 1.1px,transparent 1.7px);opacity:0;animation:lg-wave 8s 1s cubic-bezier(.3,.45,.5,1) infinite;-webkit-mask-image:radial-gradient(circle at 50% 47%,transparent calc(var(--lgr) * 64vmax - 14vmax),rgb(0 0 0) calc(var(--lgr) * 64vmax - 3vmax),transparent calc(var(--lgr) * 64vmax)),radial-gradient(ellipse 62% 58% at 50% 46%,rgb(0 0 0),transparent 78%);-webkit-mask-composite:source-in;mask-image:radial-gradient(circle at 50% 47%,transparent calc(var(--lgr) * 64vmax - 14vmax),rgb(0 0 0) calc(var(--lgr) * 64vmax - 3vmax),transparent calc(var(--lgr) * 64vmax)),radial-gradient(ellipse 62% 58% at 50% 46%,rgb(0 0 0),transparent 78%);mask-composite:intersect}
+.s1-auth2.lg-done .lg-grid.wave{animation:lg-wave-go 1.1s cubic-bezier(.3,.45,.5,1) both}
+.s1-auth2.lg-out .lg-grid{opacity:0;transition:opacity .5s ease}
+
+/* 卡片：实心白底；鼠标靠近哪条边，哪条边的描边深一点 */
+.s1-auth2 .s1-form{position:relative;max-width:432px;padding:40px 36px 28px;border-radius:24px;background:rgb(255 255 255);box-shadow:0 0 0 1px rgb(20 20 19 / 7%),0 1px 2px rgb(20 20 19 / 4%),0 28px 56px -30px rgb(20 20 19 / 24%);animation:lg-card .9s var(--e) both;transition:opacity .5s ease,transform .6s var(--e)}
+.s1-auth2 .s1-form::before{position:absolute;inset:-1px;padding:1px;border-radius:inherit;background:radial-gradient(210px circle at var(--rx,50%) var(--ry,-400px),rgb(20 20 19 / 46%),rgb(20 20 19 / 0%));content:"";pointer-events:none;-webkit-mask:linear-gradient(rgb(0 0 0) 0 0) content-box,linear-gradient(rgb(0 0 0) 0 0);-webkit-mask-composite:xor;mask:linear-gradient(rgb(0 0 0) 0 0) content-box,linear-gradient(rgb(0 0 0) 0 0);mask-composite:exclude}
+.s1-auth2 .s1-form.out{opacity:0;transform:translateY(-14px)}
+
+/* 进场：卡片先到，里面的内容一行一行跟上 */
+.s1-auth2 .s1-pane{animation:none}
+.s1-auth2 .s1-pane > *{animation:lg-rise .7s var(--e) both}
+.s1-auth2 .s1-pane > :nth-child(1){animation-delay:.12s}
+.s1-auth2 .s1-pane > :nth-child(2){animation-delay:.18s}
+.s1-auth2 .s1-pane > :nth-child(3){animation-delay:.24s}
+.s1-auth2 .s1-pane > :nth-child(4){animation-delay:.3s}
+.s1-auth2 .s1-pane > :nth-child(5){animation-delay:.36s}
+.s1-auth2 .s1-pane > :nth-child(6){animation-delay:.42s}
+
+/* 按钮：悬停微微抬起，按下回落 */
+.s1-auth2 .btn.s1-google{margin-top:28px}
+.s1-auth2 .btn.s1-go,.s1-auth2 .btn.s1-google{transition:background-color .25s,border-color .25s,transform .2s var(--e),box-shadow .25s}
+.s1-auth2 .btn.s1-go:hover:not(:disabled){box-shadow:0 10px 22px -12px rgb(20 20 19 / 55%);transform:translateY(-1px)}
+.s1-auth2 .btn.s1-go:active:not(:disabled),.s1-auth2 .btn.s1-google:active:not(:disabled){box-shadow:none;transform:scale(.985)}
+
+@keyframes lg-in{from{opacity:0}}
+@keyframes lg-card{from{opacity:0;transform:translateY(18px) scale(.975)}}
+@keyframes lg-rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes lg-wave{0%{opacity:0;--lgr:.05}5%,20%{opacity:1}40%{opacity:0;--lgr:1}100%{opacity:0;--lgr:1}}
+@keyframes lg-wave-go{from{opacity:1;--lgr:.05}to{opacity:0;--lgr:1}}
+
+@media (prefers-reduced-motion:reduce){
+  .lg-grid,.s1-auth2 .s1-form,.s1-auth2 .s1-pane > *{animation:none !important}
+}
