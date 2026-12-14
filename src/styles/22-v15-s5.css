@@ -87,7 +87,20 @@
 .s5-tk.s{position:relative;border-bottom:1.5px dashed var(--s5-acc);color:inherit;line-height:1.4}
 .s5-tk.s i{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translate(-50%,4px);font-style:normal;font-size:11px;white-space:nowrap;background:var(--black);color:rgb(255 255 255);padding:2px 7px;border-radius:6px;opacity:0;pointer-events:none;transition:opacity .15s,transform .18s var(--s5-ease)}
 .s5-tk.s:hover i{opacity:1;transform:translate(-50%,0)}
-.s5-fw{cursor:pointer}
+.s5-fw{cursor:pointer;transition:background-color .15s}
+.s5-fw:hover,.s5-fw[aria-expanded="true"]{background:color-mix(in srgb,var(--warn) 22%,transparent)}
+/* 话术底部状态位：有敏感词时写个数，点「处理」在文中那个词上打开浮层（不再在编辑器顶上放一整块提醒） */
+.s5-flg{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 2px;border:0;background:none;color:var(--warn);font-size:12.5px;font-weight:600;cursor:pointer;animation:b6-pop-in .25s cubic-bezier(.2,.8,.2,1) both}
+.s5-flg .ico{width:14px;height:14px}
+.s5-flg em{margin-left:6px;padding-left:9px;border-left:1px solid color-mix(in srgb,var(--warn) 35%,transparent);font-style:normal;text-decoration:underline;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--warn) 45%,transparent)}
+.s5-flg:hover em{text-decoration-color:currentcolor}
+/* 敏感词浮层：一句为什么标它 + 替换 / 加白名单 */
+.menu.s5-flm{width:280px}
+.s5-flh{display:grid;gap:3px;padding:8px 10px 10px;margin-bottom:4px;border-bottom:1px solid var(--border)}
+.s5-flh b{font-size:13px;font-weight:600;color:var(--warn)}
+.s5-flh span{font-size:12px;line-height:1.45;color:var(--muted)}
+.menu.s5-flm .s5-flr{font-weight:600}
+@media (prefers-reduced-motion: reduce){.s5-flg{animation:none}}
 .s5-sf{padding-top:2px}
 
 /* ---------- 选品弹窗 ---------- */

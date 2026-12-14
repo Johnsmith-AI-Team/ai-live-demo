@@ -8,7 +8,7 @@ import { PlatMark } from "../../components/plat";
 import { SCRIPTS } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
 import { addClipLink, clipsFor, clipUsable, flagged, moveClipLinks, money, plain, prodOf, type Product, probs, scriptText, textOf, unconfirmed } from "../../lib/model";
-import { closeOverlay, currentOverlay, openDrawer, openMenu, openModal, redrawOverlay, toast } from "../../lib/overlay";
+import { closeMenu, closeOverlay, currentOverlay, openDrawer, openMenu, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { render, repaint, S, save, useVersion } from "../../lib/store";
 import type { Draft, Script } from "../../lib/types";
 import { openConnect } from "../shell/overlays";
@@ -499,13 +499,21 @@ function FindView() {
 export function openFind() { if (ED.dirty) { ED.dirty = false; commitEd(); } openModal(() => <FindView />, "fr-modal"); }
 export function openComp() { openDrawer(() => <Comp />); }
 const isDrawer = () => currentOverlay()?.type === "drawer";
+/** 处理完敏感词就算看过这条：它原本只因为敏感词没进「全部沿用确认」，替换或加白名单后不再要求再确认一次 */
+function settle(d: Draft, pid: string) { const s = d.scripts[pid]; if (s && s.ready === false && !probs(d, pid).length) s.ready = true; }
 export function doFix(pid: string, w: string) {
-  const d = cur()!; fixWord(d, pid, w); ED.gen++; save(d); render(); toast(m("scripts.wordReplaced"));
+  const d = cur()!; fixWord(d, pid, w); settle(d, pid); ED.gen++; save(d); render(); toast(m("scripts.wordReplaced"));
   // 走查：敏感词抽屉里最后一个处理完，停一下自己收起，不用再点一次关闭
   const left = d.products.some((p) => { const s = d.scripts[p]; return !!s && s.enabled && flagged(scriptText(s)).length > 0; });
   if (isDrawer() && !left) { const ov = currentOverlay(); setTimeout(() => { if (currentOverlay() === ov) closeOverlay(); }, 900); }
 }
-export function doAllow(w: string) { S.allow = [...new Set([...(S.allow || []), w])]; ED.gen++; save(); render(); toast(m("scripts.wordAllowed")); }
+export function doAllow(w: string) {
+  const d = cur();
+  const hit = d ? d.products.filter((p) => { const s = d.scripts[p]; return !!s && flagged(scriptText(s)).includes(w); }) : [];
+  S.allow = [...new Set([...(S.allow || []), w])];
+  if (d) hit.forEach((p) => settle(d, p));
+  ED.gen++; save(); render(); toast(m("scripts.wordAllowed"));
+}
 function Comp() {
   useVersion();
   const { t } = useTx();
@@ -529,12 +537,19 @@ function Comp() {
     </>
   );
 }
+/** 点文中标出的词：先说一句为什么标它，再给替换 / 加白名单 */
 export function flagMenu(w: string, pid: string, el: Element) {
-  openMenu(el, [
-    { label: <MenuTx k="scripts.comp.replaceWith" v={{ w: FIX[w] || "" }} />, on: () => doFix(pid, w) },
-    { label: <MenuTx k="scripts.comp.allow" />, on: () => doAllow(w) },
-  ]);
-  void isDrawer;
+  openMenu(el, [], { start: true, cls: "s5-flm", body: () => <FlagPop w={w} pid={pid} /> });
+}
+function FlagPop({ w, pid }: { w: string; pid: string }) {
+  const { t } = useTx();
+  return (
+    <>
+      <div className="s5-flh"><b data-no-i18n="1">{`“${w}”`}</b><span>{t(w === "cure" ? "scripts.comp.whyMed" : "scripts.comp.whyAbs")}</span></div>
+      <button className="s5-flr" onClick={() => { closeMenu(); doFix(pid, w); }}><Icon n="edit" />{t("scripts.comp.replaceWith", { w: FIX[w] || "" })}</button>
+      <button onClick={() => { closeMenu(); doAllow(w); }}><Icon n="check" />{t("scripts.comp.allow")}</button>
+    </>
+  );
 }
 function MenuTx({ k, v }: { k: string; v?: Record<string, string> }) { const { t } = useTx(); return <>{t(k, v)}</>; }
 

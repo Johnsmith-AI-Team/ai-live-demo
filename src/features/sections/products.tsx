@@ -5,7 +5,7 @@
    话术页签：整段富文本（停顿胶囊、发音标注、近景标记）、敏感词、一键全部沿用确认 */
 import { useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../../components/icon";
-import { SCRIPTS } from "../../lib/data";
+import { FLAG_WORDS, SCRIPTS } from "../../lib/data";
 import { useTx } from "../../lib/i18n";
 import { customVis, flagged, money, plain, prodOf, scriptText, textOf, unconfirmed, voiceOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openMenu, toast } from "../../lib/overlay";
@@ -119,9 +119,9 @@ function EmptyProducts({ d, t }: { d: Draft; t: T["t"] }) {
         <button className="btn primary" onClick={() => openPick()}><Icon n="plus" />{t("scripts.addProducts")}</button>{sampleBtn}</div></div>
     );
   }
+  // 空的时候没有可替换的示例商品，「替换示例商品」提示和下面的「添加商品」是同一件事，不再出
   return (
     <>
-      <SampleBanner d={d} t={t} />
       <div className="card"><div className="empty"><Icon n="box" /><p className="muted">{t("scripts.noProducts")}</p><button className="btn primary" onClick={() => openPick()}><Icon n="plus" />{t("scripts.addProducts")}</button>{sampleBtn}</div></div>
     </>
   );
@@ -338,6 +338,7 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
   };
   const text = textOf(s), words = plain(text).split(/\s+/).filter(Boolean).length;
   const fl = flagged(plain(text));
+  const hitN = d.products.reduce((n, x) => { const sx = d.scripts[x]; return n + (sx && sx.enabled ? flagged(plain(textOf(sx))).length : 0); }, 0);
   const c = clipOfP(d, pid);
   const changed = (s as { changed?: string }).changed;
   const kNew = !!(s as { kNew?: boolean }).kNew;
@@ -347,6 +348,7 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
       {u.length || bad.length ? (
         <div className="s5-cbar"><span className="s5-cbi"><Icon n={bad.length ? "alert" : "check"} /></span>
           <div className="grow"><b>{uOk.length ? toConfirm(uOk.length) : needFix(bad.length)}</b>{uOk.length && bad.length ? <span className="small muted">{needFix(bad.length)}</span> : null}</div>
+          {hitN > 1 ? <button className="btn" onClick={() => openComp()}><Icon n="alert" />{t("scripts.comp.all", { n: hitN })}</button> : null}
           {uOk.length ? <button className="btn primary" onClick={confirmAll}><Icon n="check" />{t("scripts.confirmAll", { n: uOk.length })}</button> : null}
         </div>
       ) : null}
@@ -370,9 +372,6 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
               <button className="btn sm" onClick={() => { delete (s as { kNew?: boolean }).kNew; save(d); render(); }}>{t("scripts.keepScript")}</button>
               <button className="btn sm primary" onClick={() => openAi(pid)}><Icon n="sparkle" />{t("scripts.kb.rewrite")}</button></div>
           ) : null}
-          {fl.length ? (
-            <div className="notice warn s5-nt"><Icon n="alert" /><div className="grow"><b>{t("scripts.flaggedN", { n: fl.length })}</b><span data-no-i18n="1">{`“${fl.join("”, “")}”`}</span></div><button className="btn sm" onClick={() => openComp()}>{t("scripts.review")}</button></div>
-          ) : null}
           {c && c.st === "failed" ? (
             <div className="notice warn s5-nt"><Icon n="video" /><div className="grow"><b>{label("Clip failed")}</b><span data-no-i18n="1">{`${c.name} · ${c.why || ""}`}</span></div><button className="btn sm" onClick={() => openClipBind("p:" + pid)}>{t("scripts.replace")}</button></div>
           ) : null}
@@ -394,7 +393,8 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
           <div className="between s5-sf">
             <label className="row small" style={{ gap: 8 }}><Sw on={!!s.enabled} label={t("scripts.present")} onClick={() => { s.enabled = !s.enabled; save(d); render(); }} />{t("scripts.present")}</label>
             <span className="row s5-cf">
-              {s.ready === false && !probs(d, pid).length ? <ChipFor d={d} pid={pid} /> : s.enabled && !probs(d, pid).length ? <span className="s5-okd"><Icon n="check" />{t("scripts.confirmedTag")}</span> : null}
+              {s.enabled && fl.length ? <button className="s5-flg" onClick={() => jumpFlag(pid)}><Icon n="alert" />{t(fl.length === 1 ? "scripts.flagged1" : "scripts.flaggedN", { n: fl.length })}<em>{t("scripts.fixIt")}</em></button>
+                : s.ready === false && !probs(d, pid).length ? <ChipFor d={d} pid={pid} /> : s.enabled && !probs(d, pid).length ? <span className="s5-okd"><Icon n="check" />{t("scripts.confirmedTag")}</span> : null}
               {okOne && <button className="btn sm primary s5-c1" onClick={confirmOne} title="⌘↵"><Icon n="check" />{t(nx ? "scripts.confirmNext" : "scripts.confirm1")}</button>}
             </span>
           </div>
@@ -402,6 +402,17 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
       </div>
     </>
   );
+}
+
+/** 底部「N 个敏感词 · 处理」：滚到文中第一个标出的词，在它上面打开替换 / 白名单浮层 */
+function jumpFlag(pid: string) {
+  if (ED.dirty) { ED.dirty = false; commitEd(); }
+  setTimeout(() => {
+    const el = document.querySelector<HTMLElement>(`.s5-ed[data-s5ed="${pid}"] .s5-fw`); if (!el) return;
+    const w = FLAG_WORDS.find((x) => x.toLowerCase() === (el.textContent || "").toLowerCase()); if (!w) return;
+    el.scrollIntoView({ block: "nearest" });
+    flagMenu(w, pid, el);
+  }, 30);
 }
 
 function closeUpMenu(d: Draft, pid: string, el: Element, t: T["t"]) {

@@ -25,7 +25,8 @@ export function setText(s: Script, t: string) {
   const ss = (plain(t).match(/[^.!?]+[.!?]*/g) || []).map((v) => v.trim()).filter(Boolean);
   x.open = ss[0] || ""; x.use = ss.length > 2 ? ss[ss.length - 1]! : ""; x.points = ss.slice(1, ss.length > 2 ? -1 : undefined).join(" ");
 }
-export const FIX: Record<string, string> = { "best ever": "a favourite", guaranteed: "designed", "100%": "fully", cure: "soothe" };
+// 替换词要能直接套进原句：「the best ever sound」→「the most loved sound」
+export const FIX: Record<string, string> = { "best ever": "most loved", guaranteed: "designed", "100%": "fully", cure: "soothe" };
 export const CHANGED: Record<string, string> = { p2: "Price on the shop changed · $58 → $52", p9: "Product page updated · new size 50 ml" };
 export function fixWord(d: Draft, pid: string, w: string) {
   const s = d.scripts[pid]!;

@@ -46,8 +46,8 @@
   "listen": "Listen",
   "keepScript": "Keep script",
   "updateAi": "Update with AI",
+  "flagged1": "1 flagged word",
   "flaggedN": "{n} flagged words",
-  "review": "Review",
   "replace": "Replace",
   "addPause": "Add pause",
   "pronunciation": "Pronunciation",
@@ -172,7 +172,10 @@
     "replaceWith": "Replace with “{w}”",
     "allow": "Allow",
     "none": "No flagged words left.",
-    "allowed": "Allowed words"
+    "allowed": "Allowed words",
+    "all": "All flagged ({n})",
+    "whyAbs": "Absolute claims can be flagged as exaggeration.",
+    "whyMed": "Medical claims can be flagged by the platform."
   },
   "st": {
     "title": "Presentation & break-ins",
@@ -387,5 +390,6 @@
   "talk": {
     "title": "Speaking style",
     "redo": "Rewrite all scripts in this style"
-  }
+  },
+  "fixIt": "Fix"
 }

@@ -46,8 +46,8 @@
   "listen": "试听",
   "keepScript": "保留话术",
   "updateAi": "AI 更新",
+  "flagged1": "1 个敏感词",
   "flaggedN": "{n} 个敏感词",
-  "review": "检查",
   "replace": "替换",
   "addPause": "加停顿",
   "pronunciation": "发音",
@@ -172,7 +172,10 @@
     "replaceWith": "替换为“{w}”",
     "allow": "加白名单",
     "none": "没有敏感词了。",
-    "allowed": "白名单"
+    "allowed": "白名单",
+    "all": "全部敏感词（{n}）",
+    "whyAbs": "绝对化的说法，平台可能判为夸大宣传",
+    "whyMed": "医疗功效的说法，平台可能判为违规"
   },
   "st": {
     "title": "讲解策略与插播",
@@ -387,5 +390,6 @@
   "talk": {
     "title": "说话风格",
     "redo": "按这个风格重写全部话术"
-  }
+  },
+  "fixIt": "处理"
 }
