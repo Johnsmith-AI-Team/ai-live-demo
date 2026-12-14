@@ -1,0 +1,76 @@
+/* 第 62 轮：主播库分「我的主播 / 公共主播」两组；卡片是画廊式——图 + 名字，悬停才出试听和用于直播；预览弹窗用竖屏直播间 */
+
+.hl-sec{margin-top:24px}
+.hl-sec + .hl-sec{margin-top:36px}
+.hl-h{display:flex;align-items:baseline;gap:8px;margin-bottom:14px}
+.hl-h b{font-size:15px;font-weight:650}
+.hl-h .num{font-size:12.5px;color:var(--muted)}
+.hl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(184px,1fr));gap:22px 18px}
+
+.hl-c{position:relative;min-width:0;animation:hl-in .5s var(--s5-ease) both;animation-delay:calc(var(--i) * 35ms)}
+.hl-img{position:relative;aspect-ratio:4 / 5;overflow:hidden;border-radius:14px;background:var(--subtle);box-shadow:0 0 0 1px rgb(0 0 0 / 5%);transition:transform .35s var(--s5-ease),box-shadow .35s}
+.hl-hit{display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer}
+.hl-hit:disabled{cursor:default}
+.hl-hit img,.hl-hit .room{display:block;width:100%;height:100%;object-fit:cover;object-position:center 18%;transition:transform .6s var(--s5-ease)}
+.hl-c:hover .hl-img,.hl-c:focus-within .hl-img{box-shadow:0 0 0 1px rgb(0 0 0 / 6%),0 14px 30px rgb(0 0 0 / 12%);transform:translateY(-3px)}
+.hl-c:hover .hl-hit img,.hl-c:hover .hl-hit .room{transform:scale(1.04)}
+.hl-hit:focus-visible{outline:none}
+.hl-c:has(.hl-hit:focus-visible) .hl-img{box-shadow:0 0 0 2px var(--black),0 14px 30px rgb(0 0 0 / 12%)}
+
+/* 悬停：底部一条渐暗，左边试听搭配的声音，右边用于直播 */
+.hl-ov{position:absolute;right:0;bottom:0;left:0;display:flex;align-items:center;gap:8px;padding:30px 10px 10px;background:linear-gradient(to top,rgb(0 0 0 / 46%),transparent);opacity:0;transform:translateY(6px);pointer-events:none;transition:opacity .25s,transform .3s var(--s5-ease)}
+.hl-c:hover .hl-ov,.hl-c:focus-within .hl-ov,.hl-c.on .hl-ov{opacity:1;transform:none;pointer-events:auto}
+.hl-play,.hl-use{height:34px;border:0;background:rgb(255 255 255 / 92%);backdrop-filter:blur(6px);color:var(--fg);cursor:pointer}
+.hl-play{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:5px;width:34px;border-radius:99px;transition:width .3s var(--s5-ease),background .2s,color .2s,transform .15s}
+.hl-play .ico{width:14px;height:14px}
+.hl-play.on{width:58px;background:var(--black);color:rgb(255 255 255)}
+.hl-play.on .b6-eq,.hp-v.on .b6-eq{display:inline-flex}
+.hl-use{flex:1;min-width:0;border-radius:99px;font-size:12.5px;font-weight:600;white-space:nowrap;transition:background .2s,transform .15s}
+.hl-use:hover:not(:disabled){background:rgb(255 255 255)}
+.hl-play:active,.hl-use:active:not(:disabled){transform:scale(.96)}
+.hl-use:disabled{opacity:.55;cursor:default}
+
+.hl-m{display:flex;align-items:flex-start;gap:8px;padding:10px 2px 0}
+.hl-m .grow{display:grid;gap:1px;min-width:0}
+.hl-m b{overflow:hidden;font-size:14px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.hl-m .grow > span{overflow:hidden;font-size:12px;color:var(--muted);text-overflow:ellipsis;white-space:nowrap}
+.hl-clip{display:inline-flex;flex:none;align-items:center;gap:4px;height:26px;margin-top:1px;padding:0 9px;border:1px solid var(--border);border-radius:99px;background:var(--surface);font-size:12px;font-weight:600;color:var(--fg-2);cursor:pointer;transition:border-color .2s,color .2s,box-shadow .2s}
+.hl-clip .ico{width:12px;height:12px}
+.hl-clip:hover{border-color:var(--border-strong);box-shadow:0 4px 10px rgb(0 0 0 / 6%);color:var(--fg)}
+
+/* 训练中：空场景上一个进度环 */
+.hl-tr{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:rgb(255 255 255 / 55%);backdrop-filter:blur(3px);pointer-events:none}
+.hl-tr svg{width:44px;height:44px;margin-bottom:6px;transform:rotate(-90deg)}
+.hl-tr circle{fill:none;stroke:rgb(0 0 0 / 10%);stroke-width:3}
+.hl-tr circle + circle{stroke:var(--black);stroke-linecap:round;transition:stroke-dasharray .6s var(--s5-ease)}
+.hl-tr b{font-size:13px;font-weight:600;color:var(--fg)}
+.hl-tr span{font-size:11.5px;color:var(--muted)}
+
+/* 预览弹窗：左边竖屏直播间，右边声音和擅长什么 */
+.modal.hp-m{width:min(620px,calc(100vw - 32px))}
+.hp-b{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:start}
+.hp-stage{display:grid;place-items:center;padding:16px 22px;border-radius:14px;background:rgb(239 239 236);background-image:radial-gradient(rgb(0 0 0 / 9%) 1px,transparent 1px);background-size:14px 14px}
+.hp-stage .b6-phn{height:min(380px,54vh)}
+.hp-stage.on .b6-phn .room image{animation-duration:2.2s}
+.hp-info{display:grid;gap:16px;padding-top:2px}
+.hp-v{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--fg);text-align:left;cursor:pointer;transition:border-color .2s,box-shadow .2s}
+.hp-v:hover{border-color:var(--border-strong);box-shadow:0 6px 16px rgb(0 0 0 / 6%)}
+.hp-v.on{border-color:var(--black)}
+.hp-vp{display:grid;flex:none;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--black);color:rgb(255 255 255);transition:transform .15s}
+.hp-v:active .hp-vp{transform:scale(.94)}
+.hp-vp .ico{width:15px;height:15px}
+.hp-v .grow{display:grid;gap:1px;min-width:0}
+.hp-v .grow > i{font-size:11.5px;font-style:normal;color:var(--muted)}
+.hp-v b{font-size:14px}
+.hp-v .grow > span{font-size:12px;color:var(--muted)}
+.hp-kv{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;margin:0;padding:0 2px;font-size:13px}
+.hp-kv dt{color:var(--muted)}
+.hp-kv dd{margin:0;font-weight:500}
+
+@keyframes hl-in{from{opacity:0;transform:translateY(10px)}}
+
+@media (prefers-reduced-motion:reduce){
+  .hl-c{animation:none}
+  .hl-img,.hl-hit img,.hl-hit .room,.hl-ov,.hl-play{transition:none}
+  .hl-c:hover .hl-img,.hl-c:hover .hl-hit img,.hl-c:hover .hl-hit .room{transform:none}
+}

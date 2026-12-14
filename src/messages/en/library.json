@@ -17,7 +17,8 @@
     "takesHours": "Takes a few hours to a day",
     "pvVoice": "Paired voice",
     "pvFit": "Works best for",
-    "clips": "Clip library"
+    "clips": "Clip library",
+    "clipsN": "{n} clips"
   },
   "train": {
     "title": "Make a host from your video",

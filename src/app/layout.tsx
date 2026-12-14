@@ -38,6 +38,7 @@ import "../styles/43-home.css";
 import "../styles/45-clips.css";
 import "../styles/46-control.css";
 import "../styles/47-kb-tidy.css";
+import "../styles/48-hosts-lib.css";
 
 export const metadata: Metadata = { title: "Johnsmith.ai · v1.5" };
 

@@ -16,7 +16,7 @@ import type { Draft, Platform } from "../../lib/types";
 import { Room } from "../create/room";
 import { clipProds } from "../builder/data";
 
-export type OwnSpot = "host" | "result" | "prod" | "prodUp" | "vis";
+export type OwnSpot = "host" | "result" | "prod" | "prodUp" | "vis" | "lib";
 type Tips = Partial<Record<OwnSpot, boolean>>;
 const tips = (): Tips => (S as unknown as { ownTip?: Tips }).ownTip || {};
 export const ownSeen = (k: OwnSpot) => !!tips()[k];
@@ -62,7 +62,8 @@ function Mini() {
 }
 
 /** 主播步、首场复盘用的卡 */
-export function OwnCard({ spot, head }: { spot: OwnSpot; head?: ReactNode }) {
+/** fixed：主播库「我的主播」是正经入口，不给关 */
+export function OwnCard({ spot, head, fixed }: { spot: OwnSpot; head?: ReactNode; fixed?: boolean }) {
   const { t } = useTx();
   return (
     <section className={`oh-card oh-${spot}`}>
@@ -76,7 +77,7 @@ export function OwnCard({ spot, head }: { spot: OwnSpot; head?: ReactNode }) {
           <span className="oh-need"><Icon n="video" />{t("home.own.need")}</span>
         </div>
       </div>
-      <button className="he-x" aria-label={t("home.dismiss")} onClick={() => hideOwn(spot)}><Icon n="close" /></button>
+      {fixed ? null : <button className="he-x" aria-label={t("home.dismiss")} onClick={() => hideOwn(spot)}><Icon n="close" /></button>}
     </section>
   );
 }

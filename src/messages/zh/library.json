@@ -17,7 +17,8 @@
     "takesHours": "需要几小时到 1 天",
     "pvVoice": "搭配声音",
     "pvFit": "适合品类",
-    "clips": "片段库"
+    "clips": "片段库",
+    "clipsN": "{n} 个片段"
   },
   "train": {
     "title": "用你的直播视频做主播",

@@ -1,14 +1,14 @@
 "use client";
 
 /* Avatars：Looks / Voices（原型 pages.js pageLooks / pageVoices / trainAvatarModal，Step 8「Use in a live」带主播进创建） */
-import { useEffect } from "react";
+import { type CSSProperties, useEffect } from "react";
 import { Icon } from "../../components/icon";
 import { Pager, paged } from "../../components/pager";
 import { registerAction, runAct } from "../../lib/actions";
 import { HOSTS, SCRIPTS, VOICES } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
-import { hostsAll, myVoicePct, ownHosts, render, S, save, useApp } from "../../lib/store";
+import { hostBg, hostsAll, myVoicePct, ownHosts, render, S, save, useApp } from "../../lib/store";
 import { go } from "../../lib/router";
 import { openCreate } from "../create";
 import { PAIR } from "../builder/data";
@@ -18,18 +18,26 @@ import { playVoice, stopAudio, usePlaying } from "./audio";
 import "./voices-data";
 import { DropPick, Removed } from "./common";
 import { trainAvatarModal } from "./train";
+import { Room } from "../create/room";
+import { OwnCard } from "../home/own-host";
 
 const UP: { vo: boolean; ok: boolean } = { vo: false, ok: false };
 
-/* 形象预览：大图 + 搭配的声音试听一句开场话术 */
-const FIT_PROD: Record<string, string> = { "Home & living": "p1", Electronics: "p5", Beauty: "p8" };
+/* 形象预览：这位主播站在一个合适的直播间里（和编辑页「主播和声音」同一套竖屏画面），右边是搭配的声音和它擅长什么 */
+type H = (typeof HOSTS)[number] & { progress?: number; status?: string };
+const FIT_SCN: Record<string, string> = { "Home & living": "kitchen", Electronics: "slate", Beauty: "rose" };
+const IMG_SCN: Record<string, string> = { "assets/host-0.jpg": "kitchen", "assets/host-1.jpg": "slate", "assets/host-2.jpg": "rose" };
+const SCN_PROD: Record<string, string> = { kitchen: "p1", slate: "p5", rose: "p8", own: "p1" };
+/** 自己的主播：背景跟着视频走就用视频里的背景，绿幕的先放进厨房；公共主播按擅长的品类挑场景 */
+const sceneFor = (h: H) => (isClone(h) ? (hostBg(h.id) === "real" ? "own" : "kitchen") : FIT_SCN[h.fit] || IMG_SCN[h.img || ""] || "kitchen");
+const voiceFor = (h: H) => VOICES.find((x) => x.id === PAIR[h.id]) || VOICES.find((x) => x.gender === h.gender) || VOICES[0]!;
 function HostPreview({ id }: { id: string }) {
   const { t, label } = useTx();
   const playing = usePlaying();
   useEffect(() => () => stopAudio(), []);
-  const h = ([...hostsAll(), ...ownHosts()].find((x) => x.id === id) || HOSTS[0]!);
-  const v = VOICES.find((x) => x.id === PAIR[h.id]) || VOICES[0]!;
-  const sc = SCRIPTS[(FIT_PROD[h.fit] || "p1") as keyof typeof SCRIPTS];
+  const h = ([...hostsAll(), ...ownHosts()].find((x) => x.id === id) || HOSTS[0]!) as H;
+  const v = voiceFor(h), scn = sceneFor(h), own = isClone(h);
+  const sc = SCRIPTS[(SCN_PROD[scn] || "p1") as keyof typeof SCRIPTS];
   const on = playing === v.id;
   return (
     <>
@@ -37,22 +45,27 @@ function HostPreview({ id }: { id: string }) {
         <div><h2 style={{ fontSize: 20 }}>{label(h.name)}</h2><p className="muted small" style={{ marginTop: 4 }}>{label(h.style)}</p></div>
         <button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button>
       </div>
-      <div className="modal-b lp-b">
-        <div className="b6-stage lp-stage">
-          <img src={h.img!} alt="" />
-          <button className={`avplay ${on ? "on" : ""}`} onClick={() => playVoice(v.id)} aria-label={t("builder.av.previewAv")}><Icon n={on ? "pause" : "play"} /></button>
-          {sc && <div className="avcap">{`“${sc.open}”`}</div>}
+      <div className="modal-b hp-b">
+        <div className={`hp-stage${on ? " on" : ""}`}>
+          <div className="b6-phn"><Room id={scn} fmt="p" host={h.id} />{sc ? <span className="b6-sub" data-no-i18n="1">{sc.open}</span> : null}</div>
         </div>
-        <dl className="kv lp-kv">
-          <dt>{t("library.looks.pvVoice")}</dt><dd>{`${label(v.name)} · ${label(v.accent)}`}</dd>
-          <dt>{t("library.looks.pvFit")}</dt><dd>{label(h.fit)}</dd>
-        </dl>
+        <div className="hp-info">
+          <button className={`hp-v${on ? " on" : ""}`} onClick={() => playVoice(v.id)}>
+            <span className="hp-vp"><Icon n={on ? "pause" : "play"} /></span>
+            <span className="grow"><i>{t("library.looks.pvVoice")}</i><b>{label(v.name)}</b><span>{label(v.accent)}</span></span>
+            <i className="b6-eq" aria-hidden="true"><i /><i /><i /></i>
+          </button>
+          <dl className="hp-kv">
+            {own ? <><dt>{t("library.looks.clips")}</dt><dd><button className="link" onClick={() => { closeOverlay(); runAct(`openClips:${h.id}`); }}>{t("library.looks.clipsN", { n: clipsFor(h.id).length })}</button></dd></>
+              : <><dt>{t("library.looks.pvFit")}</dt><dd>{label(h.fit)}</dd></>}
+          </dl>
+        </div>
       </div>
       <div className="modal-f"><span /><button className="btn primary" onClick={() => { closeOverlay(); runAct(`useHost:${h.id}`); }}>{t("library.looks.useInLive")}</button></div>
     </>
   );
 }
-registerAction("hostPreview", (id) => openModal(() => <HostPreview id={id} />, "sm lp-m"));
+registerAction("hostPreview", (id) => openModal(() => <HostPreview id={id} />, "hp-m"));
 
 /* 上传自己的声音：选文件 + 授权确认 */
 function CloneVoiceModal() {
@@ -87,12 +100,45 @@ function Tabs({ on }: { on: "looks" | "voices" }) {
   );
 }
 
+/* 一张主播卡：图上悬停能直接试听搭配的声音、用于直播；点图看预览。自己的主播右下角是片段数，点了进片段库 */
+function HostCard({ h, i }: { h: H; i: number }) {
+  const { t, label } = useTx();
+  const playing = usePlaying();
+  const own = isClone(h), tr = h.status !== undefined && h.status !== "Ready";
+  const v = voiceFor(h), on = playing === v.id;
+  const n = own && !tr ? clipsFor(h.id).length : 0;
+  return (
+    <div className={`hl-c${tr ? " tr" : ""}${on ? " on" : ""}`} style={{ "--i": Math.min(i, 14) } as CSSProperties}>
+      <div className="hl-img">
+        <button className="hl-hit" disabled={tr} aria-label={`${t("library.looks.preview")} · ${label(h.name)}`} onClick={() => runAct(`hostPreview:${h.id}`)}>
+          {/* 有照片就放照片；还没有（剪影占位、训练中）就放进场景里，像从你视频里截的一帧 */}
+          {h.img && !h.img.endsWith(".svg") ? <img src={h.img} alt="" loading="lazy" /> : <Room id={sceneFor(h)} fmt="p" host={h.img ? h.id : null} />}
+        </button>
+        {tr ? (
+          <span className="hl-tr" data-train=""><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" /><circle cx="18" cy="18" r="15" style={{ strokeDasharray: `${(h.progress ?? 0) * 0.942} 94.2` }} /></svg>
+            <b>{t("library.looks.training")}</b><span>{t("library.looks.progress", { n: h.progress ?? 0 })}</span></span>
+        ) : null}
+        <div className="hl-ov">
+          {tr ? null : <button className={`hl-play${on ? " on" : ""}`} aria-label={t("library.voices.play", { name: label(v.name) })} onClick={() => playVoice(v.id)}><Icon n={on ? "pause" : "play"} /><i className="b6-eq" aria-hidden="true"><i /><i /><i /></i></button>}
+          {/* 训练中的也能先用：配置先做，开播等它练好 */}
+          <button className="hl-use" disabled={tr && h.kind !== "Custom"} onClick={() => runAct(`useHost:${h.id}`)}>{t("library.looks.useInLive")}</button>
+        </div>
+      </div>
+      <div className="hl-m">
+        <span className="grow"><b>{label(h.name)}</b><span>{label(h.style)}</span></span>
+        {own && !tr ? <button className="hl-clip" title={t("library.looks.clips")} onClick={() => runAct(`openClips:${h.id}`)}><Icon n="film" /><span className="num">{n}</span></button> : null}
+      </div>
+    </div>
+  );
+}
+
+/* 主播库：我的主播是自己的资产（训练、片段、背景要管），公共主播是现成能挑的——分两组，和编辑页「主播和声音」一样 */
 export function LooksPage() {
   useApp();
-  const { t, label } = useTx();
-  // 训练中的放最前，然后公共主播，最后是复刻好的分身（和原来的顺序一致）
-  const own = ownHosts();
-  const all = [...own.filter((h) => h.id === "you"), ...hostsAll().filter((h) => h.kind !== "Clone"), ...own.filter((h) => h.id !== "you")] as Array<(typeof HOSTS)[number] & { progress?: number }>;
+  const { t } = useTx();
+  const own = ownHosts() as H[];
+  const mine = [...own.filter((h) => h.id === "you"), ...own.filter((h) => h.id !== "you")];
+  const pub = hostsAll().filter((h) => h.kind === "Public") as H[];
   return (
     <Shell active="avatars" sub="looks">
       <div className="page">
@@ -101,41 +147,14 @@ export function LooksPage() {
           <button className="btn primary lg" onClick={() => runAct("trainAvatar")}><Icon n="upload" />{t("library.looks.createCustom")}</button>
         </div>
         <Tabs on="looks" />
-        <div className="lib-grid">
-          {all.map((h) => (
-            <div className="lib-card" key={h.id}>
-              <div className="img">
-                {h.img ? <img src={h.img} alt="" /> : (
-                  <div className="ph"><div>
-                    <Icon n="user" />
-                    <p style={{ marginTop: 8 }}>{t("library.looks.stillFrame")}</p>
-                    <div className="progress" data-train="" style={{ marginTop: 12, width: 140 }}><i style={{ width: `${h.progress}%` }} /></div>
-                    <p className="small" style={{ marginTop: 6 }}>{t("library.looks.progress", { n: h.progress ?? 0 })}</p>
-                  </div></div>
-                )}
-                {/* 角标跟着训练状态走：练好以后复刻主播和其它复刻的一样显示「复刻」 */}
-                {(() => { const tr = (h as { status?: string }).status !== "Ready"; return (
-                  <span className={`badge pill ${tr ? "warn" : ""}`} style={tr ? undefined : { background: "rgb(255 255 255)" }}>{t(tr ? "library.looks.training" : h.kind === "Public" ? "library.looks.public" : "library.looks.cloneTag")}</span>
-                ); })()}
-              </div>
-              <div className="meta">
-                <b style={{ fontSize: 15 }}>{label(h.name)}</b>
-                <div className="small muted">{label(h.style)}</div>
-                <div className="row" style={{ marginTop: 12 }}>
-                  <button className="btn sm" disabled={!h.img} onClick={() => runAct(`hostPreview:${h.id}`)}>{t("library.looks.preview")}</button>
-                  {/* 训练中的复刻主播也能先用：配置可以先做，开播等它练好 */}
-                  <button className="btn sm" disabled={!h.img && h.kind !== "Custom"} onClick={() => runAct(`useHost:${h.id}`)}>{t("library.looks.useInLive")}</button>
-                </div>
-                {/* 自己的主播：片段库在这里管（会议 6.8），配置页的「画面」卡打开的是同一个库 */}
-                {isClone(h) ? <button className="btn sm ghost lib-clips" onClick={() => runAct(`openClips:${h.id}`)}><Icon n="film" />{t("library.looks.clips")}<i className="num">{clipsFor(h.id).length}</i></button> : null}
-              </div>
-            </div>
-          ))}
-          <button className="lib-card create" onClick={() => runAct("trainAvatar")}>
-            <div className="img"><div className="ph"><Icon n="plus" /><p style={{ marginTop: 8 }}><b>{t("library.looks.trainCustom")}</b><br />{t("library.looks.upload1to10")}</p></div></div>
-            <div className="meta small muted">{t("library.looks.takesHours")}</div>
-          </button>
-        </div>
+        <section className="hl-sec">
+          <div className="hl-h"><b>{t("builder.av.mine")}</b>{mine.length ? <span className="num">{mine.length}</span> : null}</div>
+          {mine.length ? <div className="hl-grid">{mine.map((h, i) => <HostCard key={h.id} h={h} i={i} />)}</div> : <OwnCard spot="lib" fixed />}
+        </section>
+        <section className="hl-sec">
+          <div className="hl-h"><b>{t("builder.av.public")}</b><span className="num">{pub.length}</span></div>
+          <div className="hl-grid">{pub.map((h, i) => <HostCard key={h.id} h={h} i={i + Math.min(mine.length, 6)} />)}</div>
+        </section>
       </div>
     </Shell>
   );
