@@ -2,11 +2,11 @@
 
 /* 会议议题 5：用你的直播视频做主播。
    它不是一类主播，是做主播的一种方式：画面和动作用你视频里的，AI 接着讲新话术。
-   只在有素材（能拉到店铺往期回放）或刚感觉到差距（首场用公共主播播完、商品有片段却没用上）的地方露；
-   每处单独记，关了不再出；开始上传或已经有自己的主播，推广位都不出（商品步那条是提醒，有片段没用上才出） */
+   按 12-13 会议纪要：它是卖点，但不当新商家的第一件事，不放首页（快速开始里留一格）；
+   在选主播、商品、画面、首场复盘这几步顺手提一句，说清要什么（一段 3 分钟以上的正脸直播视频），按钮就是上传视频。
+   每处单独记，关了不再出；开始上传或已经有自己的主播，推广位都不出（商品步有片段没用上那条是提醒，另算） */
 import { type CSSProperties, type ReactNode, useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
-import { PlatMark } from "../../components/plat";
 import { registerAction, runAct } from "../../lib/actions";
 import { m, uiLocale, useTx } from "../../lib/i18n";
 import { isClone } from "../../lib/model";
@@ -16,7 +16,7 @@ import type { Draft, Platform } from "../../lib/types";
 import { Room } from "../create/room";
 import { clipProds } from "../builder/data";
 
-export type OwnSpot = "host" | "result" | "home" | "prod";
+export type OwnSpot = "host" | "result" | "prod" | "prodUp" | "vis";
 type Tips = Partial<Record<OwnSpot, boolean>>;
 const tips = (): Tips => (S as unknown as { ownTip?: Tips }).ownTip || {};
 export const ownSeen = (k: OwnSpot) => !!tips()[k];
@@ -40,7 +40,6 @@ export const REPLAYS: Replay[] = [
   { id: "rp5", title: "Ceramics Q&A", ago: 27, mins: 58, sales: 1680, cut: 188, k: 5 },
   { id: "rp6", title: "Flash sale Friday", ago: 33, mins: 47, sales: 1240, cut: 164, k: 1 },
 ];
-export const topReplays = () => REPLAYS.slice().sort((a, b) => b.sales - a.sales);
 export const replayDate = (r: Replay) => new Date(now() - r.ago * 864e5).toLocaleDateString(uiLocale(), { month: "short", day: "numeric" });
 export const money0 = (n: number) => "$" + Math.round(n).toLocaleString(uiLocale());
 
@@ -65,7 +64,6 @@ function Mini() {
 /** 主播步、首场复盘用的卡 */
 export function OwnCard({ spot, head }: { spot: OwnSpot; head?: ReactNode }) {
   const { t } = useTx();
-  const pf = replayPf();
   return (
     <section className={`oh-card oh-${spot}`}>
       <Mini />
@@ -74,7 +72,8 @@ export function OwnCard({ spot, head }: { spot: OwnSpot; head?: ReactNode }) {
         <b>{t("home.own.title")}</b>
         <OwnLine />
         <div className="oh-act">
-          <button className="btn sm primary" onClick={() => runAct("trainAvatar")}><Icon n={pf ? "video" : "upload"} />{t(pf ? "home.own.pickRp" : "home.own.up")}</button>
+          <button className="btn sm primary" onClick={() => runAct("trainAvatar")}><Icon n="upload" />{t("home.own.up")}</button>
+          <span className="oh-need"><Icon n="video" />{t("home.own.need")}</span>
         </div>
       </div>
       <button className="he-x" aria-label={t("home.dismiss")} onClick={() => hideOwn(spot)}><Icon n="close" /></button>
@@ -82,39 +81,41 @@ export function OwnCard({ spot, head }: { spot: OwnSpot; head?: ReactNode }) {
   );
 }
 
-/** 首页：能拉到店铺往期回放时才出，直接摆出卖得最好的几场，点哪场就用哪场 */
-export function ReplayBanner() {
+/** 第一场播完才算首场复盘 */
+export const firstResult = () => S.drafts.reduce((a, d) => a + (d.sessions || []).length, 0) === 1;
+
+/** 商品步：还没有自己的主播——讲到商品时可以播你自己的讲解，要先上传视频（选了商品才提） */
+function ProdPitch() {
   const { t } = useTx();
-  const pf = replayPf();
-  if (!pf || !pitchOn("home")) return null;
-  const l = topReplays().slice(0, 3);
   return (
-    <section className="oh-home">
-      <div className="oh-hm">
-        <span className="eyebrow oh-pf"><PlatMark name={pf} size={14} />{t("home.own.found", { n: REPLAYS.length, pf: pfName(pf) })}</span>
-        <b>{t("home.own.homeT")}</b>
-        <OwnLine />
-      </div>
-      <div className="oh-rps">
-        {l.map((r, i) => (
-          <button key={r.id} className="oh-rp" style={{ "--i": i } as CSSProperties} onClick={() => runAct("trainReplay:" + r.id)}>
-            <span className="oh-rpi"><img src="assets/host-clone.svg" alt="" className={`k${r.k}`} /><em className="num">{t("home.own.mins", { n: r.mins })}</em>{i === 0 ? <i className="oh-best"><Icon n="sparkle" />{t("home.own.best")}</i> : null}</span>
-            <b className="ellipsis" data-no-i18n="1">{r.title}</b>
-            <span className="small muted"><span>{replayDate(r)}</span><b className="num">{money0(r.sales)}</b></span>
-          </button>
-        ))}
-      </div>
-      <button className="he-x" aria-label={t("home.dismiss")} onClick={() => hideOwn("home")}><Icon n="close" /></button>
-    </section>
+    <div className="notice oh-pn oh-up">
+      <span className="oh-pni"><Icon n="film" /></span>
+      <div className="grow"><b>{t("home.own.prodUpT")}</b><span className="small muted">{t("home.own.prodUpD")}</span></div>
+      <button className="btn sm" onClick={() => runAct("trainAvatar")}><Icon n="upload" />{t("home.own.up")}</button>
+      <button className="he-x" aria-label={t("home.dismiss")} onClick={() => hideOwn("prodUp")}><Icon n="close" /></button>
+    </div>
   );
 }
 
-/** 第一场播完才算首场复盘 */
-export const firstResult = () => S.drafts.reduce((a, d) => a + (d.sessions || []).length, 0) === 1;
+/** 画面步：背景和动作想用自己直播间的，要先上传视频 */
+export function OwnVisHint({ d }: { d: Draft }) {
+  const { t } = useTx();
+  if (d.sample || !pitchOn("vis")) return null;
+  return (
+    <div className="oh-vis">
+      <button type="button" className="oh-vb" onClick={() => runAct("trainAvatar")}>
+        <span className="oh-vi"><Icon n="upload" /></span>
+        <span className="grow"><b>{t("home.own.visT")}</b><i>{t("home.own.visD")}</i></span>
+      </button>
+      <button type="button" className="he-x" aria-label={t("home.dismiss")} onClick={() => hideOwn("vis")}><Icon n="close" /></button>
+    </div>
+  );
+}
 
 /** 商品步：用的是公共主播，这场却有几件商品已经有你主播的讲解片段 */
 export function OwnClipHint({ d }: { d: Draft }) {
   const { t, label } = useTx();
+  if (d.products.length && pitchOn("prodUp")) return <ProdPitch />;
   if (ownSeen("prod") || isClone(hostOf(d.host))) return null;
   const best = ownHosts().filter((h) => h.img && h.status === "Ready")
     .map((h) => { const cp = clipProds(h.id); return { h, n: d.products.filter((p) => cp.has(p)).length }; })
@@ -137,7 +138,6 @@ function Example() {
   const { t } = useTx();
   const [i, setI] = useState(0);
   useEffect(() => { const x = setInterval(() => setI((n) => (n + 1) % LINES.length), 2600); return () => clearInterval(x); }, []);
-  const pf = replayPf();
   return (
     <>
       <div className="modal-h">
@@ -156,8 +156,9 @@ function Example() {
           {([["image", "ex1"], ["user", "ex2"], ["sparkle", "ex3"]] as const).map(([ic, k], j) => <li key={k} style={{ "--i": j } as CSSProperties}><Icon n={ic} />{t("home.own." + k)}</li>)}
         </ul>
       </div>
-      <div className="modal-f"><span className="grow" />
-        <button className="btn primary" onClick={() => { closeOverlay(); runAct("trainAvatar"); }}><Icon n={pf ? "video" : "upload"} />{t(pf ? "home.own.pickRp" : "home.own.up")}</button>
+      <div className="modal-f">
+        <span className="oh-need">{t("home.own.need")}</span><span className="grow" />
+        <button className="btn primary" onClick={() => { closeOverlay(); runAct("trainAvatar"); }}><Icon n="upload" />{t("home.own.up")}</button>
       </div>
     </>
   );

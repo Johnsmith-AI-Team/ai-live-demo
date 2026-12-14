@@ -20,7 +20,6 @@ import { homeNeeds, type NeedRow } from "./needs";
 import { missed } from "../lists/shared";
 import { endMins } from "../shell/clock";
 import { Room } from "../create/room";
-import { ReplayBanner } from "./own-host";
 
 registerAction("report", (k) => { const [id, i] = k.split(":"); go(`#/result/${id}/${i}`); });
 registerAction("goal", (g) => { S.goal = g; S.dismissedGuide = false; save(); go("#/home"); render(); });
@@ -245,8 +244,6 @@ function ReturningHome() {
     </section>
   );
 
-  // 会议议题 5：用你的直播视频做主播——只在能拉到店铺往期回放时出；顶上已经有直播或结果卡时不再叠
-  const spot = heroes.length || fresh ? null : <ReplayBanner />;
 
   const hour = new Date().getHours();
   const hello = t(hour < 12 ? "home.morning" : hour < 18 ? "home.afternoon" : "home.evening");
@@ -263,7 +260,6 @@ function ReturningHome() {
         <div className="page-head"><div><h1 className="h-page">{hello}</h1>{sub ? <p className="muted">{sub}</p> : null}</div><button className="btn primary lg" onClick={act("create")}><Icon n="plus" />{t("home.create")}</button></div>
         {heroes.length ? <div className="hh-heroes">{heroes.map((a) => <LiveHero key={a.d.id} d={a.d} />)}</div> : null}
         {fresh ? <LastLive s={fresh} first={first} /> : null}
-        {spot}
         {thin
           ? <div className={`hc-grid hh-cols${needsCard ? "" : " hh-solo"}`}><div className="stack">{plan}</div>{needsCard ? <div className="stack">{needsCard}</div> : null}</div>
           : <div className="hc-grid hh-cols"><div className="stack">{week}{res}</div><div className="stack">{needsCard}{quick}</div></div>}
@@ -435,7 +431,6 @@ function NewHome() {
       <div className="page">
         <div className="page-head hg-head"><div><h1 className="h-page">{st.brandName ? t("home.welcomeBrand", { brand: st.brandName }) : t("home.welcome")}</h1><p className="muted">{t("home.firstOnAir")}{st.quotaMins > 0 ? <span className="s1-pill hg-pill"><Icon n="sparkle" />{t(st.persona === "new_self" && !st.paid ? "home.trialLeft" : "home.minsLeft", { n: st.quotaMins })}</span> : null}</p></div><button className="btn primary lg" onClick={act("create")}><Icon n="plus" />{t("home.create")}</button></div>
         <AdminBanner />
-        {prepping.length || (!st.dismissedGuide && st.goal === "clone") ? null : <ReplayBanner />}
         {prepping.length ? <div className="hh-heroes">{prepping.map((d) => <LiveHero key={d.id} d={d} />)}</div> : null}
         {st.dismissedGuide || prepping.length ? null : <GuideCard />}
         {/* 引导下面东西不多：要处理的、你的直播内容一行一张铺满，不再分两栏（右边帮助卡太短，对不齐） */}

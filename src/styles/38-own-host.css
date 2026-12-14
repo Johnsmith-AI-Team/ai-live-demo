@@ -28,36 +28,14 @@
 .oh-card .oh-m{min-width:0}
 .oh-card .eyebrow{display:block;margin-bottom:2px}
 .oh-card b{display:block;font-size:14.5px;font-weight:650}
-.oh-act{display:flex;gap:8px;margin-top:10px}
-.oh-card .he-x,.oh-home .he-x,.oh-pn .he-x{position:absolute;top:8px;right:8px;border-radius:8px;transition:background .15s,color .15s}
-.oh-card .he-x:hover,.oh-home .he-x:hover,.oh-pn .he-x:hover{background:var(--subtle);color:var(--fg)}
+.oh-act{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px}
+/* 说清要什么：一段 3 分钟以上的正脸直播视频 */
+.oh-need{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+.oh-need .ico{width:13px;height:13px}
+.oh-card .he-x,.oh-pn .he-x,.oh-vis .he-x{position:absolute;top:8px;right:8px;border-radius:8px;transition:background .15s,color .15s}
+.oh-card .he-x:hover,.oh-pn .he-x:hover,.oh-vis .he-x:hover{background:var(--subtle);color:var(--fg)}
 .oh-result{margin-bottom:16px}
 .b6-sec .oh-card{margin-top:2px}
-
-/* 首页：能拉到店铺往期回放时 */
-.oh-home{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;padding:20px 48px 20px 22px;margin-bottom:24px;border-radius:var(--r-lg);border:1px solid var(--border);background:radial-gradient(120% 140% at 0% 0%,rgb(236 240 255),var(--surface) 60%);overflow:hidden;animation:oh-in .4s var(--s5-ease) both}
-.oh-hm{min-width:0}
-.oh-pf{display:inline-flex;align-items:center;gap:6px}
-.oh-hm>b{display:block;margin:4px 0 2px;font-size:17px;font-weight:650;letter-spacing:-.01em}
-.oh-rps{display:flex;gap:10px}
-.oh-rp{display:flex;flex-direction:column;gap:3px;width:116px;padding:0;background:none;border:0;text-align:left;cursor:pointer;animation:oh-pop .42s var(--s5-ease) both;animation-delay:calc(.08s + var(--i) * .07s)}
-.oh-rp>b{font-size:12.5px;font-weight:600;color:var(--fg);margin-top:5px}
-.oh-rp>span{display:flex;justify-content:space-between;gap:6px;font-size:11.5px}
-.oh-rp>span b{color:var(--fg);font-weight:650}
-.oh-rpi{position:relative;display:block;width:100%;aspect-ratio:4/5;border-radius:12px;overflow:hidden;background:var(--subtle);box-shadow:0 0 0 1px rgb(0 0 0 / 6%);transition:transform .3s var(--s5-ease),box-shadow .3s var(--s5-ease)}
-.oh-rpi img{width:100%;height:100%;object-fit:cover;transition:transform .5s var(--s5-ease)}
-.oh-rpi img.k0{object-position:50% 30%;filter:hue-rotate(-20deg) saturate(1.1)}
-.oh-rpi img.k1{object-position:50% 40%;filter:hue-rotate(150deg) saturate(.55)}
-.oh-rpi img.k4{filter:brightness(.8) hue-rotate(195deg) saturate(.7)}
-.oh-rpi img.k5{filter:hue-rotate(40deg)}
-.oh-rpi em{position:absolute;right:6px;bottom:6px;padding:1px 6px;border-radius:99px;background:rgb(0 0 0 / 55%);color:rgb(255 255 255);font-style:normal;font-size:10.5px;font-weight:600;backdrop-filter:blur(4px)}
-.oh-rpi::after{content:"";position:absolute;inset:0;display:grid;background:rgb(0 0 0 / 0%) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='12' r='12' fill='white' fill-opacity='.92'/%3E%3Cpath d='M10 8l6 4-6 4z' fill='%23111'/%3E%3C/svg%3E") center/30px no-repeat;opacity:0;transition:opacity .25s,background-color .25s}
-.oh-best{position:absolute;left:6px;top:6px;display:inline-flex;align-items:center;gap:3px;padding:2px 7px;border-radius:99px;background:var(--s5-acc);color:rgb(255 255 255);font-style:normal;font-size:10.5px;font-weight:650;box-shadow:0 4px 10px rgb(61 90 254 / 35%)}
-.oh-best .ico{width:10px;height:10px}
-.oh-rp:hover .oh-rpi{transform:translateY(-3px);box-shadow:0 0 0 1px rgb(61 90 254 / 35%),0 10px 22px rgb(0 0 0 / 12%)}
-.oh-rp:hover .oh-rpi img{transform:scale(1.06)}
-.oh-rp:hover .oh-rpi::after{opacity:1;background-color:rgb(0 0 0 / 18%)}
-.oh-rp:active .oh-rpi{transform:scale(.97)}
 
 /* 商品步：有片段却没用上 */
 .notice.oh-pn{position:relative;display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:10px 44px 10px 12px;border-radius:12px;background:rgb(61 90 254 / 5%);border:1px solid rgb(61 90 254 / 16%);animation:oh-in .35s var(--s5-ease) both}
@@ -118,8 +96,23 @@
 .tr-rpm b{display:block;font-size:13px;font-weight:600}
 .tr-rpm i{display:block;font-style:normal;font-size:11.5px;color:var(--muted)}
 
-@media (width <= 1180px){.oh-home{grid-template-columns:1fr}.oh-rps{justify-content:flex-start}}
+/* 商品步：还没有自己的主播时，图标换成实心小方块 */
+.oh-up .oh-pni{display:grid;place-items:center;border-radius:10px;background:linear-gradient(135deg,rgb(236 240 255),rgb(222 229 255));color:var(--s5-acc)}
+.oh-up .oh-pni .ico{position:static;width:16px;height:16px;padding:0;background:none;color:inherit;box-shadow:none}
+.oh-up .btn .ico{width:13px;height:13px}
+
+/* 画面步：背景模板下面一行，和「给单个商品定制画面」同一套样子 */
+.oh-vis{position:relative;margin-top:12px;animation:oh-pop .4s var(--s5-ease) both}
+.oh-vb{display:flex;align-items:center;gap:10px;width:100%;padding:10px 36px 10px 10px;border:1px dashed rgb(61 90 254 / 35%);border-radius:12px;background:rgb(61 90 254 / 4%);text-align:left;cursor:pointer;transition:border-color .2s,background .2s}
+.oh-vb:hover{border-style:solid;border-color:rgb(61 90 254 / 45%);background:rgb(61 90 254 / 7%)}
+.oh-vb b{display:block;font-size:13px;font-weight:650;color:var(--fg)}
+.oh-vb i{display:block;margin-top:1px;font-size:11.5px;font-style:normal;color:var(--muted)}
+.oh-vi{display:grid;flex:none;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--s5-acc);color:rgb(255 255 255);box-shadow:0 4px 10px rgb(61 90 254 / 25%);transition:transform .25s var(--s5-ease)}
+.oh-vi .ico{width:14px;height:14px}
+.oh-vb:hover .oh-vi{transform:translateY(-1px) scale(1.06)}
+.oh-vis .he-x{top:50%;transform:translateY(-50%)}
+
 @media (prefers-reduced-motion:reduce){
-  .oh-mf .room,.oh-ph .room,.oh-bub.a,.oh-bub.b,.oh-fr.ai .oh-ph,.oh-arr .ico,.oh-card,.oh-home,.oh-rp,.oh-fr,.oh-exk li,.oh-cap,.tr-rp,.notice.oh-pn{animation:none}
+  .oh-mf .room,.oh-ph .room,.oh-bub.a,.oh-bub.b,.oh-fr.ai .oh-ph,.oh-arr .ico,.oh-card,.oh-vis,.oh-vi,.oh-fr,.oh-exk li,.oh-cap,.tr-rp,.notice.oh-pn{animation:none}
   .oh-bub.b{display:none}
 }

@@ -150,14 +150,15 @@
     "ex2": "Same moves",
     "ex3": "AI says the lines",
     "up": "Upload video",
-    "pickRp": "Pick a past live",
     "hidden": "Got it. We won’t show this here again.",
-    "found": "{n} past lives found in your {pf} shop",
-    "homeT": "Pick a strong one and make it your host",
-    "best": "Top seller",
     "mins": "{n} min",
     "prodT": "{n, plural, one {# of these has} other {# of these have}} {name}’s own demo clips",
     "prodD": "Switch to {name} and those clips play instead of the general one.",
-    "swap": "Switch to {name}"
+    "swap": "Switch to {name}",
+    "need": "Needs 3+ min of face-on live video",
+    "prodUpT": "Show your own demo for each product",
+    "prodUpD": "Upload a live video where you present them. After training, clips are matched to each product.",
+    "visT": "Use your own live room",
+    "visD": "Upload a live video. Same room, same moves."
   }
 }
