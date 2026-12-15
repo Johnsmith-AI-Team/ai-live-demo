@@ -255,7 +255,7 @@ export function WelcomePage() {
             <div className="s1-w1"><h1 className="s1-hi">{t("onboard.hi", { name: "Alex" })}</h1></div>
             <div className="s1-q s1-w2"><b>{t("onboard.q1")}</b>
               <input ref={ref} className={`input ${WL.err ? "s1-bad" : ""}`} id="s1-brand" placeholder={t("onboard.brandPh")} value={WL.brand} autoComplete="organization"
-                onChange={(e) => { WL.brand = e.target.value; if (WL.err && e.target.value.trim()) WL.err = false; repaint(); }} onKeyDown={(e) => { if (e.key === "Enter") finish(); }} />
+                onChange={(e) => { WL.brand = e.target.value; if (WL.err && e.target.value.trim()) WL.err = false; repaint(); }} onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229) { e.preventDefault(); e.currentTarget.blur(); } }} />
               {WL.err ? <span className="small s1-err">{t("onboard.brandErr")}</span> : null}
             </div>
             <div className="s1-q s1-w3"><div className="between"><b>{t("onboard.whereSell")}</b><span className="small muted">{t("onboard.pickOne")}</span></div>
