@@ -83,7 +83,7 @@ function failStep(d: Draft, s: Step) {
   if (onCtl(d)) render(); else if (route()[0] !== "control") repaint();
 }
 function done(d: Draft) {
-  d.live = "live"; d.liveStart = now(); CTL.idx = 0; CTL.paused = false; d.reviewed = true; S.firstLive = true;
+  d.live = "live"; d.liveStart = now(); CTL.idx = 0; d.reviewed = true; S.firstLive = true;
   CT.did = null;
   save(d); notify(d, true);
   if (onCtl(d)) {

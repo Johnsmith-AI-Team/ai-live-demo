@@ -257,16 +257,6 @@ html:not(.demo-on) .v15-demo-x {
   color: var(--fg);
 }
 
-/* 中控左栏两个按钮别溢出卡片 */
-.s7-vw .grid-2 {
-  gap: 10px;
-}
-
-.s7-vw .grid-2 .btn {
-  min-width: 0;
-  padding: 0 10px;
-}
-
 /* 知识库：空状态 */
 .s8-kb {
   align-items: center;
@@ -662,52 +652,6 @@ html:not(.demo-on) .v15-demo-only {
 .s5-src-b.on .s5-lk {
   background: rgb(20 20 19 / 8%);
   color: var(--fg-2);
-}
-
-/* 中控暂停主播：手机画面压暗，中间给一个「主播已暂停」，不只是按钮换字 */
-.s7-ph {
-  position: relative;
-}
-
-.s7-ph .phone,
-.s7-ph > :first-child {
-  transition: filter .3s ease;
-}
-
-.s7-vw.paused .s7-ph > :first-child {
-  filter: saturate(.6) brightness(.82);
-}
-
-.s7-pz {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 34px;
-  padding: 0 14px;
-  border-radius: 999px;
-  background: rgb(17 17 16 / 72%);
-  color: rgb(255 255 255);
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  backdrop-filter: blur(8px);
-  transform: translate(-50%, -50%);
-  animation: s7-pz-in .25s cubic-bezier(.2, .8, .2, 1);
-}
-
-.s7-pz .ico {
-  width: 14px;
-  height: 14px;
-}
-
-@keyframes s7-pz-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, -50%) scale(.92);
-  }
 }
 
 /* ---------- 快速搜索（⌘K） ---------- */

@@ -92,8 +92,6 @@
     "comments": "Comments",
     "answered": "Reply rate"
   },
-  "resume": "Resume",
-  "pause": "Pause host",
   "next": "Next product",
   "order": "Running order",
   "round": "Round {n}",
@@ -162,12 +160,9 @@
     "smooth": "Goes smoothly",
     "fail": "Fails once"
   },
-  "paused": "Host paused after this sentence",
-  "resumed": "Host resumed",
   "switching": "Switching to {name} after this sentence",
   "poppedIn": "Popped {name} in the bag",
   "opens": "Opening {pf}…",
-  "pausedTag": "Host paused",
   "replyNext": "Replying after this line…",
   "say": {
     "reply": "Reply",
@@ -189,6 +184,5 @@
   "nProds": "{n} products",
   "roundN": "Round {n} started",
   "clipTo": "Footage",
-  "pausedRow": "Paused",
   "unanswered": "{n} unanswered"
 }

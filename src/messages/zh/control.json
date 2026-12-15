@@ -92,8 +92,6 @@
     "comments": "评论",
     "answered": "回复率"
   },
-  "resume": "继续",
-  "pause": "暂停主播",
   "next": "切换下一品",
   "order": "讲解顺序",
   "round": "第 {n} 轮",
@@ -162,12 +160,9 @@
     "smooth": "一路顺利",
     "fail": "失败一次"
   },
-  "paused": "主播说完这句后暂停",
-  "resumed": "主播已继续",
   "switching": "说完这句切到 {name}",
   "poppedIn": "已弹出 {name}",
   "opens": "正在打开 {pf}…",
-  "pausedTag": "主播已暂停",
   "replyNext": "这句说完就回…",
   "say": {
     "reply": "回复",
@@ -189,6 +184,5 @@
   "nProds": "{n} 个商品",
   "roundN": "开始第 {n} 轮讲解",
   "clipTo": "画面切到",
-  "pausedRow": "已暂停",
   "unanswered": "{n} 条未回复"
 }

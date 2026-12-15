@@ -2155,18 +2155,6 @@ body:has(.s4-studio) .v15-demo-wrap {
   color: var(--muted);
 }
 
-/* 中控：暂停、下一品在窄屏英文下不挤 */
-.s7-vw .grid-2.s7-pn .btn {
-  gap: 6px;
-  white-space: nowrap;
-}
-
-@media (width <= 1360px) {
-  .s7-vw .grid-2.s7-pn .btn {
-    font-size: 13.5px;
-  }
-}
-
 /* 画室左栏拖过分隔条：清单定高，图层占剩下的；没拖过时图层也铺满到底 */
 .s4-left .s4-lyr {
   flex: 1 1 auto;

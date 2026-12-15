@@ -1,7 +1,7 @@
 "use client";
 
 /* 中控台（#/control/<id>，原型 v15-s7.js「4. 中控台」）：和配置页同一套外壳；
-   准备中 → 分步进度（失败时单步重试）；直播中 → 左栏手机画面、暂停 / 下一品和推流状态，右边一行指标、讲解顺序、评论；自动关播在顶栏时钟旁；其余状态给一张说明卡。 */
+   准备中 → 分步进度（失败时单步重试）；直播中 → 左栏手机画面、下一品和推流状态，右边一行指标、讲解顺序、评论；自动关播在顶栏时钟旁；其余状态给一张说明卡。 */
 import { Fragment, type ReactNode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Icon } from "../../components/icon";
 import { Plat, PlatMark } from "../../components/plat";
@@ -52,7 +52,7 @@ function ctSeed(d: Draft) {
   poolOf(d).slice(0, 3).forEach(([u, q]) => { const r = reply(d, u, q); CT.feed.unshift(Object.assign({ k: CT.k++, u, q, st: "ok" as const }, r)); });
 }
 const comments = () => CT.feed.filter((c) => !c.sys);
-/** 评论框里还没发出去的那句：暂停、切商品会整页重绘，输入框重新挂载时接着用 */
+/** 评论框里还没发出去的那句：切商品会整页重绘，输入框重新挂载时接着用 */
 const SAY = { v: "" };
 /** 手机画面右上角的观看人数，和指标条是同一个数 */
 const kfmt = (n: number) => (n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "k" : String(n));
@@ -209,6 +209,7 @@ function LiveView({ d }: { d: Draft }) {
   }, [d.id]);
   const pf = PF(d), q = queueOf(d);
   if (CTL.idx >= q.length) CTL.idx = 0;
+  const nextP = q.length > 1 ? prodOf(q[(CTL.idx + 1) % q.length]!) : null;
   const pid = q[CTL.idx]!, bagOff = d.bag === false && pf === "Shopee";
   const ok = okCount();
   // 没回复上的评论（只用匹配问答、或者关了回复时会有）：最早的排最后
@@ -223,12 +224,10 @@ function LiveView({ d }: { d: Draft }) {
     <div className={`s7-ctl ${enter ? "enter" : ""}`}>
       {liveOver(d) > 0 ? <div className="notice warn s7-over"><Icon n="clock" /><div className="grow"><b>{t("control.overTitle")}</b><span className="small">{t("control.overSub", { n: liveOver(d) })}</span></div></div> : null}
       <div className="s7-cg">
-        <div className={`card pad s7-vw ${CTL.paused ? "paused" : ""}`}>
-          <div className="s7-ph"><Phone d={d} pid={pid} live id="phone" comment={phoneC} watching={t("control.phone.watchingN", { n: kfmt(CT.v) })} />{CTL.paused ? <div className="s7-pz"><Icon n="pause" />{t("control.pausedTag")}</div> : null}</div>
-          <div className="grid-2 s7-pn">
-            <button className="btn" onClick={() => runAct("ctrlPause")}><Icon n={CTL.paused ? "play" : "pause"} />{t(CTL.paused ? "control.resume" : "control.pause")}</button>
-            <button className="btn" onClick={() => runAct("ctrlNext")}>{t("control.next")}<Icon n="chev" /></button>
-          </div>
+        <div className="card pad s7-vw">
+          <div className="s7-ph"><Phone d={d} pid={pid} live id="phone" comment={phoneC} watching={t("control.phone.watchingN", { n: kfmt(CT.v) })} /></div>
+          {/* 下一品：直接写清会切到哪件；讲到最后一件时是下一轮的第一件，只有一件商品就没有下一品 */}
+          {nextP ? <button className="s7-nx" onClick={() => runAct("ctrlNext")}><ProdImg p={nextP} /><span className="grow"><i>{t("control.next")}</i><b className="ellipsis" data-no-i18n="1">{nextP.name}</b></span><Icon n="chev" /></button> : null}
           {/* 推流和平台状态：平时只是两行小字，出问题才需要看 */}
           <div className="s7-hl">
             {pf === "TikTok"
@@ -251,7 +250,7 @@ function LiveView({ d }: { d: Draft }) {
               const pp = prodOf(x)!, isNow = i === CTL.idx, stt = i < CTL.idx ? "presented" : i === CTL.idx + 1 ? "upNext" : "";
               return (
                 <Fragment key={x}>
-                <div className={`s7-or ${isNow ? "now" : ""} ${i < CTL.idx ? "done" : ""}`} style={{ "--k": i } as React.CSSProperties}><span className="s7-on num">{isNow && !CTL.paused ? <span className="s7-eq"><i /><i /><i /></span> : pad2(i + 1)}</span><ProdImg p={pp} /><div className="grow"><b className="ellipsis" data-no-i18n="1">{pp.name}</b>{isNow ? <span className={`s7-ont ${CTL.paused ? "pz" : ""}`}>{t(CTL.paused ? "control.pausedRow" : "control.presentingNow")}</span> : <span>{money(pp.price)}{stt ? ` · ${t("control.st." + stt)}` : ""}</span>}</div>
+                <div className={`s7-or ${isNow ? "now" : ""} ${i < CTL.idx ? "done" : ""}`} style={{ "--k": i } as React.CSSProperties}><span className="s7-on num">{isNow ? <span className="s7-eq"><i /><i /><i /></span> : pad2(i + 1)}</span><ProdImg p={pp} /><div className="grow"><b className="ellipsis" data-no-i18n="1">{pp.name}</b>{isNow ? <span className="s7-ont">{t("control.presentingNow")}</span> : <span>{money(pp.price)}{stt ? ` · ${t("control.st." + stt)}` : ""}</span>}</div>
                   <div className="s7-oa">
                     {isNow ? null : <button className="btn xs" onClick={() => runAct(`s7Cur:${x}`)}>{t("control.presentNow")}</button>}
                     <button className={`btn xs s7-popb ${CT.pop && CT.pop.pid === x ? "on" : ""}`} disabled={bagOff} title={bagOff ? t("control.notInBag") : undefined} onClick={() => runAct(`s7Pop:${x}`)}><Icon n="bag" />{t("control.popShort")}</button>
@@ -391,7 +390,6 @@ function DemoGoLive() {
 registerDemoSection("bottom", 10, DemoGoLive);
 
 /* ---------- actions（自动关播弹窗 s7Ends 与直播中锁定提示 s7Locked 由 sections / builder 登记） ---------- */
-registerAction("ctrlPause", () => { CTL.paused = !CTL.paused; render(); toast(m(CTL.paused ? "control.paused" : "control.resumed")); });
 registerAction("ctrlNext", () => { const d = curDraft(); CTL.idx++; if (d && CTL.idx >= queueOf(d).length) { CTL.idx = 0; CTL.round++; toast(m("control.roundN", { n: CTL.round })); } render(); });
 registerAction("s7Cur", (pid) => { const d = curDraft(); if (!d) return; const i = queueOf(d).indexOf(pid); if (i < 0) return; CTL.idx = i; render(); toast(m("control.switching", { name: prodOf(pid)!.name })); });
 registerAction("s7Pop", (pid) => { CT.pop = { pid, at: now() }; render(); toast(m("control.poppedIn", { name: prodOf(pid)!.name })); });
