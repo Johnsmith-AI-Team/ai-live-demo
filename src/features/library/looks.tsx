@@ -4,6 +4,7 @@
 import { type CSSProperties, useEffect } from "react";
 import { Icon } from "../../components/icon";
 import { Pager, paged } from "../../components/pager";
+import { Select } from "../../components/select";
 import { registerAction, runAct } from "../../lib/actions";
 import { HOSTS, SCRIPTS, VOICES } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
@@ -11,7 +12,7 @@ import { closeOverlay, openModal, toast } from "../../lib/overlay";
 import { hostBg, hostsAll, myVoicePct, ownHosts, render, S, save, useApp } from "../../lib/store";
 import { go } from "../../lib/router";
 import { openCreate } from "../create";
-import { PAIR } from "../builder/data";
+import { LANGS, PAIR } from "../builder/data";
 import { clipsFor, isClone } from "../../lib/model";
 import { Shell } from "../shell/shell";
 import { playVoice, stopAudio, usePlaying } from "./audio";
@@ -26,10 +27,9 @@ const UP: { vo: boolean; ok: boolean } = { vo: false, ok: false };
 /* 形象预览：这位主播站在一个合适的直播间里（和编辑页「主播和声音」同一套竖屏画面），右边是搭配的声音和它擅长什么 */
 type H = (typeof HOSTS)[number] & { progress?: number; status?: string };
 const FIT_SCN: Record<string, string> = { "Home & living": "kitchen", Electronics: "slate", Beauty: "rose" };
-const IMG_SCN: Record<string, string> = { "assets/host-0.jpg": "kitchen", "assets/host-1.jpg": "slate", "assets/host-2.jpg": "rose" };
 const SCN_PROD: Record<string, string> = { kitchen: "p1", slate: "p5", rose: "p8", own: "p1" };
 /** 自己的主播：背景跟着视频走就用视频里的背景，绿幕的先放进厨房；公共主播按擅长的品类挑场景 */
-const sceneFor = (h: H) => (isClone(h) ? (hostBg(h.id) === "real" ? "own" : "kitchen") : FIT_SCN[h.fit] || IMG_SCN[h.img || ""] || "kitchen");
+const sceneFor = (h: H) => (isClone(h) ? (hostBg(h.id) === "real" ? "own" : "kitchen") : FIT_SCN[h.fit] || "kitchen");
 const voiceFor = (h: H) => VOICES.find((x) => x.id === PAIR[h.id]) || VOICES.find((x) => x.gender === h.gender) || VOICES[0]!;
 function HostPreview({ id }: { id: string }) {
   const { t, label } = useTx();
@@ -160,11 +160,14 @@ export function LooksPage() {
   );
 }
 
+/* 声音库的筛选：语言和性别，离开页面后还记着 */
+const VF = { lang: "", g: "all" };
 export function VoicesPage() {
   const st = useApp();
   const { t, label } = useTx();
   const playing = usePlaying();
-  const vpg = paged("voices", VOICES as typeof VOICES);
+  const list = (VOICES as Array<(typeof VOICES)[number] & { lang?: string }>).filter((v) => (!VF.lang || v.lang === VF.lang) && (VF.g === "all" || v.gender === VF.g));
+  const vpg = paged("voices", list, VF.lang + VF.g);
   return (
     <Shell active="avatars" sub="voices">
       <div className="page">
@@ -173,6 +176,10 @@ export function VoicesPage() {
           <button className="btn primary lg" onClick={() => runAct("cloneVoice")}><Icon n="mic" />{t("library.voices.createCustom")}</button>
         </div>
         <Tabs on="voices" />
+        <div className="toolbar">
+          <Select style={{ width: 188 }} ariaLabel={t("library.voices.lang")} value={VF.lang} onChange={(v) => { VF.lang = v; render(); }} options={[{ v: "", l: t("library.voices.allLang") }, ...LANGS.map((l) => ({ v: l, l }))]} />
+          <div className="seg" style={{ flex: "none" }}>{([["all", "all"], ["F", "female"], ["M", "male"]] as const).map(([k, n]) => <button key={k} aria-pressed={VF.g === k} onClick={() => { VF.g = k; render(); }}>{t("builder.av." + n)}</button>)}</div>
+        </div>
         <div className="table-wrap" data-pg="voices"><table className="table">
           <thead><tr><th style={{ width: 60 }} /><th>{t("library.voices.voice")}</th><th>{t("library.voices.accent")}</th><th>{t("library.voices.tone")}</th><th>{t("library.voices.gender")}</th><th>{t("library.voices.type")}</th><th /></tr></thead>
           <tbody className="pg-b" key={vpg.page}>

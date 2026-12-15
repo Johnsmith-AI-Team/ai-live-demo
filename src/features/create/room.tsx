@@ -15,6 +15,7 @@ export const HOSTIMG: Record<string, string | undefined> = {
 };
 /** 其余主播（多主播演示、复刻出来的几位）按头像找同一张立绘，场景里也能站上人 */
 const CUT: Record<string, string> = { "assets/host-0.jpg": "assets/h0.png", "assets/host-1.jpg": "assets/h1.png", "assets/host-2.jpg": "assets/h2.png", "assets/host-clone.svg": CLONE_P };
+HOSTS.forEach((h) => { if ("cut" in h && h.cut) { HOSTIMG[h.id] = h.cut; CUT[h.img] = h.cut; } });
 const cutOf = (id: string) => (id in HOSTIMG ? HOSTIMG[id] : CUT[(hostOf(id) as { img?: string | null } | undefined)?.img || ""]);
 
 const R = (x: number, y: number, w: number, h: number, f: string, a: A = {}) => <rect x={x} y={y} width={w} height={h} fill={f} {...(a as SVGProps<SVGRectElement>)} />;

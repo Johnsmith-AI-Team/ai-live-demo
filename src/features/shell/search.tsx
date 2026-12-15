@@ -25,7 +25,7 @@ const PAGES: [string, string, string][] = [
 ];
 
 function useHits(): Hit[] {
-  const { t } = useTx();
+  const { t, label } = useTx();
   const q = Q.q.trim().toLowerCase();
   const has = (...xs: (string | null | undefined)[]) => !q || xs.some((x) => x && x.toLowerCase().includes(q));
   const leave = (f: () => void) => () => { closeOverlay(true); f(); };
@@ -48,8 +48,8 @@ function useHits(): Hit[] {
     key: "r" + p.id, group: "products", title: p.name, img: p.img, sub: `${p.variant} · ${p.sku}`, right: <span className="small muted num">{money(p.price)}</span>,
     run: leave(() => { go("#/products"); setTimeout(() => openProd(p.id), 260); }),
   }));
-  const hosts: Hit[] = hostsAll().filter((h) => (h.kind !== "Clone" || S.kind === "returning") && has(h.name, h.style)).map((h) => ({
-    key: "h" + h.id, group: "avatars", title: h.name, img: h.img, sub: h.style, run: leave(() => { go("#/avatars/looks"); setTimeout(() => runAct("hostPreview:" + h.id), 260); }),
+  const hosts: Hit[] = hostsAll().filter((h) => (h.kind !== "Clone" || S.kind === "returning") && has(h.name, h.style, label(h.name), label(h.style))).map((h) => ({
+    key: "h" + h.id, group: "avatars", title: label(h.name), img: h.img, sub: label(h.style), run: leave(() => { go("#/avatars/looks"); setTimeout(() => runAct("hostPreview:" + h.id), 260); }),
   }));
   // 知识库：通用问答、通用知识
   const k = kb();

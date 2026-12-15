@@ -99,7 +99,9 @@
     "save": "Favourite",
     "saved": "Favourited",
     "savedToast": "Added to your favourite voices",
-    "processing": "Processing {n}%"
+    "processing": "Processing {n}%",
+    "lang": "Language",
+    "allLang": "All languages"
   },
   "products": {
     "title": "Products",

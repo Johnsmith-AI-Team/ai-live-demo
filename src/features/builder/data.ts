@@ -1,7 +1,7 @@
 "use client";
 
 /* 编辑页共用的数据和判定（原型 builder2–7、v15-s3、v15-s7 叠完之后的最终口径） */
-import { HOSTS } from "../../lib/data";
+import { HOSTS, PAIR } from "../../lib/data";
 import { type Clip, clipUsable, freeStart, isClone, linksOf, openSt, SECS, secState } from "../../lib/model";
 import { route } from "../../lib/router";
 import { autoBg, draftOf, EXTRA_HOSTS, fitScene, type HostBg, hostBg, hostsAll, ownHosts, S, save } from "../../lib/store";
@@ -67,9 +67,10 @@ const TZS = [["Singapore", "Asia/Singapore"], ["Malaysia", "Asia/Kuala_Lumpur"],
 export const tzOf = (d: Draft) => TZS.find((z) => `${d.region || ""} ${d.shop || ""}`.includes(z[0]!)) || TZS[0]!;
 
 /* ---------- 主播与声音 ---------- */
-export const PAIR: Record<string, string> = { mia: "samantha", jordan: "daniel", sofia: "karen", you: "samantha", alex: "calm" };
+export { PAIR };
 export type Host = (typeof HOSTS)[number] & { progress?: number; bg?: HostBg };
-EXTRA_HOSTS.forEach((h) => { PAIR[h.id] ??= h.gender === "M" ? "daniel" : "samantha"; });
+const VS = { M: ["daniel", "upbeat", "deep", "friendly", "smooth", "easygoing"], F: ["samantha", "cheerful", "gentle", "lively", "soft", "stylist", "karen"] };
+EXTRA_HOSTS.forEach((h, i) => { const l = VS[h.gender === "M" ? "M" : "F"]; PAIR[h.id] ??= l[i % l.length]!; });
 export const publicHosts = () => (hostsAll() as Host[]).filter((h) => !isClone(h));
 export const cloneHosts = () => ownHosts() as unknown as Host[];
 export const CLIP_ST = { notcloned: "Not cloned", review: "In review", ready: "Ready", failed: "Failed" } as const;

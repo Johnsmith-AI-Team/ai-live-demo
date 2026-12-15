@@ -6,6 +6,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
 import { runAct } from "../../lib/actions";
+import { PAIR } from "../../lib/data";
 import { lb, m, type Msg, useTx } from "../../lib/i18n";
 import { endMins } from "../shell/clock";
 import { clashOf, endAtOf, flagged, fmtTime, plain, prodOf, SECS, secState, scriptText, textOf, voiceOf } from "../../lib/model";
@@ -31,7 +32,6 @@ const need = (d: Draft) => endMins(d) ?? 120;
 const GO = { now: "" };
 const isSched = (d: Draft) => d.platform === "Shopee" && d.timing === "schedule" && GO.now !== d.id;
 const STEP_ICON: Record<string, string> = { platform: "store", products: "box", scripts: "edit", avatar: "user", visuals: "layers", script: "edit", interact: "chat", review: "eye", launch: "video" };
-const PAIR: Record<string, string> = { mia: "samantha", jordan: "daniel", sofia: "karen", you: "samantha" };
 const ovCls = () => currentOverlay()?.cls || "";
 
 /** 检查通过时记下的内容签名：之后改了内容，汇总页显示「待重检」 */
@@ -83,7 +83,7 @@ function runChecks(d: Draft) {
     const row: Row = { ic: x.k === "desk" ? "laptop" : x.k === "sign" ? "lock" : "video", t: "tt_" + x.k, sm: m("lists.pl.badSub_" + x.k), act: () => { if (x.k !== "stream") closeOverlay(); x.fix!(); }, b: "tt_" + x.k };
     if (x.k === "desk") W.push(row); else B.push(row);
   });
-  if (h && v && h.gender !== v.gender) B.push({ ic: "alert", t: "mismatch", sRaw: `${h.name} · ${v.name}`, act: () => { d.voice = PAIR[d.host!] || d.voice; d.voiceManual = false; save(d); render(); refresh(); }, b: "usePaired" }); else if (h && v) P.push({ k: "pVoice" });
+  if (h && v && h.gender !== v.gender) B.push({ ic: "alert", t: "mismatch", sm: [lb(h.name), " · ", lb(v.name)], act: () => { d.voice = PAIR[d.host!] || d.voice; d.voiceManual = false; save(d); render(); refresh(); }, b: "usePaired" }); else if (h && v) P.push({ k: "pVoice" });
   const fh = flagHits(d); if (fh.length) W.push({ kind: "flag", hits: fh }); else P.push({ k: "pNoFlag" });
   const left = S.quotaMins, nd = need(d);
   if (left <= 0) B.unshift({ kind: "quota" }); else if (left < nd) W.push({ kind: "quota" }); else P.push({ k: "pTime", v: { n: nd, left } });

@@ -12,10 +12,10 @@ export const now = () => Date.now();
 // 复刻主播（原型 Step 3 加入 HOSTS）
 const CLONE_IMG = "assets/host-clone.svg";
 if (!HOSTS.find((h) => h.id === "alex")) {
-  HOSTS.push({ id: "alex", name: "Alex", img: CLONE_IMG, gender: "F", style: "Trained from your 12.02 live", fit: "Custom", kind: "Clone", status: "Ready", bg: "green" } as (typeof HOSTS)[number]);
+  HOSTS.push({ id: "alex", name: "Alex", img: CLONE_IMG, gender: "F", style: "Trained from your 12.02 live", fit: "Custom", kind: "Clone", status: "Ready", bg: "green" } as unknown as (typeof HOSTS)[number]);
 }
 
-/** 演示「主播很多」时多出来的一批（图片轮流用现有三张；名字里有一个特别长的，看截断） */
+/** 演示「主播很多」时多出来的一批（图片轮流用公共主播的；名字里有一个特别长的，看截断） */
 type HostRow = (typeof HOSTS)[number] & { progress?: number };
 const XP: [string, string, "F" | "M"][] = [
   ["ava", "Ava", "F"], ["noah", "Noah", "M"], ["lena", "Lena", "F"], ["ethan", "Ethan", "M"], ["chloe", "Chloe", "F"], ["ryan", "Ryan", "M"],
@@ -23,9 +23,9 @@ const XP: [string, string, "F" | "M"][] = [
   ["elena", "Elena Rodriguez-Whitfield", "F"], ["nina", "Nina", "F"], ["leo", "Leo", "M"], ["hana", "Hana", "F"], ["omar", "Omar", "M"],
   ["ruby", "Ruby", "F"], ["sam", "Sam", "M"], ["tara", "Tara", "F"], ["ivan", "Ivan", "M"],
 ];
-const FIMG = ["assets/host-0.jpg", "assets/host-2.jpg"], FSTY = ["Warm and conversational", "Calm and expressive"];
+const IMG = { F: ["claire", "alya-2", "mia", "sofia-2", "alya", "sofia", "claire-2", "mia-2"], M: ["adrian", "jordan-2", "jordan", "adrian-2"] }, FIT = ["Home & living", "Electronics", "Beauty"], FSTY = ["Warm and conversational", "Calm and expressive"];
 export const EXTRA_HOSTS: HostRow[] = [
-  ...XP.map(([id, name, g], i) => ({ id, name, gender: g, img: g === "M" ? "assets/host-1.jpg" : FIMG[i % 2]!, style: g === "M" ? "Clear and energetic" : FSTY[i % 2]!, fit: "General", kind: "Public", status: "Ready" })),
+  ...XP.map(([id, name, g], i) => ({ id, name, gender: g, img: `assets/pub-${IMG[g][XP.slice(0, i).filter((x) => x[2] === g).length % IMG[g].length]}.jpg`, style: g === "M" ? "Clear and energetic" : FSTY[i % 2]!, fit: FIT[i % 3]!, kind: "Public", status: "Ready" })),
   ...([["jamie", "Jamie", "F", "assets/host-2.jpg"], ["marcus", "Marcus", "M", "assets/host-1.jpg"], ["priya", "Priya", "F", "assets/host-0.jpg"],
     ["alex-studio", "Alex · Studio look", "F", CLONE_IMG], ["alex-holiday", "Alex · Holiday sweater, warm lighting", "F", CLONE_IMG], ["dan", "Dan", "M", "assets/host-1.jpg"]] as const)
     .map(([id, name, g, img]) => ({ id, name, gender: g, img, style: "Trained from your past live", fit: "Custom", kind: "Clone", status: "Ready", bg: id === "alex-studio" ? "green" : "real" })),

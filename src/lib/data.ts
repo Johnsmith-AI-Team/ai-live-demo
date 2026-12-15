@@ -1,8 +1,19 @@
 // 演示数据（迁自 r2 原型 js/data.js，内容均为虚构）
+/** 公共主播都是空手讲：能拿着、穿着商品讲的，只有用用户自己的视频做出来的主播。
+    cut 是抠好的立绘，站进直播间场景时用；名字带「·」的是同一个人的另一套造型 */
 export const HOSTS = [
-  {id:'mia', name:'Mia', img:'assets/host-0.jpg', gender:'F', style:'Warm and conversational', fit:'Home & living', kind:'Public', status:'Ready'},
-  {id:'jordan', name:'Jordan', img:'assets/host-1.jpg', gender:'M', style:'Clear and energetic', fit:'Electronics', kind:'Public', status:'Ready'},
-  {id:'sofia', name:'Sofia', img:'assets/host-2.jpg', gender:'F', style:'Calm and expressive', fit:'Beauty', kind:'Public', status:'Ready'},
+  {id:'mia', name:'Mia', img:'assets/pub-mia.jpg', cut:'assets/pub-mia-cut.webp', gender:'F', style:'Warm and conversational', fit:'Home & living', kind:'Public', status:'Ready'},
+  {id:'jordan', name:'Jordan', img:'assets/pub-jordan.jpg', cut:'assets/pub-jordan-cut.webp', gender:'M', style:'Clear and energetic', fit:'Electronics', kind:'Public', status:'Ready'},
+  {id:'sofia', name:'Sofia', img:'assets/pub-sofia.jpg', cut:'assets/pub-sofia-cut.webp', gender:'F', style:'Calm and expressive', fit:'Beauty', kind:'Public', status:'Ready'},
+  {id:'claire', name:'Claire', img:'assets/pub-claire.jpg', cut:'assets/pub-claire-cut.webp', gender:'F', style:'Polished and reassuring', fit:'Beauty', kind:'Public', status:'Ready'},
+  {id:'alya', name:'Alya', img:'assets/pub-alya.jpg', cut:'assets/pub-alya-cut.webp', gender:'F', style:'Gentle and patient', fit:'Home & living', kind:'Public', status:'Ready'},
+  {id:'adrian', name:'Adrian', img:'assets/pub-adrian.jpg', cut:'assets/pub-adrian-cut.webp', gender:'M', style:'Steady and straightforward', fit:'Electronics', kind:'Public', status:'Ready'},
+  {id:'claire-2', name:'Claire · Vanity', img:'assets/pub-claire-2.jpg', cut:'assets/pub-claire-2-cut.webp', gender:'F', style:'Caring and soft-spoken', fit:'Beauty', kind:'Public', status:'Ready'},
+  {id:'alya-2', name:'Alya · Dressed up', img:'assets/pub-alya-2.jpg', cut:'assets/pub-alya-2-cut.webp', gender:'F', style:'Sweet and lively', fit:'Beauty', kind:'Public', status:'Ready'},
+  {id:'mia-2', name:'Mia · Weekend', img:'assets/pub-mia-2.jpg', cut:'assets/pub-mia-2-cut.webp', gender:'F', style:'Upbeat and playful', fit:'Home & living', kind:'Public', status:'Ready'},
+  {id:'adrian-2', name:'Adrian · Evening', img:'assets/pub-adrian-2.jpg', cut:'assets/pub-adrian-2-cut.webp', gender:'M', style:'Warm and down to earth', fit:'Home & living', kind:'Public', status:'Ready'},
+  {id:'jordan-2', name:'Jordan · At home', img:'assets/pub-jordan-2.jpg', cut:'assets/pub-jordan-2-cut.webp', gender:'M', style:'Relaxed and friendly', fit:'Home & living', kind:'Public', status:'Ready'},
+  {id:'sofia-2', name:'Sofia · In store', img:'assets/pub-sofia-2.jpg', cut:'assets/pub-sofia-2-cut.webp', gender:'F', style:'Polished and confident', fit:'Beauty', kind:'Public', status:'Ready'},
 ];
 export const CUSTOM_HOST = {id:'you', name:'Your avatar', img:null, gender:'F', style:'Trained from your past stream', fit:'Custom', kind:'Custom', status:'Training', progress:62};
 
@@ -10,15 +21,30 @@ export const VOICES = [
   {id:'samantha', name:'Warm Storyteller', gender:'F', accent:'English (US)', tone:'Warm', file:'assets/voice-0.mp3', synth:'Samantha'},
   {id:'daniel', name:'Crisp Presenter', gender:'M', accent:'English (UK)', tone:'Crisp', file:'assets/voice-1.mp3', synth:'Daniel'},
   {id:'karen', name:'Bright Seller', gender:'F', accent:'English (AU)', tone:'Bright', file:'assets/voice-2.mp3', synth:'Karen'},
-  {id:'calm', name:'Calm Guide', gender:'F', accent:'English (US)', tone:'Calm', file:'assets/voice-0.mp3', synth:'Samantha'},
-  {id:'upbeat', name:'Upbeat Host', gender:'M', accent:'English (US)', tone:'Upbeat', file:'assets/voice-1.mp3', synth:'Daniel'},
-  {id:'soft', name:'Soft Advisor', gender:'F', accent:'English (UK)', tone:'Soft', file:'assets/voice-2.mp3', synth:'Karen'},
-  {id:'deep', name:'Deep Narrator', gender:'M', accent:'English (US)', tone:'Deep', file:'assets/voice-1.mp3', synth:'Daniel'},
-  {id:'lively', name:'Lively Promoter', gender:'F', accent:'English (US)', tone:'Lively', file:'assets/voice-0.mp3', synth:'Samantha'},
-  {id:'friendly', name:'Friendly Expert', gender:'M', accent:'English (AU)', tone:'Friendly', file:'assets/voice-1.mp3', synth:'Daniel'},
-  {id:'smooth', name:'Smooth Closer', gender:'M', accent:'English (UK)', tone:'Smooth', file:'assets/voice-1.mp3', synth:'Daniel'},
-  {id:'gentle', name:'Gentle Coach', gender:'F', accent:'English (AU)', tone:'Gentle', file:'assets/voice-2.mp3', synth:'Karen'},
+  {id:'calm', name:'Calm Guide', gender:'F', accent:'English (US)', tone:'Calm', file:'assets/vo-calm.mp3', synth:'Samantha'},
+  {id:'upbeat', name:'Upbeat Host', gender:'M', accent:'English (US)', tone:'Upbeat', file:'assets/vo-upbeat.mp3', synth:'Daniel'},
+  {id:'soft', name:'Soft Advisor', gender:'F', accent:'English (UK)', tone:'Soft', file:'assets/vo-soft.mp3', synth:'Karen'},
+  {id:'deep', name:'Deep Narrator', gender:'M', accent:'English (US)', tone:'Deep', file:'assets/vo-deep.mp3', synth:'Daniel'},
+  {id:'lively', name:'Lively Promoter', gender:'F', accent:'English (US)', tone:'Lively', file:'assets/vo-lively.mp3', synth:'Samantha'},
+  {id:'friendly', name:'Friendly Expert', gender:'M', accent:'English (AU)', tone:'Friendly', file:'assets/vo-friendly.mp3', synth:'Daniel'},
+  {id:'smooth', name:'Smooth Closer', gender:'M', accent:'English (UK)', tone:'Smooth', file:'assets/vo-smooth.mp3', synth:'Daniel'},
+  {id:'gentle', name:'Gentle Coach', gender:'F', accent:'English (AU)', tone:'Gentle', file:'assets/vo-gentle.mp3', synth:'Karen'},
+  {id:'cheerful', name:'Cheerful Neighbor', gender:'F', accent:'English (IE)', tone:'Cheerful', file:'assets/vo-cheerful.mp3', synth:'Samantha'},
+  {id:'anchor', name:'News Anchor', gender:'F', accent:'English (US)', tone:'Confident', file:'assets/vo-anchor.mp3', synth:'Samantha'},
+  {id:'easygoing', name:'Easygoing Buddy', gender:'M', accent:'English (US)', tone:'Relaxed', file:'assets/vo-easygoing.mp3', synth:'Daniel'},
+  {id:'stylist', name:'Confident Stylist', gender:'F', accent:'English (ZA)', tone:'Confident', file:'assets/vo-stylist.mp3', synth:'Samantha'},
+  {id:'teacher', name:'Patient Teacher', gender:'M', accent:'English (IN)', tone:'Patient', file:'assets/vo-teacher.mp3', synth:'Daniel'},
+  {id:'playful', name:'Playful Friend', gender:'F', accent:'English (ZA)', tone:'Playful', file:'assets/vo-playful.mp3', synth:'Samantha'},
+  {id:'steady', name:'Steady Advisor', gender:'M', accent:'English (IN)', tone:'Steady', file:'assets/vo-steady.mp3', synth:'Daniel'},
+  {id:'sg_f', name:'Corner Shop', gender:'F', accent:'English (SG)', tone:'Friendly', file:'assets/vo-sg_f.mp3', synth:'Samantha'},
+  {id:'ph_f', name:'Sunny Helper', gender:'F', accent:'English (PH)', tone:'Bright', file:'assets/vo-ph_f.mp3', synth:'Samantha'},
 ];
+/** 每位主播默认配的声音（创建、编辑、开播检查共用） */
+export const PAIR: Record<string, string> = {
+  mia: 'samantha', jordan: 'daniel', sofia: 'karen', you: 'samantha', alex: 'calm',
+  claire: 'anchor', alya: 'gentle', adrian: 'teacher',
+  'claire-2': 'soft', 'alya-2': 'playful', 'adrian-2': 'steady', 'mia-2': 'lively', 'jordan-2': 'easygoing', 'sofia-2': 'stylist',
+};
 
 export const SCENES = [
   {id:'kitchen', name:'Morning kitchen', tint:'#f3e3cf', banner:'Fresh picks for slow mornings'},

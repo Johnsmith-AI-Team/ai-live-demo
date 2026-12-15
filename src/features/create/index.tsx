@@ -7,8 +7,8 @@ import { useLayoutEffect, useRef } from "react";
 import { Icon } from "../../components/icon";
 import { PlatMark } from "../../components/plat";
 import { registerAction } from "../../lib/actions";
-import { PRESETS, samplesOf, SCENES, SCRIPTS } from "../../lib/data";
-import { m, type Msg, uiLocale, useTx } from "../../lib/i18n";
+import { PAIR, PRESETS, samplesOf, SCENES, SCRIPTS } from "../../lib/data";
+import { lb, m, type Msg, uiLocale, useTx } from "../../lib/i18n";
 import { isClone, openSt, plain, prodOf, secState, SECS, shopsOf as linkedShops, voiceOf } from "../../lib/model";
 import { closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
@@ -53,8 +53,6 @@ const CR_PLATS = [
 ];
 const LANGS = ["English", "Bahasa Melayu", "Bahasa Indonesia", "ไทย", "Tiếng Việt", "Filipino", "繁體中文", "日本語", "Português", "Español"];
 const CATS = ["All", "Beauty", "Home & living", "Electronics"];
-/** 主播和默认配音（builder2 PAIR） */
-const PAIR: Record<string, string> = { mia: "samantha", jordan: "daniel", sofia: "karen", you: "samantha" };
 const PLAT_NAME = (p: string) => (p === "TikTok" ? "TikTok Shop" : p);
 
 /* ---------- 状态 ---------- */
@@ -263,13 +261,13 @@ function Picker() {
 }
 
 function Carry() {
-  const { t } = useTx();
+  const { t, label } = useTx();
   if (!W.host && !(W.prods && W.prods.length)) return null;
   const hh = W.host ? hostOf(W.host) : null;
   return (
     <div className="s8-carry">
       <span className="small muted">{t("create.carriedIn")}</span>
-      {hh ? <span className="s8-cc">{hh.img ? <img src={hh.img} alt="" /> : <Icon n="user" />}<b>{t("create.avatar")}</b><span data-no-i18n="1">{hh.name}</span></span> : null}
+      {hh ? <span className="s8-cc">{hh.img ? <img src={hh.img} alt="" /> : <Icon n="user" />}<b>{t("create.avatar")}</b><span>{label(hh.name)}</span></span> : null}
       {W.prods && W.prods.length ? (
         <span className="s8-cc">
           <span className="s8-cp">{W.prods.slice(0, 3).map((id) => { const p = prodOf(id)!; return <span key={id} className={`prod-img ${p.img ? "ph" : ""}`} style={{ background: PROD_BG_RGB[p.theme] || "rgb(240, 240, 237)" }}>{p.img ? <img className="pimg" src={p.img} alt="" /> : <Icon n={p.icon} />}</span>; })}</span>
@@ -493,7 +491,7 @@ function crCreate() {
   // 1.5 第 8 步：带入的主播 / 商品
   if (host || (prods && prods.length)) {
     const bits: Msg[] = [];
-    if (host) { d.host = host; d.voice = PAIR[host] || d.voice; bits.push(hostOf(host)!.name); }
+    if (host) { d.host = host; d.voice = PAIR[host] || d.voice; bits.push(lb(hostOf(host)!.name)); }
     if (prods && prods.length) {
       d.products = []; d.sample = false; d.scripts = {};
       prods.forEach((id) => { d.products.push(id); if (!d.scripts[id]) draftScript(d, id); });

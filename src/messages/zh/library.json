@@ -99,7 +99,9 @@
     "save": "收藏",
     "saved": "已收藏",
     "savedToast": "已加入收藏的声音",
-    "processing": "处理中 {n}%"
+    "processing": "处理中 {n}%",
+    "lang": "语言",
+    "allLang": "全部语言"
   },
   "products": {
     "title": "商品",
