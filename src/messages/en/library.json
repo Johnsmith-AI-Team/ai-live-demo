@@ -269,15 +269,15 @@
     "doneN": "{n} products added, {k} updated"
   },
   "videos": {
-    "nav": "Replica videos",
-    "nProdVids": "{n} product videos",
+    "nav": "Host footage",
+    "nProdVids": "{n} product clips",
     "upload": "Upload videos",
     "uploadHere": "Upload",
     "tab": {
-      "product": "Product videos",
-      "general": "General videos"
+      "product": "Product footage",
+      "general": "General footage"
     },
-    "prodAbout": "The host presenting one product. They train the avatar and let that product be replicated in a live with the same avatar.",
+    "prodAbout": "The host presenting one product. It trains the avatar and plays when that product comes up in a live with the same avatar.",
     "genAbout": "The host on their own, no product. They train how the avatar looks and sounds.",
     "search": "Search videos or products",
     "searchGen": "Search videos",
@@ -326,9 +326,9 @@
     "changeProd": "Change product",
     "train": "Process",
     "moreLoose": "{n} more videos without a product",
-    "gEmpty": "No product videos yet. Upload the host presenting a product to replicate it.",
+    "gEmpty": "No product videos yet. Upload the host presenting a product to use it in lives.",
     "noMatch": "No videos match.",
-    "emptyT": "No replica videos yet",
+    "emptyT": "No host footage yet",
     "emptyB": "Create your own avatar from a past live first.",
     "nVids": "{n, plural, one {# video} other {# videos}}",
     "seeAll": "See all videos of this product",
@@ -336,7 +336,7 @@
     "upSub": "Tag who is in it and, for product videos, what they present.",
     "upKind": "Type",
     "kindHint": {
-      "product": "The host presenting one product. Trains the avatar and lets the product be replicated.",
+      "product": "The host presenting one product. Trains the avatar and plays when that product comes up.",
       "general": "The host only, no product. Trains the avatar's look and voice."
     },
     "optional": "(optional)",
@@ -347,7 +347,7 @@
     "gsNote": "We check whether it was shot on a green screen. Only green-screen videos can get a new background.",
     "upStart": "Upload and train",
     "upStarted": "Uploading. It trains automatically and turns Ready when done.",
-    "upLoose": "Uploading. Add a product to it to replicate it.",
+    "upLoose": "Uploading. Add a product to it to use it in lives.",
     "readyN": "{n, plural, one {# video is ready} other {# videos are ready}}",
     "sentN": "{n, plural, one {# video} other {# videos}} sent for training",
     "deleted": "Deleted {name}"

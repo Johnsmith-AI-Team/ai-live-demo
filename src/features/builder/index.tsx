@@ -20,7 +20,8 @@ import { InteractSection, LaunchSection, openChecks, openGoLive, openPreview, Pl
 import { AvatarSection, avatarStats } from "./avatar";
 import { A, b2first, b3goLabel, type BD, CONTENT, cur, goLabel, isLive, rv2Ready, rv3Def, rvOpen, SECS5, UI } from "./data";
 import { openPf } from "./platform";
-import { Studio, VisualsSection } from "./visuals";
+import { S4, Studio, VisualsSection } from "./visuals";
+import { RailVisSum, visSumOf } from "../fk";
 import { LastTips } from "./tips";
 
 /* ---------- 顶栏 ---------- */
@@ -169,13 +170,19 @@ function Rail({ d, active, control }: { d: BD; active: string; control?: boolean
       <div className="nsum"><span>{t("builder.rail.ready", { n: ready, total: list.length })}</span><span className="muted small">{[preN ? t("builder.rail.toConfirm", { n: preN }) : "", warnN ? t("builder.rail.toFix", { n: warnN }) : ""].filter(Boolean).join(" · ") || t("builder.rail.anyOrder")}</span></div>
       <div className="bar2"><i className="pre" style={{ width: `${(ready / list.length) * 100}%` }} /><i style={{ width: `${(okN / list.length) * 100}%` }} /></div>
       <div className="n3l b3list">
-        {list.map((s) => (
-          <button key={s.id} className={`n1 n3p ${on(s.id) ? "on" : ""} ${next && next.id === s.id ? "s3-next" : ""}`} onClick={() => goSec(s.id)}>
-            <span className="nth"><Vis d={d} id={s.id} /></span>
-            <span className="grow" data-train={s.st === "wait" ? "" : undefined}><b>{label(s.name)}</b><i>{tx(s.val)}</i></span>
-            {live && s.id === "avatar" ? lock : next && next.id === s.id && s.id !== active ? <span className="s3-nx">{t("builder.rail.next")}</span> : <span className={`kw ${s.st}`}>{label(B2LABEL[s.st])}</span>}
-          </button>
-        ))}
+        {list.map((s) => {
+          const btn = (
+            <button key={s.id} className={`n1 n3p ${on(s.id) ? "on" : ""} ${next && next.id === s.id ? "s3-next" : ""}`} onClick={() => goSec(s.id)}>
+              <span className="nth"><Vis d={d} id={s.id} /></span>
+              <span className="grow" data-train={s.st === "wait" ? "" : undefined}><b>{label(s.name)}</b><i>{tx(s.val)}</i></span>
+              {live && s.id === "avatar" ? lock : next && next.id === s.id && s.id !== active ? <span className="s3-nx">{t("builder.rail.next")}</span> : <span className={`kw ${s.st}`}>{label(B2LABEL[s.st])}</span>}
+            </button>
+          );
+          // 画面和贴片：单独改过画面（单品画面、真人讲解、问答卡）时卡片撑高，下面列出改了什么，点一行直接到那件商品的画面
+          if (s.id !== "visuals" || !visSumOf(d).any) return btn;
+          const openV = (view: string, pid?: string) => { S4.view = view; if (pid) { S4.pid = pid; S4.round = 0; } S4.sel = null; goSec("visuals"); render(); };
+          return <div key={s.id} className={`fk-vx ${on(s.id) ? "on" : ""}`}>{btn}<RailVisSum d={d} open={openV} /></div>;
+        })}
       </div>
       <div className="rvsep" />
       <button className={`n1 n3p ${on("platform") ? "on" : ""}`} onClick={() => goSec("platform")}>

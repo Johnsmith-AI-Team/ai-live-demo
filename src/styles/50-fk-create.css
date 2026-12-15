@@ -1,5 +1,11 @@
 /* ---------- 复刻视频进创建流程（方向 1）：商品表的复刻视频列、话术时长、画面横幅、能改多少的标签 ---------- */
 
+/* 真人讲解的颜色：蓝色，不用绿色（绿色 = 可以直接用，Jason 2026-12-15） */
+:root {
+  --gs: rgb(40 96 178);
+  --gs-bg: rgb(233 240 251);
+}
+
 /* 能改多少 */
 .fk-lk {
   display: inline-flex;
@@ -25,8 +31,8 @@
 }
 
 .fk-lk.partial {
-  background: rgb(230 241 234);
-  color: var(--ok);
+  background: var(--gs-bg);
+  color: var(--gs);
 }
 
 .fk-lk.locked {
@@ -99,7 +105,7 @@ button.fk-cell:hover {
 }
 
 .fk-avail {
-  color: var(--ok) !important;
+  color: var(--gs) !important;
   font-weight: 550;
 }
 
@@ -188,55 +194,103 @@ button.fk-cell:hover {
   margin: 0;
 }
 
-.fk-pkf {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.fk-pkseg {
   flex: none;
-  height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--border-strong);
-  border-radius: 99px;
-  background: var(--surface);
-  font-size: 13px;
-  font-weight: 550;
-  white-space: nowrap;
 }
 
-.fk-pkf em {
+.fk-pkseg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.fk-pkseg .ico {
+  width: 13px;
+  height: 13px;
+  color: var(--gs);
+}
+
+.fk-pkseg em {
   font-style: normal;
   color: var(--faint);
 }
 
-.fk-pkf.on {
-  border-color: var(--black);
-  background: var(--black);
-  color: #fff;
-}
-
-.fk-pkf.on em {
-  color: rgb(255 255 255 / 0.6);
-}
-
-.fk-pkf .ico,
-.fk-pkt .ico {
-  width: 13px;
-  height: 13px;
-}
-
+/* 选品行：最新一段真人讲解 */
 .fk-pkt {
   display: inline-flex;
   align-items: center;
+  gap: 8px;
+  flex: none;
+  width: 196px;
+  margin-right: 14px;
+  padding: 4px 8px 4px 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.fk-pkt .s5-ct,
+.fk-pkt > span:first-child {
+  flex: none;
+}
+
+.fk-pktx {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.fk-pktx b {
+  display: inline-flex;
+  align-items: center;
   gap: 4px;
-  height: 22px;
-  margin-right: 8px;
-  padding: 0 8px;
-  border-radius: 6px;
-  background: rgb(230 241 234);
-  color: var(--ok);
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.fk-pktx b .ico {
+  width: 12px;
+  height: 12px;
+  color: var(--gs);
+}
+
+.fk-pktx i {
+  font-style: normal;
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.fk-pktx .fk-lk {
+  align-self: flex-start;
+  margin-top: 3px;
+}
+
+.fk-pktx em {
+  margin-left: 4px;
+  font-style: normal;
+  color: var(--fg-2);
+  font-weight: 550;
+}
+
+.fk-pkg {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 14px 4px 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.fk-pkg:first-child {
+  padding-top: 4px;
+}
+
+.fk-pkg b {
+  font-weight: 600;
+  color: var(--fg-2);
 }
 
 /* 主播步 */
@@ -278,14 +332,120 @@ button.fk-cell:hover {
 .fk-avc {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  color: var(--ok);
+  gap: 7px;
+  min-width: 0;
+  color: var(--fg-2);
   font-weight: 550;
+}
+
+.fk-avct {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
 }
 
 .fk-avc .ico {
   width: 12px;
   height: 12px;
+  color: var(--gs);
+}
+
+/* 叠起来的商品小图 */
+.fk-th {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+
+.fk-th .fk-thi {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1.5px solid var(--surface);
+  object-fit: cover;
+  background: var(--subtle);
+  box-sizing: content-box;
+}
+
+.fk-th .fk-thi + .fk-thi {
+  margin-left: -6px;
+}
+
+.fk-th .fk-thi img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.fk-th .fk-thi .ico {
+  width: 11px;
+  height: 11px;
+}
+
+.fk-th i {
+  margin-left: 3px;
+  font-style: normal;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.fk-th.lg .fk-thi {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+}
+
+.fk-th.lg .fk-thi + .fk-thi {
+  margin-left: -7px;
+}
+
+/* 主播照片角上的小标 */
+.fk-avb {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 99px;
+  background: rgb(20 20 20 / 0.62);
+  backdrop-filter: blur(6px);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.fk-avb .ico {
+  width: 11px;
+  height: 11px;
+}
+
+/* 主播步右侧：真人讲解那一行下面的小图和背景分布 */
+.b6-av .b6-cap[data-k="film"]:has(.fk-hcf) {
+  grid-template-areas: "i t a" "i s a" ". f f";
+}
+
+.fk-hcf {
+  grid-area: f;
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 6px;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.fk-hcs {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
 }
 
 /* 换主播弹窗 */
@@ -426,7 +586,7 @@ button.fk-cell:hover {
 
 .fk-bar {
   display: grid;
-  grid-template-columns: 56px 1fr 34px;
+  grid-template-columns: 56px 1fr 44px;
   align-items: center;
   gap: 10px;
   font-size: 12px;
@@ -448,11 +608,42 @@ button.fk-cell:hover {
 }
 
 .fk-bar b.clip {
-  background: var(--ok);
+  background: var(--gs);
 }
 
-.fk-bar b.over {
-  background: var(--warn);
+/* 话术比视频长：多出来那段 AI 生成，不循环（Jason 2026-12-15） */
+.fk-bar i.fk-bari {
+  display: flex;
+}
+
+.fk-bar i.fk-bari b.clip {
+  border-radius: 99px 0 0 99px;
+}
+
+.fk-bar b.gen {
+  border-radius: 0 99px 99px 0;
+  background: repeating-linear-gradient(135deg, var(--gs) 0 3px, var(--gs-bg) 3px 6px);
+}
+
+.fk-genk {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 66px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.fk-genk i {
+  width: 14px;
+  height: 6px;
+  border-radius: 99px;
+  background: repeating-linear-gradient(135deg, var(--gs) 0 3px, var(--gs-bg) 3px 6px);
+}
+
+.fk-genk b {
+  color: var(--fg-2);
+  font-weight: 600;
 }
 
 .fk-bar em {
@@ -469,8 +660,8 @@ button.fk-cell:hover {
   color: var(--ok);
 }
 
-.fk-sf.warn .fk-sfn {
-  color: var(--warn);
+.fk-sf.fill .fk-sfn {
+  color: var(--fg-2);
 }
 
 .fk-sfn .ico {
@@ -679,10 +870,105 @@ button.fk-cell:hover {
 }
 
 .fk-sn.partial {
-  background: rgb(230 241 234);
-  color: var(--ok);
+  background: var(--gs-bg);
+  color: var(--gs);
 }
 
 .s5-vmk.fk-slm {
-  color: var(--ok);
+  color: var(--gs);
+}
+
+/* 左侧清单：画面和贴片卡片撑高，列出单独改过的画面（Jason 2026-12-15） */
+.fk-vx {
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.6);
+}
+
+.fk-vx.on {
+  border-color: var(--black);
+  background: rgb(255 255 255);
+}
+
+.fk-vx > .n1,
+.fk-vx > .n1.on {
+  border-color: transparent;
+  background: none;
+}
+
+.fk-vsl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0 8px 8px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--border);
+}
+
+.fk-vs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px;
+  border-radius: 8px;
+  text-align: left;
+}
+
+.fk-vs:hover {
+  background: var(--subtle);
+}
+
+.fk-vs .grow {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fk-vs b {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.fk-vs i {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.3;
+}
+
+.fk-vsi {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: var(--subtle);
+  color: var(--fg-2);
+}
+
+.fk-vsi .ico {
+  width: 13px;
+  height: 13px;
+}
+
+.fk-vsi.fk {
+  background: var(--gs-bg);
+  color: var(--gs);
+}
+
+.fk-vs .fk-th .fk-thi {
+  width: 18px;
+  height: 18px;
+}
+
+.s5-slm:has(.fk-slm) {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+.s5-vmk.fk-slm {
+  background: var(--gs-bg);
 }

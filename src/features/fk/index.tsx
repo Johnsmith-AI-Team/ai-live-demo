@@ -9,7 +9,7 @@
 import type { ReactNode } from "react";
 import { Icon } from "../../components/icon";
 import { m, useTx } from "../../lib/i18n";
-import { type Clip, clipSecs, fkMap, fkOf, fkProdIds, fkProds, fkSig, fkVids, hasFk, plain, prodOf, setFk, textOf, voiceOf } from "../../lib/model";
+import { type Clip, clipSecs, customVis, fkMap, fkOf, fkProdIds, fkProds, fkSig, fkVids, hasFk, plain, prodOf, setFk, textOf, voiceOf } from "../../lib/model";
 import { closeOverlay, openMenu, openModal, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { hostOf, render, save, useVersion } from "../../lib/store";
@@ -141,7 +141,7 @@ export function ScriptFit({ d, pid, onRestore, onAi }: { d: Draft; pid: string; 
     { on2: v === "live", on: () => setVoice(d, pid, "live"), label: <span className="fk-vm"><span className="fk-aii"><Icon n="volume" /></span><span className="grow"><b>{label(lv?.name || "")}</b><i>{t("fk.sc.liveVoiceSub")}</i></span>{v === "live" ? <Icon n="check" /> : null}</span> },
   ], { start: true, cls: "fk-vmenu" });
   return (
-    <div className={`fk-sf ${over > 0 ? "warn" : ""}`}>
+    <div className={`fk-sf ${over > 0 ? "fill" : ""}`}>
       <div className="fk-sfh">
         <span className="fk-sft"><Icon n="film" />{t("fk.sc.uses")}<b data-no-i18n="1">{bare(c.name)}</b></span>
         <span className="grow" />
@@ -150,10 +150,10 @@ export function ScriptFit({ d, pid, onRestore, onAi }: { d: Draft; pid: string; 
         <button className="fk-vb" onClick={(e) => vMenu(e.currentTarget)}><Icon n={v === "orig" ? "mic" : "volume"} /><span>{vName}</span><Icon n="chevd" /></button>
       </div>
       <div className="fk-bars" aria-label={t("fk.sc.fitAria")}>
-        <div className="fk-bar"><span>{t("fk.sc.script")}</span><i><b className={over > 0 ? "over" : ""} style={{ width: pct + "%" }} /></i><em className="num">{`${sec}s`}</em></div>
-        <div className="fk-bar"><span>{t("fk.sc.footage")}</span><i><b className="clip" style={{ width: cpct + "%" }} /></i><em className="num">{`${clip}s`}</em></div>
+        <div className="fk-bar"><span>{t("fk.sc.script")}</span><i><b style={{ width: pct + "%" }} /></i><em className="num">{`${sec}s`}</em></div>
+        <div className="fk-bar"><span>{t("fk.sc.footage")}</span><i className="fk-bari"><b className="clip" style={{ width: cpct + "%" }} />{over > 0 ? <b className="gen" title={t("fk.sc.aiFill")} style={{ width: 100 - cpct + "%" }} /> : null}</i><em className="num">{over > 0 ? `${clip}+${over}s` : `${clip}s`}</em></div>
       </div>
-      <p className="fk-sfn">{over > 0 ? <><Icon n="alert" />{t("fk.sc.over", { n: over })}</> : <><Icon n="check" />{t("fk.sc.fits")}</>}</p>
+      <p className="fk-sfn">{over > 0 ? <><Icon n="sparkle" />{t("fk.sc.over", { n: over })}</> : <><Icon n="check" />{t("fk.sc.fits")}</>}</p>
     </div>
   );
 }
@@ -210,28 +210,110 @@ export function AvFilter({ n }: { n: number }) {
     </button>
   );
 }
+/** 主播的真人讲解按背景分：绿幕几件、保留原背景几件（每件商品看最新那段） */
+export function footSplit(hid: string) {
+  const ids = fkProdIds(hid), r = { partial: 0, locked: 0 };
+  ids.forEach((p) => { const c = fkVids(hid, p)[0]; if (c) r[greenOf(hid, c) ? "partial" : "locked"]++; });
+  return r;
+}
+/** 一排叠起来的商品小图：前几件 + 「+N」 */
+export function FootThumbs({ ids, max = 4, cls = "", noMore }: { ids: string[]; max?: number; cls?: string; noMore?: boolean }) {
+  const more = noMore ? 0 : ids.length - max;
+  return (
+    <span className={`fk-th ${cls}`}>
+      {ids.slice(0, max).map((p) => { const x = prodOf(p); return x ? <ProdImg key={p} p={x} cls="fk-thi" /> : null; })}
+      {more > 0 ? <i className="num">{`+${more}`}</i> : null}
+    </span>
+  );
+}
+/** 主播卡片：有真人讲解的商品（小图叠一排 + 件数），悬停看绿幕 / 原背景各几件 */
 export function AvCap({ hid }: { hid: string }): ReactNode {
   const { t } = useTx();
-  const n = fkProdIds(hid).length;
-  return n ? <span className="fk-avc"><Icon n="film" />{t("fk.av.cap", { n })}</span> : null;
+  const ids = fkProdIds(hid), n = ids.length; if (!n) return null;
+  const sp = footSplit(hid);
+  const tip = [sp.partial ? t("fk.room.nPartial", { n: sp.partial }) : "", sp.locked ? t("fk.room.nLocked", { n: sp.locked }) : ""].filter(Boolean).join(" · ");
+  return <span className="fk-avc" title={tip}><FootThumbs ids={ids} max={3} noMore /><span className="fk-avct">{t("fk.av.cap", { n })}</span></span>;
+}
+/** 主播卡片照片角上：真人讲解的小标 */
+export function AvBadge({ hid }: { hid: string }) {
+  const { t } = useTx();
+  if (!fkProdIds(hid).length) return null;
+  return <span className="fk-avb"><Icon n="film" />{t("fk.prod.col")}</span>;
+}
+/** 主播步右侧「N 件商品有真人讲解」下面：商品小图 + 绿幕 / 原背景各几件 */
+export function HostFoot({ hid }: { hid: string }) {
+  const { t } = useTx();
+  const ids = fkProdIds(hid); if (!ids.length) return null;
+  const sp = footSplit(hid);
+  return (
+    <span className="fk-hcf">
+      <FootThumbs ids={ids} max={3} cls="lg" />
+      <span className="fk-hcs">{sp.partial ? <span className="fk-lk partial" title={t("fk.lock.partialTip")}><Icon n="layers" />{t("fk.av.nGs", { n: sp.partial })}</span> : null}{sp.locked ? <span className="fk-lk locked" title={t("fk.lock.lockedTip")}><Icon n="lock" />{t("fk.av.nKept", { n: sp.locked })}</span> : null}</span>
+    </span>
+  );
 }
 
-/** 选品弹窗：只看这位主播有复刻视频的商品 */
+/** 选品弹窗：全部商品 / 只看这位主播有真人讲解的商品（分段切换） */
 export const PKF = { on: false };
 export function PickFilter({ d, onToggle }: { d: Draft; onToggle: () => void }) {
   const { t, label } = useTx();
   const n = fkProdIds(d.host).length; if (!n) return null;
+  const set = (v: boolean) => { if (PKF.on === v) return; PKF.on = v; onToggle(); };
   return (
-    <button className={`fk-pkf ${PKF.on ? "on" : ""}`} aria-pressed={PKF.on} onClick={() => { PKF.on = !PKF.on; onToggle(); }}>
-      <Icon n="film" />{t("fk.pk.only", { name: label(hostName(d)) })}<em className="num">{n}</em>
-    </button>
+    <div className="seg sm fk-pkseg" role="group">
+      <button aria-pressed={!PKF.on} onClick={() => set(false)}>{t("fk.pk.all")}</button>
+      <button aria-pressed={PKF.on} onClick={() => set(true)}><Icon n="film" />{t("fk.pk.only", { name: label(hostName(d)) })}<em className="num">{n}</em></button>
+    </div>
   );
 }
+/** 选品弹窗里有真人讲解的商品：最新一段的缩略图、时长、背景；有几段就写「共 N 段」 */
 export function PickTag({ d, pid }: { d: Draft; pid: string }) {
   const { t } = useTx();
-  const n = fkVids(d.host, pid).length; if (!n) return null;
-  return <span className="fk-pkt"><Icon n="film" />{t(n > 1 ? "fk.pk.tagN" : "fk.pk.tag1", { n })}</span>;
+  const l = fkVids(d.host, pid), c = l[0]; if (!c) return null;
+  const k: Lock = greenOf(d.host!, c) ? "partial" : "locked";
+  return (
+    <span className="fk-pkt" title={t("fk.lock." + k + "Tip")}>
+      <ClipThumb d={d} c={c} pid={pid} n={l.length} />
+      <span className="fk-pktx"><b><Icon n="film" /><span className="num">{c.dur}</span>{l.length > 1 ? <em>{t("fk.pk.tagN", { n: l.length })}</em> : null}</b><LockTag k={k} /></span>
+    </span>
+  );
+}
+/** 选品弹窗分组标题 */
+export function PickGroup({ title, n }: { title: string; n: number }) {
+  return <div className="fk-pkg"><b>{title}</b><span className="num">{n}</span></div>;
 }
 
 export type { Clip };
 export const fkChoice = (d: Draft, pid: string) => fkMap(d)[pid];
+
+/* ---------- 左侧清单「画面和贴片」：有单独改过的画面时，卡片撑高，列出改了什么 ---------- */
+type VisAll = { product?: Record<string, { rounds: unknown[] }>; qa?: Record<string, unknown>; gd?: Record<string, unknown> };
+/** 有没有要在清单卡片里摘要的自定义（单品画面、真人讲解、问答 / 互动卡） */
+export function visSumOf(d: Draft) {
+  const v = (d.vis as VisAll | undefined) || {};
+  const own = customVis(d), fk = fkProds(d);
+  const qa = Object.keys(v.qa || {}).length, gd = Object.keys(v.gd || {}).length;
+  return { own, fk, qa, gd, any: own.length + fk.length + qa + gd > 0, rounds: own.reduce((a, p) => a + Math.max(0, (v.product?.[p]?.rounds.length || 1) - 1), 0) };
+}
+export function RailVisSum({ d, open }: { d: Draft; open: (view: string, pid?: string) => void }) {
+  const { t } = useTx();
+  const x = visSumOf(d); if (!x.any) return null;
+  const sp = { locked: x.fk.filter((p) => fkLock(d, p) === "locked"), partial: x.fk.filter((p) => fkLock(d, p) === "partial") };
+  const row = (k: string, ic: string, title: ReactNode, sub: ReactNode, ids: string[] | null, go2: () => void) => (
+    <button key={k} className="fk-vs" onClick={(e) => { e.stopPropagation(); go2(); }}>
+      <span className={`fk-vsi ${k}`}><Icon n={ic} /></span>
+      <span className="grow"><b>{title}</b>{sub ? <i>{sub}</i> : null}</span>
+      {ids ? <FootThumbs ids={ids} max={3} /> : null}
+    </button>
+  );
+  return (
+    <div className="fk-vsl">
+      {x.own.length ? row("own", "layers", t("fk.rail.own", { n: x.own.length }), x.rounds ? t("fk.rail.rounds", { n: x.rounds }) : t("fk.rail.ownSub"), x.own, () => open("product", x.own[0])) : null}
+      {x.fk.length ? row("fk", "film", t("fk.rail.fk", { n: x.fk.length }),
+        [sp.locked.length ? t("fk.av.nKept", { n: sp.locked.length }) : "", sp.partial.length ? t("fk.av.nGs", { n: sp.partial.length }) : ""].filter(Boolean).join(" · "),
+        x.fk, () => open("product", (sp.locked[0] || sp.partial[0] || x.fk[0])!)) : null}
+      {x.qa ? row("qa", "chat", t("fk.rail.qa", { n: x.qa }), null, null, () => open("qa")) : null}
+      {x.gd ? row("gd", "sparkle", t("fk.rail.gd", { n: x.gd }), null, null, () => open("guide")) : null}
+    </div>
+  );
+}

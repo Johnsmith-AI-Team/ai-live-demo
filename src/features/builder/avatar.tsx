@@ -22,7 +22,7 @@ import { openClipBind } from "./clip-bind";
 import { Room } from "../create/room";
 import { hostVars } from "./host-at";
 import { go } from "../../lib/router";
-import { AvCap, AvFilter, AVF, fkConfirmSwitch, hasFk } from "../fk";
+import { AvBadge, AvCap, AvFilter, AVF, fkConfirmSwitch, hasFk, HostFoot } from "../fk";
 
 // 原型滑条：拖动时只改旁边的数字，松手（原生 change）才整页重绘
 const onRelease = (el: HTMLInputElement | null) => {
@@ -76,6 +76,7 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
       <div className={`aph ${x.img ? "" : "tr"}`}>
         {x.img ? <img src={x.img} alt="" loading="lazy" /> : <><Icon n="clock" /><span data-train="">{t("builder.av.training", { n: x.progress ?? 0 })}</span><i className="b6-pg"><i style={{ width: `${x.progress ?? 0}%` }} /></i></>}
         {d.host === x.id && <span className="cm-tick"><Icon n="check" /></span>}
+        {isClone(x) && x.img ? <AvBadge hid={x.id} /> : null}
       </div>
       <b>{label(x.name)}</b>
       {/* 复刻 D1：自己的主播标出有复刻视频的商品数 */}
@@ -212,7 +213,7 @@ function HostCaps({ d, h, own }: { d: BD; h: Host; own: boolean }) {
   return (
     <div className="b6-caps">
       {own
-        ? <button type="button" className="b6-cap" data-k="film" onClick={() => openClips()}>{body("film", film, filmSub, t("builder.av.manageShort"))}</button>
+        ? <button type="button" className="b6-cap" data-k="film" onClick={() => openClips()}>{body("film", film, filmSub, t("builder.av.manageShort"))}<HostFoot hid={h.id} /></button>
         : <div className="b6-cap" data-k="film">{body("film", film, filmSub)}</div>}
       {own
         ? <button type="button" ref={bgRef} className="b6-cap" data-bg={bg} aria-haspopup="menu" onClick={(e) => bgMenu(e.currentTarget)}>{bgBody}</button>

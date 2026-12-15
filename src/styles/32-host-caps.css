@@ -29,7 +29,7 @@ button.b6-cap[aria-expanded="true"]{border-color:var(--fg)}
 .b6-ci{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--subtle);color:var(--fg-2);
   transition:background .3s,color .3s;animation:hc-pop .42s var(--hc-ease) both}
 .b6-ci .ico{width:15px;height:15px}
-.b6-cap[data-bg="green"] .b6-ci{background:rgb(231 243 235);color:var(--ok)}
+.b6-cap[data-bg="green"] .b6-ci{background:var(--gs-bg);color:var(--gs)}
 .b6-cap[data-bg="real"] .b6-ci{background:rgb(250 242 228);color:rgb(150 96 20)}
 .b6-cact{position:absolute;right:9px;top:11px;display:inline-flex;align-items:center;gap:1px;font-size:11.5px;color:var(--muted);transition:color .15s}
 .b6-cact .ico{width:12px;height:12px;transition:transform .2s var(--hc-ease)}
@@ -45,7 +45,7 @@ button.b6-cap:hover .b6-cact .ico{transform:translateX(2px)}
 .b6-bgm i{display:block;margin-top:1px;font-style:normal;font-size:11.5px;color:var(--muted)}
 .b6-bgm > .ico{width:15px;height:15px;flex:none}
 .b6-bgi{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:var(--subtle);color:var(--fg-2)}
-.b6-bgi[data-bg="green"]{background:rgb(231 243 235);color:var(--ok)}
+.b6-bgi[data-bg="green"]{background:var(--gs-bg);color:var(--gs)}
 .b6-bgi[data-bg="real"]{background:rgb(250 242 228);color:rgb(150 96 20)}
 .b6-bgi .ico{width:14px;height:14px}
 
@@ -72,12 +72,12 @@ button.b6-cap:hover .b6-cact .ico{transform:translateX(2px)}
 .tr-bgbar.on{grid-template-rows:1fr;opacity:1}
 .tr-bgbar > div{min-height:0;overflow:hidden}
 .tr-bgr{display:flex;align-items:center;gap:10px;margin:0 28px 14px;padding:10px 8px 10px 12px;border-radius:12px;background:rgb(250 242 228);transition:background .3s}
-.tr-bgr[data-bg="green"]{background:rgb(231 243 235)}
+.tr-bgr[data-bg="green"]{background:var(--gs-bg)}
 .tr-bgr .grow{min-width:0}
 .tr-bgr b{display:block;font-size:13px;font-weight:600;animation:hc-rise .3s var(--hc-ease) both}
 .tr-bgr i{display:block;font-style:normal;font-size:11.5px;color:var(--muted);margin-top:1px}
 .tr-bgi{flex:none;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:rgb(255 255 255 / 75%);color:rgb(150 96 20);animation:hc-pop .4s var(--hc-ease) both}
-.tr-bgr[data-bg="green"] .tr-bgi{color:var(--ok)}
+.tr-bgr[data-bg="green"] .tr-bgi{color:var(--gs)}
 .tr-bgi .ico{width:15px;height:15px}
 
 @media (prefers-reduced-motion:reduce){

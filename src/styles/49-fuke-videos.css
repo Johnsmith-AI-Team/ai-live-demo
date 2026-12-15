@@ -213,8 +213,8 @@
 }
 
 .fk-ai .on {
-  background: rgb(230 241 234);
-  color: var(--ok);
+  background: var(--gs-bg);
+  color: var(--gs);
 }
 
 .fk-ai .off {

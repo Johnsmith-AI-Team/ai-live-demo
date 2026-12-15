@@ -143,7 +143,7 @@
     "usePublic": "Use a stock host for now",
     "switchedPublic": "Switched to {name}. Switch back once your host is ready.",
     "favTag": "Saved",
-    "capN": "Own clips for {n} products",
+    "capN": "Host footage for {n} products",
     "capNSub": "Play when those products come up",
     "capLive": "{k} of {m} in this live",
     "cap0": "General footage only",
@@ -173,7 +173,7 @@
     "swBgBack": "Your earlier scene is back",
     "swSep": " · ",
     "swUndone": "Switched back to {name}",
-    "capShort": "Clips for {n} products",
+    "capShort": "Footage for {n} products",
     "noCap": "No product clips yet",
     "listen": "Listen"
   },
