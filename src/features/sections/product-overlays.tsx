@@ -31,7 +31,7 @@ const isLive = (d: Draft) => d.live === "live" || d.live === "preparing";
 const lockedPr = () => { const d = cur(); if (d && isLive(d)) { toast(m("launch.lock.pr")); return true; } return false; };
 
 /* ================= 选品弹窗 ================= */
-const PK = { replace: false, src: "quick", basket: [] as string[], ids: "", idRes: null as null | { ok: string[]; miss: string[] }, link: "", linkSt: 0, xl: 0, past: null as string | null, q: "", lastSrc: null as string | null, seen: new Set<string>() };
+const PK = { replace: false, src: "quick", basket: [] as string[], ids: "", idRes: null as null | { ok: string[]; miss: string[] }, link: "", linkSt: 0, xl: 0, past: null as string | null, q: "", seen: new Set<string>() };
 const SRCS: Array<[string, string, string, number]> = [["quick", "quick", "plus", 0], ["manual", "manual", "edit", 0], ["excel", "excel", "upload", 0], ["shop", "shop", "store", 1], ["ids", "ids", "search", 1], ["link", "link", "link", 1], ["past", "past", "clock", 1]];
 const XL = [{ name: "Stoneware mug 350 ml", sku: "JH-1042", price: 24 }, { name: "Bamboo bread board", sku: "JH-1560", price: 31 }, { name: "Linen apron · Sage", sku: "JH-1225", price: 34 }, { name: "Glass carafe", sku: "JH-1571", price: 0, err: "Price is missing" }];
 const shopOk = (d: Draft) => !!(d.platform && S.conn[d.platform]);
@@ -42,20 +42,20 @@ const rep = (d: Draft) => !!d.sample || PK.replace;
 export function openPick(replace = false) {
   if (lockedPr()) return;
   const d = cur(); if (!d) return;
-  Object.assign(PK, { replace, basket: [], seen: new Set(), lastSrc: null, idRes: null, linkSt: 0, xl: 0, past: null, q: "", src: shopOk(d) ? "shop" : "quick" });
+  Object.assign(PK, { replace, basket: [], seen: new Set(), idRes: null, linkSt: 0, xl: 0, past: null, q: "", src: shopOk(d) ? "shop" : "quick" });
   resetNew();
   openModal(() => <Pick />, "s5-pkm");
 }
-const pkDraw = () => redrawOverlay();
+/** 选品弹窗只刷新，不整块重放动画：换来源、加进已选的那一项自己有入场动画 */
+const pkDraw = () => repaint();
 function tog(id: string) { const d = cur()!; if (!rep(d) && d.products.includes(id)) return; PK.basket = PK.basket.includes(id) ? PK.basket.filter((x) => x !== id) : [...PK.basket, id]; pkDraw(); }
 
 function Pick() {
   useVersion();
   const { t, label } = useTx();
   const d = cur();
-  const anim = PK.lastSrc !== PK.src;
   const seen = PK.seen;
-  useEffect(() => { PK.lastSrc = PK.src; PK.seen = new Set(PK.basket); });
+  useEffect(() => { PK.seen = new Set(PK.basket); });
   if (!d) return null;
   const ok = shopOk(d), src = SRCS.find((x) => x[0] === PK.src)!;
   const inB = (id: string) => PK.basket.includes(id) || (!rep(d) && d.products.includes(id));
@@ -163,7 +163,7 @@ function Pick() {
       <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t(PK.replace ? "scripts.repickTitle" : "scripts.addProducts")}</h2>{PK.replace ? <p className="small muted" style={{ marginTop: 4 }}>{t("scripts.repickSub", { n: d.products.length })}</p> : null}</div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
       <div className="s5-pk">
         <nav className="s5-nav"><span className="s5-ng">{t("scripts.pk.noShop")}</span>{nav(0)}<span className="s5-ng">{t("scripts.pk.fromShop")}</span>{nav(1)}</nav>
-        <section className={`s5-pm ${anim ? "anim" : ""}`} data-src={PK.src}>{body}</section>
+        <section key={PK.src} className="s5-pm anim" data-src={PK.src}>{body}</section>
         <aside className="s5-bk"><div className="s5-bh"><b>{t("scripts.pk.selectedH")}</b><i className="num">{n}</i></div>
           <div className="s5-bl">{PK.basket.map((id) => { const p = prodOf(id)!; return (
             <div key={id} className={`s5-bi ${seen.has(id) ? "" : "new"}`}><PImg p={p} cls="s5-pi sm" /><span className="grow"><b className="ellipsis" data-no-i18n="1">{p.name}</b><i>{label(isLocal(p) ? SRC_LABEL[String(p.local)] : "Shop products")}</i></span><button className="s5-x" onClick={() => tog(id)} aria-label={t("scripts.remove")}><Icon n="close" /></button></div>
@@ -227,10 +227,15 @@ function pickDone() {
 
 /* ---------- SKU 撞码核对：本地商品和店铺商品 SKU 相同 → 默认合并 ---------- */
 let SKU: { hits: Array<{ l: string; s: string; how: "merge" | "both" }>; after: () => void } | null = null;
-function skuCheck(after: () => void) {
+const skuHits = () => {
   const d = cur()!, keep = st().skuKeep || [];
   const local = [...new Set([...d.products, ...PK.basket])].map((x) => prodOf(x)!).filter((p) => p && isLocal(p) && p.sku && !keep.includes(p.id));
-  const hits = local.map((p) => ({ l: p.id, s: (shopProds().find((x) => x.sku === p.sku) || { id: "" }).id, how: "merge" as const })).filter((h) => h.s);
+  return local.map((p) => ({ l: p.id, s: (shopProds().find((x) => x.sku === p.sku) || { id: "" }).id, how: "merge" as const })).filter((h) => h.s);
+};
+/** 开播前检查里补了商品 ID：和店铺商品对上了就弹核对，返回 true */
+export const skuClash = (after: () => void) => { PK.basket = []; if (!skuHits().length) return false; skuCheck(after); return true; };
+function skuCheck(after: () => void) {
+  const hits = skuHits();
   if (!hits.length) return after();
   SKU = { hits, after };
   openModal(() => <Sku />, "s5-skum");

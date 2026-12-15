@@ -12,17 +12,17 @@ import { endMins } from "../shell/clock";
 import { clashOf, endAtOf, flagged, fmtTime, plain, prodOf, SECS, secState, scriptText, textOf, voiceOf } from "../../lib/model";
 import { closeMenu, closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
-import { hostOf, now, render, requestTemp, S, save, shopeeExpAt, TEMP_MINS, topUp, useVersion } from "../../lib/store";
+import { hostOf, now, render, repaint, requestTemp, S, save, shopeeExpAt, TEMP_MINS, topUp, useVersion } from "../../lib/store";
 import { swapToPublic } from "../builder/avatar";
 import type { Draft } from "../../lib/types";
 import { openConnect, openDesktopHandoff } from "../shell/overlays";
-import { clipsFor, cloneOn, cur, PLAT_LABEL, pvQueue, reduceM } from "./core";
+import { clipsFor, cloneOn, cur, isLocal, PLAT_LABEL, pvQueue, reduceM } from "./core";
 import { linksOf } from "../../lib/model";
 import { qaOf } from "./interact";
 import { ENDS, EndsField, inTz, S7, streamOf, StreamFields } from "./platform";
-import { doAllow, doFix } from "./product-overlays";
+import { doAllow, doFix, skuClash } from "./product-overlays";
 import { ttCk } from "../lists/plan";
-import { kFull } from "../library/kb-data";
+import { kFull, setLocal } from "../library/kb-data";
 import { pvPause } from "./preview";
 import { CloseX, PImg } from "./ui";
 
@@ -47,7 +47,8 @@ function flagOnly(d: Draft) {
   return d.products.every((pid) => { const s = d.scripts[pid]; if (!s || !s.enabled) return true; const fl = flagged(scriptText(s)).length; return !!plain(textOf(s)) && !(s as { changed?: string }).changed && !fails.includes(pid) && (s.ready !== false || !!fl); });
 }
 
-type Row = { kind?: "quota" | "flag"; ic?: string; act2?: () => void; b2?: string; t?: string; tv?: Record<string, string | number>; tl?: string; s?: string; sm?: Msg; sv?: Record<string, string | number>; sRaw?: string; act?: () => void; b?: string; hits?: Array<{ pid: string; w: string }> };
+/** soft：只提醒，不用勾「我已了解」；done：已经在这里处理好了，留在原位打勾 */
+type Row = { kind?: "quota" | "flag" | "ids"; ids?: string[]; soft?: boolean; done?: boolean; ic?: string; act2?: () => void; b2?: string; t?: string; tv?: Record<string, string | number>; tl?: string; s?: string; sm?: Msg; sv?: Record<string, string | number>; sRaw?: string; act?: () => void; b?: string; hits?: Array<{ pid: string; w: string }> };
 type Pass = { k: string; v?: Record<string, string | number> };
 function runChecks(d: Draft) {
   const B: Row[] = [], W: Row[] = [], P: Pass[] = [];
@@ -68,6 +69,9 @@ function runChecks(d: Draft) {
   const pres = pvQueue(d);
   if (!pres.length && !secs.find((s) => s.id === "products" || s.id === "scripts")) B.push({ ic: "box", t: "noPresent", s: "addScript", act: () => secGo("products"), b: "open" });
   else if (pres.length) P.push({ k: "pReady", v: { n: pres.length } });
+  // 没填商品 ID 的：只提醒不拦，就在这里填；这一轮检查里填好的留在原位
+  const ids = CK.ids.filter((p) => d.products.includes(p));
+  if (ids.length) W.push({ kind: "ids", ids, soft: true, done: !ids.some(noId) }); else if (d.products.length && !d.sample) P.push({ k: "pIds" });
   // 库存和商品知识都不进开播检查：不显示没库存，知识偏少也不提醒、不用勾「我已了解」（在互动步和话术依据里补）
   const aiOn = d.interaction === "qa_ai" || d.interaction === "ai";
   if (aiOn && d.products.length && !d.sample && d.products.every((p) => kFull(p))) P.push({ k: "pKnow" });
@@ -98,7 +102,11 @@ function runChecks(d: Draft) {
 }
 function secGo(id: string) { const d = cur(); if (!d) return; closeOverlay(); go(`#/builder/${d.id}/${id}`); }
 
-const CK = { i: 0, res: null as ReturnType<typeof runChecks> | null, ack: false, passOpen: false, draw: 0 };
+/** 自己建的商品没填商品 ID */
+const noId = (pid: string) => { const p = prodOf(pid); return isLocal(p) && !p!.sku; };
+/** 还没处理的提醒有几条 */
+const openW = (r: ReturnType<typeof runChecks>) => r.W.filter((x) => !x.done).length;
+const CK = { ids: [] as string[], i: 0, res: null as ReturnType<typeof runChecks> | null, ack: false, passOpen: false, draw: 0 };
 const CKS0 = ["sections", "shop", "other", "products", "avatar", "flagged", "time"];
 let CKS = CKS0;
 /** 顶栏 / 汇总页「开播」：先停掉试播小窗，再逐项检查 */
@@ -107,21 +115,22 @@ export function openChecks(fast = false, nowId = "") {
   if (!fast) GO.now = nowId;
   closeMenu();
   if (pvPause()) toast(m("launch.pv.paused"));
-  Object.assign(CK, { i: 0, res: null, ack: false, passOpen: false });
+  Object.assign(CK, { ids: d.products.filter(noId), i: 0, res: null, ack: false, passOpen: false });
   CKS = d.platform === "TikTok" ? ["sections", "shop", "tiktok", ...CKS0.slice(2)] : CKS0;
   CK.draw++; openModal(() => <Checks />, "s6-ckm");
   const step = () => {
     if (ovCls() !== "s6-ckm") return;
     CK.i++;
-    if (CK.i >= CKS.length) { CK.res = runChecks(d); if (!CK.res.B.length) { d.ck = { sig: ckSig(d), at: Date.now(), w: CK.res.W.length }; save(d); } ckDraw(); return; }
+    if (CK.i >= CKS.length) { recheck(d); ckDraw(); return; }
     ckDraw(); setTimeout(step, reduceM() ? 0 : fast ? 70 : 160);
   };
   setTimeout(step, reduceM() ? 0 : fast ? 70 : 200);
 }
 function refresh() {
   const d = cur(); if (!d || ovCls() !== "s6-ckm" || !CK.res) return;
-  CK.res = runChecks(d); if (!CK.res.B.length) { d.ck = { sig: ckSig(d), at: Date.now(), w: CK.res.W.length }; save(d); } ckDraw();
+  recheck(d); ckDraw();
 }
+function recheck(d: Draft) { CK.res = runChecks(d); if (!CK.res.B.length) { d.ck = { sig: ckSig(d), at: Date.now(), w: openW(CK.res) }; save(d); } }
 /** 原型 ckDraw 每次都 openModal 整块重画：完成项的勾、汇总、分组的入场动画都会重播；展开「已通过」是原地切类，不算 */
 function ckDraw() { CK.draw++; redrawOverlay(); }
 
@@ -139,6 +148,27 @@ function QuotaCard({ warn }: { warn: boolean }) {
     </div>
   );
 }
+/** 一件商品填商品 ID：离开或回车时存，回车跳到下一件没填的 */
+function IdFill({ pid }: { pid: string }) {
+  const { t } = useTx();
+  const p = prodOf(pid)!;
+  const [v, setV] = useState(p.sku || "");
+  const put = () => {
+    const x = v.trim(), d = cur(); if (!d || x === (p.sku || "")) return;
+    setLocal(p, { sku: x });
+    if (d.platform && S.conn[d.platform] && skuClash(() => openChecks(true))) return;
+    recheck(d); repaint(); // 只刷新：不重播入场动画，光标和底下的按钮都不动
+  };
+  const next = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== "Enter" || e.nativeEvent.isComposing) return;
+    const me = e.currentTarget, to = [...document.querySelectorAll<HTMLInputElement>("[data-ckid]")].find((n) => n !== me && !n.value.trim());
+    if (to) to.focus(); else me.blur();
+  };
+  return (
+    <div className="s6-fw"><span className="row" style={{ gap: 8, minWidth: 0 }}><PImg p={p} cls="s5-pi sm" /><span className="ellipsis small" data-no-i18n="1">{p.name}</span></span>
+      <span className={`s6-idf ${p.sku ? "ok" : ""}`}><input className="input num" data-ckid={pid} data-no-i18n="1" aria-label={`${p.name} · ${t("scripts.pk.fId")}`} placeholder={t("scripts.pk.fId")} value={v} onChange={(e) => setV(e.target.value)} onBlur={put} onKeyDown={next} /><Icon n="check" /></span></div>
+  );
+}
 function CkRow({ x, tone }: { x: Row; tone: string }) {
   const { t, tx, label } = useTx();
   const d = cur()!;
@@ -149,6 +179,10 @@ function CkRow({ x, tone }: { x: Row; tone: string }) {
         <div key={i} className="s6-fw"><span className="row" style={{ gap: 8, minWidth: 0 }}><PImg p={prodOf(h.pid)} cls="s5-pi sm" /><span className="ellipsis small" data-no-i18n="1">{prodOf(h.pid)?.name}</span><mark data-no-i18n="1">{h.w}</mark></span>
           <span className="row" style={{ gap: 6 }}><button className="btn xs" onClick={() => { doFix(h.pid, h.w); refresh(); }}>{t("launch.ck.replace")}</button><button className="btn xs ghost" onClick={() => { doAllow(h.w); refresh(); }}>{t("launch.ck.allow")}</button></span></div>
       ))}</div></div></div>
+  );
+  if (x.kind === "ids") return (
+    <div className={`s6-cr ${x.done ? "ok" : tone} fl`}><span className="s6-cx"><Icon n={x.done ? "check" : "box"} /></span><div className="grow"><b>{x.done ? t("launch.ck.idsDone") : t("launch.ck.idsN", { n: x.ids!.filter(noId).length })}</b><span>{t("launch.ck.idsSub")}</span>
+      <div className="s6-fh2">{x.ids!.map((pid) => <IdFill key={pid} pid={pid} />)}</div></div></div>
   );
   const title = x.tl ? label(x.tl) : t("launch.ck." + x.t, x.tv);
   const sub = x.sm ? tx(x.sm) : x.sRaw?.startsWith("@sec:") ? tx(secState(d, x.sRaw.slice(5)).val) : x.sRaw && x.s ? `${x.sRaw} · ${t("launch.ck." + x.s)}` : x.sRaw || (x.s ? t("launch.ck." + x.s, x.sv) : "");
@@ -175,23 +209,23 @@ function Checks() {
       </Fragment>
     );
   }
-  const { B, W, P } = CK.res;
-  const tone = B.length ? "b" : W.length ? "w" : "ok";
-  const sum = B.length ? (B.length === 1 ? t("launch.ck.fix1") : t("launch.ck.fixN", { n: B.length })) : W.length ? (W.length === 1 ? t(sched ? "launch.ck.warn1Sched" : "launch.ck.warn1") : t(sched ? "launch.ck.warnNSched" : "launch.ck.warnN", { n: W.length })) : t("launch.ck.allPassed");
-  const grp = (cls: string, title: string, list: Row[]) => (list.length ? <section className={`s6-grp ${cls}`}><h4>{t("launch.ck." + title)}<i className="num">{list.length}</i></h4>{list.map((x, i) => <CkRow key={i} x={x} tone={cls} />)}</section> : null);
-  const warnOnly = W.length && !B.length;
+  const { B, W, P } = CK.res, wn = openW(CK.res), must = W.some((x) => !x.soft);
+  const tone = B.length ? "b" : wn ? "w" : "ok";
+  const sum = B.length ? (B.length === 1 ? t("launch.ck.fix1") : t("launch.ck.fixN", { n: B.length })) : wn ? (wn === 1 ? t(sched ? "launch.ck.warn1Sched" : "launch.ck.warn1") : t(sched ? "launch.ck.warnNSched" : "launch.ck.warnN", { n: wn })) : t("launch.ck.allPassed");
+  const grp = (cls: string, title: string, list: Row[], n = list.length) => (list.length ? <section className={`s6-grp ${cls}`}><h4>{t("launch.ck." + title)}{n ? <i className="num">{n}</i> : null}</h4>{list.map((x, i) => <CkRow key={i} x={x} tone={cls} />)}</section> : null);
+  const warnOnly = must && !B.length;
   const btn = sched ? (warnOnly ? "schedAnyway" : "schedLive") : warnOnly ? "goAnyway" : "goNow";
-  const can = !B.length && (!W.length || CK.ack);
+  const can = !B.length && (!must || CK.ack);
   return (
     <Fragment key={CK.draw}>{head}
       <div className="modal-b s6-ckb">
         <div className={`s6-sum ${tone}`}><span className="s6-si"><Icon n={tone === "ok" ? "check" : "alert"} /></span><b>{sum}</b></div>
-        {grp("b", "mustFix", B)}{grp("w", "warnings", W)}
+        {grp("b", "mustFix", B)}{grp("w", "warnings", W, wn)}
         <section className={`s6-grp ok ${CK.passOpen ? "open" : ""}`}><button className="s6-ph2" onClick={() => { CK.passOpen = !CK.passOpen; bump((n) => n + 1); }}><span className="s6-cx"><Icon n="check" /></span><b>{t("launch.ck.passedN", { n: P.length })}</b><span className="grow" /><Icon n="chevd" /></button>
           <div className="s6-pl2"><div>{P.map((p, i) => <div key={i} className="s6-pr"><Icon n="check" /><span>{t("launch.ck." + p.k, p.v)}</span></div>)}</div></div></section>
       </div>
       <div className="modal-f">
-        {!B.length && W.length ? <label className="row small s6-ack" onClick={() => { CK.ack = !CK.ack; ckDraw(); }}><span className={`s5-cb ${CK.ack ? "on" : ""}`}><Icon n="check" /></span>{t("launch.ck.ack")}</label> : <span className="small muted" style={{ marginRight: "auto" }}>{t("launch.ck.free")}</span>}
+        {warnOnly ? <label className="row small s6-ack" onClick={() => { CK.ack = !CK.ack; ckDraw(); }}><span className={`s5-cb ${CK.ack ? "on" : ""}`}><Icon n="check" /></span>{t("launch.ck.ack")}</label> : <span className="small muted" style={{ marginRight: "auto" }}>{t("launch.ck.free")}</span>}
         <button className="btn ghost" onClick={() => openChecks(true)}><Icon n="refresh" />{t("launch.ck.recheck")}</button>
         <button className="btn primary" disabled={!can} onClick={() => { if (!CK.res || CK.res.B.length) return; closeOverlay(); startLive(d); }}><Icon n={sched ? "calendar" : "video"} />{t("launch.ck." + btn)}</button>
       </div>

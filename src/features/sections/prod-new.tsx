@@ -8,7 +8,8 @@ import { useRef, useState } from "react";
 import { Icon } from "../../components/icon";
 import { m, useTx } from "../../lib/i18n";
 import type { Product } from "../../lib/model";
-import { redrawOverlay, toast } from "../../lib/overlay";
+import { toast } from "../../lib/overlay";
+import { repaint } from "../../lib/store";
 import { typeOut } from "../library/kb-ui";
 import { newLocal, reduceM, removedProds, st } from "./core";
 
@@ -87,7 +88,7 @@ export function QuickPane({ children }: { children?: React.ReactNode }) {
   const { t } = useTx();
   return (
     <div className="s5-qk">
-      <textarea className="input s5-qk-t" data-no-i18n="1" data-s5f="qn" aria-label={t("scripts.pk.src_quick")} spellCheck={false} autoFocus placeholder={t("scripts.pk.qPh")} value={PN.text} onChange={(e) => { PN.text = e.target.value; redrawOverlay(); }} />
+      <textarea className="input s5-qk-t" data-no-i18n="1" data-s5f="qn" aria-label={t("scripts.pk.src_quick")} spellCheck={false} autoFocus placeholder={t("scripts.pk.qPh")} value={PN.text} onChange={(e) => { PN.text = e.target.value; repaint(); }} />
       <p className="small muted s5-qk-h">{t("scripts.pk.qHint")}</p>
       {children}
     </div>
@@ -112,13 +113,13 @@ function ImgPick() {
   const inp = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
   const f = PN.f;
-  const take = (x?: File | null) => { if (x) shrink(x, (src) => { f.img = src; redrawOverlay(); }); };
+  const take = (x?: File | null) => { if (x) shrink(x, (src) => { f.img = src; repaint(); }); };
   return (
     <div className={`s5-im ${f.img ? "has" : ""} ${over ? "over" : ""}`} onDragOver={(e) => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={(e) => { e.preventDefault(); setOver(false); take(e.dataTransfer.files[0]); }}>
       <button type="button" className="s5-im-b" onClick={() => inp.current?.click()}>
         {f.img ? <><img key={f.img.length} src={f.img} alt="" /><span className="s5-im-c">{t("scripts.pk.imgChange")}</span></> : <><Icon n="image" /><b>{t("scripts.pk.imgAdd")}</b></>}
       </button>
-      {f.img ? <button type="button" className="s5-im-x" aria-label={t("scripts.remove")} onClick={() => { f.img = ""; redrawOverlay(); }}><Icon n="close" /></button> : null}
+      {f.img ? <button type="button" className="s5-im-x" aria-label={t("scripts.remove")} onClick={() => { f.img = ""; repaint(); }}><Icon n="close" /></button> : null}
       <input ref={inp} type="file" accept="image/*" hidden data-s5f="img" onChange={(e) => { take(e.target.files?.[0]); e.target.value = ""; }} />
     </div>
   );
@@ -126,19 +127,19 @@ function ImgPick() {
 /** AI 帮写：只用商家填了的名称和规格，不替商家编材质、参数 */
 function aiKnow() {
   const f = PN.f;
-  if (!f.name.trim()) { PN.need = "name"; redrawOverlay(); focusNeed(); return; }
+  if (!f.name.trim()) { PN.need = "name"; repaint(); focusNeed(); return; }
   const v = f.variant.trim();
   const txt = `Made for everyday use.${v ? ` Comes in ${v}.` : ""} Simple to use, easy to look after, and a nice one to gift.`;
   // 商家自己写的留着，AI 写的接在后面；再点一次只换掉上次 AI 写的那段
   const own = (f.ai ? f.points.replace(f.ai, "") : f.points).trim(), head = own ? own + "\n" : "";
-  PN.busy = true; f.points = head; redrawOverlay();
-  const end = () => { f.ai = txt; f.points = head + txt; PN.busy = false; redrawOverlay(); };
-  if (reduceM()) end(); else setTimeout(() => typeOut(txt, (s) => { f.points = head + s; redrawOverlay(); }, end), 320);
+  PN.busy = true; f.points = head; repaint();
+  const end = () => { f.ai = txt; f.points = head + txt; PN.busy = false; repaint(); };
+  if (reduceM()) end(); else setTimeout(() => typeOut(txt, (s) => { f.points = head + s; repaint(); }, end), 320);
 }
 export function ManualPane() {
   const { t } = useTx();
   const f = PN.f;
-  const put = (k: "name" | "sku" | "price" | "variant" | "points", v: string) => { f[k] = v; if (PN.need === k && v.trim()) PN.need = ""; redrawOverlay(); };
+  const put = (k: "name" | "sku" | "price" | "variant" | "points", v: string) => { f[k] = v; if (PN.need === k && v.trim()) PN.need = ""; repaint(); };
   const fld = (k: "name" | "sku" | "price" | "variant", l: string, ph = "", must = false) => (
     <div className={`field ${k === "price" ? "kn-cur" : ""} ${PN.need === k ? "need" : ""}`}><label>{t("scripts.pk." + l)}{must ? <em className="s5-must" aria-hidden="true">*</em> : null}</label>
       <input className={`input ${k === "price" || k === "sku" ? "num" : ""}`} data-s5f={k} data-no-i18n="1" aria-required={must} aria-invalid={PN.need === k} inputMode={k === "price" ? "decimal" : undefined} placeholder={ph} value={f[k]} onChange={(e) => put(k, k === "price" ? e.target.value.replace(/[^\d.]/g, "") : e.target.value)} />
@@ -146,8 +147,8 @@ export function ManualPane() {
   );
   const again = () => {
     const miss = missOf(f);
-    if (miss) { PN.need = miss; redrawOverlay(); focusNeed(); return; }
-    PN.made.push(f); PN.f = blank(); PN.need = ""; redrawOverlay(); setTimeout(() => document.querySelector<HTMLInputElement>('[data-s5f="name"]')?.focus(), 40);
+    if (miss) { PN.need = miss; repaint(); focusNeed(); return; }
+    PN.made.push(f); PN.f = blank(); PN.need = ""; repaint(); setTimeout(() => document.querySelector<HTMLInputElement>('[data-s5f="name"]')?.focus(), 40);
   };
   return (
     <div className="s5-mn">
@@ -157,7 +158,7 @@ export function ManualPane() {
           {fld("name", "fName", "", true)}
           <div>
             {fld("sku", "fId", t("scripts.pk.fIdPh"), !f.noId)}
-            {PN.need === "sku" ? <p className="s5-idn"><span>{t("scripts.pk.idNeed")}</span><button type="button" className="link small" onClick={() => { f.noId = true; PN.need = ""; redrawOverlay(); }}>{t("scripts.pk.idSkip")}</button></p> : null}
+            {PN.need === "sku" ? <p className="s5-idn"><span>{t("scripts.pk.idNeed")}</span><button type="button" className="link small" onClick={() => { f.noId = true; PN.need = ""; repaint(); }}>{t("scripts.pk.idSkip")}</button></p> : null}
           </div>
           <div className="s5-mn-2">{fld("price", "fPrice", "0.00")}{fld("variant", "fVariant", "350 ml · Oat")}</div>
         </div>

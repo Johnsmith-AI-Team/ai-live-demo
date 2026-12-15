@@ -219,6 +219,12 @@
 .s6-cx svg{width:14px;height:14px}
 .s6-cr.b{border-color:rgb(243 207 203)}.s6-cr.b .s6-cx{background:rgb(255 240 239);color:rgb(217 60 48)}
 .s6-cr.w{border-color:rgb(242 223 184)}.s6-cr.w .s6-cx{background:rgb(255 246 232);color:rgb(184 117 0)}
+.s6-cr.ok{border-color:rgb(200 232 212)}.s6-cr.ok .s6-cx{background:rgb(234 247 239);color:rgb(29 122 70)}
+/* 开播前检查里直接补商品 ID */
+.s6-idf{position:relative;flex:none;width:200px}
+.s6-idf .input{height:32px;padding:0 30px 0 10px;border-radius:8px;font-size:12.5px}
+.s6-idf .ico{position:absolute;right:10px;top:9px;width:14px;height:14px;color:rgb(29 154 87);opacity:0;transform:scale(.4);transition:opacity .2s,transform .35s var(--s5-spring)}
+.s6-idf.ok .ico{opacity:1;transform:none}
 .s6-fh2{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .s6-fw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 8px;border-radius:10px;background:var(--bg-soft,rgb(248 248 245))}
 .s6-fw mark{background:rgb(255 231 168);border-radius:4px;padding:0 4px;font-size:12px}

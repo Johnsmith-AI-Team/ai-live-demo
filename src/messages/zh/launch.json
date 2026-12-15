@@ -282,7 +282,11 @@
     "warn1Sched": "1 条提醒 · 仍可定时",
     "warnNSched": "{n} 条提醒 · 仍可定时",
     "clash": "这个时段已有一场定时",
-    "b_changeTime": "改时间"
+    "b_changeTime": "改时间",
+    "idsN": "{n} 件商品没填商品 ID",
+    "idsDone": "商品 ID 已补齐",
+    "idsSub": "填了才能对上店铺里的商品，也可以先开播",
+    "pIds": "商品 ID 齐全"
   },
   "buy": {
     "added": "已充值 {n} 分钟",

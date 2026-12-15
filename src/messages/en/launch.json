@@ -282,7 +282,11 @@
     "warn1Sched": "1 warning · you can still schedule",
     "warnNSched": "{n} warnings · you can still schedule",
     "clash": "Another live is scheduled for this slot",
-    "b_changeTime": "Change time"
+    "b_changeTime": "Change time",
+    "idsN": "{n, plural, one {# product has} other {# products have}} no product ID",
+    "idsDone": "Product IDs filled in",
+    "idsSub": "It matches them to products in your shop. You can go live without it.",
+    "pIds": "Product IDs filled in"
   },
   "buy": {
     "added": "{n} min added",
