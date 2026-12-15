@@ -39,13 +39,16 @@ import "../styles/45-clips.css";
 import "../styles/46-control.css";
 import "../styles/47-kb-tidy.css";
 import "../styles/48-hosts-lib.css";
+import "../styles/49-shots.css";
+import "../styles/50-live-room.css";
 
 export const metadata: Metadata = { title: "Johnsmith.ai · v1.5" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body>{children}</body>
+      {/* 有些浏览器扩展会往 body 上加样式，不当成渲染不一致 */}
+      <body suppressHydrationWarning>{children}</body>
     </html>
   );
 }

@@ -14,10 +14,11 @@ import "../features/tours";
 import { startClock } from "../features/shell/clock";
 import { DemoBar } from "../features/shell/demo";
 import { LocaleProvider } from "../lib/i18n";
-import { closeMenu, closeOverlay, currentOverlay, MenuRoot, OverlayRoot, RedrawFx, ToastRoot } from "../lib/overlay";
+import { closeMenu, closeOverlay, currentOverlay, dismissOverlay, MenuRoot, OverlayRoot, RedrawFx, ToastRoot } from "../lib/overlay";
 import { UndoBar } from "../features/library/kb-ui";
 import { setRouteRenderer, useRoute } from "../lib/router";
 import { initGlide } from "../lib/glide";
+import { initMorph } from "../lib/morph";
 import { rootSlots } from "../lib/slots";
 import { load, onBeforeRender, render, useApp } from "../lib/store";
 import { initScrollbars } from "../lib/scrollbars";
@@ -34,6 +35,7 @@ function boot() {
   setRouteRenderer(render);
   render();
   initGlide();
+  initMorph();
 }
 
 function Page() {
@@ -87,7 +89,7 @@ export function App() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
       if (document.querySelector("body > .menu")) closeMenu();
-      else if (currentOverlay()) closeOverlay();
+      else if (currentOverlay()) dismissOverlay();
     };
     window.addEventListener("hashchange", onHash);
     document.addEventListener("keydown", onKey);

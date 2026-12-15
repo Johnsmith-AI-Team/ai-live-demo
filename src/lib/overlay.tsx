@@ -6,6 +6,7 @@ import { type CSSProperties, Fragment, type ReactNode, useEffect, useLayoutEffec
 import { createPortal } from "react-dom";
 import { Icon } from "../components/icon";
 import { type Msg, useTx } from "./i18n";
+import { morphBack } from "./morph";
 import { dropFocus, markRedraw, render, repaint, runRedrawFx, useVersion } from "./store";
 
 type Overlay = { type: "modal" | "drawer"; view: () => ReactNode; cls?: string; seq: number } | null;
@@ -32,8 +33,27 @@ export function RedrawFx() {
 // 原型：弹层已开且类型相同就原地换内容；从无到有（包括同一刻先关再开）或模态框↔抽屉互换时整块重画，入场动画重播
 let ovSeq = 0;
 const bumpSeq = (type: "modal" | "drawer") => { if (!overlay || overlay.type !== type) ovSeq++; else { dropFocus("#overlay"); markRedraw("overlay"); } };
-export function openModal(view: () => ReactNode, cls = "") { closeMenu(); bumpSeq("modal"); overlay = { type: "modal", view, cls, seq: ovSeq }; emit(); }
-export function openDrawer(view: () => ReactNode) { closeMenu(); bumpSeq("drawer"); overlay = { type: "drawer", view, seq: ovSeq }; emit(); }
+export function openModal(view: () => ReactNode, cls = "") { closeMenu(); dropGhost(); bumpSeq("modal"); overlay = { type: "modal", view, cls, seq: ovSeq }; emit(); }
+export function openDrawer(view: () => ReactNode) { closeMenu(); dropGhost(); bumpSeq("drawer"); overlay = { type: "drawer", view, seq: ovSeq }; emit(); }
+
+/* 收起动画：关掉的那一刻内容已经从树上拿走，留一份静态的影子淡出去；马上又开了别的弹层就不留 */
+let ghost: HTMLElement | null = null;
+const dropGhost = () => { ghost?.remove(); ghost = null; };
+function leaveGhost() {
+  dropGhost();
+  const el = document.getElementById("overlay");
+  if (!el?.firstElementChild || document.visibilityState !== "visible" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const g = el.cloneNode(true) as HTMLElement, a = el.querySelectorAll("*"), b = g.querySelectorAll("*");
+  a.forEach((x, i) => { if (x.scrollTop || x.scrollLeft) g.dataset.sc = "1"; b[i]!.removeAttribute("id"); (b[i] as HTMLElement).style?.removeProperty("view-transition-name"); });
+  // 有些弹窗的尺寸写在 #overlay 下面，影子不能带这个 id，尺寸直接写死
+  const box = el.lastElementChild as HTMLElement, gb = g.lastElementChild as HTMLElement;
+  gb.style.width = box.offsetWidth + "px"; gb.style.height = box.offsetHeight + "px"; gb.style.maxWidth = gb.style.maxHeight = "none";
+  g.removeAttribute("id"); g.className = "ov-out"; g.setAttribute("aria-hidden", "true"); g.inert = true;
+  document.body.appendChild(g);
+  if (g.dataset.sc) a.forEach((x, i) => { if (x.scrollTop || x.scrollLeft) { b[i]!.scrollTop = x.scrollTop; b[i]!.scrollLeft = x.scrollLeft; } });
+  ghost = g;
+  setTimeout(() => { if (ghost === g) dropGhost(); else g.remove(); }, 220);
+}
 
 const closeGuards: Array<() => boolean> = [];
 const closeHooks: Array<(was: Overlay) => void> = [];
@@ -44,10 +64,14 @@ export const onClose = (fn: (was: Overlay) => void) => closeHooks.push(fn);
 export function closeOverlay(force = false) {
   if (!force && closeGuards.some((g) => g())) return;
   const was = overlay;
+  if (was) leaveGhost();
   overlay = null;
   emit();
   closeHooks.forEach((h) => h(was));
 }
+
+/** 用户自己关（点关闭、点空白、按 Esc）：画面是从某张卡飞进来的就飞回去 */
+export const dismissOverlay = () => morphBack(() => closeOverlay());
 
 export function OverlayRoot() {
   const ov = useOverlay();
@@ -61,7 +85,7 @@ export function OverlayRoot() {
     <div id="overlay" ref={ref}>
       {ov && (
         <Fragment key={ov.seq}>
-          <div className="scrim" onClick={() => closeOverlay()} />
+          <div className="scrim" onClick={dismissOverlay} />
           {ov.type === "drawer" ? (
             <aside className="drawer" role="dialog" aria-modal="true">{ov.view()}</aside>
           ) : (

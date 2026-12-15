@@ -1,0 +1,157 @@
+/* 竖屏直播间贯穿全程：首页模板、直播内容卡片、检查和中控的手机画面，以及它们之间的过渡 */
+
+/* ---------- 1. 模板卡 ---------- */
+.tp-w{container-type:inline-size;margin-top:14px}
+.tp-g{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:16px}
+.tp-g.n3{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+
+@container (width < 820px){
+  .tp-g:not(.n3){grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+  .tp-g:not(.n3) .tp:nth-child(5){display:none}
+}
+
+@container (width < 620px){
+  .tp-g:not(.n3){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .tp-g:not(.n3) .tp:nth-child(n + 3):not(.more){display:none}
+}
+.tp{display:flex;flex-direction:column;gap:10px;min-width:0;padding:0;border:0;background:none;font:inherit;text-align:left;cursor:pointer;animation:tp-in .6s calc(.08s + var(--k) * .06s) cubic-bezier(.2,.8,.2,1) both}
+.tp-i{position:relative;display:block;aspect-ratio:9/16;overflow:hidden;border-radius:14px;background:var(--subtle);box-shadow:0 1px 2px rgb(17 17 16 / 6%);container-type:inline-size;transition:box-shadow .35s,transform .45s cubic-bezier(.2,.8,.2,1)}
+.tp-i::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgb(17 17 16 / 8%);pointer-events:none}
+.tp-i > .room,.tp-fan .room{position:absolute;inset:0;width:100%;height:100%;display:block;transition:transform .9s cubic-bezier(.2,.8,.2,1);transform-origin:50% 62%}
+.tp:hover .tp-i,.tp:focus-visible .tp-i{transform:translateY(-4px);box-shadow:0 18px 36px -10px rgb(17 17 16 / 28%)}
+.tp:active .tp-i{transform:translateY(-1px) scale(.985);transition-duration:.12s}
+.tp.on .tp-i > .room{transform:scale(1.05)}
+.tp:focus-visible{outline:none}
+.tp:focus-visible .tp-i{outline:2px solid var(--black);outline-offset:2px}
+.tp-t{display:flex;flex-direction:column;gap:1px;min-width:0}
+.tp-t b{overflow:hidden;font-size:13px;font-weight:600;text-overflow:ellipsis;white-space:nowrap}
+.tp-t > span{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);white-space:nowrap}
+.tp-t i{overflow:hidden;font-style:normal;text-overflow:ellipsis}
+.tp-t em{flex:none;padding:0 6px;border-radius:99px;background:rgb(255 237 230);font-size:10.5px;font-style:normal;font-weight:600;line-height:17px;color:rgb(206 66 26)}
+
+/* 正在播：底部压一层暗，角标、评论、商品卡依次进来 */
+.tp-lv{position:absolute;inset:0;pointer-events:none}
+.tp-lv::before{content:"";position:absolute;inset:50% 0 0;background:linear-gradient(transparent,rgb(0 0 0 / 42%));opacity:0;transition:opacity .4s}
+.tp-on,.tp-c,.tp-p{position:absolute;opacity:0;transition:opacity .25s,transform .25s}
+.tp-on{left:6cqw;top:6cqw;display:inline-flex;align-items:center;gap:3px;padding:0 6px;border-radius:5px;background:rgb(229 50 45);font-size:max(9px,5.6cqw);font-style:normal;font-weight:700;line-height:1.9;color:rgb(255 255 255);transform:translateY(-6px)}
+.tp-on::before{content:"";width:4px;height:4px;border-radius:50%;background:rgb(255 255 255);animation:hh-pulse 1.4s ease-in-out infinite}
+.tp-c{left:6cqw;right:20cqw;bottom:calc(6cqw + max(38px,23cqw));overflow:hidden;width:fit-content;max-width:74cqw;padding:.35em .75em;border-radius:1.1em;background:rgb(0 0 0 / 42%);font-size:max(8.5px,5.4cqw);line-height:1.45;color:rgb(255 255 255);text-overflow:ellipsis;white-space:nowrap;transform:translateY(8px)}
+.tp-c b{margin-right:4px;opacity:.75}
+.tp-p{left:5cqw;right:5cqw;bottom:5cqw;display:flex;align-items:center;gap:4cqw;padding:3cqw;border-radius:max(8px,5cqw);background:rgb(255 255 255);box-shadow:0 6px 16px rgb(0 0 0 / 18%);color:var(--fg);transform:translateY(12px) scale(.96)}
+.tp-p img{flex:none;width:max(26px,17cqw);height:max(26px,17cqw);border-radius:max(5px,3.4cqw);object-fit:cover}
+.tp-p > span{display:flex;flex-direction:column;min-width:0}
+.tp-p b{overflow:hidden;font-size:max(8.5px,5.6cqw);font-weight:600;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
+.tp-p em{font-size:max(9px,6cqw);font-style:normal;font-weight:700;line-height:1.35}
+.tp.on .tp-lv::before{opacity:1}
+.tp.on :is(.tp-on,.tp-c,.tp-p){opacity:1;transform:none;transition:opacity .4s,transform .55s cubic-bezier(.2,1.1,.3,1)}
+.tp.on .tp-p{transition-delay:.08s}
+.tp.on .tp-c{transition-delay:.22s}
+
+/* 点赞的心：从右下往上飘 */
+.tp-h{position:absolute;right:7cqw;bottom:calc(8cqw + max(38px,23cqw));width:max(11px,7.4cqw);height:max(11px,7.4cqw)}
+.tp-h i{position:absolute;inset:0;background:rgb(255 92 122);opacity:0;clip-path:path("M5.5 10.6C2 7.7 0 5.9 0 3.4A2.9 2.9 0 0 1 2.9.5C4 .5 5 1 5.5 1.9 6 1 7 .5 8.1.5A2.9 2.9 0 0 1 11 3.4c0 2.500-2 4.300-5.500 7.200z")}
+.tp-h i:nth-child(2){background:rgb(255 190 92)}
+.tp-h i:nth-child(3){background:rgb(255 255 255)}
+.tp.on .tp-h i{animation:tp-heart 2.7s ease-out infinite}
+.tp.on .tp-h i:nth-child(2){--x:-8px;animation-delay:.9s}
+.tp.on .tp-h i:nth-child(3){--x:7px;animation-delay:1.8s}
+
+/* 更多模板：叠着的几张竖屏小卡，悬停散开 */
+.tp.more .tp-i{display:grid;place-items:center;background:linear-gradient(165deg,rgb(250 249 246),rgb(236 234 227))}
+.tp-fan{position:relative;width:50%;aspect-ratio:9/16}
+.tp-fan > span{position:absolute;inset:0;overflow:hidden;border-radius:8px;background:rgb(255 255 255);box-shadow:0 0 0 2px rgb(255 255 255),0 8px 18px rgb(17 17 16 / 16%);transform:translateX(calc(var(--i) * 34%)) translateY(calc(var(--i) * var(--i) * 5%)) rotate(calc(var(--i) * 9deg));transition:transform .55s cubic-bezier(.2,.9,.2,1)}
+.tp-fan > span:nth-child(2){z-index:1}
+.tp.more:hover .tp-fan > span{transform:translateX(calc(var(--i) * 48%)) translateY(calc(var(--i) * var(--i) * 4% - 4%)) rotate(calc(var(--i) * 14deg))}
+
+@keyframes tp-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes tp-heart{0%{opacity:0;transform:translate(0,4px) scale(.5)}15%{opacity:.95}100%{opacity:0;transform:translate(var(--x,-3px),-62px) scale(1.05)}}
+
+/* ---------- 2. 首页里其它直播间小画面 ---------- */
+.lr{position:relative;display:block;flex:none;overflow:hidden;aspect-ratio:9/16;border-radius:10px;background:var(--subtle)}
+.lr .room{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hh-last-h .lr{width:48px;border-radius:9px}
+.qv-lr{width:54px}
+.hh-live .lr{width:70px;border-radius:12px}
+.hh-live .lr .hh-lv-b{left:50%;bottom:7px;transform:translateX(-50%)}
+
+/* ---------- 3. 手机画面：和画室同一个直播间 ---------- */
+.lr-ph .s4-stage{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;border-radius:inherit;box-shadow:none}
+.lr-ph .frame-top{z-index:60;justify-content:flex-start;gap:6px}
+.lr-ph .ph-trp{z-index:60}
+.lr-ph .ph-trp.no{padding:0 14px}
+.lr-ph .lr-say{position:absolute;left:5%;right:5%;bottom:calc(var(--cb) + 8px);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none;transition:bottom .4s cubic-bezier(.2,.8,.2,1)}
+.lr-ph.side .lr-say{right:52%}
+.lr-ph :is(.comments,.caption){position:static;max-width:none}
+.lr-ph .comments{max-width:82%}
+.lr-ph .caption{width:100%;text-wrap:pretty}
+.lr-ph.side .comments{max-width:none}
+
+/* 换商品：商品卡和贴片跟着换，画面不闪 */
+.lr-ph .s4-l.k-card .s4-card{animation:lr-card .5s cubic-bezier(.2,1,.3,1) both}
+
+@keyframes lr-card{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+
+/* ---------- 4. 直播内容：卡片视图 ---------- */
+.lc-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:26px 18px}
+.lc{display:flex;flex-direction:column;min-width:0;cursor:pointer;animation:tp-in .55s calc(var(--k) * .045s) cubic-bezier(.2,.8,.2,1) both}
+.lc-i{position:relative;aspect-ratio:9/16;overflow:hidden;border-radius:16px;background:var(--subtle);transition:transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.lc-i::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgb(17 17 16 / 8%);pointer-events:none}
+.lc-i::before{content:"";position:absolute;inset:58% 0 0;z-index:1;background:linear-gradient(transparent,rgb(0 0 0 / 46%));pointer-events:none}
+.lc-i .room{position:absolute;inset:0;width:100%;height:100%;display:block;transform-origin:50% 60%;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.lc:hover .lc-i,.lc:focus-within .lc-i{transform:translateY(-4px);box-shadow:0 20px 40px -12px rgb(17 17 16 / 30%)}
+.lc:hover .room,.lc:focus-within .room{transform:scale(1.045)}
+.lc.live .lc-i{box-shadow:0 0 0 2px var(--surface),0 0 0 4px rgb(229 50 45 / 85%)}
+.lc.live .lc-i::after{box-shadow:none}
+.lc-st{position:absolute;left:10px;top:10px;z-index:2;display:inline-flex;max-width:calc(100% - 20px)}
+.lc-st > *{height:24px;padding:0 9px;border-radius:99px;background:rgb(255 255 255 / 94%);font-size:12px;box-shadow:0 1px 4px rgb(0 0 0 / 12%);white-space:nowrap}
+.lc-st > .pill.dark{background:rgb(229 50 45);color:rgb(255 255 255)}
+.lc-ps{position:absolute;left:10px;bottom:10px;z-index:2;display:flex;align-items:center;transition:opacity .2s,transform .35s cubic-bezier(.2,.8,.2,1)}
+.lc-ps img{width:34px;height:34px;border:2px solid rgb(255 255 255);border-radius:10px;background:rgb(255 255 255);object-fit:cover}
+.lc-ps img + img{margin-left:-8px}
+.lc-ps i{margin-left:7px;font-size:12px;font-style:normal;font-weight:600;color:rgb(255 255 255)}
+.lc-a{position:absolute;left:10px;right:10px;bottom:10px;z-index:3;opacity:0;transform:translateY(10px);transition:opacity .2s,transform .4s cubic-bezier(.2,1,.3,1)}
+.lc-a .btn{width:100%;height:36px;border-color:transparent}
+.lc-a .btn:not(.primary){background:rgb(255 255 255 / 96%)}
+.lc-m{position:absolute;right:8px;top:8px;z-index:3;display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:rgb(255 255 255 / 94%);opacity:0;transform:scale(.85);transition:opacity .18s,transform .25s cubic-bezier(.2,1.2,.3,1)}
+.lc-m .ico{width:16px;height:16px}
+.lc:is(:hover,:focus-within) :is(.lc-a,.lc-m){opacity:1;transform:none}
+.lc:is(:hover,:focus-within) .lc-ps{opacity:0;transform:translateY(-8px)}
+.lc-n{margin-top:11px;overflow:hidden;font-size:14px;font-weight:600;text-align:left;text-overflow:ellipsis;white-space:nowrap}
+.lc-s{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+
+@media (hover:none){
+  .lc :is(.lc-a,.lc-m){opacity:1;transform:none}
+  .lc .lc-ps{bottom:54px}
+}
+
+/* ---------- 5. 页面之间的过渡 ---------- */
+::view-transition{pointer-events:none}
+::view-transition-old(root){animation:none;opacity:0}
+::view-transition-new(root){animation:none}
+::view-transition-group(room){z-index:2;animation-duration:.58s;animation-timing-function:cubic-bezier(.24,.9,.2,1)}
+::view-transition-image-pair(room){border-radius:14px}
+::view-transition-old(room),::view-transition-new(room){width:100%;height:100%;object-fit:cover;animation-duration:.34s;animation-timing-function:ease}
+
+/* ---------- 6. 弹窗、抽屉收起 ---------- */
+.ov-out{position:fixed;inset:0;z-index:61;pointer-events:none}
+.ov-out *{animation:none !important}
+.ov-out > .scrim{animation:ov-fade .2s ease both !important}
+.ov-out > .modal{z-index:61;animation:ov-pop .18s cubic-bezier(.4,0,1,1) both !important}
+.ov-out > .drawer{z-index:61;animation:ov-slide .2s cubic-bezier(.4,0,1,1) both !important}
+
+@keyframes ov-fade{to{opacity:0}}
+@keyframes ov-pop{to{opacity:0;transform:translate(-50%,-49%) scale(.975)}}
+@keyframes ov-slide{to{opacity:0;transform:translateX(48px)}}
+
+/* ---------- 7. 演示按钮：平时缩成角上一个小圆点，不挡页面里的按钮，悬停再展开 ---------- */
+.v15-demo-wrap:has(> .v15-demo-pill){right:6px;bottom:6px}
+.v15-demo-pill{gap:0;height:26px;padding:0 6px;opacity:.55;transition:opacity .2s}
+.v15-demo-pill .ico{flex:none;width:14px;height:14px}
+.dp-t{display:inline-flex;align-items:center;gap:8px;max-width:0;overflow:hidden;white-space:nowrap;opacity:0;transition:max-width .4s cubic-bezier(.2,.8,.2,1),opacity .2s,margin .4s cubic-bezier(.2,.8,.2,1)}
+.v15-demo-pill:is(:hover,:focus-visible){opacity:1}
+.v15-demo-pill:is(:hover,:focus-visible) .dp-t{max-width:280px;margin:0 6px;opacity:1}
+
+@media (prefers-reduced-motion:reduce){
+  .tp,.lc,.tp.on .tp-h i,.tp-on::before,.lr-ph .s4-l.k-card .s4-card{animation:none}
+  .tp-i,.tp-i > .room,.lc-i,.lc-i .room,.lc-a,.lc-m,.lc-ps,.dp-t,.tp-fan > span,.tp-on,.tp-c,.tp-p{transition:none}
+}

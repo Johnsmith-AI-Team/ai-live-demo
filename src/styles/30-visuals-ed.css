@@ -3271,13 +3271,6 @@ button.s2-noshop span {
 }
 
 /* 第二十七轮：预览手机里训练中的复刻主播，剪影占位 + 底部进度小标签 */
-.phone .host.ph-clone {
-  inset: auto 0 0;
-  height: 80%;
-  object-fit: contain;
-  object-position: bottom;
-  opacity: 0.92;
-}
 .phone .ph-trp{position:absolute;left:50%;top:42%;z-index:2;display:inline-flex;gap:6px;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:rgb(255 255 255 / 88%);color:var(--fg);font-size:11px;font-weight:600;white-space:nowrap;transform:translateX(-50%);box-shadow:0 2px 10px rgb(0 0 0 / 12%);backdrop-filter:blur(6px)}
 .phone .ph-trp i{width:6px;height:6px;border-radius:50%;background:var(--warn);animation:kw-pulse 1.6s ease-in-out infinite}
 @media (prefers-reduced-motion: reduce){.phone .ph-trp i{animation:none}}

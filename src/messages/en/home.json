@@ -34,7 +34,6 @@
   "lastLive": "last live {date}",
   "schedule": "Schedule",
   "orPreset": "Or start from a template",
-  "fromPreset": "Start from a template",
   "dismiss": "Dismiss",
   "morning": "Good morning, Alex",
   "afternoon": "Good afternoon, Alex",
@@ -83,10 +82,11 @@
     "done": "Done",
     "reqOpens": "Opening the video requirements…",
     "moreTpl": "More templates",
-    "moreN": "{n} more",
+    "moreN": "{n} in all",
     "trainingN": "Training {n}%",
     "waitTrain": "wait for your host to finish training",
-    "readySoon": "Preview once training is done. We'll let you know."
+    "readySoon": "Preview once training is done. We'll let you know.",
+    "allTpl": "All templates"
   },
   "yourContent": "Your live content",
   "allContent": "All live content",
@@ -152,13 +152,6 @@
     "up": "Upload video",
     "hidden": "Got it. We won’t show this here again.",
     "mins": "{n} min",
-    "prodT": "{n, plural, one {# of these has} other {# of these have}} {name}’s own demo clips",
-    "prodD": "Switch to {name} and those clips play instead of the general one.",
-    "swap": "Switch to {name}",
-    "need": "Needs 3+ min of face-on live video",
-    "prodUpT": "Show your own demo for each product",
-    "prodUpD": "Upload a live video where you present them. After training, clips are matched to each product.",
-    "visT": "Use your own live room",
-    "visD": "Upload a live video. Same room, same moves."
+    "need": "Needs 3+ min of face-on live video"
   }
 }

@@ -60,8 +60,8 @@ export function DemoBar() {
   if (!open) {
     return (
       <div className="v15-demo-wrap">
-        <button className="v15-demo-pill" onClick={() => setOpen(true)}>
-          <span>{`${v("demo_btn")} ▴`}</span><span className="sep">|</span><span>{v("demo_runtime_" + st.runtime)}</span><span className="sep">|</span><span>{lang === "zh" ? "中文" : "EN"}</span>
+        <button className="v15-demo-pill" aria-label={v("demo_btn")} onClick={() => setOpen(true)}>
+          <Icon n="settings" /><span className="dp-t"><span>{v("demo_btn")}</span><span className="sep">|</span><span>{v("demo_runtime_" + st.runtime)}</span><span className="sep">|</span><span>{lang === "zh" ? "中文" : "EN"}</span></span>
         </button>
       </div>
     );

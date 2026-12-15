@@ -47,7 +47,10 @@ export const freshScript = (pid: string): Script => Object.assign({ enabled: tru
 /** links：绑定到的直播元素，p:商品 / b:插播；一个片段可绑多处，一个元素也可绑多段。pid 是第一个绑定的商品，给旧代码读。
     主动互动（g:）不换画面、不绑片段：嘴上回应，画面接着播当前商品。
     问答不直接绑（会议 6.4）：片段写清「拍的是什么」（what），被问到时按问题挑；手动指定过的问法记在 asks 上，跨场生效 */
-export type Clip = { id: string; name: string; dur: string; st: "ready" | "review" | "failed" | "notcloned" | "uploading" | "training"; pid: string | null; mb: number; general?: boolean; why?: string; links?: string[]; pg?: number; auto?: boolean; tr?: boolean; what?: string; asks?: string[]; main?: boolean };
+export type Clip = { id: string; name: string; dur: string; st: "ready" | "review" | "failed" | "notcloned" | "uploading" | "training"; pid: string | null; mb: number; general?: boolean; why?: string; links?: string[]; pg?: number; auto?: boolean; tr?: boolean; what?: string; asks?: string[]; main?: boolean; ai?: AiHold };
+/** AI 生成的「拿着讲」：动作跟着话术一句一句来（lines 是生成时的话术，acts 是每句的动作）；tech 是生成时用的哪一代技术 */
+export type HoldAct = "lift" | "close" | "turn" | "wide";
+export type AiHold = { t0: number; q: number; tech: number; size: number; pose: number; lines: string[]; acts: HoldAct[] };
 const CUTS = ["Closeup", "Pour", "Detail", "Hands_On", "Unbox", "Angle"];
 export const isClone = (h: { kind?: string } | undefined) => !!h && (h.kind === "Clone" || h.kind === "Custom");
 /** 这场用的是复刻主播：训练中也算，片段可以先绑；开播要等主播练好（见开播检查） */

@@ -10,6 +10,9 @@ import { S } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { Room } from "../create/room";
 import { qaOf } from "../sections/interact";
+import { artOf, lineAt } from "../shots/core";
+import { fitOf } from "../shots/fit";
+import { HoldFrame } from "../shots/hold";
 import type { BD, Layer, Vis } from "./data";
 
 export const uid = () => "l" + Math.random().toString(36).slice(2, 9);
@@ -146,6 +149,14 @@ export const cutOf = (c: { name: string }) => (/closeup|detail|drops|apply/i.tes
 export function ClipFrame({ d, c, t, pid }: { d: Draft; c: Clip; t: number; pid?: string | null }) {
   const dur = clipSecs(c), k = Math.min(1, t / dur), cut = cutOf(c);
   const p = prodOf(pid || c.pid);
+  // AI 拿着讲：商品在主播手里，镜头跟着这一句的动作走
+  if (c.ai && artOf(d.host) != null) return <div className="s4-clip"><HoldFrame scene={d.scene} hid={d.host} pid={c.pid} act={c.ai.acts[lineAt(c.ai.lines, t)] || "wide"} size={c.ai.size} pose={c.ai.pose} /><i className="s4-clipv" /></div>;
+  // 从往期直播剪的：画面就是剪的时候看到的那一段，动作固定，讲到哪段就推到哪段
+  if (c.id.startsWith("rp") && p) {
+    const b = fitOf(d, p.id)?.beats || [], i = b.length ? b.findIndex((_, j) => t < b.slice(0, j + 1).reduce((a, x) => a + x.secs, 0)) : -1;
+    const act = b.length ? b[i < 0 ? b.length - 1 : i]!.act : (["lift", "close", "turn"] as const)[Math.min(2, Math.floor(k * 3))]!;
+    return <div className="s4-clip"><HoldFrame scene="cozy" art={2} pid={p.id} act={act} cls="raw" /><i className="s4-clipv" /></div>;
+  }
   const z = cut === "close" ? 1.34 + 0.08 * k : cut === "mid" ? 1.1 + 0.06 * k : 1.01 + 0.04 * k;
   const x = Math.sin(t * 0.6) * (cut === "close" ? 1.6 : 1), y = cut === "close" ? -15 : cut === "mid" ? -4 : 0;
   return (
@@ -183,7 +194,7 @@ export function ClipCell({ d, cs, pid, cls = "", on, none, meta }: { d: Draft; c
 }
 export const ClipTag = ({ c, t }: { c: Clip; t: number }) => <span className="s4-clipc" data-no-i18n="1"><i />{c.name.replace(/\.(mp4|mov)$/i, "")}<em className="num">{`${mmss(t)} / ${c.dur}`}</em></span>;
 
-export type StageOpt = { edit?: boolean; sel?: string | null; pop?: boolean; pid?: string | null; ghost?: boolean; guides?: boolean; cls?: string; frames?: Record<string, { art: string; n: number }>; clip?: { c: Clip; t: number } | null };
+export type StageOpt = { edit?: boolean; sel?: string | null; pop?: boolean; pid?: string | null; ghost?: boolean; guides?: boolean; cls?: string; frames?: Record<string, { art: string; n: number }>; clip?: { c: Clip; t: number } | null; /** 只看画面：不出片段名和进度 */ plain?: boolean; /** 换掉背景里的主播（还在训练时先站个占位） */ host?: string | null };
 export function Stage({ d, layers, o }: { d: BD; layers: Layer[]; o: StageOpt }) {
   const { t } = useTx();
   const els = layers.map((L, i) => {
@@ -201,9 +212,9 @@ export function Stage({ d, layers, o }: { d: BD; layers: Layer[]; o: StageOpt })
     );
   });
   return (
-    <div className={`s4-stage ${o.cls || ""}`} data-stage={o.edit ? "1" : undefined}>
-      <div className="s4-bg">{o.clip ? <ClipFrame d={d} c={o.clip.c} t={o.clip.t} pid={o.pid} /> : <Room id={d.scene || "blank"} fmt="p" host={d.host} />}</div>
-      {o.clip ? <ClipTag c={o.clip.c} t={o.clip.t} /> : null}
+    <div className={`s4-stage ${o.cls || ""}`} data-stage={o.edit ? "1" : undefined} data-room={o.plain ? undefined : "hero"}>
+      <div className="s4-bg">{o.clip ? <ClipFrame d={d} c={o.clip.c} t={o.clip.t} pid={o.pid} /> : <Room id={d.scene || "blank"} fmt="p" host={o.host === undefined ? d.host : o.host} />}</div>
+      {o.clip && !o.plain ? <ClipTag c={o.clip.c} t={o.clip.t} /> : null}
       {o.ghost ? <div className="s4-ghost">{els}</div> : els}
       {o.guides && <div className="s4-guides"><div className="s4-safe" /><div className="s4-zone top"><span>{t("studio.liveInfo")}</span></div><div className="s4-zone side"><span>{t("studio.platformBtns")}</span></div></div>}
       <i className="s4-gv" /><i className="s4-gh" />

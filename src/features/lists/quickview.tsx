@@ -8,7 +8,8 @@ import { firstStep, fmtTime, flagged, primaryAction, whyMsg, scriptText, secStat
 import { SETUP_LATE } from "../shell/clock";
 import { closeMenu, closeOverlay, openDrawer } from "../../lib/overlay";
 import { go } from "../../lib/router";
-import { draftOf, hostOf, hostPic, useApp } from "../../lib/store";
+import { draftOf, hostOf, useApp } from "../../lib/store";
+import { Room } from "../create/room";
 import { b2first, dupDraft, fmtMD, LiveCell, missed, money0, planned, SECS_ORDER, SetupCell, ShopLine, whyNoDel } from "./shared";
 
 const dotOf = (st: string) => (st === "ok" || st === "pre" ? "ok" : st === "warn" ? "warn" : "todo");
@@ -30,15 +31,15 @@ function QuickView({ id }: { id: string }) {
       <div className="drawer-h">
         <div className="between">
           <div className="row" style={{ gap: 12, minWidth: 0 }}>
-            <div className="thumb-sm">{hh && hostPic(hh.id) ? <img src={hostPic(hh.id)!} alt="" /> : null}</div>
+            <span className="lr qv-lr" data-room="hero"><Room id={d.scene || "blank"} fmt="p" host={hh ? (hh.img ? hh.id : "you") : null} /></span>
             <div style={{ minWidth: 0 }}>
               <h2 className="ellipsis" style={{ fontSize: 18 }}>{d.name}</h2>
               <div className="small" style={{ marginTop: 2 }}><ShopLine d={d} /><span className="muted"> · </span><span className="muted">{label(d.liveLang || "English")}</span></div>
+              <div className="row" style={{ marginTop: 10, gap: 14 }}><SetupCell d={d} /><LiveCell d={d} /></div>
             </div>
           </div>
           <button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button>
         </div>
-        <div className="row" style={{ marginTop: 12, gap: 14 }}><SetupCell d={d} /><LiveCell d={d} /></div>
       </div>
       <div className="drawer-b stack" style={{ gap: 20 }}>
         {d.live === "error" ? (

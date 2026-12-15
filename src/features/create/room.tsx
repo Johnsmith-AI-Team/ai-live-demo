@@ -18,6 +18,8 @@ const CUT: Record<string, string> = { "assets/host-0.jpg": "assets/h0.png", "ass
 HOSTS.forEach((h) => { if ("cut" in h && h.cut) { HOSTIMG[h.id] = h.cut; CUT[h.img] = h.cut; } });
 const cutOf = (id: string) => (id in HOSTIMG ? HOSTIMG[id] : CUT[(hostOf(id) as { img?: string | null } | undefined)?.img || ""]);
 
+/** 上身的轮廓（512×900 的立绘坐标）：肩膀往外放，到手肘最宽，再收到桌面 */
+const ARMS = "M0 0 L0 250 L62 320 C44 372 26 430 15 500 C6 560 3 610 5 650 C7 692 20 722 46 748 L46 900 L466 900 L466 748 C492 722 505 692 507 650 C509 610 506 560 497 500 C486 430 468 372 450 320 L512 250 L512 0 Z";
 const R = (x: number, y: number, w: number, h: number, f: string, a: A = {}) => <rect x={x} y={y} width={w} height={h} fill={f} {...(a as SVGProps<SVGRectElement>)} />;
 const C = (x: number, y: number, r: number, f: string, a: A = {}) => <circle cx={x} cy={y} r={r} fill={f} {...(a as SVGProps<SVGCircleElement>)} />;
 const F = (...kids: ReactNode[]) => <>{kids.map((k, i) => <g key={i}>{k}</g>)}</>;
@@ -106,7 +108,10 @@ export const SCENES2: Record<string, Scene2> = {
 };
 
 /** 画一个场景：fmt 'p' 竖屏 | 'l' 横屏；host 为主播 id（有立绘才画） */
-export function Room({ id, fmt = "p", host = null }: { id: string; fmt?: "p" | "l"; host?: string | null }) {
+/** hold：主播手里拿的商品（画在身体和手指之间，商品才像是拿在手里的），坐标都是这张画布上的 */
+/** img / fg 不给：整张图已经是穿在身上的样子 */
+export type Hold = { base: string; fg?: string; img?: string; x: number; y: number; w: number; h: number; flip?: boolean; rot: number };
+export function Room({ id, fmt = "p", host = null, hold }: { id: string; fmt?: "p" | "l"; host?: string | null; hold?: Hold | null }) {
   const uid = "g" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const s = SCENES2[id] || SCENES2.blank!;
   const P_ = fmt === "p";
@@ -125,7 +130,26 @@ export function Room({ id, fmt = "p", host = null }: { id: string; fmt?: "p" | "
   let hostSvg: ReactNode = null;
   if (host && himg) {
     const hw = P_ ? 580 : 430, hh = (hw * 900) / 512, hx = W / 2 - hw / 2, hy = P_ ? 410 : 60;
-    hostSvg = <image href={himg} x={hx} y={hy} width={hw} height={hh} preserveAspectRatio="xMidYMin meet" />;
+    const body = <image href={himg} x={hx} y={hy} width={hw} height={hh} preserveAspectRatio="xMidYMin meet" />;
+    // 公共主播的图裁到了手臂，直接放会有两条直边：按肩膀到手肘的弧线收一下
+    hostSvg = himg.includes("/pub-") ? (
+      <>
+        <defs><mask id={`${uid}m`} maskUnits="userSpaceOnUse" x={hx} y={hy} width={hw} height={hh}><path d={ARMS} fill="#fff" transform={`translate(${hx} ${hy}) scale(${hw / 512})`} filter={`url(#${uid}e)`} /></mask><filter id={`${uid}e`}><feGaussianBlur stdDeviation="2" /></filter></defs>
+        <g mask={`url(#${uid}m)`}>{body}</g>
+      </>
+    ) : body;
+    if (hold) {
+      const box = { x: hx, y: hy, width: hw, height: hh, preserveAspectRatio: "xMidYMin meet" };
+      hostSvg = (
+        <g className="hd-body">
+          <image href={hold.base} {...box} />
+          {hold.img ? <g className="hd-item" key={hold.img}><g transform={`rotate(${hold.rot} ${hold.x + hold.w / 2} ${hold.y + hold.h})`}>
+            <image className="hd-img" href={hold.img} x={hold.x} y={hold.y} width={hold.w} height={hold.h} preserveAspectRatio="none" transform={hold.flip ? `translate(${2 * hold.x + hold.w} 0) scale(-1 1)` : undefined} />
+          </g></g> : null}
+          {hold.fg ? <image href={hold.fg} {...box} /> : null}
+        </g>
+      );
+    }
   } else if (s.blank) {
     const hw = P_ ? 420 : 300, hx = W / 2 - hw / 2, hy = P_ ? 420 : 140;
     hostSvg = (

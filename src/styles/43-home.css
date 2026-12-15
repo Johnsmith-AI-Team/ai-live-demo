@@ -16,7 +16,6 @@
 
 /* 内容少时的「规划下一场」：本周没安排写在标题下面，模板和新手引导是同一套卡 */
 .hh-plan .card-h{align-items:flex-start}
-.hh-plan .hg-tpls{margin-top:2px}
 .hh-plan .divider{margin:14px 0 12px}
 
 /* 底部：主播和声音、几个入口，一条细线隔开，不再是灰底条 */

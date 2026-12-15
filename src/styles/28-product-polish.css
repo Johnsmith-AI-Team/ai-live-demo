@@ -418,33 +418,6 @@ html:not(.demo-on) .v15-demo-x {
 }
 
 /* 首页「从模板开始」：三张卡顶对齐，文字一行截断 */
-.hc-preset {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  justify-content: flex-start;
-  min-width: 0;
-}
-
-.hc-preset .img {
-  aspect-ratio: 4 / 5;
-  background: var(--subtle);
-}
-
-.hc-preset .img img {
-  transition: transform .45s cubic-bezier(.2, .7, .2, 1);
-}
-
-.hc-preset:hover .img img {
-  transform: scale(1.04);
-}
-
-.hc-preset b,
-.hc-preset > span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 /* 复盘页「未回答的问题」：原来只描了边没留内边距，文字贴着框 */
 .rx.s7-pin {
@@ -3001,23 +2974,19 @@ html.xsb-drag body {
 }
 
 /* 翻页时新一页轻轻浮上来 */
-tbody.pg-b > tr,
-.s2-cards > .s2-card {
+tbody.pg-b > tr {
   animation: pg-in .3s cubic-bezier(.2, .7, .2, 1) both;
 }
 
-tbody.pg-b > tr:nth-child(n + 2),
-.s2-cards > .s2-card:nth-child(n + 2) {
+tbody.pg-b > tr:nth-child(n + 2) {
   animation-delay: .02s;
 }
 
-tbody.pg-b > tr:nth-child(n + 4),
-.s2-cards > .s2-card:nth-child(n + 4) {
+tbody.pg-b > tr:nth-child(n + 4) {
   animation-delay: .04s;
 }
 
-tbody.pg-b > tr:nth-child(n + 7),
-.s2-cards > .s2-card:nth-child(n + 7) {
+tbody.pg-b > tr:nth-child(n + 7) {
   animation-delay: .06s;
 }
 
@@ -3029,8 +2998,7 @@ tbody.pg-b > tr:nth-child(n + 7),
 }
 
 @media (prefers-reduced-motion: reduce) {
-  tbody.pg-b > tr,
-  .s2-cards > .s2-card {
+  tbody.pg-b > tr {
     animation: none;
   }
 }

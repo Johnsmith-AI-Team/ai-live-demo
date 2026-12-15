@@ -1,15 +1,17 @@
 "use client";
 
 /* 直播内容列表（原型 v15-s2 pageLive + Step 7 开播准备中） */
+import type { CSSProperties } from "react";
 import { Icon } from "../../components/icon";
 import { PlatMark } from "../../components/plat";
 import { runAct } from "../../lib/actions";
 import { uiLocale, useTx } from "../../lib/i18n";
-import { failedAt, primaryAction, readiness, voiceOf } from "../../lib/model";
+import { failedAt, primaryAction, prodOf, readiness } from "../../lib/model";
 import { hostOf, hostPic, render, S, save, useApp } from "../../lib/store";
 import type { Draft } from "../../lib/types";
+import { Room } from "../create/room";
 import { Shell } from "../shell/shell";
-import { fmtMD, LiveCell, missed, moreMenu, nextText, nProd, PLAT_NAME, planned, SetupCell, ShopLine, startedAgo, StatusCell, upcoming, urgency } from "./shared";
+import { fmtMD, missed, moreMenu, PLAT_NAME, planned, startedAgo, StatusCell, upcoming, urgency } from "./shared";
 import { Select } from "../../components/select";
 import { Pager, paged } from "../../components/pager";
 
@@ -32,7 +34,7 @@ const stop = (f: () => void) => (e: React.MouseEvent) => { e.stopPropagation(); 
 
 export function LivePage() {
   const st = useApp();
-  const { t, tx, label } = useTx();
+  const { t, tx } = useTx();
   const tab = TABS.find((x) => x.id === st.listTab) || TABS[0]!;
   const rows = st.drafts.filter(tab.f)
     .filter((d) => !listQuery || d.name.toLowerCase().includes(listQuery.toLowerCase()))
@@ -70,25 +72,21 @@ export function LivePage() {
   } else if (st.listLayout === "cards") {
     table = (
       <div data-pg="live">
-      <div className="stack s2-cards" key={pg.page} style={{ gap: 12 }}>
-        {pg.rows.map((d) => {
-          const r = readiness(d), hh = hostOf(d.host), v = voiceOf(d.voice);
+      {/* 竖屏直播间排成一面墙：一眼认出是哪一场，悬停出主操作 */}
+      <div className="lc-g" key={pg.page}>
+        {pg.rows.map((d, i) => {
+          const hh = hostOf(d.host), tc = timeCell(d), u = urgency(d), ps = d.products.slice(0, 3).map((x) => prodOf(x)).filter((p) => p?.img);
           return (
-            <div className="card s2-card" key={d.id} onClick={() => runAct(`qv:${d.id}`)}>
-              <div className="thumb-sm" style={{ width: 72, height: 72 }}>{hh && hostPic(hh.id) ? <img src={hostPic(hh.id)!} alt="" /> : null}</div>
-              <div style={{ minWidth: 0 }}>
-                <b className="ellipsis" style={{ display: "block", fontSize: 15 }} title={d.name}>{d.name}</b>
-                <div className="small" style={{ marginTop: 4 }}><ShopLine d={d} /></div>
-                <div className="row small" style={{ marginTop: 8, color: "var(--fg-2)" }}>{`${hh ? hh.name : t("lists.noAvatar")} · ${v ? label(v.name) : t("lists.noVoice")} · ${tx(nProd(d.products.length))}`}</div>
+            <div className={`lc${u === 0 ? " live" : ""}`} key={d.id} style={{ "--k": Math.min(i, 11) } as CSSProperties} data-roomcard="" onClick={() => runAct(`qv:${d.id}`)}>
+              <div className="lc-i" data-room="card" data-roomid={d.id}>
+                <Room id={d.scene || "blank"} fmt="p" host={hh ? (hh.img ? hh.id : "you") : null} />
+                <span className="lc-st"><StatusCell d={d} /></span>
+                {ps.length ? <span className="lc-ps" aria-hidden="true">{ps.map((p) => <img key={p!.id} src={p!.img!} alt="" />)}{d.products.length > ps.length ? <i className="num">{`+${d.products.length - ps.length}`}</i> : null}</span> : null}
+                <span className="lc-a"><Act d={d} /></span>
+                <button className="lc-m" aria-label={t("lists.more")} onClick={(e) => { e.stopPropagation(); moreMenu(e.currentTarget, d.id, tx); }}><Icon n="more" /></button>
               </div>
-              <div>
-                <div className="row" style={{ gap: 14 }}><SetupCell d={d} /><LiveCell d={d} /></div>
-                <div className="small muted" style={{ marginTop: 6 }}>{r.ready ? tx(nextText(d)) : t("lists.nextMsg", { msg: tx(r.first.st.msg) })}</div>
-              </div>
-              <div className="row" style={{ justifyContent: "flex-end" }}>
-                <Act d={d} />
-                <button className="btn sm icon ghost" aria-label={t("lists.more")} onClick={(e) => { e.stopPropagation(); moreMenu(e.currentTarget, d.id, tx); }}><Icon n="more" /></button>
-              </div>
+              <button className="lc-n" title={d.name} onClick={stop(() => runAct(`qv:${d.id}`))}>{d.name}</button>
+              <span className="lc-s">{d.platform ? <PlatMark name={d.platform} size={13} /> : null}<span className={`num${missed(d) ? " pl-late" : ""}`}>{tc === "—" ? t("lists.noTimeYet") : tc}</span></span>
             </div>
           );
         })}

@@ -19,7 +19,6 @@ import { Select } from "../../components/select";
 import { openTimeline } from "../sections/timeline";
 import { ClipFrame, ClipTag, ProdImg } from "./art";
 import { openClipBind } from "./clip-bind";
-import { OwnCard, pitchOn } from "../home/own-host";
 import { Room } from "../create/room";
 import { go } from "../../lib/router";
 
@@ -86,7 +85,8 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
   const add = <button key="add" className="btn sm ghost b6-add" onClick={() => runAct("trainAvatar")}><Icon n="plus" />{t("builder.av.fromVideo")}</button>;
   // 每组默认两行（4 列 8 个，宽屏 5 列 10 个），多了点「全部」展开；筛选时全部列出，没有结果的组不出
   const group = (k: string, title: string, l: Host[], lead?: ReactNode) => {
-    if (filt && !l.length) return null;
+    // 还没有自己的主播时不在这里推：先用通用主播开起来，商品要拿着、穿着讲时再引导（商品步「讲解画面」）
+    if (!l.length && (filt || k === "mine")) return null;
     const n = l.length, more = !filt && n > LIM, open = filt || !!A.all[k];
     let items = l;
     const i = l.findIndex((x) => x.id === d.host);
@@ -95,10 +95,9 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
       <section className="b6-sec" id={"b6-" + k}>
         <div className="s3-grp"><b className="h-card">{title}</b><span className="b6-n num">{l.length}</span><span className="grow" />
           {more && <button className={`b6-more ${n <= LIM + 2 ? "upto12" : ""}`} aria-expanded={open} onClick={() => { A.all[k] = !open; render(); }}>{open ? t("builder.av.less") : t("builder.av.allN", { n: l.length })}<Icon n="chev" /></button>}
-          {!filt && !(k === "mine" && !l.length && pitchOn("host")) ? lead : null}
+          {!filt ? lead : null}
         </div>
-        {k === "mine" && !filt && !l.length && pitchOn("host") ? <OwnCard spot="host" />
-          : l.length ? <div className={`b6-grid ${more && !open ? "clamp" : ""}`}>{items.map(tile)}</div> : null}
+        {l.length ? <div className={`b6-grid ${more && !open ? "clamp" : ""}`}>{items.map(tile)}</div> : null}
       </section>
     );
   };
@@ -130,7 +129,7 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
         </div>
         <aside className="card insp b6-insp">
           <div className={`b6-stage b6-room${talk ? " on" : ""}`}>
-            <div className="b6-phn" key={h.id + scn}>
+            <div className="b6-phn" key={h.id + scn} data-room="hero">
               <Room id={scn} fmt="p" host={h.img ? h.id : null} />
               {h.img ? <span className="b6-sub" data-no-i18n="1">{line}</span> : <div className="avph" data-train=""><Icon n="clock" /><span>{t("builder.av.training", { n: h.progress ?? 0 })}</span></div>}
             </div>

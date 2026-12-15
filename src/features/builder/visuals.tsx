@@ -25,7 +25,6 @@ import { Sw } from "../sections/ui";
 import { Select } from "../../components/select";
 import type { Draft } from "../../lib/types";
 import { openClipBind } from "./clip-bind";
-import { OwnVisHint } from "../home/own-host";
 
 export const TPL = ["kitchen", "cozy", "sage", "slate", "rose", "holiday"].filter((x) => SCENES2[x]);
 /** 实景主播：第一格是视频里的背景，其余场景锁住；绿幕主播和公共主播随便换 */
@@ -190,7 +189,6 @@ export function VisualsSection({ d }: { d: BD }) {
                   <label>{t("studio.template")}</label>
                   <TplGrid d={d} />
                   {bgLocked(d) ? null : <button className="s4-lnk" onClick={() => openLib("bg")}><Icon n="image" />{t("studio.moreBg")}<Icon n="chev" /></button>}
-                  <OwnVisHint d={d} />
                 </div>
                 <div className="field"><label>{t("studio.productCard")}</label><Seg k="vcard" opts={[["Bottom", t("studio.bottom")], ["Side", t("studio.side")], ["Hidden", t("studio.hidden")]]} val={pos} on={setCard} />
                   {pos !== "Hidden" && <div className="s4-csr"><span className="small muted">{t("studio.cardStyle")}</span><Seg k="vcs" opts={CARD_STYLES.map((k) => [k, t("studio.cs." + k)] as [string, ReactNode])} val={cardStyleOf(d)} on={setCardStyle} /></div>}

@@ -34,7 +34,6 @@
   "lastLive": "上次直播 {date}",
   "schedule": "定时开播",
   "orPreset": "或者从模板开始",
-  "fromPreset": "从模板开始",
   "dismiss": "关闭",
   "morning": "早上好，Alex",
   "afternoon": "下午好，Alex",
@@ -83,10 +82,11 @@
     "done": "完成",
     "reqOpens": "正在打开素材要求…",
     "moreTpl": "更多模板",
-    "moreN": "还有 {n} 个",
+    "moreN": "共 {n} 个",
     "trainingN": "训练中 {n}%",
     "waitTrain": "等你的主播练好",
-    "readySoon": "练好就能预览开播，到时会通知你"
+    "readySoon": "练好就能预览开播，到时会通知你",
+    "allTpl": "全部模板"
   },
   "yourContent": "你的直播内容",
   "allContent": "全部直播内容",
@@ -152,13 +152,6 @@
     "up": "上传视频",
     "hidden": "好的，这里不再提示",
     "mins": "{n} 分钟",
-    "prodT": "其中 {n} 件有 {name} 的真人讲解",
-    "prodD": "换成 {name}，讲到时就播真人片段，不用通用画面。",
-    "swap": "换成 {name}",
-    "need": "要一段 3 分钟以上的正脸直播视频",
-    "prodUpT": "讲到商品时，播你自己的讲解",
-    "prodUpD": "上传你讲过这些商品的直播视频，训练后按商品切好片段。",
-    "visT": "用你自己的直播间",
-    "visD": "上传一段直播视频，背景和动作照原样"
+    "need": "要一段 3 分钟以上的正脸直播视频"
   }
 }

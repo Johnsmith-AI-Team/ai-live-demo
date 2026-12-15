@@ -10,7 +10,8 @@ import { registerAction } from "../../lib/actions";
 import { PAIR, PRESETS, samplesOf, SCENES, SCRIPTS } from "../../lib/data";
 import { lb, m, type Msg, uiLocale, useTx } from "../../lib/i18n";
 import { isClone, openSt, plain, prodOf, secState, SECS, shopsOf as linkedShops, voiceOf } from "../../lib/model";
-import { closeOverlay, currentOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
+import { morph } from "../../lib/morph";
+import { closeOverlay, currentOverlay, dismissOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { applyPreset, blankDraft, hostOf, now, render, S, save, sceneOf, useApp } from "../../lib/store";
 import type { Draft, Platform, Script, Session, ShopOption } from "../../lib/types";
@@ -182,12 +183,12 @@ function Card({ it, sel }: { it: Item; sel: boolean }) {
 function Preview({ it }: { it: Item | undefined }) {
   const { t, label } = useTx();
   if (!it || it.kind === "blank") {
-    return <div className="cm-prev p"><Room id="blank" fmt="p" /><div className="cr-blank-msg"><b>{t("create.blankRoom")}</b><span>{t("create.blankPrev")}</span></div></div>;
+    return <div className="cm-prev p" data-room="hero"><Room id="blank" fmt="p" /><div className="cr-blank-msg"><b>{t("create.blankRoom")}</b><span>{t("create.blankPrev")}</span></div></div>;
   }
   const d = crDraftOf(it)!, pid = d.products[0], pr = pid ? prodOf(pid) : undefined, h = hostOf(d.host);
   const c0 = samplesOf(d.products)[0]!;
   return (
-    <div className="cm-prev p">
+    <div className="cm-prev p" data-room="hero">
       <Room id={d.scene} fmt="p" host={HOSTIMG[d.host || ""] ? d.host : null} />
       <div className="cm-top"><span className="cm-live">{t("create.live")}</span><span className="cm-view"><Icon n="eye" />1.2k</span></div>
       <div className="cm-ban">{label(d.banner || sceneOf(d.scene)?.banner || "")}</div>
@@ -297,7 +298,13 @@ function CreateModal() {
   useApp();
   const { t, label } = useTx();
   const grid = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => { if (resetScroll && grid.current) { grid.current.scrollTop = 0; resetScroll = false; } });
+  useLayoutEffect(() => {
+    const g = grid.current; if (!resetScroll || !g) return;
+    resetScroll = false; g.scrollTop = 0;
+    // 已经选好的那张要整张看得见（首页点了某个模板进来）
+    const c = g.querySelector(".cm-card.sel"), over = c ? c.getBoundingClientRect().bottom - g.getBoundingClientRect().bottom + 20 : 0;
+    if (over > 0) g.scrollTop = over;
+  });
   if (!CR) return null;
   const cr = CR;
   const items = crItems();
@@ -339,14 +346,14 @@ function CreateModal() {
   }
   return (
     <>
-      <div className="cm-h"><div className="row cr-hd"><h2>{t(cr.clone ? "create.cloneTitle" : "create.title")}</h2>{cr.clone ? <ClonePill id={cr.clone} /> : null}</div><button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div>
+      <div className="cm-h"><div className="row cr-hd"><h2>{t(cr.clone ? "create.cloneTitle" : "create.title")}</h2>{cr.clone ? <ClonePill id={cr.clone} /> : null}</div><button className="btn sm icon ghost" onClick={dismissOverlay} aria-label={t("common.close")}><Icon n="close" /></button></div>
       <div className="cms-body p">
         <div className="cms-mid b7-mid"><Picker /><div className="cr-grid b7-scroll" ref={grid}>{mid}</div></div>
         <div className="cma-right">
           <Preview it={sel} />
           <div className="cma-info"><Info it={sel} /></div>
           <Carry />
-          <div className="cma-cta"><button className="btn primary lg" onClick={crCreate}>{cta}<Icon n="chev" /></button></div>
+          <div className="cma-cta"><button className="btn primary lg" onClick={() => morph(crCreate)}>{cta}<Icon n="chev" /></button></div>
         </div>
       </div>
     </>
@@ -505,4 +512,4 @@ function crCreate() {
 
 registerAction("create", () => openCreate());
 registerAction("s2Reuse", (id) => { s2Date = null; s2Reset(); ensureSel(crItems()); crSel("d:" + id); });
-registerAction("crCreate", () => { if (CR) crCreate(); });
+registerAction("crCreate", () => { if (CR) morph(crCreate); });

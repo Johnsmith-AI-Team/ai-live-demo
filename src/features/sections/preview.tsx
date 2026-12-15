@@ -8,7 +8,8 @@ import { INTERACTION_MODES, samplesOf } from "../../lib/data";
 import { useTx } from "../../lib/i18n";
 import { customVis, prodOf, voiceOf } from "../../lib/model";
 import { runAct } from "../../lib/actions";
-import { closeOverlay, currentOverlay, onClose, openModal, redrawOverlay, toast } from "../../lib/overlay";
+import { hero, morphOpen } from "../../lib/morph";
+import { closeOverlay, currentOverlay, dismissOverlay, onClose, openModal, redrawOverlay, toast } from "../../lib/overlay";
 import { go, route, useRoute } from "../../lib/router";
 import { registerRoot } from "../../lib/slots";
 import { byId, repaint, useVersion } from "../../lib/store";
@@ -71,7 +72,7 @@ export function openPreview(d: Draft) {
   if (PV.did !== d.id) { PV.did = d.id; PV.pid = null; PV.cap = null; PV.log = []; PV.li = 0; }
   if (!PV.pid) PV.pid = pvQueue(d)[0] || d.products[0] || null;
   PV.mini = false; miniEmit();
-  openModal(() => <Pv />, "s6-pvm");
+  morphOpen(hero() || null, () => openModal(() => <Pv />, "s6-pvm"));
 }
 
 /* ---------- 手机画面（带安全区、最近两条评论、字幕淡入） ---------- */
@@ -124,7 +125,7 @@ function Pv() {
     <Fragment key={PV.draw}>
       <div className="modal-h">
         <div className="row" style={{ gap: 10 }}><h2 style={{ fontSize: 19 }}>{t("launch.pv.title")}</h2><span className="s6-free"><Icon n="check" />{t("launch.pv.free")}</span></div>
-        <div className="row" style={{ gap: 6 }}><button className="btn sm ghost" onClick={() => { PV.mini = true; closeOverlay(); miniEmit(); }}><Icon n="pip" />{t("launch.pv.popOut")}</button><button className="btn sm icon ghost" aria-label={t("common.close")} onClick={() => closeOverlay()}><Icon n="close" /></button></div>
+        <div className="row" style={{ gap: 6 }}><button className="btn sm ghost" onClick={() => { PV.mini = true; closeOverlay(); miniEmit(); }}><Icon n="pip" />{t("launch.pv.popOut")}</button><button className="btn sm icon ghost" aria-label={t("common.close")} onClick={dismissOverlay}><Icon n="close" /></button></div>
       </div>
       <div className="s6-pv">
         <section className="s6-stage">

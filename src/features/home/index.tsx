@@ -6,13 +6,12 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { Icon } from "../../components/icon";
 import { Plat } from "../../components/plat";
-import { PRESETS } from "../../lib/data";
 import { registerAction, runAct } from "../../lib/actions";
 import { m, uiLocale, useTx } from "../../lib/i18n";
-import { failedAt, firstStep, readiness, secState, voiceOf } from "../../lib/model";
+import { failedAt, firstStep, readiness, secState } from "../../lib/model";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
 import { go } from "../../lib/router";
-import { byId, hostOf, hostPic, now, ownHosts, render, S, save, useApp } from "../../lib/store";
+import { hostOf, hostPic, now, ownHosts, render, S, save, useApp } from "../../lib/store";
 import { publicHosts } from "../builder/data";
 import type { Draft, Session } from "../../lib/types";
 import { Shell } from "../shell/shell";
@@ -20,6 +19,8 @@ import { homeNeeds, type NeedRow } from "./needs";
 import { missed } from "../lists/shared";
 import { endMins } from "../shell/clock";
 import { Room } from "../create/room";
+import { CountUp } from "../../lib/count-up";
+import { Tpls } from "./tpls";
 
 registerAction("report", (k) => { const [id, i] = k.split(":"); go(`#/result/${id}/${i}`); });
 registerAction("goal", (g) => { S.goal = g; S.dismissedGuide = false; save(); go("#/home"); render(); });
@@ -103,8 +104,8 @@ function LiveHero({ d }: { d: Draft }) {
   const live = d.live === "live", mn = endMins(d), tn = now(), st0 = d.liveStart || tn;
   const pf = d.platform === "TikTok" ? "TikTok Shop" : d.platform || "";
   return (
-    <section className={`hh-live ${live ? "" : "prep"}`}>
-      <div className="hh-lv-img">{hostPic(d.host) ? <img src={hostPic(d.host)!} alt="" /> : null}<span className="hh-lv-b"><i />{live ? t("home.liveNow") : t("home.hh.starting")}</span></div>
+    <section className={`hh-live ${live ? "" : "prep"}`} data-roomcard="">
+      <div className="lr" data-room="card"><Room id={d.scene || "blank"} fmt="p" host={d.host} /><span className="hh-lv-b"><i />{live ? t("home.liveNow") : t("home.hh.starting")}</span></div>
       <div className="grow hh-lv-m">
         <span className="eyebrow" data-no-i18n="1">{[pf, d.shop].filter(Boolean).join(" · ")}</span>
         <b className="hh-lv-t" data-no-i18n="1">{d.name}</b>
@@ -119,21 +120,22 @@ function LiveHero({ d }: { d: Draft }) {
 type Sx = Session & { d: Draft; key: string };
 function LastLive({ s, first }: { s: Sx; first: boolean }) {
   const { t } = useTx();
-  const kpi: Array<[string, string]> = [
-    [t("home.hh.viewers"), s.viewers.toLocaleString(uiLocale())], [t("home.hh.comments"), String(s.comments)],
-    [t("home.hh.answered"), s.comments ? `${Math.round((s.answered / s.comments) * 100)}%` : "—"], [t("home.hh.orders"), String(s.orders)], [t("home.hh.sales"), s.sales ? money0(s.sales) : "—"],
+  const int = (n: number) => Math.round(n).toLocaleString(uiLocale());
+  const kpi: Array<[string, number | null, (n: number) => string]> = [
+    [t("home.hh.viewers"), s.viewers, int], [t("home.hh.comments"), s.comments, int],
+    [t("home.hh.answered"), s.comments ? (s.answered / s.comments) * 100 : null, (n) => `${Math.round(n)}%`], [t("home.hh.orders"), s.orders, int], [t("home.hh.sales"), s.sales || null, money0],
   ];
   const hide = () => { S.lastSeen = s.key; if (first) S.s1GradSeen = true; save(); render(); };
   const pf = s.d.platform === "TikTok" ? "TikTok Shop" : s.d.platform;
   return (
-    <section className="card hh-last">
+    <section className="card hh-last" data-roomcard="">
       <div className="hh-last-h">
-        <Thumb cls="thumb-sm" img={hostPic(s.host || s.d.host)} />
+        <span className="lr" data-room="card"><Room id={s.d.scene || "blank"} fmt="p" host={s.host || s.d.host} /></span>
         <div className="grow hh-lv-m"><span className="eyebrow">{t(first ? "home.firstDone" : "home.hh.lastEnded")}</span><b className="hh-lv-t" data-no-i18n="1">{s.d.name}</b>
           <span className="small muted">{[fmtMD(s.start), t("home.hh.mins", { n: s.mins }), pf].filter(Boolean).join(" · ")}</span></div>
         <button className="he-x" aria-label={t("home.dismiss")} onClick={hide}><Icon n="close" /></button>
       </div>
-      <div className="hh-kpi">{kpi.map(([k, v]) => <div key={k}><span>{k}</span><b className="num">{v}</b></div>)}</div>
+      <div className="hh-kpi">{kpi.map(([k, v, f]) => <div key={k}><span>{k}</span><b className="num">{v == null ? "—" : <CountUp v={v} f={f} />}</b></div>)}</div>
       <div className="hh-last-f">
         <span className="grow" />
         <button className="btn" onClick={act(`s2Reuse:${s.d.id}`)}>{t("home.hh.again")}</button>
@@ -143,10 +145,10 @@ function LastLive({ s, first }: { s: Sx; first: boolean }) {
   );
 }
 
-const WEEK_MAX = 5, RES_MAX = 4;
+const WEEK_MAX = 5, RES_MAX = 6;
 function ReturningHome() {
   const st = useApp();
-  const { t, label } = useTx();
+  const { t } = useTx();
   const tn = now();
   const fmtD = (ms: number) => (new Date(ms).toDateString() === new Date(tn).toDateString() ? t("home.today") : new Date(ms).toLocaleDateString(uiLocale(), { weekday: "short" }));
   const all = agenda();
@@ -223,15 +225,11 @@ function ReturningHome() {
   </> : null;
   const quick = (
     <section className="card">
-      <div className="card-h"><h2 className="h-sec">{t("home.planNext")}</h2></div>
+      <div className="card-h"><h2 className="h-sec">{t("home.planNext")}</h2><button className="link small" onClick={act("create")}>{t("home.g.allTpl")}</button></div>
       <div className="card-b">
         {againRows}
-        <span className="eyebrow">{t(again.length ? "home.orPreset" : "home.fromPreset")}</span>
-        <div className="hc-quick" style={{ marginTop: 10 }}>
-          {["kitchen", "tech", "beauty"].map((id) => { const p = byId(PRESETS, id)!, h = hostOf(p.host)!; return (
-            <button className="hc-preset" key={id} onClick={act("create")}><div className="img"><img src={h.img!} alt="" /></div><b>{p.name}</b><span className="small muted">{`${h.name} · ${label(voiceOf(p.voice)!.name)}`}</span></button>
-          ); })}
-        </div>
+        {again.length ? <span className="eyebrow">{t("home.orPreset")}</span> : null}
+        <Tpls n={3} more={false} />
       </div>
     </section>
   );
@@ -273,27 +271,6 @@ function ReturningHome() {
 const firstDraft = () => S.drafts.filter((d) => d.live !== "live" && d.live !== "ended").sort((a, b) => b.updated - a.updated)[0];
 
 const GOAL_IC: Record<string, string> = { quick: "video", clone: "film", assets: "user" };
-/** 新手第一步：直接挑一个热门模板；最后一格是其余模板叠成一摞，悬停散开，点开看全部 */
-const TOP = ["kitchen", "tech", "beauty"];
-function Tpls() {
-  const { t, label } = useTx();
-  const l = TOP.map((id) => byId(PRESETS, id)!), rest = PRESETS.filter((p) => !TOP.includes(p.id));
-  return (
-    <div className="hg-tpls">
-      {l.map((p, i) => (
-        <button key={p.id} className="hg-tpl" style={{ ["--k" as string]: i }} onClick={act(`tpl:${p.id}`)}>
-          <span className="hg-tpl-i"><Room id={p.scene} fmt="p" host={p.host} /></span>
-          <span className="hg-tpl-t"><b>{label(p.name)}</b><span>{label(p.theme)}</span></span>
-        </button>
-      ))}
-      <button className="hg-tpl more" style={{ ["--k" as string]: 3 }} onClick={act("create")}>
-        <span className="hg-tpl-i"><span className="hg-fan" aria-hidden="true">{rest.slice(0, 3).map((p, i) => <span key={p.id} className="hg-fan-c" style={{ ["--i" as string]: i - 1 }}><Room id={p.scene} fmt="p" host={p.host} /></span>)}</span></span>
-        <span className="hg-tpl-t"><b>{t("home.g.moreTpl")}</b><span>{t("home.g.moreN", { n: rest.length })}</span></span>
-      </button>
-    </div>
-  );
-}
-
 function GuideCard() {
   const st = useApp();
   const { t, tx } = useTx();
@@ -302,7 +279,8 @@ function GuideCard() {
   const g1 = d
     ? { id: "quick", t: t("home.g.continueFirst"), s: r!.ready ? t("home.g.readyToGo", { name: d.name }) : t("home.g.itemsLeft", { name: d.name, n: r!.total - r!.done }) }
     : { id: "quick", t: t("home.g.startFirst"), s: t("home.g.startFirstSub") };
-  const goals = [g1, { id: "clone", t: t("home.g.recreate"), s: "" }, { id: "assets", t: t("home.g.assetsFirst"), s: "" }];
+  // 新客只有一条主线：用通用主播开第一场。自己的主播等商品要拿着、穿着讲时再引导；已经开始训练的才多一条
+  const goals = [g1, ...(st.trainStarted ? [{ id: "clone", t: t("home.g.recreate"), s: "" }] : [])];
   type Task = { t: string; s?: ReactNode; dyn?: boolean; done: boolean; act: string; btn?: string; wait?: number };
   const next = d && r!.first ? tx(r!.first.st.msg) : "";
   const trained = !!st.trainStarted || st.kind === "returning";
@@ -347,13 +325,13 @@ function GuideCard() {
         <button className="btn sm ghost" onClick={act("s1HideGuide")}>{t("home.hide")}</button>
       </div>
       <div className="card-b">
-        <div className="goal-tabs hg-goals">
+        {goals.length > 1 ? <div className="goal-tabs hg-goals">
           {goals.map((g, i) => (
             <button key={g.id} className={`goal hg-goal ${i === 0 && d ? "s1-cont" : ""}`} aria-pressed={goal === g.id} onClick={act(`goal:${g.id}`)}>
               <span className="hg-gi"><Icon n={GOAL_IC[g.id]!} /></span><span className="hg-gt"><b>{g.t}</b>{i === 0 && d ? <span>{g.s}</span> : null}</span>
             </button>
           ))}
-        </div>
+        </div> : null}
         <div className="tasks hg-tasks" key={goal}>
           {tasks.map((x, i) => (
             <div key={i} className={`task hg-task ${x.done ? "done" : ""} ${i === cur ? "current" : ""}`}>
