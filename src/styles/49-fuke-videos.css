@@ -352,7 +352,7 @@
   top: 0;
   width: 290%;
   height: auto;
-  transform: translate(-50%, -25%);
+  transform: translate(-50%, -33%);
 }
 
 .fk-av.pic.none {
@@ -527,4 +527,10 @@
 
 .fk-avc-s {
   padding-left: 2px;
+}
+
+.fk-menu button:has(.fk-mi.big) {
+  height: auto;
+  min-height: 56px;
+  padding-block: 8px;
 }
