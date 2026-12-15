@@ -350,6 +350,11 @@
     "upLoose": "Uploading. Add a product to it to use it in lives.",
     "readyN": "{n, plural, one {# video is ready} other {# videos are ready}}",
     "sentN": "{n, plural, one {# video} other {# videos}} sent for training",
-    "deleted": "Deleted {name}"
+    "deleted": "Deleted {name}",
+    "byAvatar": "Footage by avatar",
+    "sortNote": "Most footage first",
+    "popT": "Host footage for this product",
+    "popGs": "{n} green screen",
+    "popKept": "{n} bg kept"
   }
 }

@@ -10,7 +10,6 @@
    创建直播里的片段抽屉（主播和声音 → 管理、商品表 真人讲解）这一轮不动。 */
 import { type CSSProperties, useEffect } from "react";
 import { Icon } from "../../components/icon";
-import { Select } from "../../components/select";
 import { registerAction, runAct } from "../../lib/actions";
 import { PRODUCTS } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
@@ -20,6 +19,8 @@ import { go } from "../../lib/router";
 import { blankDraft, hostBg, hostOf, ownHosts, render, S, save, trainPct, useApp } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { ClipThumb } from "../builder/art";
+import { HOSTIMG, Room } from "../create/room";
+import { Select } from "../../components/select";
 import { Shell } from "../shell/shell";
 import { DropPick, ProdImg, Removed } from "./common";
 import { undoToast } from "./kb-ui";
@@ -75,7 +76,7 @@ export function videosHref(o: { tab?: "general"; avatar?: string | null; product
 registerAction("fkVideos", (arg) => { const [avatar, product] = (arg || "").split("|"); go(videosHref({ avatar: avatar || null, product: product || null })); });
 
 /* 页内状态：搜索、只看要处理 / 未关联、展开的未关联 */
-const V = { q: "", f: "all" as "all" | "todo" | "unlinked", more: {} as Record<string, boolean> };
+const V = { q: "", f: "all" as "all" | "todo" | "unlinked", more: {} as Record<string, boolean>, shut: {} as Record<string, boolean> };
 
 /* ---------- 模拟进度：上传 → 训练 → 可以使用 ---------- */
 let pumpT: ReturnType<typeof setInterval> | null = null;
@@ -113,12 +114,17 @@ function linkMenu(el: Element, c: Clip) {
 
 /* ---------- 小部件 ---------- */
 const HUES = ["rgb(59 79 216)", "rgb(196 98 45)", "rgb(31 128 120)", "rgb(150 70 160)", "rgb(90 110 40)"];
-/** 主播小头像：自己的主播图都是剪影，用首字母 + 固定颜色区分 */
+/** 主播小头像：用主播形象本身（场景里的人，裁成圆形看头肩）；还没形象的显示占位 */
 export function AvBadge({ h, size = 26 }: { h: Host; size?: number }) {
   const { label } = useTx();
   const i = Math.max(0, fkHosts().findIndex((x) => x.id === h.id));
   const name = label(h.name);
-  return <span className="fk-av" title={name} style={{ "--h": HUES[i % HUES.length], width: size, height: size, fontSize: Math.round(size * 0.44) } as CSSProperties}>{name.trim()[0]?.toUpperCase() || "?"}</span>;
+  const has = !!(HOSTIMG[h.id] || (h as { img?: string | null }).img);
+  return (
+    <span className={`fk-av pic ${has ? "" : "none"}`} title={name} style={{ "--h": HUES[i % HUES.length], width: size, height: size } as CSSProperties}>
+      {has ? <Room id={hostBg(h.id) === "real" ? "own" : "kitchen"} fmt="p" host={h.id} /> : <Icon n="user" />}
+    </span>
+  );
 }
 const thumbDraft = new Map<string, Draft>();
 function tdOf(hid: string): Draft {
@@ -186,13 +192,14 @@ function HostGroup({ h, pf }: { h: Host; pf: string | null }) {
   const tr = h.status !== undefined && h.status !== "Ready";
   if (!rows.length && (pf || k || V.f !== "all")) return null;
   return (
-    <section className="fk-g">
+    <section className={`fk-g ${V.shut[h.id] ? "shut" : ""}`} id={"fkg-" + h.id}>
       <div className="fk-gh">
-        <AvBadge h={h} size={34} />
+        <button className="btn xs icon ghost fk-gx" aria-expanded={!V.shut[h.id]} aria-label={label(h.name)} onClick={() => { V.shut[h.id] = !V.shut[h.id]; render(); }}><Icon n="chevd" /></button>
+        <AvBadge h={h} size={40} />
         <div className="grow"><b>{label(h.name)}</b><span>{t("library.videos.gSub", { n: all.length, p: nProds, r: ready })}{tr ? <span className="fk-tr">{" · " + t("library.videos.hostTraining", { n: h.id === "you" ? trainPct() : h.progress ?? 0 })}</span> : null}</span></div>
         <button className="btn sm" onClick={() => openUpload({ kind: "product", hid: h.id, pid: pf })}><Icon n="upload" />{t("library.videos.uploadHere")}</button>
       </div>
-      {rows.length ? (
+      {V.shut[h.id] ? null : rows.length ? (
         <div className="table-wrap fk-tw"><table className="table fk-t">
           <thead><tr><th>{t("library.videos.col.video")}</th><th>{t("library.videos.col.product")}</th><th>{t("library.videos.col.ai")}</th><th>{t("library.videos.col.status")}</th><th aria-hidden="true" /></tr></thead>
           <tbody>
@@ -294,12 +301,15 @@ export function VideosPage({ tab }: { tab?: string }) {
   const q = qs(), af = q.get("avatar"), pf = general ? null : q.get("product");
   const all = fkHosts();
   const hosts = af ? all.filter((h) => h.id === af) : all;
-  const pfP = pf ? prodOf(pf) : undefined, afH = af ? all.find((h) => h.id === af) : undefined;
+  const pfP = pf ? prodOf(pf) : undefined;
   useEffect(() => { if (all.some((h) => [...clipsFor(h.id), ...(gen()[h.id] || [])].some((c) => c.auto || c.st === "uploading"))) pump(); });
   // 数字跟着主播筛选走
   const pv = hosts.flatMap((h) => prodVids(h.id));
   const pvh = hosts.flatMap((h) => prodVids(h.id).map((c) => stOf(c, h.id)));
   const cnt = { all: pv.length, todo: pvh.filter((x) => x !== "ready").length, unlinked: pv.filter((c) => !prodsOf(c).length && stOf(c) !== "uploading").length };
+  // 主播多的时候：按视频数从多到少排，最常用的在前
+  const nOf = (hs: Host[]) => hs.reduce((a, h) => a + (general ? genVids(h.id).length : prodVids(h.id).length), 0);
+  const sorted = [...all].sort((a, b) => nOf([b]) - nOf([a]));
   const href = (o: { avatar?: string | null; product?: string | null }) => videosHref({ tab: general ? "general" : undefined, avatar: "avatar" in o ? o.avatar : af, product: "product" in o ? o.product : pf });
   return (
     <Shell active="avatars" sub="videos">
@@ -316,19 +326,32 @@ export function VideosPage({ tab }: { tab?: string }) {
           </div>
           <p className="small muted">{t(general ? "library.videos.genAbout" : "library.videos.prodAbout")}</p>
         </div>
-        <div className="kn-bar fk-bar">
+        <div className="fk-tools">
           <label className="search kn-q"><Icon n="search" /><input className="input" value={V.q} onChange={(e) => { V.q = e.target.value; render(); }} placeholder={t(general ? "library.videos.searchGen" : "library.videos.search")} /></label>
-          <Select className="fk-hsel" value={af || ""} onChange={(v) => go(href({ avatar: v || null }))} options={[{ v: "", l: t("library.videos.allAvatars") }, ...all.map((h) => ({ v: h.id, l: label(h.name) }))]} />
           {!general ? (
             <div className="seg kn-seg">
               {(["all", "todo", "unlinked"] as const).map((x) => <button key={x} aria-pressed={V.f === x} onClick={() => { V.f = x; render(); }}>{t("library.videos.f." + x)}<em className="num">{cnt[x]}</em></button>)}
             </div>
           ) : null}
         </div>
-        {afH || pfP ? (
+        {all.length > 1 ? (
+          <div className="fk-avs" role="tablist" aria-label={t("library.videos.byAvatar")}>
+            <button role="tab" aria-selected={!af} className={`fk-avc all ${!af ? "on" : ""}`} onClick={() => go(href({ avatar: null }))}><span className="fk-stack fk-avc-s">{sorted.slice(0, 3).map((h) => <AvBadge key={h.id} h={h} size={24} />)}</span><span className="fk-avc-t"><b>{t("library.videos.allAvatars")}</b><i className="num">{t("library.videos.nVids", { n: nOf(all) })}</i></span></button>
+            {sorted.map((h) => {
+              const tr = h.status !== undefined && h.status !== "Ready";
+              return (
+                <button key={h.id} role="tab" aria-selected={af === h.id} className={`fk-avc ${af === h.id ? "on" : ""}`} onClick={() => go(href({ avatar: af === h.id ? null : h.id }))}>
+                  <AvBadge h={h} size={32} />
+                  <span className="fk-avc-t"><b>{label(h.name)}</b><i className="num">{tr ? <span className="fk-tr">{t("library.videos.hostTraining", { n: h.id === "you" ? trainPct() : h.progress ?? 0 })}</span> : t("library.videos.nVids", { n: nOf([h]) })}</i></span>
+                </button>
+              );
+            })}
+            <span className="fk-avs-n small muted">{t("library.videos.sortNote")}</span>
+          </div>
+        ) : null}
+        {pfP ? (
           <div className="fk-chips">
             <span className="small muted">{t("library.videos.showing")}</span>
-            {afH ? <span className="fk-chip"><AvBadge h={afH} size={18} />{label(afH.name)}<button aria-label={t("library.videos.clearF")} onClick={() => go(href({ avatar: null }))}><Icon n="close" /></button></span> : null}
             {pfP ? <span className="fk-chip"><ProdImg p={pfP} cls="fk-chi" /><span data-no-i18n="1">{pfP.name}</span><button aria-label={t("library.videos.clearF")} onClick={() => go(href({ product: null }))}><Icon n="close" /></button></span> : null}
           </div>
         ) : null}
@@ -336,7 +359,7 @@ export function VideosPage({ tab }: { tab?: string }) {
           <div className="table-wrap"><div className="empty"><Icon n="film" /><h3 className="h-sec">{t("library.videos.emptyT")}</h3><p className="muted">{t("library.videos.emptyB")}</p><button className="btn primary" onClick={() => runAct("trainAvatar")}>{t("library.looks.createCustom")}</button></div></div>
         ) : general ? <GeneralList hosts={hosts} /> : (
           <>
-            {hosts.map((h) => <HostGroup key={h.id} h={h} pf={pf} />)}
+            {(af ? hosts : sorted).map((h) => <HostGroup key={h.id} h={h} pf={pf} />)}
             {hosts.every((h) => !prodVids(h.id).some((c) => (!pf || prodsOf(c).includes(pf)))) ? <p className="fk-none">{t("library.videos.noMatch")}</p> : null}
           </>
         )}
@@ -364,19 +387,33 @@ export function ProdVidCell({ pid }: { pid: string }) {
   const l = vidsOfProduct(pid);
   if (!l.length) return <span className="faint">—</span>;
   const n = l.reduce((a, x) => a + x.n, 0);
+  // 一位主播也弹同一个小窗：先看清是谁的、几段、能不能换背景，再决定去不去列表（以前一位主播会直接跳走，看起来像点不了）
   const open = (e: { currentTarget: Element; stopPropagation: () => void }) => {
     e.stopPropagation();
-    if (l.length === 1) { go(videosHref({ avatar: l[0]!.h.id, product: pid })); return; }
     openMenu(e.currentTarget, [
-      ...l.map(({ h, n: k }) => ({ label: <span className="fk-mi"><AvBadge h={h} size={22} /><span className="grow">{label(h.name)}</span><i className="num">{t("library.videos.nVids", { n: k })}</i></span>, on: () => go(videosHref({ avatar: h.id, product: pid })) })),
+      { label: <span className="fk-mh">{t("library.videos.popT", { n })}</span>, on: () => {}, disabled: true },
+      ...l.map(({ h, n: k }) => {
+        const cs = prodVids(h.id).filter((c) => c.st !== "uploading" && prodsOf(c).includes(pid));
+        const g = cs.filter((c) => greenOf(h.id, c)).length, kept = cs.length - g;
+        return { label: (
+          <span className="fk-mi big"><AvBadge h={h} size={32} />
+            <span className="grow"><b>{label(h.name)}</b>
+              <span className="fk-mis">
+                <i className="num">{t("library.videos.nVids", { n: k })}{cs[0] ? ` · ${cs.map((c) => c.dur).join(", ")}` : ""}</i>
+                {g ? <span className="fk-lk partial"><Icon n="layers" />{t("library.videos.popGs", { n: g })}</span> : null}
+                {kept ? <span className="fk-lk locked"><Icon n="lock" />{t("library.videos.popKept", { n: kept })}</span> : null}
+              </span>
+            </span><Icon n="chev" /></span>
+        ), on: () => go(videosHref({ avatar: h.id, product: pid })) };
+      }),
       "-" as const,
       { label: <span className="fk-mi"><Icon n="film" /><span className="grow">{t("library.videos.seeAll")}</span></span>, on: () => go(videosHref({ product: pid })) },
     ], { start: true, cls: "fk-menu" });
   };
   return (
-    <button className="fk-pv" onClick={open} title={l.map(({ h, n: k }) => `${label(h.name)} · ${k}`).join("\n")}>
+    <button className="fk-pv" onClick={open} aria-haspopup="menu">
       <span className="fk-stack">{l.slice(0, 3).map(({ h }) => <AvBadge key={h.id} h={h} size={22} />)}</span>
-      <span className="num">{t("library.videos.nVids", { n })}</span>
+      <span className="num">{t("library.videos.nVids", { n })}</span><Icon n="chevd" />
     </button>
   );
 }

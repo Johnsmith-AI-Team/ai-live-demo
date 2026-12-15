@@ -350,6 +350,11 @@
     "upLoose": "正在上传。关联商品后开播才能用上",
     "readyN": "{n} 个视频可以使用了",
     "sentN": "{n} 个视频已提交训练",
-    "deleted": "已删除 {name}"
+    "deleted": "已删除 {name}",
+    "byAvatar": "按主播看",
+    "sortNote": "素材多的排前面",
+    "popT": "这件商品的真人讲解",
+    "popGs": "{n} 段绿幕",
+    "popKept": "{n} 段原背景"
   }
 }
