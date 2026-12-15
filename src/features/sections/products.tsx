@@ -342,7 +342,7 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
       <button key={x} className={`sl ${x === pid ? "on" : ""}${sx && !sx.enabled ? " off" : ""}`} onClick={() => { UI.sel = x; render(); }}>
         <span className="pnum num">{d.products.indexOf(x) + 1}</span><Thumb p={q} />
         <span className="grow s5-slt"><b data-no-i18n="1">{q.name}</b>
-          <span className="s5-slm">{ok ? <span className="num">{w ? t("scripts.aboutSec", { n: Math.max(1, Math.round(w / 2.6)) }) : "—"}</span> : <ChipFor d={d} pid={x} />}{cvs.includes(x) ? <i className="s5-vmk" title={t("scripts.visCustomTip")}><Icon n="layers" />{t("scripts.custom")}</i> : null}{fkOf(d, x) ? <i className="s5-vmk fk-slm"><Icon n="film" />{t("fk.sc.uses")}</i> : null}</span>
+          <span className="s5-slm">{ok ? <span className="num">{w ? t("scripts.aboutSec", { n: Math.max(1, Math.round(w / 2.6)) }) : "—"}</span> : <ChipFor d={d} pid={x} />}{cvs.includes(x) ? <i className="s5-vmk" title={t("scripts.visCustomTip")}><Icon n="layers" />{t("scripts.custom")}</i> : null}{fkOf(d, x) ? <i className="s5-vmk fk-slm"><Icon n="film" />{t("fk.sc.tag")}</i> : null}</span>
         </span>
       </button>
     );

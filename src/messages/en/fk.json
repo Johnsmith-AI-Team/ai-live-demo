@@ -47,7 +47,8 @@
     "footage": "Footage",
     "fitAria": "Script length against footage length",
     "fits": "Fits the footage. AI re-syncs the mouth only where you change words.",
-    "over": "Runs {n}s past the footage. The video loops from the start to cover it, so trim the script or switch to a longer video."
+    "over": "Runs {n}s past the footage. The video loops from the start to cover it, so trim the script or switch to a longer video.",
+    "tag": "Replica"
   },
   "room": {
     "railN": "{n, plural, one {1 replica product to check} other {# replica products to check}}",

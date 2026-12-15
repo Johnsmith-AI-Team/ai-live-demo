@@ -141,7 +141,7 @@ export function ScriptFit({ d, pid, onRestore, onAi }: { d: Draft; pid: string; 
     { on2: v === "live", on: () => setVoice(d, pid, "live"), label: <span className="fk-vm"><span className="fk-aii"><Icon n="volume" /></span><span className="grow"><b>{label(lv?.name || "")}</b><i>{t("fk.sc.liveVoiceSub")}</i></span>{v === "live" ? <Icon n="check" /> : null}</span> },
   ], { start: true, cls: "fk-vmenu" });
   return (
-    <div className={`fk-sf ${over > 1 ? "warn" : ""}`}>
+    <div className={`fk-sf ${over > 0 ? "warn" : ""}`}>
       <div className="fk-sfh">
         <span className="fk-sft"><Icon n="film" />{t("fk.sc.uses")}<b data-no-i18n="1">{bare(c.name)}</b></span>
         <span className="grow" />
@@ -150,10 +150,10 @@ export function ScriptFit({ d, pid, onRestore, onAi }: { d: Draft; pid: string; 
         <button className="fk-vb" onClick={(e) => vMenu(e.currentTarget)}><Icon n={v === "orig" ? "mic" : "volume"} /><span>{vName}</span><Icon n="chevd" /></button>
       </div>
       <div className="fk-bars" aria-label={t("fk.sc.fitAria")}>
-        <div className="fk-bar"><span>{t("fk.sc.script")}</span><i><b className={over > 1 ? "over" : ""} style={{ width: pct + "%" }} /></i><em className="num">{`${sec}s`}</em></div>
+        <div className="fk-bar"><span>{t("fk.sc.script")}</span><i><b className={over > 0 ? "over" : ""} style={{ width: pct + "%" }} /></i><em className="num">{`${sec}s`}</em></div>
         <div className="fk-bar"><span>{t("fk.sc.footage")}</span><i><b className="clip" style={{ width: cpct + "%" }} /></i><em className="num">{`${clip}s`}</em></div>
       </div>
-      <p className="fk-sfn">{over > 1 ? <><Icon n="alert" />{t("fk.sc.over", { n: over })}</> : <><Icon n="check" />{t("fk.sc.fits")}</>}</p>
+      <p className="fk-sfn">{over > 0 ? <><Icon n="alert" />{t("fk.sc.over", { n: over })}</> : <><Icon n="check" />{t("fk.sc.fits")}</>}</p>
     </div>
   );
 }
