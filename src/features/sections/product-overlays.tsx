@@ -16,6 +16,7 @@ import { openClipBind } from "../builder/clip-bind";
 import { BREAKS } from "../builder/art";
 import { runAct } from "../../lib/actions";
 import { clipOfP, clipSay, cur, draftScript, FIX, fixWord, isLocal, newLocal, reduceM, score, setText, shopProds, SRC_LABEL, st, UI } from "./core";
+import { checkNew, commitNew, focusNeed, ManualPane, myOwn, pending, PN, QuickPane, resetNew } from "./prod-new";
 import { commitEd, ED, edEl } from "./products";
 import { Chip, CloseX, PImg, Sw } from "./ui";
 import { qaOf } from "./interact";
@@ -35,7 +36,6 @@ const SRCS: Array<[string, string, string, number]> = [["quick", "quick", "plus"
 const XL = [{ name: "Stoneware mug 350 ml", sku: "JH-1042", price: 24 }, { name: "Bamboo bread board", sku: "JH-1560", price: 31 }, { name: "Linen apron · Sage", sku: "JH-1225", price: 34 }, { name: "Glass carafe", sku: "JH-1571", price: 0, err: "Price is missing" }];
 const shopOk = (d: Draft) => !!(d.platform && S.conn[d.platform]);
 const val = (k: string) => (document.querySelector<HTMLInputElement>(`[data-s5f="${k}"]`) || { value: "" }).value || "";
-const shake = (k: string) => { const n = document.querySelector<HTMLInputElement>(`[data-s5f="${k}"]`); if (!n) return; n.focus(); n.classList.add("s5-shake"); setTimeout(() => n.classList.remove("s5-shake"), 400); };
 
 /** 换一批：示例商品，或者「清空重选」——确认前原来的商品都不动 */
 const rep = (d: Draft) => !!d.sample || PK.replace;
@@ -43,6 +43,7 @@ export function openPick(replace = false) {
   if (lockedPr()) return;
   const d = cur(); if (!d) return;
   Object.assign(PK, { replace, basket: [], seen: new Set(), lastSrc: null, idRes: null, linkSt: 0, xl: 0, past: null, q: "", src: shopOk(d) ? "shop" : "quick" });
+  resetNew();
   openModal(() => <Pick />, "s5-pkm");
 }
 const pkDraw = () => redrawOverlay();
@@ -61,7 +62,7 @@ function Pick() {
   const prow = (p: Product, extra: React.ReactNode = null) => (
     <div key={p.id} className={`s5-pr ${inB(p.id) ? "on" : ""}`} onClick={() => tog(p.id)}>
       <span className={`s5-cb ${inB(p.id) ? "on" : ""} ${d.products.includes(p.id) ? "dis" : ""}`}><Icon n="check" /></span><PImg p={p} cls="s5-pi" />
-      <span className="grow"><b data-no-i18n="1">{p.name}</b><span className="small muted" data-no-i18n="1">{`${p.variant || ""}${p.sku ? " · " + p.sku : ""}`}</span></span>{extra}
+      <span className="grow"><b data-no-i18n="1">{p.name}</b><span className="small muted" data-no-i18n="1">{[p.variant, p.sku].filter(Boolean).join(" · ")}</span></span>{extra}
       <span className="num s5-pp">{p.price ? money(p.price) : "—"}</span>
     </div>
   );
@@ -86,22 +87,10 @@ function Pick() {
         {pf === "TikTok" ? <span className="s5-tbd"><Icon n="info" />{t("scripts.pk.tbd")}</span> : null}</div>
     );
   } else if (PK.src === "quick") {
-    const mine = ((st().myProds || []) as Product[]).filter((p) => p.local === ("quick" as unknown)).slice(-6).reverse();
-    const kd = (e: React.KeyboardEvent) => { if (e.key === "Enter") { e.preventDefault(); quick(); } };
-    body = (
-      <>
-        <div className="s5-form row"><input className="input grow" placeholder={t("scripts.pk.name")} data-s5f="qn" data-no-i18n="1" onKeyDown={kd} /><input className="input s5-w90 num" placeholder={t("scripts.pk.price")} data-s5f="qp" inputMode="decimal" onKeyDown={kd} /><button className="btn primary" onClick={quick}><Icon n="plus" />{t("scripts.pk.add")}</button></div>
-        <p className="small muted s5-hint">{t("scripts.pk.nameOnly")}</p><div className="s5-pl">{mine.map((p) => prow(p))}</div>
-      </>
-    );
+    const mine = myOwn().filter((p) => rep(d) || !d.products.includes(p.id)).reverse();
+    body = <QuickPane>{mine.length ? <><span className="s5-ng s5-qk-m">{t("scripts.pk.mine")}</span><div className="s5-pl">{mine.map((p) => prow(p))}</div></> : null}</QuickPane>;
   } else if (PK.src === "manual") {
-    const f = (k: string, l: string, ph = "", cls = "") => <div className={`field ${cls}`}><label>{t("scripts.pk." + l)}</label><input className="input" data-s5f={k} placeholder={ph} data-no-i18n="1" /></div>;
-    body = (
-      <>
-        <div className="s5-mf">{f("mn", "fName", "", "span2")}{f("mp", "fPrice", "0.00")}{f("ms", "fSku", "JH-0000")}{f("mv", "fVariant")}{f("mk", "fStock", "0")}<div className="field span2"><label>{t("scripts.pk.fPoints")}</label><textarea className="input" rows={3} data-s5f="mpt" data-no-i18n="1" /></div></div>
-        <div className="s5-mfa"><button className="btn primary" onClick={manual}><Icon n="plus" />{t("scripts.pk.addToList")}</button></div>
-      </>
-    );
+    body = <ManualPane />;
   } else if (PK.src === "excel") {
     body = PK.xl === 2 ? (
       <>
@@ -167,7 +156,8 @@ function Pick() {
       </>
     );
   }
-  const n = PK.basket.length;
+  const pend = pending(inLive(d));
+  const n = PK.basket.length + pend.length;
   return (
     <>
       <div className="modal-h"><div><h2 style={{ fontSize: 19 }}>{t(PK.replace ? "scripts.repickTitle" : "scripts.addProducts")}</h2>{PK.replace ? <p className="small muted" style={{ marginTop: 4 }}>{t("scripts.repickSub", { n: d.products.length })}</p> : null}</div><CloseX onClick={() => closeOverlay()} label={t("common.close")} /></div>
@@ -175,25 +165,20 @@ function Pick() {
         <nav className="s5-nav"><span className="s5-ng">{t("scripts.pk.noShop")}</span>{nav(0)}<span className="s5-ng">{t("scripts.pk.fromShop")}</span>{nav(1)}</nav>
         <section className={`s5-pm ${anim ? "anim" : ""}`} data-src={PK.src}>{body}</section>
         <aside className="s5-bk"><div className="s5-bh"><b>{t("scripts.pk.selectedH")}</b><i className="num">{n}</i></div>
-          <div className="s5-bl">{n ? PK.basket.map((id) => { const p = prodOf(id)!; return (
+          <div className="s5-bl">{PK.basket.map((id) => { const p = prodOf(id)!; return (
             <div key={id} className={`s5-bi ${seen.has(id) ? "" : "new"}`}><PImg p={p} cls="s5-pi sm" /><span className="grow"><b className="ellipsis" data-no-i18n="1">{p.name}</b><i>{label(isLocal(p) ? SRC_LABEL[String(p.local)] : "Shop products")}</i></span><button className="s5-x" onClick={() => tog(id)} aria-label={t("scripts.remove")}><Icon n="close" /></button></div>
-          ); }) : <p className="small muted">{t("scripts.pk.nothing")}</p>}</div></aside>
+          ); })}
+          {/* 快速创建、手动创建里正在写的：点一下回到表单接着填，点「添加」才真正建到商品库 */}
+          {pend.map((x) => (
+            <div key={x.k} className="s5-bi new pd"><button type="button" className="s5-bi-e" onClick={() => { x.edit(); PK.src = "manual"; pkDraw(); }}><span className={`s5-pi sm ${x.img ? "ph" : ""}`}>{x.img ? <img className="pimg" src={x.img} alt="" /> : <Icon n="box" />}</span>
+              <span className="grow">{x.name ? <b className="ellipsis" data-no-i18n="1">{x.name}</b> : <b className="muted">{t("scripts.pk.noName")}</b>}<i>{label(SRC_LABEL[x.src])}{x.price ? <span className="num">{` · ${money(x.price)}`}</span> : null}</i></span></button>
+              <button className="s5-x" onClick={() => { x.rm(); pkDraw(); }} aria-label={t("scripts.remove")}><Icon n="close" /></button></div>
+          ))}
+          {n ? null : <p className="small muted">{t("scripts.pk.nothing")}</p>}</div></aside>
       </div>
-      <div className="modal-f"><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" disabled={!n} onClick={pickDoneGo}>{PK.replace ? t("scripts.pk.swapN", { n }) : n === 1 ? t("scripts.pk.add1") : t("scripts.pk.addN", { n })}</button></div>
+      <div className="modal-f"><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" disabled={!n || PN.busy} onClick={pickDoneGo}>{PK.replace ? t("scripts.pk.swapN", { n }) : n === 1 ? t("scripts.pk.add1") : t("scripts.pk.addN", { n })}</button></div>
     </>
   );
-}
-function quick() {
-  if (!val("qn").trim()) return shake("qn");
-  const p = newLocal({ name: val("qn").trim(), price: Number(val("qp")) || 0, local: "quick" });
-  save(); PK.basket.push(p.id); pkDraw();
-  setTimeout(() => { document.querySelectorAll<HTMLInputElement>('[data-s5f="qn"],[data-s5f="qp"]').forEach((x) => { x.value = ""; }); document.querySelector<HTMLInputElement>('[data-s5f="qn"]')?.focus(); }, 0);
-}
-function manual() {
-  if (!val("mn").trim()) return shake("mn");
-  const p = newLocal({ name: val("mn").trim(), price: Number(val("mp")) || 0, sku: val("ms").trim(), variant: val("mv").trim(), stock: Number(val("mk")) || 0, points: val("mpt").trim(), local: "manual" });
-  save(); PK.basket.push(p.id); pkDraw(); toast(m("scripts.pk.addToList"));
-  setTimeout(() => document.querySelectorAll<HTMLInputElement>("[data-s5f]").forEach((x) => { x.value = ""; }), 0);
 }
 function xlPick() { if (lockedPr()) return; PK.xl = 1; pkDraw(); setTimeout(() => { PK.xl = 2; pkDraw(); }, reduceM() ? 30 : 900); }
 function xlAdd() {
@@ -223,12 +208,19 @@ function auth() {
     skuCheck(() => openModal(() => <Pick />, "s5-pkm"));
   });
 }
-function pickDoneGo() { if (lockedPr()) return; if (shopOk(cur()!)) skuCheck(pickDone); else pickDone(); }
+/** 这场里已经有的和已经选上的，快速创建写到同名的不再算一遍 */
+const inLive = (d: Draft) => [...(rep(d) ? [] : d.products), ...PK.basket];
+function pickDoneGo() {
+  if (lockedPr()) return;
+  if (!checkNew()) { PK.src = "manual"; pkDraw(); focusNeed(); return; }
+  PK.basket = [...new Set([...PK.basket, ...commitNew()])]; save();
+  if (shopOk(cur()!)) skuCheck(pickDone); else pickDone();
+}
 function pickDone() {
   const d = cur()!, add = PK.basket.filter((id) => !d.products.includes(id));
   if (rep(d)) { if (PK.replace) { d.prevScripts = Object.assign({}, d.prevScripts, JSON.parse(JSON.stringify(d.scripts))); d.prevFrom = d.prevFrom || d.name; } d.products = []; d.sample = false; PK.replace = false; add.push(...PK.basket.filter((id) => !add.includes(id))); }
   add.forEach((id) => { d.products.push(id); const prev = d.prevScripts as Record<string, Script> | undefined; if (!d.scripts[id] || (prev && prev[id])) draftScript(d, id); });
-  UI.fresh = [...UI.fresh, ...add.filter((id) => d.scripts[id])];
+  UI.fresh = [...UI.fresh, ...add.filter((id) => plain(textOf(d.scripts[id])))]; // 只填了名称的还没有话术，不算写好
   PK.basket = []; save(d); closeOverlay(); UI.tab = "products"; render();
   toast(add.length === 1 ? m("scripts.pk.added1") : m("scripts.pk.addedN", { n: add.length }));
 }
