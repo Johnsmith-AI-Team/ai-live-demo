@@ -534,3 +534,40 @@
   min-height: 56px;
   padding-block: 8px;
 }
+
+/* 一位主播一张卡：标题和表在同一个框里（Jason 2026-12-15） */
+.fk-g {
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 3%);
+}
+
+.fk-g .fk-gh {
+  margin: 0;
+  padding: 12px 16px 12px 10px;
+  border-bottom: 1px solid var(--border);
+  border-radius: 16px 16px 0 0;
+  background: var(--surface);
+}
+
+.fk-g.shut .fk-gh {
+  border-bottom: 0;
+  border-radius: 16px;
+}
+
+.fk-g .fk-tw {
+  margin: 0;
+  border: 0;
+  border-radius: 0 0 16px 16px;
+  box-shadow: none;
+  background: transparent;
+}
+
+.fk-g .fk-tw thead th {
+  background: var(--subtle);
+}
+
+.fk-g .fk-empty {
+  margin: 14px 16px 16px;
+}
