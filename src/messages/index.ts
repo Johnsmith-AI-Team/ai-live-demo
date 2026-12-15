@@ -18,6 +18,7 @@ import en_overlays from "./en/overlays.json";
 import en_tours from "./en/tours.json";
 import en_kb from "./en/kb.json";
 import en_shots from "./en/shots.json";
+import en_fk from "./en/fk.json";
 import zh_common from "./zh/common.json";
 import zh_labels from "./zh/labels.json";
 import zh_shell from "./zh/shell.json";
@@ -37,10 +38,11 @@ import zh_overlays from "./zh/overlays.json";
 import zh_tours from "./zh/tours.json";
 import zh_kb from "./zh/kb.json";
 import zh_shots from "./zh/shots.json";
+import zh_fk from "./zh/fk.json";
 
-export const NAMESPACES = ["common","labels","shell","demo","home","lists","create","builder","studio","scripts","launch","control","result","library","onboard","overlays","tours","kb","shots"] as const;
+export const NAMESPACES = ["common","labels","shell","demo","home","lists","create","builder","studio","scripts","launch","control","result","library","onboard","overlays","tours","kb","shots","fk"] as const;
 
-const en = { common: en_common, labels: en_labels, shell: en_shell, demo: en_demo, home: en_home, lists: en_lists, create: en_create, builder: en_builder, studio: en_studio, scripts: en_scripts, launch: en_launch, control: en_control, result: en_result, library: en_library, onboard: en_onboard, overlays: en_overlays, tours: en_tours, kb: en_kb, shots: en_shots };
-const zh = { common: zh_common, labels: zh_labels, shell: zh_shell, demo: zh_demo, home: zh_home, lists: zh_lists, create: zh_create, builder: zh_builder, studio: zh_studio, scripts: zh_scripts, launch: zh_launch, control: zh_control, result: zh_result, library: zh_library, onboard: zh_onboard, overlays: zh_overlays, tours: zh_tours, kb: zh_kb, shots: zh_shots };
+const en = { common: en_common, labels: en_labels, shell: en_shell, demo: en_demo, home: en_home, lists: en_lists, create: en_create, builder: en_builder, studio: en_studio, scripts: en_scripts, launch: en_launch, control: en_control, result: en_result, library: en_library, onboard: en_onboard, overlays: en_overlays, tours: en_tours, kb: en_kb, shots: en_shots, fk: en_fk };
+const zh = { common: zh_common, labels: zh_labels, shell: zh_shell, demo: zh_demo, home: zh_home, lists: zh_lists, create: zh_create, builder: zh_builder, studio: zh_studio, scripts: zh_scripts, launch: zh_launch, control: zh_control, result: zh_result, library: zh_library, onboard: zh_onboard, overlays: zh_overlays, tours: zh_tours, kb: zh_kb, shots: zh_shots, fk: zh_fk };
 
 export const MESSAGES = { en, zh } as const;

@@ -83,6 +83,7 @@ export function clipsFor(hid: string): Clip[] {
     });
     st.clipSeed[hid] = 1;
   }
+  seedFk(hid, l);
   return l;
 }
 /* ---------- 片段拍的是什么、被问到时播哪段（会议 6.4） ---------- */
@@ -107,6 +108,18 @@ function seedWhat(hid: string, l: Clip[]) {
     c.links = (c.links || []).filter((k) => !k.startsWith("q:"));
   });
   st.clipV[hid] = 2;
+}
+/** 复刻创建流程的演示数据：几段已经练好、名字就是商品的视频，给它们打上商品标签（一次） */
+function seedFk(hid: string, l: Clip[]) {
+  const st = S as unknown as { fkSeed2?: Record<string, number> };
+  st.fkSeed2 = st.fkSeed2 || {};
+  if (st.fkSeed2[hid]) return;
+  // Alex 和其他自己的主播拍过的商品不一样，演示「只能复刻这位主播的视频」
+  const alex = hid === "alex";
+  const MAP: Record<string, string> = alex ? { k30: "p4", k40: "p5", k60: "p7", k120: "p13", k160: "p17" } : { k10: "p2", k50: "p6", k70: "p8", k80: "p9", k140: "p15" };
+  if (!alex) l.forEach((c) => { if (c.id === "c1" || c.id === "c8" || c.id === "c2") { c.links = []; c.pid = null; } });
+  l.forEach((c) => { const p = MAP[c.id]; if (p && !linksOf(c).length) { c.links = ["p:" + p]; c.pid = p; } });
+  st.fkSeed2[hid] = 1;
 }
 /** 没写「拍的是什么」时按文件名先填：Stoneware_Closeup_01.mp4 → Stoneware close-up */
 export function autoWhat(name: string) {
@@ -172,8 +185,42 @@ const syncPid = (c: Clip) => { const p = linksOf(c).find((k) => k.startsWith("p:
 export const clipsOfEl = (d: Draft, key: string): Clip[] => {
   if (!cloneOn(d) || key.startsWith("g:")) return [];
   if (key.startsWith("q:")) { const p = qaPick(d, key.slice(2)); return p.c ? [p.c] : []; }
+  // 复刻视频（创建流程 D1）：一件商品只播选定的那一段复刻视频；选了「用 AI 主播」就不播
+  if (key.startsWith("p:")) { const c = fkOf(d, key.slice(2)); return c ? [c] : []; }
   return clipsFor(d.host!).filter((c) => c.st !== "notcloned" && linksOf(c).includes(key));
 };
+
+/* ---------- 复刻视频（创建流程 D1）：商品视频属于一位主播 + 一件商品，只有「可以使用」的能复刻 ---------- */
+/** 这位主播下这件商品可以使用的复刻视频，新的在前；主播自己也要练好 */
+export function fkVids(hid: string | null | undefined, pid: string): Clip[] {
+  const h = hostOf(hid) as { id: string; kind?: string; status?: string } | undefined;
+  if (!h || !isClone(h) || h.status !== "Ready") return [];
+  return clipsFor(h.id).filter((c) => c.st === "ready" && !c.general && !c.main && linksOf(c).includes("p:" + pid));
+}
+/** 这位主播有复刻视频的商品 */
+export function fkProdIds(hid: string | null | undefined): string[] {
+  const h = hostOf(hid) as { id: string; kind?: string; status?: string } | undefined;
+  if (!h || !isClone(h) || h.status !== "Ready") return [];
+  return [...new Set(clipsFor(h.id).filter((c) => c.st === "ready" && !c.general && !c.main).flatMap((c) => linksOf(c).filter((k) => k.startsWith("p:")).map((k) => k.slice(2))))]
+    .filter((p) => (PRODUCTS as { id: string }[]).some((x) => x.id === p));
+}
+export const hasFk = (hid: string | null | undefined) => fkProdIds(hid).length > 0;
+/** 这场里每件商品的选择：视频 id，或 "ai"（不用复刻视频）；没选过 = 默认用最新的那段 */
+export const fkMap = (d: Draft) => ((d.fk as Record<string, string> | undefined) || {});
+export function setFk(d: Draft, pid: string, v: string | null) {
+  const o = { ...fkMap(d) };
+  if (v == null) delete o[pid]; else o[pid] = v;
+  d.fk = o;
+}
+export function fkOf(d: Draft, pid: string): Clip | undefined {
+  const l = fkVids(d.host, pid); if (!l.length) return undefined;
+  const k = fkMap(d)[pid]; if (k === "ai") return undefined;
+  return l.find((c) => c.id === k) || l[0];
+}
+/** 这场里用复刻视频的商品 */
+export const fkProds = (d: Draft) => d.products.filter((p) => fkOf(d, p));
+/** 用了哪些视频：画面那一步确认过的就是这一组，变了要重新确认 */
+export const fkSig = (d: Draft) => fkProds(d).map((p) => p + ":" + fkOf(d, p)!.id).join(",");
 export const clipOfP = (d: Draft, pid: string) => clipsOfEl(d, "p:" + pid)[0];
 /* 训练视频（会议 6.9）：本身就是一段不拿商品的画面，默认当通用片段用；片段库里设了别的通用片段就用那段 */
 type Vid = { n: string; d: number };
@@ -297,15 +344,16 @@ export const endAtOf = (e: string | undefined | null) => { if (!e || !e.startsWi
 /* ---------- 编辑页 6 节（builder2 的 SECS；Step 3 把第一节改名为「定时和开播设置」并挪到最后；会议议题 1 把商品和话术拆开，内容 5 节在前） ---------- */
 export const SECS = [
   { id: "avatar", name: "Avatar & voice", ic: "user", short: "Avatar" },
-  { id: "visuals", name: "Room & visuals", ic: "layers", short: "Room" },
   // 会议议题 1：「卖什么」和「主播说什么」是两个决定，拆成两节
   { id: "products", name: "Products", ic: "box", short: "Products" },
   { id: "scripts", name: "Scripts", ic: "edit", short: "Scripts" },
+  // 复刻创建流程 D1：画面挪到商品、话术之后——先知道哪些商品用复刻视频，才知道哪些画面能改
+  { id: "visuals", name: "Room & visuals", ic: "layers", short: "Room" },
   { id: "interact", name: "Interactions & Q&A", ic: "chat", short: "Q&A" },
   { id: "platform", name: "Schedule & live settings", ic: "calendar", short: "Schedule" },
 ] as const;
 export type SecId = (typeof SECS)[number]["id"];
-export const CONTENT: SecId[] = ["avatar", "visuals", "products", "scripts", "interact"];
+export const CONTENT: SecId[] = ["avatar", "products", "scripts", "visuals", "interact"];
 /** wait：复刻主播还在训练，配置上没什么要改的，只是开播要等它练好 */
 export const B2LABEL = { ok: "Done", warn: "Fix", pre: "Check", todo: "To do", wait: "Training" } as const;
 /** 要用户动手的节（训练中的不算） */
@@ -358,6 +406,8 @@ function secStateBase(d: Draft, id: string): SecSt {
 export const customVis = (d: Draft) => { const v = (d.vis as { product?: Record<string, unknown> } | undefined)?.product || {}; return d.products.filter((p) => !!v[p]); };
 export function secState(d: Draft, id: string): SecSt {
   let st = secStateBase(d, id);
+  // 复刻 D1：有商品用复刻视频、画面还没确认过这一组 → 画面这一节「待确认」
+  if (id === "visuals" && (st.st === "ok" || st.st === "pre") && fkProds(d).length && d.fkOk !== fkSig(d)) st = { st: "pre", val: m("fk.room.railN", { n: fkProds(d).length }) };
   // Step 3：改了平台或语言后要重检的节
   const why = (d.recheck as Record<string, string> | undefined)?.[id];
   if (why && (st.st === "ok" || st.st === "pre")) st = { st: "pre", val: lb(why) };

@@ -24,6 +24,7 @@ import { CUSTOM, kFull, kParts, TONES } from "../library/kb-data";
 import { fillKnow } from "./basis";
 import { callWord, talkLine, talkOf } from "./talk";
 import { Select } from "../../components/select";
+import { fkProdIds, PickFilter, PickTag, PKF } from "../fk";
 
 const ovCls = () => { const o = currentOverlay(); return o && o.type === "modal" ? o.cls || "" : ""; };
 const isLive = (d: Draft) => d.live === "live" || d.live === "preparing";
@@ -39,8 +40,9 @@ const val = (k: string) => (document.querySelector<HTMLInputElement>(`[data-s5f=
 
 /** 换一批：示例商品，或者「清空重选」——确认前原来的商品都不动 */
 const rep = (d: Draft) => !!d.sample || PK.replace;
-export function openPick(replace = false) {
+export function openPick(replace = false, fkOnly = false) {
   if (lockedPr()) return;
+  PKF.on = fkOnly;
   const d = cur(); if (!d) return;
   Object.assign(PK, { replace, basket: [], seen: new Set(), lastSrc: null, idRes: null, linkSt: 0, xl: 0, past: null, q: "", src: shopOk(d) ? "shop" : "quick" });
   resetNew();
@@ -103,13 +105,15 @@ function Pick() {
         <span className="row" style={{ gap: 8 }}><span className="btn sm">{t("scripts.pk.chooseFile")}</span><span className="btn sm ghost" data-tpl="1" onClick={() => toast(m("scripts.pk.tplDone"))}>{t("scripts.pk.tpl")}</span></span></div>
     );
   } else if (PK.src === "shop") {
-    const q = PK.q.toLowerCase(), l = shopProds().filter((p) => !q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q));
+    const fkIds = fkProdIds(d.host);
+    if (!fkIds.length) PKF.on = false;
+    const q = PK.q.toLowerCase(), l = shopProds().filter((p) => (!q || p.name.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q)) && (!PKF.on || fkIds.includes(p.id)));
     const prev = d.prevScripts as Record<string, Script> | undefined;
     body = (
       <>
-        <div className="search s5-pq"><Icon n="search" /><input className="input" placeholder={t("scripts.pk.searchSku")} value={PK.q} onChange={(e) => { PK.q = e.target.value; pkDraw(); }} /></div>
+        <div className="fk-pkbar"><div className="search s5-pq"><Icon n="search" /><input className="input" placeholder={t("scripts.pk.searchSku")} value={PK.q} onChange={(e) => { PK.q = e.target.value; pkDraw(); }} /></div><PickFilter d={d} onToggle={pkDraw} /></div>
         {allBar(l.map((p) => p.id))}
-        <div className="s5-pl">{l.map((p) => prow(p, prev && prev[p.id] ? <Chip k="pre">{t("scripts.pk.hasScript")}</Chip> : null))}</div>
+        <div className="s5-pl">{l.map((p) => prow(p, <>{fkIds.includes(p.id) ? <PickTag d={d} pid={p.id} /> : null}{prev && prev[p.id] ? <Chip k="pre">{t("scripts.pk.hasScript")}</Chip> : null}</>))}</div>
       </>
     );
   } else if (PK.src === "ids") {

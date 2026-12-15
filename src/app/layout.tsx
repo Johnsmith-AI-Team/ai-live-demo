@@ -43,6 +43,7 @@ import "../styles/49-shots.css";
 import "../styles/50-live-room.css";
 import "../styles/51-canvas-host.css";
 import "../styles/49-fuke-videos.css";
+import "../styles/50-fk-create.css";
 
 export const metadata: Metadata = { title: "Johnsmith.ai · v1.5" };
 

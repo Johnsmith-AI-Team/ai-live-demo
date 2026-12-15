@@ -26,6 +26,7 @@ import { Sw } from "../sections/ui";
 import { Select } from "../../components/select";
 import type { Draft } from "../../lib/types";
 import { openClipBind } from "./clip-bind";
+import { fkLock, LockTag, RoomBanner, StudioNote } from "../fk";
 
 export const TPL = ["kitchen", "cozy", "sage", "slate", "rose", "holiday"].filter((x) => SCENES2[x]);
 /** 实景主播：第一格是视频里的背景，其余场景锁住；绿幕主播和公共主播随便换 */
@@ -169,6 +170,8 @@ export function VisualsSection({ d }: { d: BD }) {
   return (
     <>
       <SecHead title={label("Room & visuals")} desc="" />
+      {/* 复刻 D1：画面挪到商品、话术之后，一条横幅说清哪些商品播复刻视频、画面能改多少，确认一次 */}
+      <RoomBanner d={d} open={(pid) => openStudio("product:" + pid)} />
       <div className="b6-bar s4-bar">
         <div className="seg sm s4-seg" data-ind="vtab" style={{ "--n": 2, "--i": tab === "look" ? 0 : 1 } as CSSProperties}>
           <i className="s4-ind" />
@@ -406,7 +409,7 @@ function MiniDock({ d }: { d: BD }) {
 }
 
 function CtxBar({ d, c }: { d: BD; c: Ctx }) {
-  return <div className="s4-ctx"><CtxChip d={d} c={c} />{!c.custom && !c.none && S4.view !== "general" ? <GenPill key={S4.view + (c.pid || S4.qid || S4.gid)} /> : null}</div>;
+  return <div className="s4-ctx"><CtxChip d={d} c={c} />{S4.view === "product" && c.pid ? <StudioNote d={d} pid={c.pid} /> : null}{!c.custom && !c.none && S4.view !== "general" ? <GenPill key={S4.view + (c.pid || S4.qid || S4.gid)} /> : null}</div>;
 }
 /** 沿用通用画面：提示和「自定义画面」挨着标题，一眼能看到，又不压在画面上 */
 function GenPill() {
@@ -467,7 +470,7 @@ function Left({ d, c }: { d: BD; c: Ctx }) {
           const p = prodOf(pid)!, e = v.product[pid];
           return (
             <button key={pid} className={`s4-it ${pid === c.pid ? "on" : ""}`} onClick={() => { S4.pid = pid; S4.round = 0; S4.sel = null; render(); }}>
-              <ProdImg p={p} cls="s4-cpi" /><span className="grow"><b className="ellipsis">{p.name}</b><i>{e ? (e.rounds.length > 1 ? t("studio.customRounds", { n: e.rounds.length }) : t("studio.customVisuals")) : t("studio.usesGeneral")}{cs("p:" + pid)}</i></span>{e && <span className="s4-dot" />}
+              <ProdImg p={p} cls="s4-cpi" /><span className="grow"><b className="ellipsis">{p.name}</b><i>{e ? (e.rounds.length > 1 ? t("studio.customRounds", { n: e.rounds.length }) : t("studio.customVisuals")) : t("studio.usesGeneral")}</i>{fkLock(d, pid) !== "full" ? <LockTag k={fkLock(d, pid)} short /> : null}</span>{e && <span className="s4-dot" />}
             </button>
           );
         }) : <p className="small muted">{t("studio.addFirst")}</p>}

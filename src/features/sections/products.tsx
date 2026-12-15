@@ -16,14 +16,14 @@ import type { Draft } from "../../lib/types";
 import { openConnect } from "../shell/overlays";
 import { runAct } from "../../lib/actions";
 import { openClipBind } from "../builder/clip-bind";
-import { clipsOfEl } from "../../lib/model";
-import { ClipCell } from "../builder/art";
 import { clipOfP, cloneOn, cur, draftScript, isLive, isLocal, P5, probs, removedProds, setText, SRC_LABEL, UI } from "./core";
 import { openAi, openBatchAi, openComp, openFind, openPick, openStrat, openTimeline, pauseEd, sayEd, sayNew, tokenMenu, flagMenu } from "./product-overlays";
 import { Chip, Head, PImg, Sw, Thumb } from "./ui";
 import { Basis } from "./basis";
 import { FitTag, ShotBand, ShotCell, showShots, ShotStrip } from "../shots/bits";
 import { TalkBtn } from "./talk";
+import { FkCell, fkEnsureScript, fkMissing, fkOf, origScript, ScriptFit } from "../fk";
+import { hostOf } from "../../lib/store";
 
 type T = ReturnType<typeof useTx>;
 
@@ -143,15 +143,19 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
   const fl: Record<string, (p: string) => boolean> = {
     all: () => true,
     noclip: (p) => !clipOfP(d, p),
+    // 复刻 D1：用复刻视频 / 用 AI 主播
+    fk: (p) => !!fkOf(d, p),
+    ai: (p) => !fkOf(d, p),
     gone: (p) => removedProds().includes(p),
   };
   const cnt = (k: string) => d.products.filter(fl[k]!).length;
-  if (!fl[P5.f] || (!clone && P5.f === "noclip") || (P5.f === "gone" && !cnt("gone"))) P5.f = "all";
+  if (!fl[P5.f] || P5.f === "noclip" || (!clone && (P5.f === "fk" || P5.f === "ai")) || (P5.f === "gone" && !cnt("gone"))) P5.f = "all";
   const q = P5.q.toLowerCase();
   const fresh = UI.fresh.filter((x) => d.products.includes(x));
   const list = d.products.filter((pid) => { const p = prodOf(pid)!; return fl[P5.f]!(pid) && (!q || p.name.toLowerCase().includes(q) || (p.sku || "").toLowerCase().includes(q)); });
   P5.sel = P5.sel.filter((x) => d.products.includes(x));
-  const chips: Array<[string, string]> = [["all", "chipAll"], ...(clone ? ([["noclip", "chipNoLive"]] as Array<[string, string]>) : []), ...(cnt("gone") ? ([["gone", "goneTag"]] as Array<[string, string]>) : [])];
+  const chips: Array<[string, string]> = [["all", "chipAll"], ...(clone ? ([["fk", "fk.prod.chipFk"], ["ai", "fk.prod.chipAi"]] as Array<[string, string]>) : []), ...(cnt("gone") ? ([["gone", "goneTag"]] as Array<[string, string]>) : [])];
+  const miss = clone ? fkMissing(d) : [];
   const nSel = P5.sel.length;
   const cols = clone || shots ? "s5-g s5-gp clone" : "s5-g s5-gp";
   const rm1 = (pid: string) => { d.products = d.products.filter((x) => x !== pid); save(d); render(); toast(m("scripts.removedN", { n: 1 })); };
@@ -168,14 +172,18 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
       ) : null}
       <div className="s5-tools">
         <div className="search s5-q"><Icon n="search" /><input className="input" placeholder={t("scripts.searchProducts")} value={P5.q} onChange={(e) => { P5.q = e.target.value; render(); }} /></div>
-        {chips.length > 1 ? <div className="s5-fcs">{chips.map(([k, n]) => <button key={k} className={`s5-fc ${P5.f === k ? "on" : ""}`} onClick={() => { P5.f = k; render(); }}>{t("scripts." + n)}<i className="num">{cnt(k)}</i></button>)}</div> : null}
+        {chips.length > 1 ? <div className="s5-fcs">{chips.map(([k, n]) => <button key={k} className={`s5-fc ${P5.f === k ? "on" : ""}`} onClick={() => { P5.f = k; render(); }}>{k === "fk" ? <Icon n="film" /> : null}{t(n.startsWith("fk.") ? n : "scripts." + n)}<i className="num">{cnt(k)}</i></button>)}</div> : null}
         <div className="grow" />
         {nSel ? <button className="btn sm ghost danger" onClick={rmSel}><Icon n="trash" />{t("scripts.removeN", { n: nSel })}</button> : (
           <button className="btn sm icon ghost" aria-label={t("scripts.more")} onClick={(e) => openMenu(e.currentTarget, [{ label: t("scripts.clearRepick"), on: () => openPick(true) }])}><Icon n="more" /></button>
         )}
       </div>
+      {miss.length && !isLive(d) ? (
+        <div className="fk-miss"><Icon n="film" /><span className="grow">{t("fk.prod.missing", { name: label(hostOf(d.host)?.name || ""), n: miss.length })}</span>
+          <button className="btn sm" onClick={() => openPick(false, true)}><Icon n="plus" />{t("fk.prod.addThem")}</button></div>
+      ) : null}
       <div className="card s5-tbl">
-        <div className={`${cols} s5-hd`}><span className={`s5-cb ${allOn ? "on" : ""}`} onClick={selAll}><Icon n="check" /></span><span>#</span><span /><span>{t("scripts.colProduct")}</span>{clone || shots ? <span>{t("shots.c.col")}</span> : null}<span /></div>
+        <div className={`${cols} s5-hd`}><span className={`s5-cb ${allOn ? "on" : ""}`} onClick={selAll}><Icon n="check" /></span><span>#</span><span /><span>{t("scripts.colProduct")}</span>{clone ? <span>{t("fk.prod.col")}</span> : shots ? <span>{t("shots.c.col")}</span> : null}<span /></div>
         <div className="s5-rows">
           {list.length ? list.map((pid) => {
             const p = prodOf(pid)!, i = d.products.indexOf(pid), on = P5.sel.includes(pid);
@@ -185,7 +193,8 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
                 <span className="pnum num">{i + 1}</span><PImg p={p} cls="s5-pi" />
                 <span className="s5-pn"><b className="ellipsis" data-no-i18n="1">{p.name}</b><span className="small muted"><span className="num">{p.price ? money(p.price) : "—"}</span>{p.sku ? <> · <span data-no-i18n="1">{p.sku}</span></> : null}{d.sample ? ` · ${t("scripts.sampleTag")}` : ""}{isLocal(p) ? <em className="s5-src">{label(SRC_LABEL[String(p.local)])}</em> : null}</span>{removedProds().includes(pid) ? <span className="s5-gone"><Icon n="alert" />{t("scripts.goneTag")}<button className="link small" onClick={() => rm1(pid)}>{t("scripts.goneRm")}</button></span> : null}</span>
                 {/* 复刻主播：只读，点开是片段库里这件商品那一组（片段在主播身上管，会议 6.x） */}
-                {clone ? <span><ClipCell d={d} cs={clipsOfEl(d, "p:" + pid)} pid={pid} cls="ro" on={() => runAct("openClipsAt:" + pid)} /><FitTag d={d} pid={pid} /></span> : shots ? <span><ShotCell d={d} pid={pid} /></span> : null}
+                {/* 复刻 D1：这件商品用哪段真人讲解（同一商品有几段时默认最新的，能换），或者 AI 生成画面 */}
+                {clone ? <span><FkCell d={d} pid={pid} /></span> : shots ? <span><ShotCell d={d} pid={pid} /></span> : null}
                 <span className="s5-mv">
                   <button className="btn xs icon ghost" disabled={i === 0} onClick={() => moveProd(d, i, -1)} aria-label={t("scripts.moveUp")}><Icon n="chev" /></button>
                   <button className="btn xs icon ghost" disabled={i === d.products.length - 1} onClick={() => moveProd(d, i, 1)} aria-label={t("scripts.moveDown")}><Icon n="chev" /></button>
@@ -302,6 +311,8 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
   if (!UI.sel || !d.products.includes(UI.sel)) UI.sel = d.products[0]!;
   const pid = UI.sel, p = prodOf(pid)!;
   if (!d.scripts[pid]) draftScript(d, pid);
+  // 复刻 D1：用复刻视频的商品，默认话术是视频里的原话术
+  d.products.forEach((x) => { if (d.scripts[x]) fkEnsureScript(d, x, setText); });
   const s = d.scripts[pid]!;
   const bad = d.products.filter((x) => probs(d, x).length), good = d.products.filter((x) => !probs(d, x).length);
   const u = unconfirmed(d), uOk = u.filter((x) => !probs(d, x).length);
@@ -331,7 +342,7 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
       <button key={x} className={`sl ${x === pid ? "on" : ""}${sx && !sx.enabled ? " off" : ""}`} onClick={() => { UI.sel = x; render(); }}>
         <span className="pnum num">{d.products.indexOf(x) + 1}</span><Thumb p={q} />
         <span className="grow s5-slt"><b data-no-i18n="1">{q.name}</b>
-          <span className="s5-slm">{ok ? <span className="num">{w ? t("scripts.aboutSec", { n: Math.max(1, Math.round(w / 2.6)) }) : "—"}</span> : <ChipFor d={d} pid={x} />}{cvs.includes(x) ? <i className="s5-vmk" title={t("scripts.visCustomTip")}><Icon n="layers" />{t("scripts.custom")}</i> : null}</span>
+          <span className="s5-slm">{ok ? <span className="num">{w ? t("scripts.aboutSec", { n: Math.max(1, Math.round(w / 2.6)) }) : "—"}</span> : <ChipFor d={d} pid={x} />}{cvs.includes(x) ? <i className="s5-vmk" title={t("scripts.visCustomTip")}><Icon n="layers" />{t("scripts.custom")}</i> : null}{fkOf(d, x) ? <i className="s5-vmk fk-slm"><Icon n="film" />{t("fk.sc.uses")}</i> : null}</span>
         </span>
       </button>
     );
@@ -375,6 +386,7 @@ function ScriptsTab({ d, tx }: { d: Draft; tx: T }) {
           {c && c.st === "failed" ? (
             <div className="notice warn s5-nt"><Icon n="video" /><div className="grow"><b>{label("Clip failed")}</b><span data-no-i18n="1">{`${c.name} · ${c.why || ""}`}</span></div><button className="btn sm" onClick={() => openClipBind("p:" + pid)}>{t("scripts.replace")}</button></div>
           ) : null}
+          <ScriptFit d={d} pid={pid} onRestore={() => { setText(s, origScript(pid)); s.ready = false; ED.gen++; save(d); render(); }} onAi={() => openAi(pid)} />
           <div className="s5-tb" onMouseDown={(e) => { if ((e.target as Element).closest(".s5-tbb")) e.preventDefault(); }}>
             <button className="s5-tbb" onClick={() => insertTk("⟦p:1.0⟧")}><Icon n="pause" />{t("scripts.addPause")}</button>
             <button className="s5-tbb" onClick={() => sayNew()}><Icon n="mic" />{t("scripts.pronunciation")}</button>

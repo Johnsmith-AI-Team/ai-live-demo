@@ -10,7 +10,7 @@ import { registerAction } from "../../lib/actions";
 import { registerRoot } from "../../lib/slots";
 import { samplesOf } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
-import { B2LABEL, flagged, fmtClock, fmtTime, openSt, prodOf, scriptText, secState } from "../../lib/model";
+import { B2LABEL, fkSig, flagged, fmtClock, fmtTime, openSt, prodOf, scriptText, secState } from "../../lib/model";
 import { closeOverlay, openModal, toast } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { draftOf, now, onAfterSave, onBeforeRender, onSaveState, render, S, save, saveState, useApp, useVersion } from "../../lib/store";
@@ -224,6 +224,8 @@ function b2ok(id: string) {
   const d = cur(); if (!d) return;
   if (d.recheck) delete d.recheck[id];
   d.confirmed = Object.assign({}, d.confirmed, { [id]: true });
+  // 复刻 D1：画面这一节点「没问题」也算确认了复刻商品的画面
+  if (id === "visuals") d.fkOk = fkSig(d);
   save(d);
   go(`#/builder/${d.id}/${b2first(d)}`);
   toast(m("builder.foot.marked"));

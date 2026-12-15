@@ -1,0 +1,77 @@
+{
+  "lock": {
+    "full": "Fully editable",
+    "fullS": "AI",
+    "fullTip": "AI avatar. Scene, overlays and per-product looks all apply.",
+    "partial": "Green screen",
+    "partialS": "Green screen",
+    "partialTip": "Host comes from the video. The background follows this live's scene, and overlays still apply.",
+    "locked": "Background kept",
+    "lockedS": "Locked",
+    "lockedTip": "Host and background come from the video as filmed. You can still add overlays and the product card."
+  },
+  "prod": {
+    "col": "Replica video",
+    "ai": "AI avatar",
+    "noVid": "No replica video",
+    "availN": "{n, plural, one {1 replica video available} other {# replica videos available}}",
+    "oneOf": "1 of {n}",
+    "newest": "Newest",
+    "useAi": "Use the AI avatar instead",
+    "useAiSub": "Fully editable, like any other product",
+    "inLib": "Open in Replica videos",
+    "switched": "Now playing {name}",
+    "toAi": "{name} uses the AI avatar",
+    "chipFk": "Replica video",
+    "chipAi": "AI avatar",
+    "missing": "{name} has replica videos for {n, plural, one {1 more product} other {# more products}}",
+    "addThem": "Add them"
+  },
+  "sw": {
+    "title": "Switch to {to}?",
+    "body": "{n, plural, one {1 product plays} other {# products play}} {from}'s replica videos. {to} has no videos for {n, plural, one {it} other {them}}, so {n, plural, one {it} other {they}} will use the AI avatar instead.",
+    "note": "Their scripts go back to AI drafts for you to check. Switch back to {from} anytime to get the videos back.",
+    "keep": "Keep {from}",
+    "go": "Switch to {to}"
+  },
+  "sc": {
+    "uses": "Replica video",
+    "orig": "Original script from the video",
+    "edited": "Edited",
+    "restore": "Restore original",
+    "rewrite": "Rewrite with AI",
+    "ownVoice": "{name}'s own voice",
+    "ownVoiceSub": "The voice in the video. Lip-sync only where the words change.",
+    "liveVoiceSub": "This live's voice. AI re-voices the whole clip.",
+    "script": "Script",
+    "footage": "Footage",
+    "fitAria": "Script length against footage length",
+    "fits": "Fits the footage. AI re-syncs the mouth only where you change words.",
+    "over": "Runs {n}s past the footage. The video loops from the start to cover it, so trim the script or switch to a longer video."
+  },
+  "room": {
+    "railN": "{n, plural, one {1 replica product to check} other {# replica products to check}}",
+    "t": "{n, plural, one {1 product plays a replica video, so its room is limited} other {# products play replica videos, so their rooms are limited}}",
+    "nLocked": "{n} with the background kept",
+    "nPartial": "{n} on green screen",
+    "confirm": "Looks good",
+    "done": "Room confirmed for replica products",
+    "okT": "{n, plural, one {1 replica product checked} other {# replica products checked}}",
+    "what": {
+      "locked": "Scene and host can't change here",
+      "partial": "Host from video · scene applies",
+      "full": "Everything applies"
+    },
+    "still": "The general scene, overlays and product card below still apply to every product. Open a product to see its own room."
+  },
+  "av": {
+    "only": "Has replica videos",
+    "cap": "Replica videos · {n, plural, one {1 product} other {# products}}",
+    "none": "None of your avatars has a ready replica video yet."
+  },
+  "pk": {
+    "only": "{name}'s replica videos",
+    "tag1": "Replica video",
+    "tagN": "{n} replica videos"
+  }
+}
