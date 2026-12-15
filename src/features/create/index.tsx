@@ -435,7 +435,7 @@ function draftScript(d: Draft, pid: string) {
   d.scripts[pid] = base ? Object.assign({ enabled: true, weight: 60, loops: 2, ready: false }, base) : ({ enabled: true, weight: 60, loops: 2, ready: false } as Script);
   if (!base && p) setText(d.scripts[pid]!, p.local && !p.points ? "" : `Let me show you the ${p.name.toLowerCase()}. ${p.points || ""}`.trim());
 }
-const firstStep = (d: Draft) => { const order = ["avatar", "visuals", "products", "scripts", "interact", "platform"]; const s = order.find((id) => SECS.some((x) => x.id === id) && openSt(secState(d, id).st)); return s || "review"; };
+const firstStep = (d: Draft) => { const order = ["avatar", "products", "scripts", "visuals", "interact", "platform"]; const s = order.find((id) => SECS.some((x) => x.id === id) && openSt(secState(d, id).st)); return s || "review"; };
 
 function crCreate() {
   const cr = CR!;
