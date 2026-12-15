@@ -97,9 +97,6 @@
 .tr-rpm i{display:block;font-style:normal;font-size:11.5px;color:var(--muted)}
 
 /* 商品步：还没有自己的主播时，图标换成实心小方块 */
-.oh-up .oh-pni{display:grid;place-items:center;border-radius:10px;background:linear-gradient(135deg,rgb(236 240 255),rgb(222 229 255));color:var(--s5-acc)}
-.oh-up .oh-pni .ico{position:static;width:16px;height:16px;padding:0;background:none;color:inherit;box-shadow:none}
-.oh-up .btn .ico{width:13px;height:13px}
 
 /* 画面步：背景模板下面一行，和「给单个商品定制画面」同一套样子 */
 .oh-vis{position:relative;margin-top:12px;animation:oh-pop .4s var(--s5-ease) both}

@@ -11,11 +11,13 @@ import { closeOverlay, openMenu, openModal } from "../../lib/overlay";
 import { hostOf, now, save } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { money0, pfName, REPLAYS, type Replay, replayDate, replayPf } from "../home/own-host";
+import { clipProds } from "../builder/data";
+import { hostVars } from "../builder/host-at";
 import { Room } from "../create/room";
 import { cur } from "../sections/core";
 import { PImg } from "../sections/ui";
 import { openConnect } from "../shell/overlays";
-import { ACTS, addFootage, aiClip, artOf, canHold, dropHold, genPct, lineAt, linesOf, LIPS_AT, makeHold, say, secsOf, setOnDone, tech, totalOf, useTick, wearable, xs } from "./core";
+import { ACTS, addFootage, aiClip, artOf, canHold, dropHold, genPct, lineAt, linesOf, LIPS_AT, makeHold, readyOwn, say, secsOf, setOnDone, tech, totalOf, useTick, wearable, xs } from "./core";
 import { openFit } from "./fit-modal";
 import { HoldFrame } from "./hold";
 
@@ -25,10 +27,16 @@ const sty = (o: Record<string, string | number>) => o as CSSProperties;
 export const footArt = (d: Draft) => (/^(sofia|jamie)/.test(d.host || "") ? 0 : 2);
 export const ACT_IC: Record<HoldAct, string> = { lift: "box", close: "zoomIn", turn: "redo", wide: "user" };
 
-export function openShot(pid: string, view?: View) {
+/** 换成自己的主播：有真人片段的商品，话术已经照画面改好，顺手看一眼 */
+export function swapHost(d: Draft, hid: string, pids: string[]) {
+  runAct("setHost:" + hid);
+  setTimeout(() => { if (d.host === hid && pids[0]) openFit(pids[0]); }, 60);
+}
+/** all：从商品步的入口进来，说的是整场，不是某一件 */
+export function openShot(pid: string, view?: View, all?: boolean) {
   const d = cur(); if (!d || !prodOf(pid)) return;
   const v = view || (aiClip(d, pid) ? "ai" : "pick");
-  openModal(() => <Shot key={pid + v} d={d} pid0={pid} v0={v} />, "sh-mod");
+  openModal(() => <Shot key={pid + v} d={d} pid0={pid} v0={v} all={all} />, "sh-mod");
 }
 registerAction("openShot", (a) => { const [p, v] = a.split(":"); openShot(p!, v as View); });
 setOnDone((d, pid, n) => {
@@ -53,7 +61,7 @@ function StageBox({ d, pid, lay, act, size, pose, busy, cap, capKey, children }:
   const h = hostOf(d.host), own = lay === "foot", name = own ? t("shots.person") : label(h?.name || "");
   return (
     <div className={`sh-stage l-${lay} ${busy ? "busy" : ""}`}>
-      <div className={`sh-l ${lay === "gen" ? "on" : ""}`}><Room id={d.scene || "kitchen"} fmt="p" host={d.host} /></div>
+      <div className={`sh-l ${lay === "gen" ? "on" : ""}`}><Room id={d.scene || "kitchen"} fmt="p" host={d.host} at={hostVars(d)} /></div>
       {artOf(d.host) != null ? <div className={`sh-l ${lay === "ai" ? "on" : ""}`}><HoldFrame scene={d.scene} hid={d.host} pid={pid} act={act} size={size} pose={pose} /></div> : null}
       <div className={`sh-l ${own ? "on" : ""}`}><HoldFrame scene="cozy" art={footArt(d)} pid={pid} act={act} cls="raw" /></div>
       <i className="sh-scan" aria-hidden="true" />
@@ -64,17 +72,17 @@ function StageBox({ d, pid, lay, act, size, pose, busy, cap, capKey, children }:
   );
 }
 
-function Shot({ d, pid0, v0 }: { d: Draft; pid0: string; v0: View }) {
+function Shot({ d, pid0, v0, all }: { d: Draft; pid0: string; v0: View; all?: boolean }) {
   const { t } = useTx();
   const [pid, setPid] = useState(pid0);
   const [view, setView] = useState<View>(v0);
   const p = prodOf(pid)!;
-  const ctx = { d, pid, setPid, go: setView };
+  const ctx = { d, pid, setPid, go: setView, all };
   return (
     <>
       <div className="sh-h">
         {view !== "pick" ? <button className="btn sm icon ghost sh-bk" onClick={() => setView("pick")} aria-label={t("shots.back")}><Icon n="chev" /></button> : null}
-        <PImg p={p} cls="sh-hp" /><div className="grow"><h2>{t("shots.title")}</h2><span className="small muted" data-no-i18n="1">{p.name}</span></div>
+        {all ? <div className="grow"><h2>{t("shots.titleAll")}</h2></div> : <><PImg p={p} cls="sh-hp" /><div className="grow"><h2>{t("shots.title")}</h2><span className="small muted" data-no-i18n="1">{p.name}</span></div></>}
         <button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button>
       </div>
       <div className="sh-b">
@@ -83,19 +91,23 @@ function Shot({ d, pid0, v0 }: { d: Draft; pid0: string; v0: View }) {
     </>
   );
 }
-type Ctx = { d: Draft; pid: string; setPid: (p: string) => void; go: (v: View) => void };
+type Ctx = { d: Draft; pid: string; setPid: (p: string) => void; go: (v: View) => void; all?: boolean };
 
 /* ---------- 1. 选来源 ---------- */
-function Pick({ d, pid, go }: Ctx) {
+type Src = "own" | "ai" | "cut" | "film";
+function Pick({ d, pid, go, all }: Ctx) {
   const { t, label } = useTx();
   const host = label(hostOf(d.host)?.name || ""), clone = isClone(hostOf(d.host)), wear = wearable(pid), ai = canHold(d, pid);
+  // 已经有自己的主播、也有这场商品的片段：换过去就行，排最前面
+  const mine = clone ? undefined : readyOwn(), has = mine ? d.products.filter((x) => clipProds(mine.id).has(x)) : [];
   // 手里拿的先推荐 AI；穿戴类 AI 容易和实物有出入，先推荐真人视频
-  const opts = (wear || !ai ? ["cut", "film", "ai"] : ["ai", "cut", "film"]).filter((k) => k !== "ai" || ai) as Array<"ai" | "cut" | "film">;
-  const [hov, setHov] = useState<"ai" | "cut" | "film" | "gen">(opts[0]!);
+  const opts: Src[] = [...(has.length ? (["own"] as const) : []), ...(!ai ? (["cut", "film"] as const) : wear ? (["cut", "film", "ai"] as const) : (["ai", "cut", "film"] as const))];
+  const [hov, setHov] = useState<Src | "gen">(opts[0]!);
+  const pick = (k: Src) => { if (k !== "own") return go(k); closeOverlay(); swapHost(d, mine!.id, has); };
   const lines = useMemo(() => linesOf(d, pid), [d, pid]);
   const pl = usePlay(lines, true);
   const act: HoldAct = (["lift", "close", "turn"] as const)[pl.i % 3]!;
-  const IC = { ai: "sparkle", cut: "scissors", film: "upload" };
+  const IC = { own: "user", ai: "sparkle", cut: "scissors", film: "upload" };
   return (
     <>
       <StageBox d={d} pid={pid} lay={hov === "gen" ? "gen" : hov === "ai" ? "ai" : "foot"} act={act} cap={lines[pl.i]} capKey={pl.i}>
@@ -104,19 +116,20 @@ function Pick({ d, pid, go }: Ctx) {
       <div className="sh-r" key="pick">
         <div className="sh-opts" onMouseLeave={() => setHov(opts[0]!)}>
           {opts.map((k, i) => (
-            <button key={k} className={`sh-opt ${hov === k ? "on" : ""}`} style={sty({ "--i": i })} onMouseEnter={() => setHov(k)} onFocus={() => setHov(k)} onClick={() => go(k)}>
+            <button key={k} className={`sh-opt ${hov === k ? "on" : ""}`} style={sty({ "--i": i })} onMouseEnter={() => setHov(k)} onFocus={() => setHov(k)} onClick={() => pick(k)}>
               <span className="sh-oi"><Icon n={IC[k]} /></span>
-              <span className="grow"><b>{t("shots.o." + k, { name: host })}{i ? null : <em>{t("shots.rec")}</em>}</b>
+              <span className="grow"><b>{t("shots.o." + k, { name: k === "own" ? label(mine!.name) : host })}{i ? null : <em>{t("shots.rec")}</em>}</b>
                 <span className="sh-oc">
-                  <i className={k === "ai" ? "ok" : ""}><Icon n="user" />{k === "ai" ? t("shots.sameHost", { name: host }) : clone ? t("shots.sameHost", { name: host }) : t("shots.newHost")}</i>
-                  <i><Icon n="clock" />{t(k === "ai" ? "shots.eta" + tech() : k === "cut" ? "shots.etaCut" : "shots.etaFilm")}</i>
+                  {k === "own" ? <i><Icon n="film" />{t("shots.ownN", { n: has.length })}</i> : <>
+                    <i className={k === "ai" ? "ok" : ""}><Icon n="user" />{k === "ai" || clone ? t("shots.sameHost", { name: host }) : t("shots.newHost")}</i>
+                    <i><Icon n="clock" />{t(k === "ai" ? "shots.eta" + tech() : k === "cut" ? "shots.etaCut" : "shots.etaFilm")}</i></>}
                 </span>
                 {k === "ai" && wear ? <span className="sh-ow"><Icon n="info" />{t("shots.wearNote")}</span> : null}</span>
               <Icon n="chev" cls="sh-oa" />
             </button>
           ))}
         </div>
-        <button className="sh-gen" onMouseEnter={() => setHov("gen")} onMouseLeave={() => setHov(opts[0]!)} onClick={() => closeOverlay()}>{t("shots.keepGen")}<span>{t("shots.keepGenD")}</span></button>
+        {all ? null : <button className="sh-gen" onMouseEnter={() => setHov("gen")} onMouseLeave={() => setHov(opts[0]!)} onClick={() => closeOverlay()}>{t("shots.keepGen")}<span>{t("shots.keepGenD")}</span></button>}
       </div>
     </>
   );

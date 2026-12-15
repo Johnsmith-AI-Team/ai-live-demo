@@ -1,8 +1,11 @@
 {
   "title": "What viewers see for this product",
+  "titleAll": "Have your host hold or wear products",
+  "entry": "Show products in hand",
   "back": "Back",
   "person": "Real footage",
   "o": {
+    "own": "Switch to {name}",
     "ai": "{name} holds it",
     "cut": "Cut from a past live",
     "film": "Upload, or ask someone to film"
@@ -120,42 +123,23 @@
     "undo": "Undo"
   },
   "b": {
-    "t": "Want your host to hold or wear the products?",
-    "d": "Turn a video of someone presenting them into your own host. Each product plays its own clip.",
-    "own": "{name} has clips for {n, plural, one {# product} other {# products}}",
-    "fitT": "{n, plural, one {# script follows} other {# scripts follow}} the video now",
-    "fitD": "The movement in real clips can’t change, so the words do",
-    "fitB": "Take a look",
     "readyT": "{n, plural, one {# real clip is} other {# real clips are}} ready",
     "readyD": "Switch to {name} to play them. It’s {was} now",
-    "stay": "Keep {name}",
-    "ownD": "Switch over and those products play real clips"
+    "stay": "Keep {name}"
   },
   "c": {
     "col": "On screen",
-    "hold": "{name} holds it",
-    "gen": "General shot",
-    "change": "Use a video clip",
     "making": "Movement {n}%",
-    "lips": "Lip sync {n}%",
-    "train": "Your clip is training",
-    "film": "Waiting for the video",
-    "fit": "{n, plural, one {# line} other {# lines}} to check"
+    "train": "Clip in training",
+    "film": "Waiting for the video"
   },
   "strip": {
     "t": "On screen",
     "follow": "Follows the script",
     "re": "{n, plural, one {# line} other {# lines}} changed, updating",
-    "real": "{name}’s clip",
-    "todo": "{n, plural, one {# line} other {# lines}} rewritten to match",
-    "ok": "Script matches the video",
-    "keep": "Using the original script",
-    "see": "See what changed",
-    "undo": "Use the original",
-    "back": "Back to the original script",
-    "gen": "General shot",
-    "hold": "Let {name} hold it",
-    "pick": "Change"
+    "todo": "{n, plural, one {# line doesn’t} other {# lines don’t}} match the video",
+    "see": "See the rewrite",
+    "dot": "Script doesn’t match the video"
   },
   "tech": {
     "t": "AI in-hand · tech stage",
@@ -165,5 +149,6 @@
     "s1": "Now: lip sync training after generating",
     "s2": "In a few months: no lip sync, ready once generated",
     "s3": "In a year: confirm host and product, go live"
-  }
+  },
+  "ownN": "Real clips for {n, plural, one {# product} other {# products}}"
 }

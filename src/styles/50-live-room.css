@@ -79,12 +79,11 @@
 .lr-ph .frame-top{z-index:60;justify-content:flex-start;gap:6px}
 .lr-ph .ph-trp{z-index:60}
 .lr-ph .ph-trp.no{padding:0 14px}
-.lr-ph .lr-say{position:absolute;left:5%;right:5%;bottom:calc(var(--cb) + 8px);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none;transition:bottom .4s cubic-bezier(.2,.8,.2,1)}
-.lr-ph.side .lr-say{right:52%}
+.lr-ph .lr-say{position:absolute;left:var(--cl,5%);right:var(--cr,5%);bottom:calc(var(--cb) + 8px);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none;transition:bottom .4s cubic-bezier(.2,.8,.2,1)}
 .lr-ph :is(.comments,.caption){position:static;max-width:none}
 .lr-ph .comments{max-width:82%}
 .lr-ph .caption{width:100%;text-wrap:pretty}
-.lr-ph.side .comments{max-width:none}
+.lr-ph.say-by .comments{max-width:none}
 
 /* 换商品：商品卡和贴片跟着换，画面不闪 */
 .lr-ph .s4-l.k-card .s4-card{animation:lr-card .5s cubic-bezier(.2,1,.3,1) both}

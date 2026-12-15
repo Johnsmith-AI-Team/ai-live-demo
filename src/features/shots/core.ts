@@ -15,7 +15,7 @@ import { hostOf, now, ownHosts, render, S, save } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import type { Hold } from "../create/room";
 
-type X = { tech?: number; film?: Record<string, number>; holdTip?: boolean; foot?: { did: string; hid: string; pids: string[] } };
+type X = { tech?: number; film?: Record<string, number>; foot?: { did: string; hid: string; pids: string[] } };
 export const xs = () => S as unknown as X;
 export const tech = () => xs().tech || 1;
 /** AI 生成「拿着讲」的总开关：关着时界面里没有入口，生成过的也不播 */
@@ -144,7 +144,7 @@ export function addFootage(d: Draft, segs: Array<{ pid: string; secs: number }>,
   // 新客的片段库里只有自己剪的这些，不带示例片段；回放都是实景拍的，背景跟着视频走
   if (S.kind !== "returning" && !st.clips?.[hid]) { (st.clips ||= {})[hid] = []; (st.clipSeed ||= {})[hid] = 1; }
   if (first) S.hostDet = { ...S.hostDet, [hid]: "real" };
-  // 练好以后在商品步问一句换不换（见 ShotBand）
+  // 练好以后在商品步问一句换不换（见 ShotReady）
   if (!own) xs().foot = { did: d.id, hid, pids: segs.map((x) => x.pid) };
   const l = clipsFor(hid);
   segs.forEach((g, i) => {

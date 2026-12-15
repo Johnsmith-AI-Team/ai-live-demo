@@ -35,9 +35,12 @@ export function Phone({ d, pid: pidIn, live, id, comment, caption: capIn, watchi
   const ls = pid ? linesOf(d, pid) : [], li = Math.max(0, ls.indexOf(caption));
   // 主播还在训练：先用剪影占位，片段也等练好再放，进度放在小标签里
   const tr = !!h && !h.img, clip = !tr && c && c.st === "ready" ? { c, t: totalOf(ls.slice(0, li)) + 0.1 } : null;
-  const card = layers.find((l) => l.kind === "card" && !l.hidden), low = card && card.y > 50 ? card : undefined, side = !!low && low.x > 30;
+  const card = layers.find((l) => l.kind === "card" && !l.hidden), low = card && card.y > 50 ? card : undefined;
+  // 商品卡在下半屏：旁边放得下字幕就放旁边（左右都行），放不下就放到卡片上面
+  const gapL = low ? low.x : 0, gapR = low ? 100 - low.x - low.w : 0, side = !!low && Math.max(gapL, gapR) >= 45;
+  const say: Record<string, string> = { "--cb": low && !side ? `${100 - low.y}%` : "4%", ...(side ? (gapL > gapR ? { "--cr": `${100 - low.x + 3}%` } : { "--cl": `${low.x + low.w + 3}%` }) : {}) };
   return (
-    <div className={`phone lr-ph${side ? " side" : ""}`} id={id} data-room="hero" style={{ "--cb": low && !side ? `${100 - low.y}%` : side ? "20%" : "4%" } as CSSProperties}>
+    <div className={`phone lr-ph${side ? " say-by" : ""}`} id={id} data-room="hero" style={say as CSSProperties}>
       <Stage d={d as BD} layers={layers} o={{ pid, clip, plain: true, host: tr ? "you" : d.host }} />
       {tr ? <span className="ph-trp" data-train=""><i />{t("control.phone.training", { n: (h as { progress?: number }).progress ?? 0 })}</span> : h ? null : <span className="ph-trp no">{t("control.phone.noAvatar")}</span>}
       <div className="frame-top"><span className={`live-badge ${live ? "" : "prev"}`}>{t(live ? "control.phone.live" : "control.phone.preview")}</span><span className="viewer">{live ? watching ?? t("control.phone.watching") : d.platform || t("control.phone.noPlatform")}</span></div>
