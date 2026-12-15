@@ -161,7 +161,7 @@ export function ScriptFit({ d, pid, onRestore, onAi }: { d: Draft; pid: string; 
 }
 
 /* ---------- 画面：一条横幅 + 画布里每件商品的标签 ---------- */
-export function RoomBanner({ d, open }: { d: Draft; open: (pid: string) => void }) {
+export function RoomBanner({ d, open, title, extra }: { d: Draft; open: (pid: string) => void; title?: string; extra?: ReactNode }) {
   const { t } = useTx();
   const l = fkProds(d); if (!l.length) return null;
   const ok = d.fkOk === fkSig(d);
@@ -178,9 +178,10 @@ export function RoomBanner({ d, open }: { d: Draft; open: (pid: string) => void 
   return (
     <div className="fk-rb">
       <div className="fk-rbh"><span className="fk-rbi"><Icon n="lock" /></span>
-        <div className="grow"><b>{t("fk.room.t", { n: l.length })}</b><span>{[n.locked ? t("fk.room.nLocked", { n: n.locked }) : "", n.partial ? t("fk.room.nPartial", { n: n.partial }) : ""].filter(Boolean).join(" · ")}</span></div>
+        <div className="grow"><b>{t(title || "fk.room.t", { n: l.length })}</b><span>{[n.locked ? t("fk.room.nLocked", { n: n.locked }) : "", n.partial ? t("fk.room.nPartial", { n: n.partial }) : ""].filter(Boolean).join(" · ")}</span></div>
         <button className="btn sm" onClick={confirm}><Icon n="check" />{t("fk.room.confirm")}</button><button className="btn sm primary" onClick={() => open((l.find((p) => fkLock(d, p) === "locked") || l[0])!)}><Icon n="wand" />{t("fk.room.edit")}</button>
       </div>
+      {extra}
       <div className="fk-rbl">
         {l.map((p) => { const x = prodOf(p)!, k = fkLock(d, p); return (
           <button key={p} className="fk-rbp" onClick={() => open(p)}>

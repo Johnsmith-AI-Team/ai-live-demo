@@ -1,0 +1,73 @@
+{
+  "kind": {
+    "ai": {
+      "t": "AI live",
+      "d": "A public avatar or one you trained",
+      "p1": "Room, scene and overlays all editable",
+      "p2": "Any product in your shop",
+      "c": "Host footage can still be added per product",
+      "best": "Starting fresh, or products you haven't filmed"
+    },
+    "fk": {
+      "t": "Go live with my host footage",
+      "d": "Your own footage of each product",
+      "p1": "Host, gestures and product in hand stay as filmed",
+      "p2": "AI can re-voice the script, fills any gap and answers questions",
+      "c": "One avatar per live. Other products use that avatar as AI",
+      "none": "No ready host footage yet",
+      "best": "Products you've already presented on camera"
+    }
+  },
+  "avT": "Choose the avatar",
+  "avSub": "Footage belongs to one avatar, so the live uses only that avatar's footage",
+  "avN": "{n, plural, one {Footage for 1 product} other {Footage for # products}}",
+  "avNone": "No ready host footage",
+  "avTraining": "Training · {n}%",
+  "prT": "Pick products from {name}'s footage",
+  "prSub": "Each product plays its own video",
+  "all": "Select all",
+  "none": "Clear",
+  "moreLater": "You can add more products later. Products without footage use {name} as an AI avatar.",
+  "noneT": "No avatar has ready host footage yet",
+  "noneD": "Upload product footage under one of your avatars. It's ready to use once it finishes training.",
+  "toLib": "Go to Host footage",
+  "tag": "Footage",
+  "sumT": "Host footage live with {name}",
+  "pickAv": "Choose an avatar",
+  "prods": "Products",
+  "prodN": "{n, plural, one {1 product with footage} other {# products with footage}}",
+  "cta": "Create host footage live",
+  "toast": "Host footage live created with {n, plural, one {1 product} other {# products}} from {name}'s footage",
+  "pill": "Host footage live",
+  "av": {
+    "lockT": "{name} is set by the footage",
+    "lockD": "Every product clip was filmed with {name}, so the host can't be switched here. You can still change the voice and tune it.",
+    "newAi": "Start an AI live instead",
+    "vids": "Host footage in this live"
+  },
+  "pr": {
+    "banner": "Host footage live with {name}. Each product plays its own footage.",
+    "bannerD": "Products you add without footage use {name} as an AI avatar.",
+    "addFk": "Add from {name}'s footage",
+    "addAi": "Add other products"
+  },
+  "room": {
+    "t": "Host footage live: some room settings are locked by the footage",
+    "host": "Host",
+    "hostV": "{name} · set by the footage",
+    "bg": "Background",
+    "bgV": "{n, plural, one {Kept as filmed for 1 product} other {Kept as filmed for # products}}",
+    "bgNone": "Follows the scene (all green screen)",
+    "scene": "Scene template",
+    "sceneV": "{n, plural, =0 {Doesn't apply to any product} one {Applies to 1 product} other {Applies to # products}}",
+    "ovl": "Overlays and product card",
+    "ovlV": "Apply to every product",
+    "open": "Set up room"
+  },
+  "step": "Step {n} of 2",
+  "s1T": "What kind of live do you want to create?",
+  "s1D": "Each kind sets the live up differently. Pick the one that fits what you have.",
+  "next": "Continue",
+  "back": "Change type",
+  "bestT": "Best for: "
+}

@@ -24,6 +24,7 @@ import { FitTag, ShotBand, ShotCell, showShots, ShotStrip } from "../shots/bits"
 import { TalkBtn } from "./talk";
 import { FkCell, fkEnsureScript, fkMissing, fkOf, origScript, ScriptFit } from "../fk";
 import { hostOf } from "../../lib/store";
+import { ProdModeBar, ProdModeBtns } from "../fk/mode";
 
 type T = ReturnType<typeof useTx>;
 
@@ -62,9 +63,10 @@ export function ProductsSection({ d }: { d: Draft; view?: string }) {
     <>
       <Head title={tx.label("Products")} desc="">
         {/* 走查：没商品时空状态里已有「添加商品」，页头不重复；有商品后这一步的主按钮是底栏「下一步」，这里是普通按钮；直播中商品清单锁定，不显示 */}
-        {d.products.length && !isLive(d) ? <button className="btn" onClick={() => openPick()}><Icon n="plus" />{t("scripts.addProducts")}</button> : null}
+        {isLive(d) ? null : d.mode === "fk" ? <ProdModeBtns d={d} add={(fk) => openPick(false, fk)} /> : d.products.length ? <button className="btn" onClick={() => openPick()}><Icon n="plus" />{t("scripts.addProducts")}</button> : null}
       </Head>
-      <ShotBand d={d} />
+      {/* 复刻 D2：真人讲解直播的商品步说清每件商品播自己的视频 */}
+      {d.mode === "fk" ? <ProdModeBar d={d} /> : <ShotBand d={d} />}
       <div className="s5-pane" data-t="products"><ProductsTab d={d} tx={tx} /></div>
     </>
   );
@@ -155,7 +157,7 @@ function ProductsTab({ d, tx }: { d: Draft; tx: T }) {
   const list = d.products.filter((pid) => { const p = prodOf(pid)!; return fl[P5.f]!(pid) && (!q || p.name.toLowerCase().includes(q) || (p.sku || "").toLowerCase().includes(q)); });
   P5.sel = P5.sel.filter((x) => d.products.includes(x));
   const chips: Array<[string, string]> = [["all", "chipAll"], ...(clone ? ([["fk", "fk.prod.chipFk"], ["ai", "fk.prod.chipAi"]] as Array<[string, string]>) : []), ...(cnt("gone") ? ([["gone", "goneTag"]] as Array<[string, string]>) : [])];
-  const miss = clone ? fkMissing(d) : [];
+  const miss = clone && d.mode !== "fk" ? fkMissing(d) : [];
   const nSel = P5.sel.length;
   const cols = clone || shots ? "s5-g s5-gp clone" : "s5-g s5-gp";
   const rm1 = (pid: string) => { d.products = d.products.filter((x) => x !== pid); save(d); render(); toast(m("scripts.removedN", { n: 1 })); };

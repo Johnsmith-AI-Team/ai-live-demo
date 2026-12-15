@@ -27,6 +27,7 @@ import { Select } from "../../components/select";
 import type { Draft } from "../../lib/types";
 import { openClipBind } from "./clip-bind";
 import { fkLock, LockTag, RoomBanner, StudioNote } from "../fk";
+import { RoomLocks } from "../fk/mode";
 
 export const TPL = ["kitchen", "cozy", "sage", "slate", "rose", "holiday"].filter((x) => SCENES2[x]);
 /** 实景主播：第一格是视频里的背景，其余场景锁住；绿幕主播和公共主播随便换 */
@@ -171,7 +172,8 @@ export function VisualsSection({ d }: { d: BD }) {
     <>
       <SecHead title={label("Room & visuals")} desc="" />
       {/* 复刻 D1：画面挪到商品、话术之后，一条横幅说清哪些商品播复刻视频、画面能改多少，确认一次 */}
-      <RoomBanner d={d} open={(pid) => openStudio("product:" + pid)} />
+      {/* 复刻 D2：复刻直播把和视频冲突的设置锁住，写明原因 */}
+      <RoomBanner d={d} open={(pid) => openStudio("product:" + pid)} title={d.mode === "fk" ? "fkc.room.t" : undefined} extra={d.mode === "fk" ? <RoomLocks d={d} /> : undefined} />
       <div className="b6-bar s4-bar">
         <div className="seg sm s4-seg" data-ind="vtab" style={{ "--n": 2, "--i": tab === "look" ? 0 : 1 } as CSSProperties}>
           <i className="s4-ind" />

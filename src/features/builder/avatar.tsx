@@ -23,6 +23,7 @@ import { Room } from "../create/room";
 import { hostVars } from "./host-at";
 import { go } from "../../lib/router";
 import { AvBadge, AvCap, AvFilter, AVF, fkConfirmSwitch, hasFk, HostFoot } from "../fk";
+import { AvLocked } from "../fk/mode";
 
 // 原型滑条：拖动时只改旁边的数字，松手（原生 change）才整页重绘
 const onRelease = (el: HTMLInputElement | null) => {
@@ -120,7 +121,7 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
     <>
       <SecHead title={t("builder.av.title")} desc={t("builder.av.desc")} />
       <div className={`ws b6-av${isLive(d) ? " s7-lockc" : ""}`}>
-        <div className="b6-pick">
+        <div className="b6-pick">{d.mode === "fk" ? <AvLocked d={d} onNewAi={() => runAct("create")} /> : <>
           <div className="s3-af">
             <div className="search s3-as"><Icon n="search" /><input className="input" placeholder={t("builder.av.search")} value={A.q} onChange={(e) => { A.q = e.target.value; render(); }} onKeyDown={(e) => { if (e.key === "Escape" && A.q) { e.stopPropagation(); A.q = ""; render(); } }} />
               {A.q && <button className="b6-qx" aria-label={t("builder.av.clearSearch")} onClick={() => { A.q = ""; render(); }}><Icon n="close" /></button>}</div>
@@ -132,7 +133,7 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
           {filt && !pub.length && !mine.length ? (
             <div className="b6-none"><Icon n="search" /><b>{t("builder.av.noMatch")}</b><button className="btn sm" onClick={() => { A.q = ""; A.g = "all"; AVF.on = false; render(); }}>{t("builder.av.clearFilter")}</button></div>
           ) : <>{order.map((k) => <Fragment key={k}>{group(k, G[k].title, G[k].l, G[k].lead)}</Fragment>)}</>}
-        </div>
+        </>}</div>
         <aside className="card insp b6-insp">
           <div className={`b6-stage b6-room${talk ? " on" : ""}`}>
             <div className="b6-phn" key={h.id + scn} data-room="hero">
@@ -309,7 +310,7 @@ function HostModal() {
   );
 }
 function setHost(id: string) {
-  const d = cur(); if (!d || d.host === id || lockAv(d)) return;
+  const d = cur(); if (!d || d.host === id || lockAv(d) || d.mode === "fk") return;
   // 复刻 D1：用了复刻视频的商品换主播后会变回 AI 主播，先问一句
   if (fkConfirmSwitch(d, id, () => setHostGo(d, id))) return;
   setHostGo(d, id);

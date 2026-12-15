@@ -23,6 +23,7 @@ import { openPf } from "./platform";
 import { openStudio, Studio, VisualsSection } from "./visuals";
 import { RailVisSum, visSumOf } from "../fk";
 import { LastTips } from "./tips";
+import { ModePill } from "../fk/mode";
 
 /* ---------- 顶栏 ---------- */
 function Saved() {
@@ -282,6 +283,7 @@ export function BuilderFrame({ d: d0, active, children, control, head }: { d: Dr
         <div className="b-title grow">
           <div className="name">
             <input defaultValue={d.name} key={d.id} maxLength={40} aria-label={t("builder.nameLabel")} onInput={(e) => { d.name = (e.target as HTMLInputElement).value || "Untitled live"; save(d); }} />
+            {d.mode === "fk" ? <ModePill /> : null}
             {d.live === "live" && !rv && !control ? <span className="pill dark"><span className="d" />{t("builder.pillLive")}</span> : d.live === "scheduled" ? <span className="pill">{t("builder.pillScheduled")}</span> : null}
           </div>
         </div>

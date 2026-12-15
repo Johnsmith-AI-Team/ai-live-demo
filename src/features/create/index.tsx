@@ -8,7 +8,7 @@ import { Icon } from "../../components/icon";
 import { PlatMark } from "../../components/plat";
 import { registerAction } from "../../lib/actions";
 import { PAIR, PRESETS, samplesOf, SCENES, SCRIPTS } from "../../lib/data";
-import { lb, m, type Msg, uiLocale, useTx } from "../../lib/i18n";
+import { isZh, lb, m, type Msg, uiLocale, useTx } from "../../lib/i18n";
 import { isClone, openSt, plain, prodOf, secState, SECS, shopsOf as linkedShops, voiceOf } from "../../lib/model";
 import { morph } from "../../lib/morph";
 import { closeOverlay, currentOverlay, dismissOverlay, openModal, redrawOverlay, toast } from "../../lib/overlay";
@@ -21,6 +21,8 @@ import { HOSTIMG, Room, SCENES2 } from "./room";
 import { Select } from "../../components/select";
 import { setTips } from "../builder/tips";
 import { clipProds } from "../builder/data";
+import { FKC, fkcReset, fkcSel, FkBody, FkSide, KindBar, KindStep } from "../fk/create";
+import { setFk } from "../../lib/model";
 
 export { HOSTIMG, Room, SCENES2 } from "./room";
 
@@ -73,6 +75,7 @@ function s2Reset() {
   const want = onboard()?.platforms || [];
   const plat: Platform = S.conn.Shopee ? "Shopee" : S.conn.TikTok ? "TikTok" : want.includes("TikTok") && !want.includes("Shopee") ? "TikTok" : "Shopee";
   const c = S.conn[plat];
+  fkcReset();
   CR = { plat, fmt: "p", cat: "All", sel: null, pastAll: false, pf: "all", range: 0, clone: null,
     shop: c ? c.shop : "later",
     lang: c ? shopsOf(plat).find((o) => o.shop === c.shop)?.lang || defaultLang() : defaultLang() };
@@ -307,6 +310,7 @@ function CreateModal() {
   });
   if (!CR) return null;
   const cr = CR;
+  const fk = !cr.clone && FKC.kind === "fk";
   const items = crItems();
   ensureSel(items);
   const sel = items.find((i) => i.id === cr.sel);
@@ -344,16 +348,28 @@ function CreateModal() {
     );
     mid = isOld() && !cr.clone ? <>{shelfPast}{shelfTpl}</> : <>{shelfTpl}{shelfPast}</>;
   }
+  // 复刻 D2：先单独一步选哪种直播（两张大卡 + 示意图），下一步才是模板 / 主播和商品
+  if (!cr.clone && FKC.step === 1) return (
+    <>
+      <div className="cm-h"><div className="row cr-hd"><h2>{t("create.title")}</h2></div><button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div>
+      <div className="cms-body fkc-s1w"><KindStep onNext={() => { FKC.step = 2; resetScroll = true; redrawOverlay(); }} /></div>
+    </>
+  );
   return (
     <>
       <div className="cm-h"><div className="row cr-hd"><h2>{t(cr.clone ? "create.cloneTitle" : "create.title")}</h2>{cr.clone ? <ClonePill id={cr.clone} /> : null}</div><button className="btn sm icon ghost" onClick={dismissOverlay} aria-label={t("common.close")}><Icon n="close" /></button></div>
       <div className="cms-body p">
-        <div className="cms-mid b7-mid"><Picker /><div className="cr-grid b7-scroll" ref={grid}>{mid}</div></div>
+        {/* 复刻 D2：先选哪种直播；复刻分支换成「主播 → 这位主播的商品视频」 */}
+        <div className="cms-mid b7-mid">{!cr.clone ? <KindBar /> : null}<Picker /><div className="cr-grid b7-scroll" ref={grid}>{fk ? <FkBody /> : mid}</div></div>
         <div className="cma-right">
-          <Preview it={sel} />
-          <div className="cma-info"><Info it={sel} /></div>
-          <Carry />
-          <div className="cma-cta"><button className="btn primary lg" onClick={() => morph(crCreate)}>{cta}<Icon n="chev" /></button></div>
+          {fk ? <FkSide cta={crCreateFk} /> : (
+            <>
+              <Preview it={sel} />
+              <div className="cma-info"><Info it={sel} /></div>
+              <Carry />
+              <div className="cma-cta"><button className="btn primary lg" onClick={() => morph(crCreate)}>{cta}<Icon n="chev" /></button></div>
+            </>
+          )}
         </div>
       </div>
     </>
@@ -508,6 +524,28 @@ function crCreate() {
     msg = m("create.toastWith", { bits: bits.flatMap((b, i) => (i ? [" · ", b] : [b])) });
   }
   toast(msg);
+}
+
+/* 复刻 D2：复刻分支建草稿——主播锁定，商品就是挑中的那些视频 */
+function crCreateFk() {
+  const cr = CR!, hid = FKC.hid, sel = fkcSel(); if (!hid || !sel.length) return;
+  const h = hostOf(hid)!;
+  const d = blankDraft({ name: `${h.name} · ${isZh() ? "真人讲解直播" : "Host footage live"}` });
+  d.format = "p"; d.mode = "fk";
+  d.platform = cr.plat;
+  const o = cr.shop && cr.shop !== "later" && S.conn[cr.plat] ? shopsOf(cr.plat).find((x) => x.shop === cr.shop) : null;
+  d.shop = o ? o.shop : null; d.region = o ? o.region : null; d.liveLang = cr.lang;
+  d.host = hid; d.voice = cloneVoice(hid); d.voiceManual = false;
+  d.confirmed = { avatar: true };
+  d.products = []; d.scripts = {}; d.sample = false;
+  sel.forEach(({ pid, vid }) => { d.products.push(pid); draftScript(d, pid); setFk(d, pid, vid); });
+  if (s2Date && cr.plat === "Shopee") { d.timing = "schedule"; d.time = s2Date + "T20:00"; }
+  s2Date = null;
+  S.drafts.unshift(d);
+  save(d);
+  closeOverlay(); CR = null; fkcReset();
+  go(`#/builder/${d.id}/products`);
+  toast(m("fkc.toast", { n: sel.length, name: h.name }));
 }
 
 registerAction("create", () => openCreate());
