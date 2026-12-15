@@ -19,6 +19,7 @@ import { DropPick, ProdImg } from "./common";
 import { addLinked, addManual, downloadTemplate, hasUpd, importSheet, kb, kLen, KMIN, libProds, LINK_PROD, priceOf, SHEET, usedIn } from "./kb-data";
 import { Ring, shake, Skel, stag } from "./kb-ui";
 import { openProd, srcKey } from "./prod-drawer";
+import { ProdVidCell } from "./videos";
 
 const P8 = { sel: new Set<string>(), vis: [] as string[], q: "", f: "all" as "all" | "todo" | "local", link: 0 as 0 | 1 | 2 | 3, sync: false, sweep: 0, fresh: "" };
 registerAction("s8Sel", (id) => { if (P8.sel.has(id)) P8.sel.delete(id); else P8.sel.add(id); render(); });
@@ -160,7 +161,7 @@ export function ProductsPage() {
               <table className="table kn-pt">
                 <thead><tr>
                   <th className="s8-ck"><button className={`s8-cb ${onPage && onPage === P8.vis.length ? "on" : onPage ? "part" : ""}`} onClick={() => runAct("s8All")} aria-label={t("library.products.selectAll")} /></th>
-                  <th>{t("library.products.product")}</th><th>{t("library.products.sku")}</th><th>{t("library.products.price")}</th><th>{t("library.products.stock")}</th><th>{t("kb.p.know")}</th><th>{t("kb.p.lives")}</th><th aria-hidden="true" />
+                  <th>{t("library.products.product")}</th><th>{t("library.products.sku")}</th><th>{t("library.products.price")}</th><th>{t("library.products.stock")}</th><th>{t("kb.p.know")}</th><th>{t("library.videos.nav")}</th><th>{t("kb.p.lives")}</th><th aria-hidden="true" />
                 </tr></thead>
                 <tbody className="pg-b" key={`${pg.page}|${P8.f}`}>
                   {pg.rows.map((p, i) => {
@@ -174,12 +175,13 @@ export function ProductsPage() {
                         <td className="num">{money(priceOf(p))}</td>
                         <td className="num">{p.stock}</td>
                         <td><span className={`kn-kc ${miss ? "miss" : ""}`}><Ring n={Math.min(len, KMIN)} of={KMIN} />{miss ? t("kb.p.miss") : t("kb.p.full")}</span></td>
+                        <td className="fk-pvc"><ProdVidCell pid={p.id} /></td>
                         <td className="num">{lv ? t("kb.p.nLives", { n: lv }) : <span className="faint">—</span>}</td>
                         <td className="kn-go"><Icon n="chev" /></td>
                       </tr>
                     );
                   })}
-                  {!pg.rows.length ? <tr className="kn-nor"><td colSpan={8}>{t("kb.p.noMatch")}</td></tr> : null}
+                  {!pg.rows.length ? <tr className="kn-nor"><td colSpan={9}>{t("kb.p.noMatch")}</td></tr> : null}
                 </tbody>
               </table>
               <Pager pg={pg} info={n ? ` · ${t("library.products.selected", { n })}` : undefined} />

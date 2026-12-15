@@ -267,5 +267,89 @@
     "goN": "导入 {n} 个商品",
     "done": "正在导入 {n} 个商品 · 稍后会出现在这里",
     "doneN": "已导入 {n} 个商品，更新了 {k} 个"
+  },
+  "videos": {
+    "nav": "复刻视频",
+    "nProdVids": "{n} 个商品视频",
+    "upload": "上传视频",
+    "uploadHere": "上传",
+    "tab": {
+      "product": "商品视频",
+      "general": "通用视频"
+    },
+    "prodAbout": "主播拿着一件商品讲解。既训练主播，也让这件商品能用同一位主播复刻。",
+    "genAbout": "只有主播、不拿商品。用来训练主播的形象和声音。",
+    "search": "搜视频或商品",
+    "searchGen": "搜视频",
+    "allAvatars": "全部主播",
+    "f": {
+      "all": "全部",
+      "todo": "需要处理",
+      "unlinked": "未关联商品"
+    },
+    "showing": "正在看",
+    "clearF": "清除筛选",
+    "gSub": "{n} 个视频 · {p} 件商品 · {r} 个可以使用",
+    "hostTraining": "主播训练中 {n}%",
+    "col": {
+      "video": "视频",
+      "product": "商品",
+      "ai": "AI 可以改",
+      "status": "状态",
+      "avatar": "主播",
+      "use": "用途"
+    },
+    "use": {
+      "train": "训练主播",
+      "fallback": "训练 · 商品没有视频时播这段",
+      "general": "训练主播"
+    },
+    "st": {
+      "uploading": "上传中 {n}%",
+      "todo": "需要处理",
+      "training": "训练中",
+      "trainingPct": "训练中 {n}%",
+      "failed": "训练失败",
+      "ready": "可以使用"
+    },
+    "ai": {
+      "voice": "声音",
+      "script": "话术",
+      "bg": "背景",
+      "keep": "原背景",
+      "voiceTip": "AI 可以换声音、语气、口音",
+      "scriptTip": "AI 可以改话术，并重做口型",
+      "bgTip": "绿幕拍的，AI 可以换背景",
+      "keepTip": "不是绿幕拍的，保留原背景"
+    },
+    "unlinked": "未关联 · 选商品",
+    "changeProd": "换商品",
+    "train": "开始训练",
+    "moreLoose": "还有 {n} 个没关联商品的视频",
+    "gEmpty": "还没有商品视频。上传主播讲解商品的视频，才能复刻这件商品。",
+    "noMatch": "没有符合条件的视频",
+    "emptyT": "还没有复刻视频",
+    "emptyB": "先用过去的直播创建你自己的主播。",
+    "nVids": "{n} 个视频",
+    "seeAll": "看这件商品的全部视频",
+    "upTitle": "上传视频",
+    "upSub": "标上视频里是哪位主播；商品视频再标上讲的是哪件商品。",
+    "upKind": "类型",
+    "kindHint": {
+      "product": "主播拿着一件商品讲解。训练主播，也让这件商品能复刻。",
+      "general": "只有主播、不拿商品。训练主播的形象和声音。"
+    },
+    "optional": "（可选）",
+    "pickLater": "暂不关联",
+    "looseHint": "不选商品会显示为「未关联」，之后可以再补。",
+    "drop": "拖入视频",
+    "fmt": "MP4 · 每件商品 3 到 5 分钟最好",
+    "gsNote": "上传后自动识别是不是绿幕拍的。只有绿幕视频能换背景。",
+    "upStart": "上传并训练",
+    "upStarted": "正在上传，传完自动训练，练好后显示「可以使用」",
+    "upLoose": "正在上传。关联商品后才能复刻",
+    "readyN": "{n} 个视频可以使用了",
+    "sentN": "{n} 个视频已提交训练",
+    "deleted": "已删除 {name}"
   }
 }

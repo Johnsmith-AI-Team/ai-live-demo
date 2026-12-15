@@ -267,5 +267,89 @@
     "goN": "Import {n} products",
     "done": "Importing {n} products · they’ll show up here in a minute",
     "doneN": "{n} products added, {k} updated"
+  },
+  "videos": {
+    "nav": "Replica videos",
+    "nProdVids": "{n} product videos",
+    "upload": "Upload videos",
+    "uploadHere": "Upload",
+    "tab": {
+      "product": "Product videos",
+      "general": "General videos"
+    },
+    "prodAbout": "The host presenting one product. They train the avatar and let that product be replicated in a live with the same avatar.",
+    "genAbout": "The host on their own, no product. They train how the avatar looks and sounds.",
+    "search": "Search videos or products",
+    "searchGen": "Search videos",
+    "allAvatars": "All avatars",
+    "f": {
+      "all": "All",
+      "todo": "Needs action",
+      "unlinked": "Unlinked"
+    },
+    "showing": "Showing",
+    "clearF": "Clear filter",
+    "gSub": "{n} videos · {p} products · {r} ready",
+    "hostTraining": "avatar training {n}%",
+    "col": {
+      "video": "Video",
+      "product": "Product",
+      "ai": "AI can change",
+      "status": "Status",
+      "avatar": "Avatar",
+      "use": "Used for"
+    },
+    "use": {
+      "train": "Training the avatar",
+      "fallback": "Training · plays when a product has no video",
+      "general": "Training the avatar"
+    },
+    "st": {
+      "uploading": "Uploading {n}%",
+      "todo": "Needs processing",
+      "training": "Training",
+      "trainingPct": "Training {n}%",
+      "failed": "Failed",
+      "ready": "Ready"
+    },
+    "ai": {
+      "voice": "Voice",
+      "script": "Script",
+      "bg": "Background",
+      "keep": "Original bg",
+      "voiceTip": "AI can switch to another voice, tone or accent",
+      "scriptTip": "AI can change the lines and redo the mouth to match",
+      "bgTip": "Shot on a green screen, so AI can replace the background",
+      "keepTip": "Not shot on a green screen, so the original background is kept"
+    },
+    "unlinked": "Unlinked · add product",
+    "changeProd": "Change product",
+    "train": "Process",
+    "moreLoose": "{n} more videos without a product",
+    "gEmpty": "No product videos yet. Upload the host presenting a product to replicate it.",
+    "noMatch": "No videos match.",
+    "emptyT": "No replica videos yet",
+    "emptyB": "Create your own avatar from a past live first.",
+    "nVids": "{n, plural, one {# video} other {# videos}}",
+    "seeAll": "See all videos of this product",
+    "upTitle": "Upload videos",
+    "upSub": "Tag who is in it and, for product videos, what they present.",
+    "upKind": "Type",
+    "kindHint": {
+      "product": "The host presenting one product. Trains the avatar and lets the product be replicated.",
+      "general": "The host only, no product. Trains the avatar's look and voice."
+    },
+    "optional": "(optional)",
+    "pickLater": "Not now",
+    "looseHint": "Without a product it shows as unlinked. You can add one later.",
+    "drop": "Drop a video",
+    "fmt": "MP4 · 3 to 5 minutes per product works best",
+    "gsNote": "We check whether it was shot on a green screen. Only green-screen videos can get a new background.",
+    "upStart": "Upload and train",
+    "upStarted": "Uploading. It trains automatically and turns Ready when done.",
+    "upLoose": "Uploading. Add a product to it to replicate it.",
+    "readyN": "{n, plural, one {# video is ready} other {# videos are ready}}",
+    "sentN": "{n, plural, one {# video} other {# videos}} sent for training",
+    "deleted": "Deleted {name}"
   }
 }

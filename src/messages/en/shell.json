@@ -38,7 +38,8 @@
     "language": "Language",
     "account": "Account and settings",
     "planTip": "See plan and usage",
-    "desktop": "Desktop app"
+    "desktop": "Desktop app",
+    "videos": "Replica videos"
   },
   "toast": {
     "help": "Opening the help center…"

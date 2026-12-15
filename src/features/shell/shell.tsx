@@ -20,7 +20,7 @@ type NavItem = { id: string; icon: string; href?: string; children?: NavChild[] 
 const NAV: NavItem[] = [
   { id: "home", icon: "home", href: "#/home" },
   { id: "live", icon: "video", children: [{ id: "content", href: "#/live" }, { id: "calendar", href: "#/calendar" }, { id: "history", href: "#/history" }] },
-  { id: "avatars", icon: "user", children: [{ id: "looks", href: "#/avatars/looks" }, { id: "voices", href: "#/avatars/voices" }] },
+  { id: "avatars", icon: "user", children: [{ id: "looks", href: "#/avatars/looks" }, { id: "voices", href: "#/avatars/voices" }, { id: "videos", href: "#/avatars/videos" }] },
   { id: "products", icon: "box", href: "#/products" },
   { id: "kb", icon: "book", children: [{ id: "brand", href: "#/kb/brand" }, { id: "pk", href: "#/kb/pk" }, { id: "faq", href: "#/kb/faq" }, { id: "gk", href: "#/kb/gk" }] },
   { id: "connections", icon: "link", href: "#/connections" },

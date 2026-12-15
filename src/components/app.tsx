@@ -6,7 +6,7 @@ import { BuilderPage } from "../features/builder";
 import { ControlPage } from "../features/control";
 import "../features/create";
 import { HomePage } from "../features/home";
-import { ConnectionsPage, KbPage, LooksPage, ProductsPage, SettingsPage, VoicesPage } from "../features/library";
+import { ConnectionsPage, KbPage, LooksPage, ProductsPage, SettingsPage, VideosPage, VoicesPage } from "../features/library";
 import { CalendarPage, HistoryPage, LivePage } from "../features/lists";
 import { SignupPage, WelcomePage } from "../features/onboard";
 import { ResultPage } from "../features/result";
@@ -55,7 +55,7 @@ function Page() {
   if (a === "builder") return <BuilderPage id={b!} sec={c || "platform"} view={d} />;
   if (a === "control") return <ControlPage id={b!} />;
   if (a === "live") return <LivePage />;
-  if (a === "avatars") return b === "voices" ? <VoicesPage /> : <LooksPage />;
+  if (a === "avatars") return b === "voices" ? <VoicesPage /> : b === "videos" ? <VideosPage tab={c} /> : <LooksPage />;
   if (a === "calendar" || a === "schedule") return <CalendarPage />;
   if (a === "history") return <HistoryPage />;
   if (a === "result") return <ResultPage id={b!} n={c} extra={d} />;

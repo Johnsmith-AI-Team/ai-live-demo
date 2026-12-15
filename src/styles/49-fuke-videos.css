@@ -1,0 +1,338 @@
+/* ---------- 复刻视频（主播 → 复刻视频）：商品视频按主播分组、通用视频一张表；商品表的「复刻视频」列 ---------- */
+.fk-intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin: 4px 0 16px;
+}
+
+.fk-intro p {
+  max-width: 62ch;
+  margin: 0;
+}
+
+.fk-kind em,
+.fk-bar .kn-seg em {
+  margin-left: 6px;
+  font-style: normal;
+  color: var(--faint);
+}
+
+.fk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.fk-bar .fk-hsel {
+  flex: none;
+  width: auto;
+  min-width: 150px;
+}
+
+.fk-bar .kn-q {
+  flex: 1 1 240px;
+  max-width: 340px;
+}
+
+.fk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.fk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 6px 0 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 99px;
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 550;
+}
+
+.fk-chip button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  color: var(--muted);
+}
+
+.fk-chip button:hover {
+  background: var(--subtle);
+  color: var(--fg);
+}
+
+.fk-chip .ico {
+  width: 12px;
+  height: 12px;
+}
+
+.fk-chi {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+}
+
+/* 主播小头像：首字母 + 每位主播固定一个颜色 */
+.fk-av,
+.fk-gh .fk-av {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--h);
+  box-shadow: 0 0 0 2px var(--surface);
+  color: rgb(255 255 255);
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* 一位主播一组 */
+.fk-g {
+  margin-bottom: 22px;
+}
+
+.fk-gh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.fk-gh b {
+  display: block;
+  font-size: 15px;
+}
+
+.fk-gh .grow > span {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.fk-gh .fk-tr {
+  color: var(--warn);
+}
+
+.fk-t td {
+  padding-block: 10px;
+}
+
+.fk-t .name b {
+  max-width: 260px;
+}
+
+.fk-r {
+  animation: fk-in .35s calc(var(--i, 0) * 22ms) both;
+}
+
+@keyframes fk-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fk-r { animation: none; }
+}
+
+/* 商品格：点了换商品；没关联的是虚线 */
+.fk-p {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 220px;
+  height: 32px;
+  padding: 0 10px 0 4px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--fg);
+}
+
+.fk-p:hover {
+  border-color: var(--border);
+  background: var(--subtle);
+}
+
+.fk-p .prod-img {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+
+.fk-p i {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.fk-p.none {
+  padding-left: 8px;
+  border: 1px dashed var(--border-strong);
+  color: var(--muted);
+}
+
+.fk-p.none .ico {
+  width: 13px;
+  height: 13px;
+}
+
+/* AI 可以改什么 */
+.fk-ai {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.fk-ai span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.fk-ai .ico {
+  width: 11px;
+  height: 11px;
+}
+
+.fk-ai .on {
+  background: rgb(230 241 234);
+  color: var(--ok);
+}
+
+.fk-ai .off {
+  background: var(--subtle);
+  color: var(--muted);
+}
+
+.fk-st {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fk-st .sdot {
+  white-space: nowrap;
+}
+
+.fk-st .s3-spin {
+  margin-right: 2px;
+}
+
+.fk-why {
+  font-size: 12px;
+  color: var(--warn);
+}
+
+.fk-act {
+  width: 1%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.fk-act .btn + .btn {
+  margin-left: 4px;
+}
+
+.fk-more td {
+  padding-block: 8px;
+  background: rgb(250 250 248);
+}
+
+.fk-more .link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.fk-more .ico {
+  width: 13px;
+  height: 13px;
+}
+
+.fk-empty,
+.fk-none {
+  padding: 22px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--r);
+  color: var(--muted);
+  text-align: center;
+}
+
+/* 上传弹窗 */
+.fk-gsn {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.fk-gsn .ico {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+}
+
+/* 商品表：复刻视频列 */
+.fk-pvc {
+  white-space: nowrap;
+}
+
+.fk-pv {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 30px;
+  padding: 0 10px 0 4px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  background: var(--surface);
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--fg-2);
+}
+
+.fk-pv:hover {
+  border-color: var(--border-strong);
+  color: var(--fg);
+}
+
+.fk-stack {
+  display: inline-flex;
+}
+
+.fk-stack .fk-av + .fk-av,
+.fk-gh .fk-av {
+  margin-left: -7px;
+}
+
+.fk-mi {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 220px;
+}
+
+.fk-mi i {
+  font-style: normal;
+  font-size: 12px;
+  color: var(--muted);
+}

@@ -3,5 +3,6 @@
 export { ConnectionsPage } from "./connections";
 export { LooksPage, VoicesPage } from "./looks";
 export { ProductsPage } from "./products";
+export { VideosPage } from "./videos";
 export { KbPage } from "./kb";
 export { SettingsPage } from "./settings";

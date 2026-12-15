@@ -13,7 +13,7 @@ import { hostBg, hostsAll, myVoicePct, ownHosts, render, S, save, useApp } from 
 import { go } from "../../lib/router";
 import { openCreate } from "../create";
 import { LANGS, PAIR } from "../builder/data";
-import { clipsFor, isClone } from "../../lib/model";
+import { isClone } from "../../lib/model";
 import { Shell } from "../shell/shell";
 import { playVoice, stopAudio, usePlaying } from "./audio";
 import "./voices-data";
@@ -21,6 +21,7 @@ import { DropPick, Removed } from "./common";
 import { trainAvatarModal } from "./train";
 import { Room } from "../create/room";
 import { OwnCard } from "../home/own-host";
+import { HostTabs, prodVids, videosHref } from "./videos";
 
 const UP: { vo: boolean; ok: boolean } = { vo: false, ok: false };
 
@@ -56,7 +57,7 @@ function HostPreview({ id }: { id: string }) {
             <i className="b6-eq" aria-hidden="true"><i /><i /><i /></i>
           </button>
           <dl className="hp-kv">
-            {own ? <><dt>{t("library.looks.clips")}</dt><dd><button className="link" onClick={() => { closeOverlay(); runAct(`openClips:${h.id}`); }}>{t("library.looks.clipsN", { n: clipsFor(h.id).length })}</button></dd></>
+            {own ? <><dt>{t("library.videos.nav")}</dt><dd><button className="link" onClick={() => { closeOverlay(); go(videosHref({ avatar: h.id })); }}>{t("library.videos.nProdVids", { n: prodVids(h.id).length })}</button></dd></>
               : <><dt>{t("library.looks.pvFit")}</dt><dd>{label(h.fit)}</dd></>}
           </dl>
         </div>
@@ -90,15 +91,6 @@ registerAction("trainAvatar", () => trainAvatarModal());
 // Step 8：带着主播进创建（创建弹窗默认空白房间，见 create 模块）
 registerAction("useHost", (id) => openCreate({ host: id }));
 
-function Tabs({ on }: { on: "looks" | "voices" }) {
-  const { t } = useTx();
-  return (
-    <div className="tabs">
-      <button aria-selected={on === "looks" ? "true" : undefined} onClick={on === "looks" ? undefined : () => runAct("go:#/avatars/looks")}>{t("library.looks.tabLooks")}</button>
-      <button aria-selected={on === "voices" ? "true" : undefined} onClick={on === "voices" ? undefined : () => runAct("go:#/avatars/voices")}>{t("library.looks.tabVoices")}</button>
-    </div>
-  );
-}
 
 /* 一张主播卡：图上悬停能直接试听搭配的声音、用于直播；点图看预览。自己的主播右下角是片段数，点了进片段库 */
 function HostCard({ h, i }: { h: H; i: number }) {
@@ -106,7 +98,8 @@ function HostCard({ h, i }: { h: H; i: number }) {
   const playing = usePlaying();
   const own = isClone(h), tr = h.status !== undefined && h.status !== "Ready";
   const v = voiceFor(h), on = playing === v.id;
-  const n = own && !tr ? clipsFor(h.id).length : 0;
+  // 复刻视频数：这位主播的商品视频，点了去「复刻视频」页、只看这位主播（原来是打开右侧片段抽屉）
+  const n = own && !tr ? prodVids(h.id).length : 0;
   return (
     <div className={`hl-c${tr ? " tr" : ""}${on ? " on" : ""}`} style={{ "--i": Math.min(i, 14) } as CSSProperties}>
       <div className="hl-img">
@@ -126,7 +119,7 @@ function HostCard({ h, i }: { h: H; i: number }) {
       </div>
       <div className="hl-m">
         <span className="grow"><b>{label(h.name)}</b><span>{label(h.style)}</span></span>
-        {own && !tr ? <button className="hl-clip" title={t("library.looks.clips")} onClick={() => runAct(`openClips:${h.id}`)}><Icon n="film" /><span className="num">{n}</span></button> : null}
+        {own && !tr ? <button className="hl-clip" title={t("library.videos.nProdVids", { n })} onClick={() => go(videosHref({ avatar: h.id }))}><Icon n="film" /><span className="num">{n}</span></button> : null}
       </div>
     </div>
   );
@@ -146,7 +139,7 @@ export function LooksPage() {
           <div><h1 className="h-page">{t("library.looks.title")}</h1><p className="muted"><Removed /></p></div>
           <button className="btn primary lg" onClick={() => runAct("trainAvatar")}><Icon n="upload" />{t("library.looks.createCustom")}</button>
         </div>
-        <Tabs on="looks" />
+        <HostTabs on="looks" />
         <section className="hl-sec">
           <div className="hl-h"><b>{t("builder.av.mine")}</b>{mine.length ? <span className="num">{mine.length}</span> : null}</div>
           {mine.length ? <div className="hl-grid">{mine.map((h, i) => <HostCard key={h.id} h={h} i={i} />)}</div> : <OwnCard spot="lib" fixed />}
@@ -175,7 +168,7 @@ export function VoicesPage() {
           <div><h1 className="h-page">{t("library.looks.title")}</h1><p className="muted"><Removed /></p></div>
           <button className="btn primary lg" onClick={() => runAct("cloneVoice")}><Icon n="mic" />{t("library.voices.createCustom")}</button>
         </div>
-        <Tabs on="voices" />
+        <HostTabs on="voices" />
         <div className="toolbar">
           <Select style={{ width: 188 }} ariaLabel={t("library.voices.lang")} value={VF.lang} onChange={(v) => { VF.lang = v; render(); }} options={[{ v: "", l: t("library.voices.allLang") }, ...LANGS.map((l) => ({ v: l, l }))]} />
           <div className="seg" style={{ flex: "none" }}>{([["all", "all"], ["F", "female"], ["M", "male"]] as const).map(([k, n]) => <button key={k} aria-pressed={VF.g === k} onClick={() => { VF.g = k; render(); }}>{t("builder.av." + n)}</button>)}</div>
