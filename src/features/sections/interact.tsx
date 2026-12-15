@@ -72,7 +72,7 @@ function KnowStrip({ d }: { d: Draft }) {
   // 会议议题 2.3：商品资料只在太少时提醒（提醒色），够了就是一个普通的依据
   const thin = d.sample ? 0 : d.products.length - pk;
   const items: Array<[string, string, string, boolean, boolean?]> = [
-    ["chat", "#/kb/faq", t("scripts.ia.kFaq", { n: K.faq.filter((f) => f.a.trim()).length }), K.faq.some((f) => f.a.trim())],
+    ["chat", "#/kb/faq", t("scripts.ia.kFaq", { n: K.faq.filter((f) => f.auto && f.a.trim()).length }), K.faq.some((f) => f.auto && f.a.trim())],
     ["box", "#/kb/pk", thin ? t("scripts.ia.kPkThin", { n: thin }) : t("scripts.ia.kPk", { n: pk, total: d.products.length }), pk > 0, thin > 0],
     ["book", "#/kb/gk", t("scripts.ia.kGk", { n: K.docs.filter((x) => x.on).length }), K.docs.some((x) => x.on)],
     ["store", "#/kb/brand", t(brand ? "scripts.ia.kBrand" : "scripts.ia.kBrandNo"), brand],

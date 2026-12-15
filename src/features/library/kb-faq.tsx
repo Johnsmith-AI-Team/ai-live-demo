@@ -14,6 +14,7 @@ import { Shell } from "../shell/shell";
 import { DropPick } from "./common";
 import { FAQ_TPL, kb, libProds, newFaq, pullReview, type Faq, type FaqSrc } from "./kb-data";
 import { AutoTa, BulkBar, BulkBtn, ChipsEd, Ck, pickToggle, shake, stag, undoToast } from "./kb-ui";
+import { Uses } from "./kb-uses";
 
 /* sel / last：批量选中的问答和上次点的那条（Shift 连选用）；vis：眼下列表里的顺序 */
 const FQ = { q: "", f: "all" as "all" | FaqSrc, add: false, open: "", was: "", fresh: [] as string[], sel: [] as string[], last: "", vis: [] as string[] };
@@ -141,7 +142,7 @@ export function FaqPage() {
     <Shell active="kb" sub="faq">
       <div className="page kn-page">
         <div className="page-head">
-          <div><h1 className="h-page">{t("shell.nav.faq")}</h1>{k.faq.length ? <p className="muted">{t("kb.f.sub", { n: k.faq.length, a: k.faq.filter((x) => x.auto).length })}</p> : null}</div>
+          <div><h1 className="h-page">{t("shell.nav.faq")}</h1><div className="kn-sub">{k.faq.length ? <p className="muted">{t("kb.f.sub", { n: k.faq.length, a: k.faq.filter((x) => x.auto).length })}</p> : null}<Uses pg="faq" /></div></div>
           <div className="row">
             <button className="btn lg" onClick={() => { pickedX = false; openModal(() => <ImportX />, "sm"); }}><Icon n="upload" />{t("kb.f.import")}</button>
             <button className="btn primary lg" onClick={() => { FQ.add = !FQ.add; FQ.was = FQ.open; FQ.open = ""; render(); setTimeout(() => document.querySelector<HTMLInputElement>(".kn-fadd [data-kbf=q]")?.focus(), 80); }}><Icon n="plus" />{t("kb.f.addBtn")}</button>

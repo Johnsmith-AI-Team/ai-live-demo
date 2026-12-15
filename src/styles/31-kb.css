@@ -583,7 +583,7 @@ textarea.kn-ta.typing { caret-color: transparent; }
   position: absolute;
   left: 24px;
   bottom: -1px;
-  width: calc((100% - 48px) / 3);
+  width: calc((100% - 48px) / 2);
   height: 2px;
   border-radius: 2px;
   background: var(--fg);
@@ -779,27 +779,6 @@ textarea.kn-ta.typing { caret-color: transparent; }
 
 .kn-none .ico { width: 26px; height: 26px; color: var(--faint); }
 .kn-none b { font-weight: 550; color: var(--fg-2); }
-
-.kn-info {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  column-gap: 20px;
-  margin: 0;
-}
-
-.kn-info > div {
-  padding: 12px 0;
-  border-bottom: 1px solid var(--border);
-  animation: kn-up .3s cubic-bezier(.2, .8, .2, 1) both;
-}
-
-.kn-info dt { font-size: 12px; color: var(--muted); }
-
-.kn-info dd {
-  margin: 3px 0 0;
-  font-weight: 550;
-  overflow-wrap: anywhere;
-}
 
 /* ---------- 商品知识 ---------- */
 .kn-pk {
@@ -1883,7 +1862,6 @@ textarea.kn-ta.typing { caret-color: transparent; }
   .kn-pd-b > *,
   .kn-kd,
   .kn-life,
-  .kn-info > div,
   .kn-pe,
   .kn-bf,
   .kn-bv,

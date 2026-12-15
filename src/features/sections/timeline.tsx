@@ -14,6 +14,7 @@ import { save } from "../../lib/store";
 import type { Script } from "../../lib/types";
 import { KIND_IC, ProdImg, vis } from "../builder/art";
 import { type BD, cur, type Layer } from "../builder/data";
+import { brandSay } from "../library/kb-data";
 import { setText } from "./core";
 import { qaOf } from "./interact";
 
@@ -89,16 +90,15 @@ export const G_LINES: Record<string, string> = {
 };
 export const B_LINES: Record<string, string> = {
   flash: "Flash deal! For the next ten minutes, everything in your cart is fifteen percent off.",
-  brand: "A quick word about us: we design every piece in-house and pack each order by hand.",
   follow: "Enjoying the show? Tap follow so you never miss our next live.",
   restock: "Good news, it's back in stock! Grab yours before it sells out again.",
 };
 type VisX = ReturnType<typeof vis> & { gl?: Record<string, string>; tlText?: Record<string, string>; brk: Record<string, { dur: number; layers: Layer[]; line?: string }> };
-/** 互动、插播主播说的话（画室右栏可改） */
+/** 互动、插播主播说的话（画室右栏可改）；品牌故事默认念品牌资料里写的 */
 export const lineOf = (d: BD, key: string) => {
   const v = vis(d) as VisX, id = key.slice(2);
   if (key.startsWith("g:")) return (v.gl && v.gl[id]) ?? G_LINES[id] ?? "";
-  if (key.startsWith("b:")) return v.brk[id]?.line ?? B_LINES[id] ?? "";
+  if (key.startsWith("b:")) return v.brk[id]?.line ?? (id === "brand" ? brandSay() : B_LINES[id]) ?? "";
   return "";
 };
 export const setLine = (d: BD, key: string, x: string) => {

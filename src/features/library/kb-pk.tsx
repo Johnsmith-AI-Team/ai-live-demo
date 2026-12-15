@@ -10,9 +10,10 @@ import { toast } from "../../lib/overlay";
 import { render, useApp } from "../../lib/store";
 import { Shell } from "../shell/shell";
 import { ProdImg } from "./common";
-import { kb, kFull, kLen, KMIN, libProds, usedIn } from "./kb-data";
+import { kb, kFull, kLen, KMIN, libProds, priceOf, usedIn } from "./kb-data";
 import { Ring, SavedPill } from "./kb-ui";
-import { KnowEd, openProd, useKnow } from "./prod-drawer";
+import { Uses } from "./kb-uses";
+import { EditLocal, KnowEd, openProd, useKnow } from "./prod-drawer";
 
 const PK = { sel: "", q: "", f: "all" as "all" | "todo", run: null as null | { list: string[]; i: number } };
 
@@ -44,10 +45,10 @@ function Editor({ pid }: { pid: string }) {
     <section className="kn-pe card">
       <div className="kn-pe-h">
         <ProdImg p={p} cls="kn-pe-img" />
-        <div className="grow"><b data-no-i18n="1">{p.name}</b><span className="small muted" data-no-i18n="1">{[p.variant, p.sku, money(p.price)].filter(Boolean).join(" · ")}</span></div>
+        <div className="grow"><b data-no-i18n="1">{p.name}</b><span className="small muted" data-no-i18n="1">{[p.variant, p.sku, money(priceOf(p))].filter(Boolean).join(" · ")}</span></div>
         <SavedPill on={k.saved} />
-        {lv ? <span className="tag">{t("kb.p.nLives", { n: lv })}</span> : null}
-        <button className="btn sm ghost" onClick={() => openProd(pid, "info")}>{t("kb.pk.detail")}<Icon n="chev" /></button>
+        {p.local ? <EditLocal p={p} cls="btn sm ghost" /> : null}
+        {lv ? <button className="btn sm ghost" onClick={() => openProd(pid, "lives")}>{t("kb.pk.usedIn", { n: lv })}<Icon n="chev" /></button> : null}
       </div>
       <KnowEd k={k} big />
     </section>
@@ -92,7 +93,7 @@ export function PkPage() {
     <Shell active="kb" sub="pk">
       <div className="page kn-page">
         <div className="page-head">
-          <div><h1 className="h-page">{t("shell.nav.pk")}</h1><p className={`muted ${allOk ? "kn-allok" : ""}`}>{allOk ? <Icon n="check" /> : null}{t("kb.pk.sub", { a: lib.length - todo.length, n: lib.length })}</p></div>
+          <div><h1 className="h-page">{t("shell.nav.pk")}</h1><div className="kn-sub"><p className={`muted ${allOk ? "kn-allok" : ""}`}>{allOk ? <Icon n="check" /> : null}{t("kb.pk.sub", { a: lib.length - todo.length, n: lib.length })}</p><Uses pg="pk" pid={sel || undefined} /></div></div>
           {/* 都完整了就不留一个按不动的按钮，副标题上的对勾已经说了 */}
           {todo.length || PK.run ? (
             <button className={`btn primary lg kn-run ${PK.run ? "on" : ""}`} onClick={run}>

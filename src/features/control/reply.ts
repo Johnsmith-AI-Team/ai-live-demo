@@ -11,7 +11,8 @@ const pname = (pid: string) => (prodOf(pid) || { name: "" }).name || "";
 
 export type QaEntry = { id: string; q: string; sim: string[]; a: string; pub?: string; prods: string[]; bag: string; src?: string };
 type Rules = { repeat: boolean; name: boolean; fallback: string; cut?: "pause" | "now" };
-const RULES0: Rules = { repeat: true, name: true, fallback: "Good question! Let me check and come back to you." };
+export const FALLBACK = "Good question! Let me check and come back to you.";
+const RULES0: Rules = { repeat: true, name: true, fallback: FALLBACK };
 
 /** 示例：运费那条问答带一句公屏回复，演示「口播 + 评论区文字」两种回复（中控的示例弹幕里有人问运费） */
 const PUB0 = "Delivery takes 3–5 working days 🚚";
@@ -28,7 +29,7 @@ export const compose = (d: Draft, u: string, q: string, a: string) => { const r 
 export type KnowSrc = "faq" | "ai" | "doc" | "brand";
 export type Answer = { kind: "qa" | "ai" | "talk" | "fb" | "none"; a?: string; pub?: string; why?: string; src?: KnowSrc; e?: QaEntry };
 const score = (ws: string[], qq: string) => { const a = words(qq); if (!a.length || !ws.length) return 0; const hit = a.filter((y) => ws.some((x) => x.slice(0, 5) === y.slice(0, 5))).length; return Math.round((hit / Math.max(a.length, ws.length)) * 100); };
-const first2 = (t: string) => (t.match(/[^.!?]+[.!?]+/g) || [t]).slice(0, 2).join(" ").trim();
+export const first2 = (t: string) => (t.match(/[^.!?]+[.!?]+/g) || [t]).slice(0, 2).join(" ").trim();
 const DOC_HINT: Array<[RegExp, RegExp]> = [[/ship|deliver|arriv/i, /ship/i], [/return|refund|exchange|fit/i, /return/i], [/pay|cash|card|cod\b/i, /pay/i], [/warrant|broke|break|repair|after/i, /warrant|after/i]];
 /** 一件商品的知识里找答案：先对问答，再看问的是价格、款式，再按卖点里最贴的一句；都没有返回 null */
 export function fromProduct(pid: string, text: string, ws: string[] = words(text)): string | null {
@@ -49,16 +50,17 @@ export function fromProduct(pid: string, text: string, ws: string[] = words(text
 }
 function fromKnowledge(d: Draft, text: string, ws: string[]): Answer | null {
   const K = kb();
-  // 1. 通用问答
+  // 1. 通用问答（关了「自动回复」的不拿来答）
   let best = null as (typeof K.faq)[number] | null, sc = 0;
-  K.faq.filter((f) => f.a.trim()).forEach((f) => [f.q, ...f.sim].forEach((qq) => { const v = score(ws, qq); if (v > sc) { sc = v; best = f; } }));
+  K.faq.filter((f) => f.auto && f.a.trim()).forEach((f) => [f.q, ...f.sim].forEach((qq) => { const v = score(ws, qq); if (v > sc) { sc = v; best = f; } }));
   if (best && sc >= 50) return { kind: "ai", a: (best as (typeof K.faq)[number]).a, src: "faq" };
   // 2. 商品知识（会议议题 2.4：照商品知识答，不再从话术里摘句子；知识里没有的就不编，往下找或兜底）
   const pid = d.products.find((p) => words(pname(p)).some((w) => ws.some((x) => x.slice(0, 5) === w.slice(0, 5))));
   if (pid) { const a = fromProduct(pid, text, ws); if (a) return { kind: "ai", a, src: "ai" }; }
-  // 3. 通用知识（发货、退换、付款、售后）
+  // 3. 通用知识（发货、退换、付款、售后；自己新建的按标题对）
   const hint = DOC_HINT.find(([q]) => q.test(text));
-  const doc = hint && K.docs.find((x) => x.on && hint[1].test(x.t));
+  const docs = K.docs.filter((x) => x.on && x.body.trim());
+  const doc = (hint && docs.find((x) => hint[1].test(x.t))) || docs.find((x) => words(x.t).some((w) => ws.includes(w)));
   if (doc) return { kind: "ai", a: first2(doc.body), src: "doc" };
   // 4. 品牌资料
   if (/\b(brand|who (makes|made)|where .* from|your (shop|store|company)|handmade|made by)\b/i.test(text) && (K.brand.story || K.brand.line)) return { kind: "ai", a: first2(K.brand.story || K.brand.line), src: "brand" };

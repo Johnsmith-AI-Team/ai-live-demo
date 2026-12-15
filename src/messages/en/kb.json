@@ -33,10 +33,7 @@
   "info": {
     "price": "Price",
     "stock": "Stock",
-    "sku": "SKU",
-    "cat": "Category",
-    "pid": "Platform ID",
-    "shop": "Shop"
+    "sku": "SKU"
   },
   "p": {
     "sub": "{shop} · {n, plural, one {# product} other {# products}}",
@@ -69,11 +66,17 @@
   "pd": {
     "know": "Knowledge",
     "lives": "Lives",
-    "info": "Details",
     "noLives": "Not in any live yet",
     "remove": "Remove",
     "removed": "Removed {name}",
-    "useNew": "Start a live with it"
+    "useNew": "Start a live with it",
+    "edit": "Edit",
+    "pull": "Update",
+    "syncedAt": "{t}",
+    "fromShop": "Price and stock follow your shop. Change them there.",
+    "stockN": "{n} in stock",
+    "soldOut": "Sold out",
+    "from": "From {shop}"
   },
   "pk": {
     "sub": "{a} of {n} complete",
@@ -81,9 +84,9 @@
     "running": "Filling {i}/{n}",
     "stop": "Stop",
     "doneN": "Filled {n, plural, one {# product} other {# products}}",
-    "detail": "Details",
     "keys": "to switch",
-    "emptyT": "No products yet"
+    "emptyT": "No products yet",
+    "usedIn": "{n, plural, one {Used in # live} other {Used in # lives}}"
   },
   "b": {
     "name": "Brand name",
@@ -178,5 +181,21 @@
     "on": "Turn on",
     "off": "Turn off",
     "deletedN": "{n, plural, one {# doc} other {# docs}} deleted"
+  },
+  "u": {
+    "t": "Used for",
+    "reply": "Viewer replies",
+    "script": "Product scripts",
+    "brk": "Brand story break-in",
+    "when": {
+      "reply": "Used in every live with AI replies on",
+      "script": "AI writes product scripts from this",
+      "brk": "Plays when the Brand story break-in is on"
+    },
+    "none": {
+      "reply": "Nothing here yet, so the host can only say this",
+      "brk": "Nothing here yet, so the host says a generic line",
+      "thin": "Too little to go on, so this is all the host can say"
+    }
   }
 }

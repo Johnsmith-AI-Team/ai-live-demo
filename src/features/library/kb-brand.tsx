@@ -11,6 +11,7 @@ import { repaint, S, save, useApp } from "../../lib/store";
 import { Shell } from "../shell/shell";
 import { CUSTOM, kb, STORY, type Brand } from "./kb-data";
 import { AutoTa, ChipsEd, SavedPill, Skel, typeOut, useSaved } from "./kb-ui";
+import { Uses } from "./kb-uses";
 
 /** 几个预设外加一块「自定义」：自定义那块点一下就地变成输入框，回车或点别处保存、Esc 放弃；
  *  写过的字单独存，切回预设也还在，再点它就选回来；选中时再点一下是改字；清空保存就退回刚才的预设 */
@@ -69,7 +70,7 @@ export function BrandPage() {
     <Shell active="kb" sub="brand">
       <div className="page kn-page">
         <div className="page-head">
-          <div><h1 className="h-page">{t("shell.nav.brand")}</h1></div>
+          <div><h1 className="h-page">{t("shell.nav.brand")}</h1><div className="kn-sub"><Uses pg="brand" /></div></div>
           <SavedPill on={saved} />
         </div>
         <div className="kn-bf card">

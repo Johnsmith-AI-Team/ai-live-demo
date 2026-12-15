@@ -16,7 +16,7 @@ import { CHANGED } from "../sections/core";
 import { openConnect } from "../shell/overlays";
 import { Shell } from "../shell/shell";
 import { DropPick, ProdImg } from "./common";
-import { addLinked, addManual, downloadTemplate, hasUpd, importSheet, kb, kLen, KMIN, libProds, LINK_PROD, SHEET, usedIn } from "./kb-data";
+import { addLinked, addManual, downloadTemplate, hasUpd, importSheet, kb, kLen, KMIN, libProds, LINK_PROD, priceOf, SHEET, usedIn } from "./kb-data";
 import { Ring, shake, Skel, stag } from "./kb-ui";
 import { openProd, srcKey } from "./prod-drawer";
 
@@ -92,19 +92,19 @@ function LinkBar() {
 
 function ManualModal() {
   const { t } = useTx();
-  const [o, setO] = useState({ name: "", price: "", variant: "", sku: "" });
+  const [o, setO] = useState({ name: "", price: "", stock: "", variant: "", sku: "" });
   const go = () => {
     if (!o.name.trim()) { shake(document.querySelector("[data-kbf=name]")); return; }
-    const p = addManual({ name: o.name.trim(), price: Number(o.price) || 0, variant: o.variant.trim(), sku: o.sku.trim() });
+    const p = addManual({ name: o.name.trim(), price: Number(o.price) || 0, stock: Number(o.stock) || 0, variant: o.variant.trim(), sku: o.sku.trim() });
     closeOverlay(); P8.fresh = p.id; P8.q = ""; P8.f = "all"; render(); setTimeout(() => openProd(p.id), 260);
   };
   const f = (k: keyof typeof o, l: string, ph = "") => (
-    <div className={`field ${k === "price" ? "kn-cur" : ""}`}><label>{t(l)}</label><input className="input" data-kbf={k} data-no-i18n="1" value={o[k]} placeholder={ph} inputMode={k === "price" ? "decimal" : undefined} onChange={(e) => setO({ ...o, [k]: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") go(); }} /></div>
+    <div className={`field ${k === "price" ? "kn-cur" : ""}`}><label>{t(l)}</label><input className="input" data-kbf={k} data-no-i18n="1" value={o[k]} placeholder={ph} inputMode={k === "price" ? "decimal" : k === "stock" ? "numeric" : undefined} onChange={(e) => setO({ ...o, [k]: e.target.value })} onKeyDown={(e) => { if (e.key === "Enter") go(); }} /></div>
   );
   return (
     <>
       <div className="modal-h"><h2 style={{ fontSize: 20 }}>{t("kb.p.manual")}</h2><button className="btn sm icon ghost" onClick={() => closeOverlay()} aria-label={t("common.close")}><Icon n="close" /></button></div>
-      <div className="modal-b kn-mm">{f("name", "kb.p.fName")}{f("variant", "kb.p.fVariant")}<div className="kn-mm2">{f("price", "kb.info.price", "0.00")}{f("sku", "kb.info.sku")}</div></div>
+      <div className="modal-b kn-mm">{f("name", "kb.p.fName")}{f("variant", "kb.p.fVariant")}<div className="kn-mm2 three">{f("price", "kb.info.price", "0.00")}{f("stock", "kb.info.stock", "0")}{f("sku", "kb.info.sku")}</div></div>
       <div className="modal-f"><span /><button className="btn primary" onClick={go}>{t("kb.p.add")}</button></div>
     </>
   );
@@ -171,7 +171,7 @@ export function ProductsPage() {
                         <td><div className="name"><ProdImg p={p} /><div><b data-no-i18n="1">{p.name}</b><span className="sub" data-no-i18n="1">{p.variant}</span></div>
                           {p.local ? <span className="tag kn-tag">{t(srcKey(p))}</span> : chg ? <span className="tag kn-tag up">{t("kb.p.updated")}</span> : null}</div></td>
                         <td className="sub">{p.sku || "—"}</td>
-                        <td className="num">{money(p.price)}</td>
+                        <td className="num">{money(priceOf(p))}</td>
                         <td className="num">{p.stock}</td>
                         <td><span className={`kn-kc ${miss ? "miss" : ""}`}><Ring n={Math.min(len, KMIN)} of={KMIN} />{miss ? t("kb.p.miss") : t("kb.p.full")}</span></td>
                         <td className="num">{lv ? t("kb.p.nLives", { n: lv }) : <span className="faint">—</span>}</td>

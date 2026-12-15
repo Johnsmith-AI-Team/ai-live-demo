@@ -14,7 +14,7 @@ export type FaqSrc = "manual" | "review" | "excel" | "tpl";
 export type Faq = { id: string; q: string; sim: string[]; a: string; prods: string[]; auto: boolean; src: FaqSrc; from?: string; at: number };
 export type DocSrc = "upload" | "link" | "manual";
 export type Doc = { id: string; t: string; ic: string; body: string; src: DocSrc; ref?: string; on: boolean; at: number };
-type Kb = { brand: Brand; faq: Faq[]; docs: Doc[]; gone: string[]; seen: string[]; synced?: number; impUpd?: string[] };
+type Kb = { brand: Brand; faq: Faq[]; docs: Doc[]; gone: string[]; seen: string[]; synced?: number; impUpd?: string[]; syncAt?: Record<string, number> };
 
 const uid = (p: string) => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
 const DAY = 86400e3;
@@ -124,7 +124,7 @@ export function kParts(pid: string): KParts {
     if (HEAD.test(l) || (p && l.toLowerCase() === p.name.toLowerCase())) return;
     const mq = l.match(/^Q[:：]\s*(.*)$/i); if (mq) { q = mq[1]!.trim(); return; }
     const ma = l.match(/^A[:：]\s*(.*)$/i); if (ma) { if (q && ma[1]!.trim()) out.qa.push({ q, a: ma[1]!.trim() }); q = ""; return; }
-    if (/·/.test(l) || /\bSKU\b/.test(l)) { out.specs.push(l); return; }
+    if (/·/.test(l) || /\bSKU\b/.test(l) || l === p?.variant) { out.specs.push(l); return; }
     (l.match(/[^.!?]+[.!?]*/g) || [l]).map((x) => x.trim()).filter((x) => x.length > 2).forEach((x) => out.points.push(x));
   });
   return out;
@@ -155,7 +155,6 @@ export function fillOf(pid: string): Know {
 }
 export const libProds = () => { const g = kb().gone, conn = S.conn.Shopee || S.conn.TikTok; return (PRODUCTS as Product[]).filter((p) => !g.includes(p.id) && (conn || p.local)); };
 export const usedIn = (pid: string): Draft[] => S.drafts.filter((d) => d.products.includes(pid));
-export const platformId = (p: Product) => (p.local ? "" : "SG-" + (p.sku || "").replace(/\D/g, "").padStart(4, "0") + "8" + p.id.replace(/\D/g, "").padStart(2, "0"));
 
 /** 粘贴链接识别出来的商品（原型固定一件） */
 export const LINK_PROD = { name: "Ceramic pour-over set", variant: "Speckled white · 2 cups", price: 38, sku: "JH-1688", icon: "kettle", theme: "Home & living", stock: 64 };
@@ -164,7 +163,7 @@ export function addLinked() {
   st().know = st().know || {}; st().know![p.id] = { points: "", specs: [p.variant, p.sku].join(" · "), faq: "", avoid: "" };
   save(); return p;
 }
-export function addManual(o: { name: string; price: number; variant: string; sku: string }) {
+export function addManual(o: { name: string; price: number; stock: number; variant: string; sku: string }) {
   const p = newLocal({ ...o, local: "manual" });
   st().know = st().know || {}; st().know![p.id] = { points: "", specs: [o.variant, o.sku].filter(Boolean).join(" · "), faq: "", avoid: "" };
   save(); return p;
@@ -202,6 +201,12 @@ export const CALLS = ["everyone", "friends", "lovelies", "guys"] as const;
 export const STORY = (name: string, keys: string[]) =>
   `${name || "We"} started with a simple idea: everyday things should feel good to use. ${keys.length ? `Everything we make is ${keys.slice(0, 2).map((k) => k.toLowerCase()).join(" and ")}, ` : "We work with small workshops, "}tested at home before it reaches you, and made to last for years.`;
 export const CUSTOM = "custom";
+/** 品牌资料里能直接念的：故事的前两句，没写故事就用一句话介绍 */
+export const brandText = () => { const b = kb().brand; return (b.story.trim().match(/[^.!?]+[.!?]+/g) || [b.story]).slice(0, 2).join("").trim() || b.line.trim(); };
+/** 「品牌故事」插播默认念的：开头一句加品牌资料；什么都没填就念通用的 */
+export const BRAND_LEAD = "A quick word about us. ";
+export const BRAND_LINE = "A quick word about us: we design every piece in-house and pack each order by hand.";
+export const brandSay = () => { const s = brandText(); return s ? BRAND_LEAD + s : BRAND_LINE; };
 
 /* ---------- 表格导入：示例表 6 行，其中 2 行按 SKU 更新已有商品 ---------- */
 export const SHEET = [
@@ -228,6 +233,24 @@ export function importSheet() {
 }
 /** 商品「有更新」：同步过店铺，或者表格导入时按 SKU 更新过 */
 export const hasUpd = (id: string) => (!!kb().synced || !!kb().impUpd?.includes(id)) && !!CHANGED[id];
+/** 同步之后的价格：店铺改过价就用新的（原型的改价写在 CHANGED 那句话里） */
+export const priceOf = (p: Product) => { const v = hasUpd(p.id) && CHANGED[p.id]!.match(/→ \$(\d+(?:\.\d+)?)/); return v ? Number(v[1]) : p.price; };
+/** 只从店铺更新这一件；返回上次同步的时间用 syncedAt */
+export function syncOne(id: string) {
+  const k = kb(); (k.syncAt ||= {})[id] = Date.now();
+  if (CHANGED[id] && !(k.impUpd ||= []).includes(id)) k.impUpd.push(id);
+  save();
+}
+export const syncedAt = (id: string) => Math.max(kb().synced || 0, kb().syncAt?.[id] || 0);
+/** 改本地商品的基础信息：知识开头那段（名称、规格、SKU）还是原样的话跟着改 */
+export function setLocal(p: Product, o: Partial<Pick<Product, "name" | "variant" | "sku" | "price" | "stock">>) {
+  const was = baseOf(p.id), doc = kDoc(p.id);
+  Object.assign(p, o);
+  // 存档里的那份也改（热更新、恢复存档之后可能不是同一个对象）
+  const my = st().myProds?.find((x) => x.id === p.id); if (my && my !== p) Object.assign(my, o);
+  if (doc.startsWith(was)) setKDoc(p.id, baseOf(p.id) + doc.slice(was.length));
+  save();
+}
 /** 下载导入模板（真的生成一个 CSV） */
 export function downloadTemplate() {
   downloadCsv("product-import-template.csv", [["name", "sku", "price", "stock", "image_url", "variant"], ["Stoneware mug", "JH-1042", "24", "312", "https://example.com/mug.jpg", "Oat glaze · 350 ml"]]);

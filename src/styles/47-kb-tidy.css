@@ -295,3 +295,238 @@
   .kn-bulk-n,
   .kn-bai { animation: none; }
 }
+
+/* ---------- 标题下面一行：数量，以及这页资料用在哪 ---------- */
+.kn-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  min-height: 28px;
+  margin-top: 4px;
+}
+
+.page-head .kn-sub p { margin: 0; }
+
+.kn-uses {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.kn-uses > span { margin-right: 4px; }
+
+.kn-sub p + .kn-uses::before {
+  content: "";
+  width: 1px;
+  height: 12px;
+  margin-right: 14px;
+  background: var(--border-strong);
+}
+
+.kn-use {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--fg-2);
+  transition: background .18s, color .18s;
+}
+
+.kn-use .ico {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+  transition: color .18s, transform .3s cubic-bezier(.3, 1.5, .5, 1);
+}
+
+.kn-use:hover,
+.kn-use[aria-expanded="true"] {
+  background: rgb(0 0 0 / 5%);
+  color: var(--fg);
+}
+
+.kn-use:hover .ico,
+.kn-use[aria-expanded="true"] .ico {
+  color: var(--fg);
+  transform: scale(1.08);
+}
+
+/* 点开：主播真的会怎么说 */
+.menu.kn-um {
+  width: 340px;
+  padding: 16px;
+  border-radius: 16px;
+}
+
+.kn-up {
+  display: grid;
+  gap: 10px;
+}
+
+.kn-up-h {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.kn-up-h b { flex: none; font-weight: 650; }
+.kn-up-h span { min-width: 0; font-size: 12px; color: var(--muted); }
+
+.kn-up-q {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding-right: 32px;
+  animation: kn-up .3s cubic-bezier(.2, .8, .2, 1) .04s both;
+}
+
+.kn-up-q i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgb(232 226 214);
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 650;
+  color: var(--fg-2);
+}
+
+.kn-up-q span {
+  padding: 8px 12px;
+  border-radius: 14px 14px 14px 4px;
+  background: rgb(244 244 241);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.kn-up-a {
+  justify-self: end;
+  max-width: calc(100% - 30px);
+  padding: 10px 14px;
+  border-radius: 14px 14px 4px;
+  background: var(--black);
+  font-size: 13px;
+  line-height: 1.5;
+  color: rgb(255 255 255);
+  transform-origin: 100% 100%;
+  animation: kn-say .36s cubic-bezier(.2, .9, .3, 1.1) .2s both;
+}
+
+/* 主播自己讲的（话术、插播）没有观众那句，撑满 */
+.kn-up-a.solo {
+  justify-self: stretch;
+  max-width: none;
+  border-radius: 14px;
+}
+
+.kn-up-a em {
+  font-style: normal;
+  color: rgb(255 255 255 / 52%);
+}
+
+/* 没填：虚线框，一看就知道还空着 */
+.kn-up-a.no {
+  border: 1px dashed var(--border-strong);
+  background: none;
+  color: var(--muted);
+}
+
+.kn-up-a.no em { color: inherit; }
+
+.kn-up-f {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.kn-up-f.no { color: var(--warn); }
+
+@keyframes kn-say {
+  from { opacity: 0; transform: translateY(6px) scale(.96); }
+}
+
+/* ---------- 商品抽屉顶部：从哪来、在哪改、价格和库存 ---------- */
+/* 两列对齐：来源占一整行；名称对价格，规格对库存 */
+.kn-pd-g {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: 14px;
+  min-width: 0;
+}
+
+.kn-pd-g > .kn-src { grid-column: 1 / -1; }
+
+.kn-pd-h .ellipsis {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kn-src { max-width: 100%; }
+.kn-src .plat-m { flex: none; }
+
+.kn-src-b {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  margin-left: 2px;
+  padding: 0 7px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--fg-2);
+  transition: background .16s, color .16s;
+}
+
+.kn-src-b:hover:not(:disabled),
+.kn-src-b[aria-expanded="true"] {
+  background: rgb(0 0 0 / 5%);
+  color: var(--fg);
+}
+
+.kn-src-b .ico { width: 12px; height: 12px; }
+.kn-src-b.on .ico { animation: kn-turn .9s linear infinite; }
+.kn-src-b > span { animation: kn-up .3s cubic-bezier(.2, .8, .2, 1) both; }
+
+@keyframes kn-turn { to { transform: rotate(360deg); } }
+
+.kn-pd-p {
+  font-size: 18px;
+  font-weight: 650;
+  text-align: right;
+  animation: kn-up .34s cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.kn-pd-q { text-align: right; }
+.kn-pd-q.out { color: var(--danger); }
+
+.menu.kn-edm {
+  width: 360px;
+  padding: 16px;
+  border-radius: 16px;
+}
+
+.kn-mm2.three { grid-template-columns: 1fr .8fr 1.1fr; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kn-up-q,
+  .kn-up-a,
+  .kn-pd-p,
+  .kn-src-b > span,
+  .kn-src-b.on .ico { animation: none; }
+}

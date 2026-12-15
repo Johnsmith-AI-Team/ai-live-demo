@@ -12,6 +12,7 @@ import { CloseX, Sw } from "../sections/ui";
 import { Shell } from "../shell/shell";
 import { DOC_TPL, kb, newDoc, type Doc } from "./kb-data";
 import { AutoTa, BulkBar, BulkBtn, Ck, pickToggle, shake, Skel, stag, undoToast } from "./kb-ui";
+import { Uses } from "./kb-uses";
 
 type Job = { id: string; src: "upload" | "link"; ref: string };
 const GK = { jobs: [] as Job[], link: false, fresh: [] as string[], sel: [] as string[], last: "" };
@@ -118,7 +119,7 @@ export function GkPage() {
     <Shell active="kb" sub="gk">
       <div className="page kn-page">
         <div className="page-head">
-          <div><h1 className="h-page">{t("shell.nav.gk")}</h1>{k.docs.length ? <p className="muted">{t("kb.g.sub", { n: k.docs.length, a: k.docs.filter((d) => d.on).length })}</p> : null}</div>
+          <div><h1 className="h-page">{t("shell.nav.gk")}</h1><div className="kn-sub">{k.docs.length ? <p className="muted">{t("kb.g.sub", { n: k.docs.length, a: k.docs.filter((d) => d.on).length })}</p> : null}<Uses pg="gk" /></div></div>
           {none ? null : <div className="row">
             <button className="btn lg" onClick={() => { GK.link = !GK.link; render(); }}><Icon n="link" />{t("kb.g.link")}</button>
             <button className="btn primary lg" onClick={() => parse("upload")}><Icon n="upload" />{t("kb.g.upload")}</button>
