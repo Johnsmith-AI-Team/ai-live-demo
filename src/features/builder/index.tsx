@@ -20,7 +20,7 @@ import { InteractSection, LaunchSection, openChecks, openGoLive, openPreview, Pl
 import { AvatarSection, avatarStats } from "./avatar";
 import { A, b2first, b3goLabel, type BD, CONTENT, cur, goLabel, isLive, rv2Ready, rv3Def, rvOpen, SECS5, UI } from "./data";
 import { openPf } from "./platform";
-import { S4, Studio, VisualsSection } from "./visuals";
+import { openStudio, Studio, VisualsSection } from "./visuals";
 import { RailVisSum, visSumOf } from "../fk";
 import { LastTips } from "./tips";
 
@@ -180,7 +180,7 @@ function Rail({ d, active, control }: { d: BD; active: string; control?: boolean
           );
           // 画面和贴片：单独改过画面（单品画面、真人讲解、问答卡）时卡片撑高，下面列出改了什么，点一行直接到那件商品的画面
           if (s.id !== "visuals" || !visSumOf(d).any) return btn;
-          const openV = (view: string, pid?: string) => { S4.view = view; if (pid) { S4.pid = pid; S4.round = 0; } S4.sel = null; goSec("visuals"); render(); };
+          const openV = (view: string, pid?: string) => openStudio(pid ? `${view}:${pid}` : view, location.hash);
           return <div key={s.id} className={`fk-vx ${on(s.id) ? "on" : ""}`}>{btn}<RailVisSum d={d} open={openV} /></div>;
         })}
       </div>

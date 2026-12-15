@@ -49,13 +49,15 @@ export function fkMenu(el: Element, d: Draft, pid: string, t: (k: string, v?: Re
   ], { start: true, cls: "fk-vmenu" });
 }
 export function FkCell({ d, pid }: { d: Draft; pid: string }) {
-  const { t } = useTx();
+  const { t, label } = useTx();
   const l = fkVids(d.host, pid), c = fkOf(d, pid);
-  if (!l.length) return <span className="fk-cell none"><span className="fk-aii sm"><Icon n="user" /></span><span><b>{t("fk.prod.ai")}</b><i>{t("fk.prod.noVid")}</i></span></span>;
+  // 没有选真人讲解：写清楚这件商品的画面由 AI 用这位主播的形象按话术生成
+  const name = label(hostName(d));
+  if (!l.length) return <span className="fk-cell none gen" title={t("fk.prod.genTip", { name })}><span className="fk-aii sm gen"><Icon n="sparkle" /></span><span><b>{t("fk.prod.gen")}</b><i>{t("fk.prod.genSub", { name })}</i></span></span>;
   if (!c) {
     return (
-      <button className="fk-cell off" onClick={(e) => fkMenu(e.currentTarget, d, pid, t)}>
-        <span className="fk-aii sm"><Icon n="user" /></span><span className="grow"><b>{t("fk.prod.ai")}</b><i className="fk-avail">{t("fk.prod.availN", { n: l.length })}</i></span><Icon n="chevd" />
+      <button className="fk-cell off gen" title={t("fk.prod.genTip", { name })} onClick={(e) => fkMenu(e.currentTarget, d, pid, t)}>
+        <span className="fk-aii sm gen"><Icon n="sparkle" /></span><span className="grow"><b>{t("fk.prod.gen")}</b><i className="fk-avail">{t("fk.prod.availN", { n: l.length })}</i></span><Icon n="chevd" />
       </button>
     );
   }
@@ -177,7 +179,7 @@ export function RoomBanner({ d, open }: { d: Draft; open: (pid: string) => void 
     <div className="fk-rb">
       <div className="fk-rbh"><span className="fk-rbi"><Icon n="lock" /></span>
         <div className="grow"><b>{t("fk.room.t", { n: l.length })}</b><span>{[n.locked ? t("fk.room.nLocked", { n: n.locked }) : "", n.partial ? t("fk.room.nPartial", { n: n.partial }) : ""].filter(Boolean).join(" · ")}</span></div>
-        <button className="btn sm primary" onClick={confirm}><Icon n="check" />{t("fk.room.confirm")}</button>
+        <button className="btn sm" onClick={confirm}><Icon n="check" />{t("fk.room.confirm")}</button><button className="btn sm primary" onClick={() => open((l.find((p) => fkLock(d, p) === "locked") || l[0])!)}><Icon n="wand" />{t("fk.room.edit")}</button>
       </div>
       <div className="fk-rbl">
         {l.map((p) => { const x = prodOf(p)!, k = fkLock(d, p); return (
@@ -253,34 +255,25 @@ export function HostFoot({ hid }: { hid: string }) {
   );
 }
 
-/** 选品弹窗：全部商品 / 只看这位主播有真人讲解的商品（分段切换） */
+/** 选品弹窗搜索框旁：只看这位主播有真人讲解的商品。带主播头像和开关，开着时写明「只看」，一眼看出是筛选 */
 export const PKF = { on: false };
 export function PickFilter({ d, onToggle }: { d: Draft; onToggle: () => void }) {
   const { t, label } = useTx();
   const n = fkProdIds(d.host).length; if (!n) return null;
-  const set = (v: boolean) => { if (PKF.on === v) return; PKF.on = v; onToggle(); };
+  const h = hostOf(d.host), name = label(hostName(d));
   return (
-    <div className="seg sm fk-pkseg" role="group">
-      <button aria-pressed={!PKF.on} onClick={() => set(false)}>{t("fk.pk.all")}</button>
-      <button aria-pressed={PKF.on} onClick={() => set(true)}><Icon n="film" />{t("fk.pk.only", { name: label(hostName(d)) })}<em className="num">{n}</em></button>
-    </div>
+    <button className={`fk-pkf ${PKF.on ? "on" : ""}`} role="switch" aria-checked={PKF.on} title={t("fk.pk.tip", { name })} onClick={() => { PKF.on = !PKF.on; onToggle(); }}>
+      <span className="switch" aria-hidden="true" aria-checked={PKF.on} />
+      <span className="fk-pkav">{h?.img ? <img src={h.img} alt="" /> : <Icon n="user" />}<i><Icon n="film" /></i></span>
+      <span className="fk-pkl">{t(PKF.on ? "fk.pk.onlyOn" : "fk.pk.only", { name })}</span>
+      <em className="num">{n}</em>
+    </button>
   );
 }
-/** 选品弹窗里有真人讲解的商品：最新一段的缩略图、时长、背景；有几段就写「共 N 段」 */
 export function PickTag({ d, pid }: { d: Draft; pid: string }) {
   const { t } = useTx();
-  const l = fkVids(d.host, pid), c = l[0]; if (!c) return null;
-  const k: Lock = greenOf(d.host!, c) ? "partial" : "locked";
-  return (
-    <span className="fk-pkt" title={t("fk.lock." + k + "Tip")}>
-      <ClipThumb d={d} c={c} pid={pid} n={l.length} />
-      <span className="fk-pktx"><b><Icon n="film" /><span className="num">{c.dur}</span>{l.length > 1 ? <em>{t("fk.pk.tagN", { n: l.length })}</em> : null}</b><LockTag k={k} /></span>
-    </span>
-  );
-}
-/** 选品弹窗分组标题 */
-export function PickGroup({ title, n }: { title: string; n: number }) {
-  return <div className="fk-pkg"><b>{title}</b><span className="num">{n}</span></div>;
+  const n = fkVids(d.host, pid).length; if (!n) return null;
+  return <span className="fk-pkt"><Icon n="film" />{t(n > 1 ? "fk.pk.tagN" : "fk.pk.tag1", { n })}</span>;
 }
 
 export type { Clip };

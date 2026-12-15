@@ -194,103 +194,117 @@ button.fk-cell:hover {
   margin: 0;
 }
 
-.fk-pkseg {
-  flex: none;
-}
-
-.fk-pkseg button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.fk-pkseg .ico {
-  width: 13px;
-  height: 13px;
-  color: var(--gs);
-}
-
-.fk-pkseg em {
-  font-style: normal;
-  color: var(--faint);
-}
-
-/* 选品行：最新一段真人讲解 */
-.fk-pkt {
+.fk-pkf {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   flex: none;
-  width: 196px;
-  margin-right: 14px;
-  padding: 4px 8px 4px 4px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  height: 40px;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 99px;
   background: var(--surface);
-}
-
-.fk-pkt .s5-ct,
-.fk-pkt > span:first-child {
-  flex: none;
-}
-
-.fk-pktx {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-}
-
-.fk-pktx b {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 550;
   white-space: nowrap;
 }
 
-.fk-pktx b .ico {
-  width: 12px;
-  height: 12px;
+.fk-pkf:hover {
+  border-color: var(--fg-2);
+}
+
+.fk-pkf.on {
+  border-color: var(--gs);
+  background: var(--gs-bg);
   color: var(--gs);
 }
 
-.fk-pktx i {
+.fk-pkf .switch {
+  margin: 0 -6px;
+  transform: scale(0.75);
+  pointer-events: none;
+}
+
+.fk-pkav {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--subtle);
+  flex: none;
+}
+
+.fk-pkav img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: center 15%;
+}
+
+.fk-pkav > .ico {
+  width: 13px;
+  height: 13px;
+}
+
+.fk-pkav i {
+  position: absolute;
+  right: -4px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--gs);
+  color: #fff;
+  box-shadow: 0 0 0 1.5px var(--surface);
+}
+
+.fk-pkav i .ico {
+  width: 8px;
+  height: 8px;
+}
+
+.fk-pkf em {
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: var(--subtle);
   font-style: normal;
   font-size: 11.5px;
-  color: var(--muted);
+  line-height: 20px;
+  text-align: center;
+  color: var(--fg-2);
+}
+
+.fk-pkf.on em {
+  background: var(--gs);
+  color: #fff;
+}
+
+.fk-pkt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  margin-right: 8px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--subtle);
+  color: var(--fg-2);
+  font-size: 12px;
+  font-weight: 600;
   white-space: nowrap;
 }
 
-.fk-pktx .fk-lk {
-  align-self: flex-start;
-  margin-top: 3px;
-}
-
-.fk-pktx em {
-  margin-left: 4px;
-  font-style: normal;
-  color: var(--fg-2);
-  font-weight: 550;
-}
-
-.fk-pkg {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 14px 4px 6px;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.fk-pkg:first-child {
-  padding-top: 4px;
-}
-
-.fk-pkg b {
-  font-weight: 600;
-  color: var(--fg-2);
+.fk-pkt .ico {
+  width: 13px;
+  height: 13px;
+  color: var(--gs);
 }
 
 /* 主播步 */
@@ -971,4 +985,18 @@ button.fk-cell:hover {
 
 .s5-vmk.fk-slm {
   background: var(--gs-bg);
+}
+
+/* 商品表：没选真人讲解 = AI 生成画面 */
+.fk-aii.gen {
+  background: linear-gradient(135deg, var(--fg) 0%, var(--fg-2) 100%);
+  color: #fff;
+}
+
+.fk-cell.gen b {
+  color: var(--fg);
+}
+
+.fk-cell.none.gen i {
+  color: var(--muted);
 }

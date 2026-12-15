@@ -17,15 +17,18 @@
     "availN": "{n, plural, one {1 footage clip available} other {# footage clips available}}",
     "oneOf": "1 of {n}",
     "newest": "Newest",
-    "useAi": "Use the AI avatar instead",
-    "useAiSub": "Fully editable, like any other product",
+    "useAi": "AI-generated video instead",
+    "useAiSub": "AI generates it with this avatar. Fully editable.",
     "inLib": "Open in Host footage",
     "switched": "Now playing {name}",
-    "toAi": "{name} uses the AI avatar",
+    "toAi": "AI now generates the video for {name}",
     "chipFk": "Host footage",
-    "chipAi": "AI avatar",
+    "chipAi": "AI-generated",
     "missing": "{name} has host footage for {n, plural, one {1 more product} other {# more products}}",
-    "addThem": "Add them"
+    "addThem": "Add them",
+    "gen": "AI-generated video",
+    "genSub": "{name} as an AI avatar, from the script",
+    "genTip": "No host footage for this product. AI generates the whole video with {name}'s look and voice, following the script."
   },
   "sw": {
     "title": "Switch to {to}?",
@@ -64,7 +67,8 @@
       "partial": "Host from footage · scene applies",
       "full": "Everything applies"
     },
-    "still": "The general scene, overlays and product card below still apply to every product. Open a product to see its own room."
+    "still": "The general scene, overlays and product card below still apply to every product. Open a product to see its own room.",
+    "edit": "Edit in canvas"
   },
   "av": {
     "only": "Has host footage",
@@ -76,11 +80,9 @@
   "pk": {
     "only": "{name}'s host footage",
     "tag1": "Host footage",
-    "tagN": "{n} clips",
-    "all": "All products",
-    "gFk": "With {name}'s host footage",
-    "gAi": "Other products · AI avatar",
-    "gAll": "Products"
+    "tagN": "{n} footage clips",
+    "onlyOn": "Only {name}'s host footage",
+    "tip": "Show only products {name} has host footage for"
   },
   "rail": {
     "own": "{n, plural, one {1 product has its own room} other {# products have their own room}}",

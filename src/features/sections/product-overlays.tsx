@@ -9,7 +9,7 @@ import { SCRIPTS } from "../../lib/data";
 import { m, useTx } from "../../lib/i18n";
 import { addClipLink, clipsFor, clipUsable, flagged, moveClipLinks, money, plain, prodOf, type Product, probs, scriptText, textOf, unconfirmed } from "../../lib/model";
 import { closeMenu, closeOverlay, currentOverlay, openDrawer, openMenu, openModal, redrawOverlay, toast } from "../../lib/overlay";
-import { hostOf, render, repaint, S, save, useVersion } from "../../lib/store";
+import { render, repaint, S, save, useVersion } from "../../lib/store";
 import type { Draft, Script } from "../../lib/types";
 import { openConnect } from "../shell/overlays";
 import { openClipBind } from "../builder/clip-bind";
@@ -24,7 +24,7 @@ import { CUSTOM, kFull, kParts, TONES } from "../library/kb-data";
 import { fillKnow } from "./basis";
 import { callWord, talkLine, talkOf } from "./talk";
 import { Select } from "../../components/select";
-import { fkProdIds, PickFilter, PickGroup, PickTag, PKF } from "../fk";
+import { fkProdIds, PickFilter, PickTag, PKF } from "../fk";
 
 const ovCls = () => { const o = currentOverlay(); return o && o.type === "modal" ? o.cls || "" : ""; };
 const isLive = (d: Draft) => d.live === "live" || d.live === "preparing";
@@ -113,18 +113,7 @@ function Pick() {
       <>
         <div className="fk-pkbar"><div className="search s5-pq"><Icon n="search" /><input className="input" placeholder={t("scripts.pk.searchSku")} value={PK.q} onChange={(e) => { PK.q = e.target.value; pkDraw(); }} /></div><PickFilter d={d} onToggle={pkDraw} /></div>
         {allBar(l.map((p) => p.id))}
-        {(() => {
-          // 有真人讲解：没筛选时分两组，有讲解的排前面
-          const row = (p: Product) => prow(p, <>{fkIds.includes(p.id) ? <PickTag d={d} pid={p.id} /> : null}{prev && prev[p.id] ? <Chip k="pre">{t("scripts.pk.hasScript")}</Chip> : null}</>);
-          if (PKF.on || !fkIds.length) return <div className="s5-pl">{l.map(row)}</div>;
-          const a = l.filter((p) => fkIds.includes(p.id)), b = l.filter((p) => !fkIds.includes(p.id));
-          return (
-            <div className="s5-pl">
-              {a.length ? <><PickGroup title={t("fk.pk.gFk", { name: label(hostOf(d.host)?.name || "") })} n={a.length} />{a.map(row)}</> : null}
-              {b.length ? <><PickGroup title={t(a.length ? "fk.pk.gAi" : "fk.pk.gAll")} n={b.length} />{b.map(row)}</> : null}
-            </div>
-          );
-        })()}
+        <div className="s5-pl">{l.map((p) => prow(p, <>{fkIds.includes(p.id) ? <PickTag d={d} pid={p.id} /> : null}{prev && prev[p.id] ? <Chip k="pre">{t("scripts.pk.hasScript")}</Chip> : null}</>))}</div>
       </>
     );
   } else if (PK.src === "ids") {
