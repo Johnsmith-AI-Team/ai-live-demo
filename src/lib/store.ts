@@ -4,6 +4,7 @@
    组件用 useApp() 订阅，拿到的就是最新的 S。 */
 import { useSyncExternalStore } from "react";
 import { CUSTOM_HOST, HOSTS, PRESETS, SCENES, SCRIPTS, SHOP_OPTIONS, VOICES } from "./data";
+import { every, hooks } from "./mount";
 import type { AppState, Draft, Notification, Persona, Platform, Session } from "./types";
 
 export const STORE_KEY = "xiaoxiao-v15next-v1";
@@ -38,11 +39,9 @@ export const hostsAll = () => [...HOSTS, ...extra("pub")] as typeof HOSTS;
 /* ---------- 订阅 ---------- */
 let version = 0;
 const listeners = new Set<() => void>();
-const beforeRender: Array<() => void> = [];
+const beforeRender = hooks();
 /** 每次 render 之前要跑的状态修正（对应原型各层包在 render 外面的那些逻辑） */
-export function onBeforeRender(fn: () => void) {
-  beforeRender.push(fn);
-}
+export const onBeforeRender = beforeRender.on;
 /** r2 每次重绘都整块替换 innerHTML，焦点落在按钮、勾选框、下拉框上的会丢回 body；
  *  React 复用节点会保留焦点，之后按键会多出焦点框、回车会再触发一次。这里按 r2 的结果丢掉焦点。
  *  正在输入的文本框不动（r2 输入时不重绘，或重绘后自己把焦点放回去）。 */
@@ -104,7 +103,7 @@ export function render() {
   dropFocus("#app, #overlay");
   const h = typeof location === "undefined" ? "" : location.hash;
   if (h !== lastHash) { lastHash = h; markRedraw("app"); }
-  beforeRender.forEach((fn) => fn());
+  beforeRender.run();
   version++;
   listeners.forEach((l) => l());
 }
@@ -330,15 +329,15 @@ let saveTimer: ReturnType<typeof setTimeout> | undefined;
 export let saveState: "saving" | "saved" = "saved";
 const saveListeners = new Set<SaveListener>();
 export const onSaveState = (fn: SaveListener) => { saveListeners.add(fn); return () => saveListeners.delete(fn); };
-const afterSave: Array<(touch?: Draft) => void> = [];
+const afterSave = hooks<[touch?: Draft]>();
 /** 保存之后的附加动作（原型 Step 7：直播中改内容给一次「下一轮生效」提示） */
-export const onAfterSave = (fn: (touch?: Draft) => void) => afterSave.push(fn);
+export const onAfterSave = afterSave.on;
 export function save(touch?: Draft) {
   if (touch) { touch.updated = now(); fitScene(touch); saveState = "saving"; saveListeners.forEach((l) => l("saving")); }
   try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch { /* 存不下就算了 */ }
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => { saveState = "saved"; saveListeners.forEach((l) => l("saved")); }, 600);
-  afterSave.forEach((fn) => fn(touch));
+  afterSave.run(touch);
 }
 export const draftOf = (id: string | null | undefined) => S.drafts.find((d) => d.id === id);
 /** 删除的直播内容（场次、复盘保留） */
@@ -395,8 +394,8 @@ export function shopeeExpAt(): number | null {
 
 /* ---------- 复刻主播训练：按时间往前走，到 100% 变成可用、发通知 ---------- */
 const TRAIN_RATE = 0.5; // 每秒走多少 %，老用户 62% 一分多钟练完
-const trainDoneHooks: Array<() => void> = [];
-export const onTrainDone = (fn: () => void) => trainDoneHooks.push(fn);
+const trainDone = hooks();
+export const onTrainDone = trainDone.on;
 export function trainPct() {
   const x = S.train; if (!x) return 0;
   return Math.min(100, Math.floor(x.p0 + ((now() - x.t0) / 1000) * TRAIN_RATE));
@@ -466,20 +465,18 @@ function syncVoice() {
   save();
   return true;
 }
-onBeforeRender(() => { if (syncTrain()) trainDoneHooks.forEach((f) => f()); syncVoice(); syncRetrain(); });
-if (typeof window !== "undefined") {
-  setInterval(() => {
-    if (S && S.retrain && Object.keys(S.retrain).length) { if (syncRetrain()) { render(); return; } if (document.querySelector("[data-train]")) repaint(); }
-    if (S && S.myVoice && !(S.myVoice as { done?: boolean }).done) { if (syncVoice()) { render(); return; } if (document.querySelector("[data-train]")) repaint(); }
-    if (!S || S.trainDone || (S.kind !== "returning" && !S.trainStarted)) return;
-    if (syncTrain()) { render(); trainDoneHooks.forEach((f) => f()); return; }
-    if (document.querySelector("[data-train]")) repaint();
-  }, 1500);
-}
+onBeforeRender("train", () => { if (syncTrain()) trainDone.run(); syncVoice(); syncRetrain(); });
+every("train", 1500, () => {
+  if (S && S.retrain && Object.keys(S.retrain).length) { if (syncRetrain()) { render(); return; } if (document.querySelector("[data-train]")) repaint(); }
+  if (S && S.myVoice && !(S.myVoice as { done?: boolean }).done) { if (syncVoice()) { render(); return; } if (document.querySelector("[data-train]")) repaint(); }
+  if (!S || S.trainDone || (S.kind !== "returning" && !S.trainStarted)) return;
+  if (syncTrain()) { render(); trainDone.run(); return; }
+  if (document.querySelector("[data-train]")) repaint();
+});
 
 /* ---------- 每次渲染前的状态修正 ---------- */
 // Step 2：老客第一次进来时，首页「This week」那几场落成真实的定时 / 计划状态；开播后计划时间作废
-onBeforeRender(() => {
+onBeforeRender("week", () => {
   if (S.kind === "returning" && !S.s2Week) {
     S.s2Week = true;
     const t = now(), day = 86400e3;
@@ -496,11 +493,11 @@ onBeforeRender(() => {
 });
 
 /* ---------- 换角色 / 重置 ---------- */
-const resetHooks: Array<() => void> = [];
+const reset = hooks();
 /** 换角色时要清掉的模块内状态（比如中控的弹幕流） */
-export const onReset = (fn: () => void) => resetHooks.push(fn);
+export const onReset = reset.on;
 export function resetTo(p: Persona) {
   S = seed(p);
   save();
-  resetHooks.forEach((f) => f());
+  reset.run();
 }

@@ -1,6 +1,8 @@
 // 分段切换、标签页：点了之后，选中块 / 下划线从旧位置滑到新位置。
 // 不改各组件：点击时记下旧选中项的位置，React 提交后（下一帧绘制前）在容器里放一块
 // 临时的滑块，从旧位置过渡到新位置，结束后撤掉，新选中项恢复自己的样式。
+import { mount } from "./mount";
+
 const BOX = ".seg, .tabs, .tabs4, .s8-tabs, .goal-tabs";
 const ON = ':scope > [aria-pressed="true"], :scope > [aria-selected="true"], :scope > .on';
 const MS = 300;
@@ -49,7 +51,7 @@ function glide(c: HTMLElement, from: DOMRect, to: HTMLElement) {
 export function initGlide() {
   if (typeof document === "undefined") return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  document.addEventListener("click", (e) => {
+  mount("glide", (signal) => document.addEventListener("click", (e) => {
     const btn = (e.target as Element | null)?.closest?.("button");
     const box = btn?.parentElement;
     if (!btn || !box || !box.matches(BOX)) return;
@@ -71,5 +73,5 @@ export function initGlide() {
       if (++tries < 8) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-  }, true);
+  }, { capture: true, signal }));
 }

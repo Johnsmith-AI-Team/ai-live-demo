@@ -7,6 +7,7 @@
 import { defEnd, endAtOf, liveIdOf, readiness } from "../../lib/model";
 import { chargeMins, mkSession, now, render, S, save } from "../../lib/store";
 import type { Draft, Notification } from "../../lib/types";
+import { every } from "../../lib/mount";
 
 export const SETUP_LATE = "Setup wasn’t finished at the start time";
 export const endMins = (d: Draft): number | null => {
@@ -59,9 +60,7 @@ export function advance(): boolean {
   if (fresh.length) S.notifications = [...fresh.sort((a, b) => (b.at || 0) - (a.at || 0)), ...(S.notifications || [])];
   return changed;
 }
-let timer: ReturnType<typeof setInterval> | undefined;
 export function startClock() {
-  if (timer) return;
   if (advance()) save();
-  timer = setInterval(() => { if (advance()) { save(); render(); } }, 30e3);
+  every("clock", 30e3, () => { if (advance()) { save(); render(); } });
 }

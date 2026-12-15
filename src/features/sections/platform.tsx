@@ -24,7 +24,7 @@ let pfTopic = "home";
 let pfAud = "all";
 
 // 「沿用上次」的闪烁类：原型下一次重绘换成新节点就没了
-onBeforeRender(() => document.querySelectorAll(".s7-fl").forEach((e) => e.classList.remove("s7-fl")));
+onBeforeRender("platform", () => document.querySelectorAll(".s7-fl").forEach((e) => e.classList.remove("s7-fl")));
 
 /* ---------- 时区、结束方式 ---------- */
 const TZS: Array<[string, string, string]> = [["Singapore", "Asia/Singapore", "GMT+8"], ["Malaysia", "Asia/Kuala_Lumpur", "GMT+8"], ["Philippines", "Asia/Manila", "GMT+8"], ["Taiwan", "Asia/Taipei", "GMT+8"],

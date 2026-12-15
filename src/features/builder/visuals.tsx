@@ -26,6 +26,7 @@ import { Sw } from "../sections/ui";
 import { Select } from "../../components/select";
 import type { Draft } from "../../lib/types";
 import { openClipBind } from "./clip-bind";
+import { mount } from "../../lib/mount";
 
 export const TPL = ["kitchen", "cozy", "sage", "slate", "rose", "holiday"].filter((x) => SCENES2[x]);
 /** 实景主播：第一格是视频里的背景，其余场景锁住；绿幕主播和公共主播随便换 */
@@ -1096,7 +1097,7 @@ function nudge(e: KeyboardEvent, d: BD, L: Layer) {
     clearTimeout(nudgeT); nudgeT = setTimeout(() => { if (nudgeSnap) S4.hist.push(nudgeSnap); nudgeSnap = null; save(d); holdPop = true; render(); }, 400);
   }
 }
-if (typeof window !== "undefined") {
-  document.addEventListener("pointerdown", onStagePointer);
-  window.addEventListener("keydown", onKey, true);
-}
+mount("stage", (signal) => {
+  document.addEventListener("pointerdown", onStagePointer, { signal });
+  window.addEventListener("keydown", onKey, { capture: true, signal });
+});

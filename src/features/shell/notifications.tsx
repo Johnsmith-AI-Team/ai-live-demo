@@ -67,7 +67,7 @@ function Notifications() {
 /** 通知指向的直播内容已经删了（或不存在了）：变灰，点进去去直播记录 */
 const targetId = (n: Notification) => /^#\/(?:builder|control|result)\/([^/]+)/.exec(n.target || "")?.[1];
 const deadOf = (n: Notification) => { const id = targetId(n); return !!id && !draftOf(id); };
-onTrainDone(() => toast(m("overlays.trainDone")));
+onTrainDone("toast", () => toast(m("overlays.trainDone")));
 
 export function openNotifications() {
   openDrawer(() => <Notifications />);

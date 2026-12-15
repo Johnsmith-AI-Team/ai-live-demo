@@ -29,9 +29,9 @@ function boot() {
   booted = true;
   load();
   startClock();
-  onBeforeRender(closeMenu);
+  onBeforeRender("menu", closeMenu);
   // r2 每次 render 都重建 .main，换页时加的 nv-enter 在下一次刷新就没了
-  onBeforeRender(() => document.querySelector(".shell .main")?.classList.remove("nv-enter"));
+  onBeforeRender("enter", () => document.querySelector(".shell .main")?.classList.remove("nv-enter"));
   setRouteRenderer(render);
   render();
   initGlide();

@@ -20,6 +20,7 @@ import { fromProduct } from "../control/reply";
 import { compose, edit, qaOf, rulesOf, s6 } from "./interact";
 import { PImg, Sw } from "./ui";
 import { m } from "../../lib/i18n";
+import { mount } from "../../lib/mount";
 
 type Log = { u: string; c: string; r: string; kind: "qa" | "ai" | "talk" | "fb" | "none"; ref?: string; why?: string; qid?: string; fresh?: boolean };
 const PV = { pid: null as string | null, cap: null as string | null, capN: 0, mode: "phone", safe: false, tab: "pv", rate: 1, log: [] as Log[], playing: false, li: 0, mini: false, mx: null as number | null, my: null as number | null, did: null as string | null, out: false, draw: 0 };
@@ -65,7 +66,7 @@ export function pvPause() {
   if (was) { pvStop(); PV.mini = false; miniEmit(); }
   return was;
 }
-onClose((was) => { if (was && was.type === "modal" && was.cls === "s6-pvm" && !PV.mini) pvStop(); });
+onClose("preview", (was) => { if (was && was.type === "modal" && was.cls === "s6-pvm" && !PV.mini) pvStop(); });
 
 /** 顶栏「预览」 */
 export function openPreview(d: Draft) {
@@ -233,15 +234,15 @@ function SideCm({ d }: { d: Draft }) {
 
 /* ---------- 悬浮小窗 ---------- */
 let drag: { dx: number; dy: number; el: HTMLElement } | null = null;
-if (typeof document !== "undefined") {
+mount("preview", (signal) => {
   document.addEventListener("mousemove", (e) => {
     if (!drag) return;
     const w = drag.el.offsetWidth, h = drag.el.offsetHeight;
     PV.mx = Math.min(innerWidth - w - 8, Math.max(8, e.clientX - drag.dx)); PV.my = Math.min(innerHeight - h - 8, Math.max(8, e.clientY - drag.dy));
     Object.assign(drag.el.style, { left: PV.mx + "px", top: PV.my + "px", right: "auto", bottom: "auto" });
-  });
-  document.addEventListener("mouseup", () => { if (drag) { drag.el.classList.remove("drag"); drag = null; } });
-}
+  }, { signal });
+  document.addEventListener("mouseup", () => { if (drag) { drag.el.classList.remove("drag"); drag = null; } }, { signal });
+});
 function Mini() {
   useSyncExternalStore((f) => { miniSubs.add(f); return () => miniSubs.delete(f); }, () => PV.mini, () => false);
   useVersion();

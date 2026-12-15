@@ -8,6 +8,7 @@ import { Icon } from "../components/icon";
 import { type Msg, useTx } from "./i18n";
 import { morphBack } from "./morph";
 import { dropFocus, markRedraw, render, repaint, runRedrawFx, useVersion } from "./store";
+import { hooks } from "./mount";
 
 type Overlay = { type: "modal" | "drawer"; view: () => ReactNode; cls?: string; seq: number } | null;
 let overlay: Overlay = null;
@@ -56,18 +57,18 @@ function leaveGhost() {
 }
 
 const closeGuards: Array<() => boolean> = [];
-const closeHooks: Array<(was: Overlay) => void> = [];
+const closed = hooks<[was: Overlay]>();
 /** 关闭前拦截（返回 true 表示已处理，不关）：原型 Step 0 店铺授权的 SKU 核对步骤 */
 export const guardClose = (fn: () => boolean) => closeGuards.push(fn);
 /** 关闭后附加动作：停止试听、停止预览等 */
-export const onClose = (fn: (was: Overlay) => void) => closeHooks.push(fn);
+export const onClose = closed.on;
 export function closeOverlay(force = false) {
   if (!force && closeGuards.some((g) => g())) return;
   const was = overlay;
   if (was) leaveGhost();
   overlay = null;
   emit();
-  closeHooks.forEach((h) => h(was));
+  closed.run(was);
 }
 
 /** 用户自己关（点关闭、点空白、按 Esc）：画面是从某张卡飞进来的就飞回去 */

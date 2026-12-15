@@ -22,6 +22,7 @@ import { A, b2first, b3goLabel, type BD, CONTENT, cur, goLabel, isLive, rv2Ready
 import { openPf } from "./platform";
 import { Studio, VisualsSection } from "./visuals";
 import { LastTips } from "./tips";
+import { mount } from "../../lib/mount";
 
 /* ---------- 顶栏 ---------- */
 function Saved() {
@@ -325,7 +326,7 @@ registerAction("s7Locked", () => toast(m("builder.live.lockPf")));
 
 // 离开主播节时收起换声音、调音
 let lastSec: string | null = null;
-onBeforeRender(() => {
+onBeforeRender("builder", () => {
   if (typeof location === "undefined") return;
   const r = route(), sec = r[0] === "builder" ? r[2] ?? null : null;
   if (sec !== lastSec) { A.vopen = false; A.tune = false; lastSec = sec; }
@@ -333,7 +334,7 @@ onBeforeRender(() => {
 
 // 直播中在编辑页保存：提示一次「下一轮生效」（用户刚操作过才提示，最多 6 秒一次）
 let userAt = 0, lastNote = 0;
-if (typeof window !== "undefined") ["pointerdown", "keydown", "input"].forEach((e) => window.addEventListener(e, () => { userAt = Date.now(); }, true));
-onAfterSave((d) => {
+mount("builder", (signal) => ["pointerdown", "keydown", "input"].forEach((e) => window.addEventListener(e, () => { userAt = Date.now(); }, { capture: true, signal })));
+onAfterSave("builder", (d) => {
   if (d && d.live === "live" && route()[0] === "builder" && Date.now() - userAt < 1500 && Date.now() - lastNote > 6000) { lastNote = Date.now(); toast(m("builder.live.savedNext")); }
 });

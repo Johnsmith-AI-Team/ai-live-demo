@@ -27,7 +27,7 @@ export { draftScript };
 
 /* 本地新建的商品在 S 载入后补回商品表（只做一次） */
 let restored = false;
-onBeforeRender(() => { if (restored || !S) return; restored = true; restoreLocal(); });
+onBeforeRender("restore", () => { if (restored || !S) return; restored = true; restoreLocal(); });
 
 /* ---------- 跨模块动作（列表、通知、中控、外壳按名字调用） ---------- */
 const withDraft = (f: (d: Draft) => void) => () => { const d = cur(); if (d) f(d); };

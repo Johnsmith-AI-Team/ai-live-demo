@@ -14,6 +14,7 @@ import { money } from "../../lib/model";
 import { closeOverlay, currentOverlay, openModal } from "../../lib/overlay";
 import { go, route } from "../../lib/router";
 import { hostPic, hostsAll, repaint, S, useVersion } from "../../lib/store";
+import { mount } from "../../lib/mount";
 
 type Hit = { key: string; group: string; title: string; sub?: ReactNode; img?: string | null; icon?: string; right?: ReactNode; run: () => void };
 const Q = { q: "", i: 0 };
@@ -113,7 +114,7 @@ export function openSearch() {
   openModal(() => <Search />, "cmdk");
 }
 
-if (typeof document !== "undefined") {
+mount("search", (signal) => {
   document.addEventListener("keydown", (e) => {
     if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== "k" || e.shiftKey || e.altKey) return;
     if (!document.querySelector(".shell") && !["builder", "control", "result"].includes(route()[0] || "")) return;
@@ -121,5 +122,5 @@ if (typeof document !== "undefined") {
     const ov = currentOverlay();
     if (ov && document.querySelector(".modal.cmdk")) closeOverlay();
     else if (!ov) openSearch();
-  });
-}
+  }, { signal });
+});

@@ -24,6 +24,7 @@ import { Chip, Head, PImg, Sw, Thumb } from "./ui";
 import { Basis } from "./basis";
 import { FitDot, ShotEntry, ShotReady, ShotStrip, ShotTag } from "../shots/bits";
 import { TalkBtn } from "./talk";
+import { mount } from "../../lib/mount";
 
 type T = ReturnType<typeof useTx>;
 
@@ -44,7 +45,7 @@ export function ChipFor({ d, pid }: { d: Draft; pid: string }) {
 // 原型下一次整页重绘就换成了没有这两个类的新节点；这里在下一次重绘前摘掉，之后新出现的行不会再错位淡入
 // 换页时路由订阅会先把页面画出来，紧接着同一轮里才跑整页 render；同一轮里加上的不摘
 let paneFresh = false;
-onBeforeRender(() => { if (paneFresh) return; document.querySelector(".s5-pane")?.classList.remove("in"); document.querySelector(".s5-rows")?.classList.remove("stag"); });
+onBeforeRender("products", () => { if (paneFresh) return; document.querySelector(".s5-pane")?.classList.remove("in"); document.querySelector(".s5-rows")?.classList.remove("stag"); });
 function usePaneAnim(key: string) {
   useLayoutEffect(() => {
     paneFresh = true; setTimeout(() => { paneFresh = false; }, 0);
@@ -269,8 +270,8 @@ export function insertTk(tk: string) {
   r.deleteContents(); r.insertNode(document.createTextNode(" ")); r.insertNode(node);
   commitEd(); render();
 }
-if (typeof document !== "undefined") {
-  document.addEventListener("selectionchange", () => { const ed = edEl(), s = getSelection(); if (ed && s && s.rangeCount && ed.contains(s.getRangeAt(0).startContainer)) ED.range = s.getRangeAt(0).cloneRange(); });
+mount("products", (signal) => {
+  document.addEventListener("selectionchange", () => { const ed = edEl(), s = getSelection(); if (ed && s && s.rangeCount && ed.contains(s.getRangeAt(0).startContainer)) ED.range = s.getRangeAt(0).cloneRange(); }, { signal });
   document.addEventListener("click", () => {
     if (!ED.needR) return;
     setTimeout(() => {
@@ -278,8 +279,8 @@ if (typeof document !== "undefined") {
       const a = document.activeElement; if (a && a.closest && a.closest("[data-s5ed]")) return;
       ED.needR = false; render();
     }, 0);
-  });
-}
+  }, { signal });
+});
 
 /* 试听（1.0 listen）：r2 只就地换按钮图标，不重绘 */
 const LS = { on: false };

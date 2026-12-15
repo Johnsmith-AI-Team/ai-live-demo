@@ -6,20 +6,21 @@ import { useSyncExternalStore } from "react";
 import { VOICES } from "../../lib/data";
 import { onClose } from "../../lib/overlay";
 import { onBeforeRender } from "../../lib/store";
+import { hooks } from "../../lib/mount";
 
 let audio: HTMLAudioElement | null = null;
 let playing: string | null = null;
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
 
-const stopHooks: Array<() => void> = [];
+const stopped = hooks();
 /** 停止时附带的动作：原型 stopAudio 会把所有 .play.on 按钮复位（检查页的手机预览） */
-export const onStopAudio = (fn: () => void) => { stopHooks.push(fn); };
+export const onStopAudio = stopped.on;
 export function stopAudio() {
   if (audio) { audio.pause(); audio = null; }
   if (typeof window !== "undefined" && window.speechSynthesis) speechSynthesis.cancel();
   if (playing) { playing = null; emit(); }
-  stopHooks.forEach((f) => f());
+  stopped.run();
 }
 /** o：按调过的语速、音量播（主播和声音里的调音） */
 export function playVoice(id: string, o?: { rate?: number; vol?: number }) {
@@ -37,5 +38,5 @@ export function playVoice(id: string, o?: { rate?: number; vol?: number }) {
 }
 export const usePlaying = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => playing, () => null);
 
-onBeforeRender(stopAudio);
-onClose(() => stopAudio());
+onBeforeRender("audio", stopAudio);
+onClose("audio", () => stopAudio());

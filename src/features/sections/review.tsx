@@ -42,8 +42,8 @@ let rpVer = 0;
 const rpSubs = new Set<() => void>();
 const rpBump = () => { rpVer++; rpSubs.forEach((f) => f()); };
 const useRp = () => useSyncExternalStore((f) => { rpSubs.add(f); return () => { rpSubs.delete(f); }; }, () => rpVer, () => rpVer);
-onStopAudio(() => { if (RP.on) { RP.on = false; rpBump(); } });
-onBeforeRender(() => { clearTimeout(RP.timer); Object.assign(RP, { on: false, pid: undefined, cap: undefined, comment: null, pct: null }); });
+onStopAudio("review", () => { if (RP.on) { RP.on = false; rpBump(); } });
+onBeforeRender("review", () => { clearTimeout(RP.timer); Object.assign(RP, { on: false, pid: undefined, cap: undefined, comment: null, pct: null }); });
 function runPreview(d: Draft, empty: string) {
   const wasOn = RP.on;
   stopAudio(); if (wasOn) return;

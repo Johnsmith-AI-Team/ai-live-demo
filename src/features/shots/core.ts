@@ -14,6 +14,7 @@ import { toast } from "../../lib/overlay";
 import { hostOf, now, ownHosts, render, S, save } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import type { Hold } from "../create/room";
+import { every } from "../../lib/mount";
 
 type X = { tech?: number; film?: Record<string, number>; foot?: { did: string; hid: string; pids: string[] } };
 export const xs = () => S as unknown as X;
@@ -115,23 +116,21 @@ type Done = (d: Draft, pid: string, n: number) => void;
 let onDone: Done = () => {};
 export const setOnDone = (f: Done) => { onDone = f; };
 let batch: string[] = [];
-if (typeof window !== "undefined") {
-  setInterval(() => {
-    if (!S) return;
-    const all = (S as unknown as { clips?: Record<string, Clip[]> }).clips || {};
-    let left = 0, hit = false, hid = "";
-    for (const [k, l] of Object.entries(all)) for (const c of l) {
-      if (!c.ai || c.st === "ready") continue;
-      if (genPct(c) >= 100) { c.st = "ready"; batch.push(c.pid!); hid = k; hit = true; } else left++;
-    }
-    if (!hit) return;
-    save(); render();
-    if (left) return;
-    const n = batch.length, pid = batch[0]!; batch = [];
-    const d = S.drafts.find((x) => x.host === hid && x.products.includes(pid));
-    if (d) onDone(d, pid, n);
-  }, 350);
-}
+every("shots", 350, () => {
+  if (!S) return;
+  const all = (S as unknown as { clips?: Record<string, Clip[]> }).clips || {};
+  let left = 0, hit = false, hid = "";
+  for (const [k, l] of Object.entries(all)) for (const c of l) {
+    if (!c.ai || c.st === "ready") continue;
+    if (genPct(c) >= 100) { c.st = "ready"; batch.push(c.pid!); hid = k; hit = true; } else left++;
+  }
+  if (!hit) return;
+  save(); render();
+  if (left) return;
+  const n = batch.length, pid = batch[0]!; batch = [];
+  const d = S.drafts.find((x) => x.host === hid && x.products.includes(pid));
+  if (d) onDone(d, pid, n);
+});
 
 /* ---------- 4. 真人视频 ---------- */
 /** 自己的主播里已经能用的那位；没有就是还没训练过 */

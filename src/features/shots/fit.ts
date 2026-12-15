@@ -67,6 +67,6 @@ export function undoFit(d: Draft, pids: string[]) {
   save(d);
 }
 // 换了主播，画面就不是那段视频了：话术换回通用的那份
-onBeforeRender(() => {
+onBeforeRender("fit", () => {
   S.drafts.forEach((d) => { if (d.live === "live" || d.live === "ended") return; Object.values(d.scripts).forEach((x) => { const s = x as Sc; if (s.fit && s.fit.host !== d.host) { if (!s.fit.keep) setText(s, s.fit.base); delete s.fit; } }); });
 });

@@ -14,6 +14,7 @@ import { draftOf, now, render, S, save, ttExpired } from "../../lib/store";
 import type { Draft } from "../../lib/types";
 import { deskInstalled, openDesktopHandoff, relogin } from "../shell/overlays";
 import { LATE, planAt, planned } from "./shared";
+import { every } from "../../lib/mount";
 
 const SOON = 15 * 60e3;
 
@@ -93,12 +94,11 @@ function tick() {
   if (dirty) save();
   if (miss) render();
 }
-let TK: ReturnType<typeof setInterval> | null = null;
 
 function PlanCard() {
   const c = useSyncExternalStore((f) => { subs.add(f); return () => { subs.delete(f); }; }, () => card, () => null);
   const { t } = useTx();
-  useEffect(() => { if (!TK) { TK = setInterval(tick, 15000); setTimeout(tick, 1200); } }, []);
+  useEffect(() => { every("plan", 15000, tick); const a = setTimeout(tick, 1200); return () => clearTimeout(a); }, []);
   if (!c) return null;
   const d = draftOf(c.did); if (!d) return null;
   const bad = ttCk(d).filter((x) => !x.ok);

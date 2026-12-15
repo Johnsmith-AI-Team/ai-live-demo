@@ -4,6 +4,7 @@
    画面标 data-room：hero 是这一页的主画面（能当终点），card 是列表里的小画面（只当起点）；整张卡标 data-roomcard，点卡上任何地方都算。
    用浏览器自带的 View Transitions；不支持、关了动效、页面在后台时就直接切换，功能不受影响。 */
 import { flushSync } from "react-dom";
+import { mount } from "./mount";
 import { S } from "./store";
 
 type VT = { ready: Promise<void>; finished: Promise<void> };
@@ -60,22 +61,23 @@ export function morphBack(close: () => void) {
 }
 
 export function initMorph() {
-  if (typeof window === "undefined") return;
-  document.addEventListener("click", (e) => {
-    const t = e.target as Element | null;
-    const el = t?.closest?.("[data-roomcard]")?.querySelector("[data-room]") || t?.closest?.("[data-room]");
-    note = el ? { el, t: performance.now() } : null;
-  }, true);
-  // 换页：先拦下来拍旧画面，再把同一个事件原样发出去，各处的监听不用改
-  let pass = false;
-  window.addEventListener("hashchange", (e) => {
-    if (pass || busy) return;
-    // 从某一场回到卡片墙：飞回它自己那张卡
-    const id = location.hash === "#/live" && S.listLayout === "cards" ? ID.exec((e as HashChangeEvent).oldURL)?.[1] : undefined;
-    if (!id && !HERO.test(location.hash)) return;
-    const src = id ? hero() : from(); if (!src || !can()) return;
-    e.stopImmediatePropagation();
-    const ev = { oldURL: (e as HashChangeEvent).oldURL, newURL: (e as HashChangeEvent).newURL };
-    morph(() => { pass = true; try { window.dispatchEvent(new HashChangeEvent("hashchange", ev)); } finally { pass = false; } }, src, id ? () => document.querySelector(`[data-roomid="${id}"]`) : undefined);
-  }, true);
+  mount("morph", (signal) => {
+    document.addEventListener("click", (e) => {
+      const t = e.target as Element | null;
+      const el = t?.closest?.("[data-roomcard]")?.querySelector("[data-room]") || t?.closest?.("[data-room]");
+      note = el ? { el, t: performance.now() } : null;
+    }, { capture: true, signal });
+    // 换页：先拦下来拍旧画面，再把同一个事件原样发出去，各处的监听不用改
+    let pass = false;
+    window.addEventListener("hashchange", (e) => {
+      if (pass || busy) return;
+      // 从某一场回到卡片墙：飞回它自己那张卡
+      const id = location.hash === "#/live" && S.listLayout === "cards" ? ID.exec((e as HashChangeEvent).oldURL)?.[1] : undefined;
+      if (!id && !HERO.test(location.hash)) return;
+      const src = id ? hero() : from(); if (!src || !can()) return;
+      e.stopImmediatePropagation();
+      const ev = { oldURL: (e as HashChangeEvent).oldURL, newURL: (e as HashChangeEvent).newURL };
+      morph(() => { pass = true; try { window.dispatchEvent(new HashChangeEvent("hashchange", ev)); } finally { pass = false; } }, src, id ? () => document.querySelector(`[data-roomid="${id}"]`) : undefined);
+    }, { capture: true, signal });
+  });
 }

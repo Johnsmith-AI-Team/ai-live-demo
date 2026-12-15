@@ -7,9 +7,11 @@
 .s7-spin.w{color:rgb(255 255 255)}
 .s7-spin.lg{width:28px;height:28px;border-width:3px;color:rgb(255 255 255)}
 @keyframes s7spin{to{transform:rotate(360deg)}}
-.s7-ld{width:8px;height:8px;border-radius:50%;background:rgb(231 50 59);display:inline-block;flex:none;box-shadow:0 0 0 0 rgb(231 50 59 / 50%);animation:s7beat 1.6s ease-out infinite}
+.s7-ld{position:relative;width:8px;height:8px;border-radius:50%;background:rgb(231 50 59);display:inline-block;flex:none}
+/* 光圈放在伪元素上缩放、变淡，不用阴影：一直在闪的东西改阴影，每一帧整块都要重画 */
+.s7-ld::after{position:absolute;inset:0;border-radius:inherit;background:inherit;content:"";pointer-events:none;animation:s7beat 1.6s ease-out infinite}
 .s7-ld.w{background:rgb(255 90 97)}
-@keyframes s7beat{0%{box-shadow:0 0 0 0 rgb(231 50 59 / 45%)}70%{box-shadow:0 0 0 7px rgb(231 50 59 / 0%)}100%{box-shadow:0 0 0 0 rgb(231 50 59 / 0%)}}
+@keyframes s7beat{0%{opacity:.45;transform:none}70%,100%{opacity:0;transform:scale(2.75)}}
 .btn .s7-ld,.btn .s7-spin{margin-right:2px}
 
 /* ---------- 开播设置 ---------- */
@@ -76,7 +78,9 @@
 /* ---------- 侧栏：中控入口、锁 ---------- */
 .s7-cx{position:relative}
 .s7-cxi{background:var(--black)!important;color:rgb(255 255 255)!important;display:grid;place-items:center}
-.s7-cx.live .s7-cxi{background:rgb(231 50 59)!important;animation:s7beat 1.8s ease-out infinite}
+.s7-cx.live .s7-cxi{position:relative;overflow:visible;background:rgb(231 50 59)!important}
+.s7-cx.live .s7-cxi::after{position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 2px rgb(231 50 59);content:"";pointer-events:none;animation:s7ring 1.8s ease-out infinite}
+@keyframes s7ring{0%{opacity:.45;transform:none}70%,100%{opacity:0;transform:scale(1.18,1.24)}}
 .s7-cx.error .s7-cxi{background:var(--danger)!important}
 .s7-cx .ico{width:15px;height:15px}
 .s7-cx i{font-style:normal}
@@ -149,8 +153,9 @@ main.s7-m{overflow:auto}
 .s7-kv>span{color:var(--muted);flex:none}
 .s7-kv>b{font-weight:550;display:inline-flex;align-items:center;gap:6px;text-align:right;min-width:0}
 .s7-kv.ok>b{color:var(--ok)}
-.s7-hb{width:7px;height:7px;border-radius:50%;background:rgb(44 154 99);animation:s7beat2 5s ease-out infinite}
-@keyframes s7beat2{0%,8%{box-shadow:0 0 0 0 rgb(44 154 99 / 50%)}30%{box-shadow:0 0 0 6px rgb(44 154 99 / 0%)}}
+.s7-hb{position:relative;margin-left:6px;width:7px;height:7px;border-radius:50%;background:rgb(44 154 99)}
+.s7-hb::after{position:absolute;inset:0;border-radius:inherit;background:inherit;content:"";pointer-events:none;animation:s7beat2 5s ease-out infinite}
+@keyframes s7beat2{0%,8%{opacity:.5;transform:none}30%,100%{opacity:0;transform:scale(2.7)}}
 
 /* 开播进度 */
 .s7-prep{display:grid;grid-template-columns:290px minmax(0,1fr);gap:16px;align-items:start;max-width:980px;margin:0 auto;animation:s7rise .45s cubic-bezier(.2,.8,.2,1)}

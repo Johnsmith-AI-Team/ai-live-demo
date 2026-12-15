@@ -13,6 +13,7 @@ import { render, repaint, S, save, useApp } from "../../lib/store";
 import { homeNeeds } from "../home/needs";
 import { openSearch } from "./search";
 import { openNotifications } from "./notifications";
+import { mount } from "../../lib/mount";
 
 type NavChild = { id: string; href: string };
 type NavItem = { id: string; icon: string; href?: string; children?: NavChild[] };
@@ -28,7 +29,7 @@ const NAV: NavItem[] = [
 
 // 手动开合过的分组；换页后重置，默认只展开当前所在分组
 const navManual: Record<string, boolean> = {};
-if (typeof window !== "undefined") window.addEventListener("hashchange", () => { for (const k in navManual) delete navManual[k]; });
+mount("nav", (signal) => window.addEventListener("hashchange", () => { for (const k in navManual) delete navManual[k]; }, { signal }));
 
 // 原型就地切 .nv-c，不整页重绘（焦点、菜单都不动）；不在带侧栏的页面才整页画
 export function toggleNav() {

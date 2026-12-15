@@ -64,15 +64,24 @@ html:not(.demo-on) .v15-demo-x {
 }
 
 .pill.dark .d {
+  position: relative;
   background: var(--live);
-  box-shadow: 0 0 0 0 rgb(222 44 56 / 45%);
+  animation: none;
+}
+
+.pill.dark .d::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: inherit;
+  content: "";
+  pointer-events: none;
   animation: live-ring 1.8s ease-out infinite;
 }
 
 @keyframes live-ring {
-  0% { box-shadow: 0 0 0 0 rgb(222 44 56 / 45%); }
-  70% { box-shadow: 0 0 0 6px rgb(222 44 56 / 0%); }
-  100% { box-shadow: 0 0 0 0 rgb(222 44 56 / 0%); }
+  0% { opacity: .45; transform: none; }
+  70%, 100% { opacity: 0; transform: scale(3); }
 }
 
 /* 名称输入框跟着字宽走，状态徽标紧挨名称 */

@@ -13,4 +13,4 @@ export const CT: { did: string | null; feed: FeedItem[]; k: number; pop: { pid: 
 export const END = { busy: false, tried: false };
 
 // 换角色时清弹幕流
-onReset(() => { CT.did = null; CT.feed = []; CT.pop = null; CT.to = null; END.busy = false; END.tried = false; });
+onReset("control", () => { CT.did = null; CT.feed = []; CT.pop = null; CT.to = null; END.busy = false; END.tried = false; });

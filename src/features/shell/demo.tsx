@@ -11,6 +11,7 @@ import { demoSections } from "../../lib/slots";
 import { bulkDrafts, QUOTA_DEFAULT, render, resetTo, S, save, useApp } from "../../lib/store";
 import type { Persona, Runtime } from "../../lib/types";
 import { LangSwitch } from "./shell";
+import { mount } from "../../lib/mount";
 
 const PERSONAS: Persona[] = ["new_self", "new_admin", "returning"];
 
@@ -116,7 +117,7 @@ function applyDemo(on: boolean) {
 /** 设置 › 演示 里的开关用：读当前状态、打开或收起（和 Shift+D 同一份状态） */
 export const demoUI = () => typeof document !== "undefined" && document.documentElement.classList.contains("demo-on");
 export function setDemoUI(on: boolean) { applyDemo(on); render(); toast(m(on ? "demo.v15.demo_shown" : "demo.v15.demo_hidden")); }
-if (typeof window !== "undefined") {
+mount("demo", (signal) => {
   const q = new URLSearchParams(location.search);
   let on = false;
   try { on = localStorage.getItem(DEMO_KEY) === "1"; } catch { /* 无痕模式 */ }
@@ -128,8 +129,8 @@ if (typeof window !== "undefined") {
     if (a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))) return;
     e.preventDefault();
     setDemoUI(!document.documentElement.classList.contains("demo-on"));
-  });
-}
+  }, { signal });
+});
 
 // 对照脚本（scripts/compare.mjs）用：切换演示角色
 if (typeof window !== "undefined") (window as unknown as { __setPersona: typeof setPersona }).__setPersona = setPersona;
