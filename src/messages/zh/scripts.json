@@ -112,8 +112,6 @@
     "addedN": "已挂 {n} 个商品",
     "selectAllN": "全选 · {n} 个",
     "swapN": "换成这 {n} 个",
-    "qPh": "Stoneware mug, 24\nLinen apron, 34\nGlass carafe",
-    "qHint": "一行一个，逗号后面写价格，不写也行。",
     "mine": "之前创建的",
     "noName": "未命名商品",
     "imgAdd": "添加图片",
@@ -123,9 +121,12 @@
     "fIdPh": "和店铺里的一致",
     "fKnow": "商品知识",
     "fKnowPh": "卖点、材质、尺寸、用法、常见问题…",
-    "idNeed": "靠它对上店铺里的商品。",
+    "idNeed": "靠它对上店铺里的商品",
     "idSkip": "先不填",
-    "again": "再建一个"
+    "again": "再建一个",
+    "qTip": "从表格整段粘贴，会自动分行",
+    "more": "补资料",
+    "idLater": "以后再补"
   },
   "sku": {
     "title": "发现 SKU 相同的商品",

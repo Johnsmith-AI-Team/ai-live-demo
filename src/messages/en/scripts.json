@@ -112,8 +112,6 @@
     "addedN": "Added {n} products",
     "selectAllN": "Select all · {n}",
     "swapN": "Replace with {n}",
-    "qPh": "Stoneware mug, 24\nLinen apron, 34\nGlass carafe",
-    "qHint": "One product per line. Add a price after a comma if you have it.",
     "mine": "Created before",
     "noName": "Untitled product",
     "imgAdd": "Add image",
@@ -123,9 +121,12 @@
     "fIdPh": "Same as in your shop",
     "fKnow": "Product knowledge",
     "fKnowPh": "Selling points, materials, sizes, how to use it, common questions…",
-    "idNeed": "It matches this to the product in your shop.",
+    "idNeed": "Matches it to your shop",
     "idSkip": "Skip for now",
-    "again": "Create another"
+    "again": "Create another",
+    "qTip": "Paste rows from a spreadsheet to fill in many at once",
+    "more": "Add details",
+    "idLater": "Add it later"
   },
   "sku": {
     "title": "SKU matches found",

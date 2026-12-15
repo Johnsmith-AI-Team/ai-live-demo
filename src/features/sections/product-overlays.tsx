@@ -16,7 +16,7 @@ import { openClipBind } from "../builder/clip-bind";
 import { BREAKS } from "../builder/art";
 import { runAct } from "../../lib/actions";
 import { clipOfP, clipSay, cur, draftScript, FIX, fixWord, isLocal, newLocal, reduceM, score, setText, shopProds, SRC_LABEL, st, UI } from "./core";
-import { checkNew, commitNew, focusNeed, ManualPane, myOwn, pending, PN, QuickPane, resetNew } from "./prod-new";
+import { again, canAgain, checkNew, commitNew, focusNeed, ManualPane, myOwn, pending, PN, QuickPane, resetNew } from "./prod-new";
 import { commitEd, ED, edEl } from "./products";
 import { Chip, CloseX, PImg, Sw } from "./ui";
 import { qaOf } from "./interact";
@@ -88,7 +88,7 @@ function Pick() {
     );
   } else if (PK.src === "quick") {
     const mine = myOwn().filter((p) => rep(d) || !d.products.includes(p.id)).reverse();
-    body = <QuickPane>{mine.length ? <><span className="s5-ng s5-qk-m">{t("scripts.pk.mine")}</span><div className="s5-pl">{mine.map((p) => prow(p))}</div></> : null}</QuickPane>;
+    body = <QuickPane toForm={() => { PK.src = "manual"; pkDraw(); }}>{mine.length ? <><span className="s5-ng pn-mine">{t("scripts.pk.mine")}</span><div className="s5-pl">{mine.map((p) => prow(p))}</div></> : null}</QuickPane>;
   } else if (PK.src === "manual") {
     body = <ManualPane />;
   } else if (PK.src === "excel") {
@@ -170,10 +170,11 @@ function Pick() {
           ); })}
           {/* 快速创建、手动创建里正在写的：点一下回到表单接着填，点「添加」才真正建到商品库 */}
           {pend.map((x) => (
-            <div key={x.k} className="s5-bi new pd"><button type="button" className="s5-bi-e" onClick={() => { x.edit(); PK.src = "manual"; pkDraw(); }}><span className={`s5-pi sm ${x.img ? "ph" : ""}`}>{x.img ? <img className="pimg" src={x.img} alt="" /> : <Icon n="box" />}</span>
+            <div key={x.k} className={`s5-bi new pd ${x.cur && PK.src === "manual" ? "cur" : ""}`}><button type="button" className="s5-bi-e" onClick={() => { x.edit(); PK.src = "manual"; pkDraw(); }}><span className={`s5-pi sm ${x.img ? "ph" : ""}`}>{x.img ? <img className="pimg" src={x.img} alt="" /> : <Icon n="box" />}</span>
               <span className="grow">{x.name ? <b className="ellipsis" data-no-i18n="1">{x.name}</b> : <b className="muted">{t("scripts.pk.noName")}</b>}<i>{label(SRC_LABEL[x.src])}{x.price ? <span className="num">{` · ${money(x.price)}`}</span> : null}</i></span></button>
               <button className="s5-x" onClick={() => { x.rm(); pkDraw(); }} aria-label={t("scripts.remove")}><Icon n="close" /></button></div>
           ))}
+          {PK.src === "manual" && canAgain() ? <button type="button" className="pn-again" onClick={again}><Icon n="plus" />{t("scripts.pk.again")}</button> : null}
           {n ? null : <p className="small muted">{t("scripts.pk.nothing")}</p>}</div></aside>
       </div>
       <div className="modal-f"><button className="btn" onClick={() => closeOverlay()}>{t("common.cancel")}</button><button className="btn primary" disabled={!n || PN.busy} onClick={pickDoneGo}>{PK.replace ? t("scripts.pk.swapN", { n }) : n === 1 ? t("scripts.pk.add1") : t("scripts.pk.addN", { n })}</button></div>
@@ -212,7 +213,7 @@ function auth() {
 const inLive = (d: Draft) => [...(rep(d) ? [] : d.products), ...PK.basket];
 function pickDoneGo() {
   if (lockedPr()) return;
-  if (!checkNew()) { PK.src = "manual"; pkDraw(); focusNeed(); return; }
+  const to = checkNew(); if (to) { PK.src = to; pkDraw(); focusNeed(); return; }
   PK.basket = [...new Set([...PK.basket, ...commitNew()])]; save();
   if (shopOk(cur()!)) skuCheck(pickDone); else pickDone();
 }
