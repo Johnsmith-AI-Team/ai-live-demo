@@ -31,7 +31,7 @@ export const money0 = (n: number) => "$" + Math.round(n).toLocaleString(uiLocale
 export const fmtMD = (t: number | string) => new Date(t).toLocaleDateString(uiLocale(), { month: "short", day: "numeric" });
 
 /** 编辑页各节的实际顺序（原型 builder7 把清单改成 主播 → 画面 → 商品 → 互动 → 定时） */
-export const SECS_ORDER = ["avatar", "visuals", "products", "scripts", "interact", "platform"].map((id) => SECS.find((s) => s.id === id)!);
+export const SECS_ORDER = ["avatar", "products", "scripts", "visuals", "interact", "platform"].map((id) => SECS.find((s) => s.id === id)!);
 /** 进编辑页时落到的第一节（builder2 的 b2first） */
 export const b2first = (d: Draft) => { const s = SECS_ORDER.find((x) => openSt(secState(d, x.id).st)); return s ? s.id : "review"; };
 
