@@ -14,6 +14,7 @@ import { artOf, lineAt } from "../shots/core";
 import { fitOf } from "../shots/fit";
 import { HoldFrame } from "../shots/hold";
 import type { BD, Layer, Vis } from "./data";
+import { HOST_ID, HostBox, hostShown, hostVars } from "./host-at";
 
 export const uid = () => "l" + Math.random().toString(36).slice(2, 9);
 export const clone = <T,>(x: T): T => JSON.parse(JSON.stringify(x));
@@ -66,7 +67,9 @@ export function Thumb({ it }: { it: Asset }) {
 }
 
 /* ---------- 2. 数据 ---------- */
-export const CARD_POS: Record<string, { x: number; y: number; w: number }> = { "Product card · Bottom": { x: 5, y: 80, w: 90 }, "Product card · Side": { x: 50, y: 60, w: 46 } };
+export const CARD_POS: Record<string, { x: number; y: number; w: number }> = { "Product card · Bottom": { x: 5, y: 80, w: 90 }, "Product card · Side": { x: 66.5, y: 21.5, w: 28.5 } };
+/** 窄的就是竖版小卡，宽的是横条：拖到左边、右边都不变形 */
+export const cardSide = (L: { w: number }) => L.w < 62;
 /** 插播只有这一份：话术「讲解策略与插播」里定每几个商品插一次，画室里改台词和画面，中控按这个排 */
 export const BREAKS = [{ id: "flash", name: "Flash deal" }, { id: "brand", name: "Brand story" }, { id: "follow", name: "Follow reminder" }, { id: "restock", name: "Back in stock" }];
 /** 问答画面跟着「互动和问答」里真实的问答走；没有草稿时用样例 */
@@ -96,15 +99,19 @@ export function vis(d: BD): Vis {
     d.vis = { general: { layers: seedGeneral(d) }, product: {}, qa: {}, brk: {}, trans: { mode: "order", line: "Next up, one you will love.", items: [{ id: "t0", on: true }, { id: "t1", on: true }, { id: "t2", on: false }] } };
     Object.keys(d.custom || {}).forEach((pid) => { if (d.custom![pid] && d.products.includes(pid)) d.vis!.product[pid] = { rounds: [{ layers: customFrom(d) }] }; });
   }
+  fixSide(d.vis);
   return d.vis;
 }
+/** 侧边商品卡改小、挪到主播肩膀旁边之后：以前放侧边、没再动过的卡也跟着换过来 */
+const fixSide = (v: Vis) => [v.general, ...Object.values(v.product).flatMap((p) => p.rounds), ...Object.values(v.qa), ...Object.values(v.brk), ...Object.values(v.gd || {})]
+  .forEach((g) => g.layers.forEach((L) => { if (L.kind === "card" && L.x === 50 && L.y === 60 && L.w === 46) Object.assign(L, CARD_POS["Product card · Side"]); }));
 export const customFrom = (d: BD) => [...reId(vis(d).general.layers).filter((L) => L.kind !== "sticker" || !L.hidden), sticker("best", "Best seller", 6, 44, 26)];
 /** 通用图层里的贴片开关、商品卡同步回 1.0 字段（审核页等还在读） */
 export function syncGeneral(d: BD) {
   const G = vis(d).general.layers;
   d.ov = Object.assign({}, d.ov);
   (["new", "sale", "hot"] as const).forEach((k) => { const L = G.find((x) => x.id === "ov-" + k); d.ov![k] = !!(L && !L.hidden); });
-  const card = G.find((x) => x.kind === "card"); if (card) d.layout = card.hidden ? "Hidden" : card.x > 30 ? "Product card · Side" : "Product card · Bottom";
+  const card = G.find((x) => x.kind === "card"); if (card) d.layout = card.hidden ? "Hidden" : cardSide(card) ? "Product card · Side" : "Product card · Bottom";
 }
 
 /* ---------- 3. 画布 ---------- */
@@ -118,7 +125,7 @@ function LayerInner({ d, L, pid, art, flip }: { d: Draft; L: Layer; pid?: string
   if (L.kind === "banner") { const tx = L.text != null ? L.text : d.banner; return <div className="s4-ban" data-gban={L.text == null ? "1" : undefined}>{tx || " "}</div>; }
   if (L.kind === "video") return <VidEl tint={L.tint} dur={L.dur} loop={L.loop} />;
   if (L.kind === "qa") return <div className="s4-qa"><div className="s4-qq"><i>{(L.u || "v")[0]!.toUpperCase()}</i><span><b>{L.u || "viewer"}</b>{L.q}</span></div><div className="s4-qaa">{L.a}</div></div>;
-  return <ProdCard d={d} pid={pid} side={L.x > 30} />;
+  return <ProdCard d={d} pid={pid} side={cardSide(L)} />;
 }
 /* ---------- 商品贴片：像真直播间里的商品卡（序号、主图、名称、规格、价格、购买）；还没加商品时按背景放一件示例 ---------- */
 export const CARD_STYLES = ["classic", "dark", "bold", "mini"] as const;
@@ -130,15 +137,28 @@ export function ProdCard({ d, pid, side, cs }: { d: Draft; pid?: string | null; 
   const p = (real || prodOf(SAMPLE[d.scene || ""] || "p1"))!;
   const st = cs || cardStyleOf(d), n = real ? Math.max(1, d.products.indexOf(real.id) + 1) : 1;
   const low = p.stock < 150;
+  const stk = <span className="s4-stk"><span><i style={{ width: `${Math.max(18, Math.min(92, 100 - p.stock / 6))}%` }} /></span>{t(low ? "studio.cardLow" : "studio.cardLeft", { n: p.stock })}</span>;
+  // 放侧边：竖版小卡，整件商品都看得见；字号跟着卡片宽度走，拉大拉小都不变形
+  if (side) return (
+    <div key={st} className="s4-sdw">
+      <div className={`s4-card cs-side sd-${st}`}>
+        <span className="s4-pw"><ProdImg p={p} cls="s4-pimg" />{real ? <i className="s4-rank num">{n}</i> : <u className="s4-samp">{t("studio.sample")}</u>}{st === "bold" ? stk : null}</span>
+        <span className="s4-cn">
+          <b>{p.name}</b>
+          <span className="s4-sdb"><span className="s4-pr num">{money(p.price)}</span><em aria-label={t("studio.buy")}><Icon n="cart" />{st === "bold" ? t("studio.buy") : null}</em></span>
+        </span>
+      </div>
+    </div>
+  );
   return (
-    <div key={st} className={`s4-card cs-${st}${side ? " cs-side" : ""}${real ? "" : " sample"}`}>
+    <div key={st} className={`s4-card cs-${st}${real ? "" : " sample"}`}>
       <span className="s4-pw"><ProdImg p={p} cls="s4-pimg" /><i className="s4-rank num">{n}</i></span>
       <span className="s4-cn">
         <b>{p.name}</b>
-        {st === "bold" ? <span className="s4-stk"><span><i style={{ width: `${Math.max(18, Math.min(92, 100 - p.stock / 6))}%` }} /></span>{t(low ? "studio.cardLow" : "studio.cardLeft", { n: p.stock })}</span> : <small>{p.variant}</small>}
+        {st === "bold" ? stk : <small>{p.variant}</small>}
         <span className="s4-pr num">{money(p.price)}</span>
       </span>
-      <em>{st === "mini" ? <Icon n="bag" /> : <>{st === "bold" ? <Icon n="bag" /> : null}{t("studio.buy")}</>}</em>
+      <em>{st === "mini" ? <Icon n="cart" /> : <>{st === "bold" ? <Icon n="cart" /> : null}{t("studio.buy")}</>}</em>
       {!real && <u className="s4-samp">{t("studio.sample")}</u>}
     </div>
   );
@@ -212,9 +232,10 @@ export function Stage({ d, layers, o }: { d: BD; layers: Layer[]; o: StageOpt })
     );
   });
   return (
-    <div className={`s4-stage ${o.cls || ""}`} data-stage={o.edit ? "1" : undefined} data-room={o.plain ? undefined : "hero"}>
+    <div className={`s4-stage ${o.cls || ""}${o.edit && o.sel === HOST_ID ? " hsel" : ""}`} style={hostVars(d)} data-stage={o.edit ? "1" : undefined} data-room={o.plain ? undefined : "hero"}>
       <div className="s4-bg">{o.clip ? <ClipFrame d={d} c={o.clip.c} t={o.clip.t} pid={o.pid} /> : <Room id={d.scene || "blank"} fmt="p" host={o.host === undefined ? d.host : o.host} />}</div>
       {o.clip && !o.plain ? <ClipTag c={o.clip.c} t={o.clip.t} /> : null}
+      {o.edit && hostShown(d) ? <HostBox d={d} sel={o.sel === HOST_ID} pop={o.pop} /> : null}
       {o.ghost ? <div className="s4-ghost">{els}</div> : els}
       {o.guides && <div className="s4-guides"><div className="s4-safe" /><div className="s4-zone top"><span>{t("studio.liveInfo")}</span></div><div className="s4-zone side"><span>{t("studio.platformBtns")}</span></div></div>}
       <i className="s4-gv" /><i className="s4-gh" />

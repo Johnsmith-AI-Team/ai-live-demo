@@ -16,7 +16,11 @@ export type Layer = {
   /** 近景视频撑满整个画面，并且盖在所有图层最前面 */
   fill?: boolean;
 };
+/** 主播在画面里的位置：x 是人的中线，y 是比默认低多少（都是画布百分比），s 是大小（100 为默认），lk 锁定 */
+export type HostAt = { x: number; y: number; s: number; lk?: boolean };
 export type Vis = {
+  /** 整场一份，各个商品、插播都一样；没挪过就没有 */
+  host?: HostAt;
   general: { layers: Layer[] };
   product: Record<string, { rounds: { layers: Layer[] }[] }>;
   qa: Record<string, { layers: Layer[] }>;

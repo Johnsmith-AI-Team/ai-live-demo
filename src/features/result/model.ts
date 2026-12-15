@@ -3,6 +3,7 @@ import { INTERACTION_MODES, samplesOf, SCRIPTS } from "../../lib/data";
 import { prodOf, voiceOf } from "../../lib/model";
 import { byId, hostOf, save, sceneOf } from "../../lib/store";
 import type { Draft, Session, SessionProduct } from "../../lib/types";
+import type { BD, HostAt } from "../builder/data";
 
 const RES_SHADE = ["rgb(27 27 25)", "rgb(90 90 84)", "rgb(154 154 146)", "rgb(207 207 200)"];
 export const LIGHT = new Set([RES_SHADE[2], RES_SHADE[3]]);
@@ -36,7 +37,7 @@ export function resModel(d: Draft, idx: number) {
   return { d, s, idx, others, seg, shade, N, minAt, segAt, series: { viewers, orders, comments } as Record<string, number[]>, peakI, events, avg, rank, bySales, num: d.sessions.length - idx, total: d.sessions.length };
 }
 
-export type Snap = { host: string | null; voice: string | null; scene: string; banner: string; layout: string; interaction: string | null; products: string[]; scripts: Record<string, { open: string; points: string; use: string }>; platform: string | null; shop: string | null };
+export type Snap = { host: string | null; voice: string | null; scene: string; hostAt?: HostAt; banner: string; layout: string; interaction: string | null; products: string[]; scripts: Record<string, { open: string; points: string; use: string }>; platform: string | null; shop: string | null };
 /** 开播时的配置；第一次看时冻结，之后改直播内容会显示为“已改动” */
 export function snapOf(d: Draft, idx: number, persist = true): Snap {
   const s = d.sessions[idx]!;
@@ -44,7 +45,7 @@ export function snapOf(d: Draft, idx: number, persist = true): Snap {
   const scripts: Snap["scripts"] = {};
   s.products.forEach((p) => { const c = d.scripts[p.pid] || (SCRIPTS as Record<string, { open: string; points: string; use: string }>)[p.pid] || { open: "", points: "", use: "" }; scripts[p.pid] = { open: c.open || "", points: c.points || "", use: c.use || "" }; });
   const banner = d.banner || sceneOf(d.scene)?.banner || "";
-  s.snap = { host: s.host, voice: s.voice, scene: d.scene, banner, layout: d.layout, interaction: d.interaction, products: s.products.map((p) => p.pid), scripts, platform: s.platform, shop: s.shop };
+  s.snap = { host: s.host, voice: s.voice, scene: d.scene, hostAt: (d as BD).vis?.host && { ...(d as BD).vis!.host! }, banner, layout: d.layout, interaction: d.interaction, products: s.products.map((p) => p.pid), scripts, platform: s.platform, shop: s.shop };
   if (persist) save();
   return s.snap as Snap;
 }
@@ -89,6 +90,7 @@ export function resQuestions(m: Model): Q[] {
 export function applySnap(d: Draft, snap: Snap) {
   Object.assign(d, { host: snap.host, voice: snap.voice, scene: snap.scene, banner: snap.banner, interaction: snap.interaction, products: [...snap.products], sample: false });
   if (snap.layout) d.layout = snap.layout;
+  const v = (d as BD).vis; if (v) { if (snap.hostAt) v.host = { ...snap.hostAt }; else delete v.host; }
   snap.products.forEach((p) => { d.scripts[p] = Object.assign({ enabled: true, weight: 60, loops: 2 }, d.scripts[p], snap.scripts[p], { ready: true }); });
 }
 

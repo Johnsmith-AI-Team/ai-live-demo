@@ -14,9 +14,10 @@ import { closeOverlay, currentOverlay, openMenu, openModal, toast } from "../../
 import { go, route } from "../../lib/router";
 import { hostOf, render, repaint, save, useVersion } from "../../lib/store";
 import { Room, SCENES2 } from "../create/room";
-import { ArtEl, assetOf, BREAKS, CARD_POS, CARD_STYLES, cardStyleOf, clone, customFrom, KIND_IC, ProdCard, ProdImg, QAS, reduce, reId, seedBreak, Stage, sticker, syncGeneral, uid, VidEl, vis } from "./art";
+import { ArtEl, assetOf, BREAKS, CARD_POS, CARD_STYLES, cardSide, cardStyleOf, clone, customFrom, KIND_IC, ProdCard, ProdImg, QAS, reduce, reId, seedBreak, Stage, sticker, syncGeneral, uid, VidEl, vis } from "./art";
 import { SecHead } from "./avatar";
-import { A, type BD, bgLocked, cur, type Layer } from "./data";
+import { clampHost, dragHost, HOST_ID, HOST_S, hostAt, hostFree, hostMoved, hostShown, paintHost } from "./host-at";
+import { A, type BD, bgLocked, cur, type HostAt, type Layer } from "./data";
 import { openLib } from "./library";
 import { lineOf, PlayBar, setLine, speechOf, type Strip, TL, TlCap, TlDock, TlFx, TLH, tlBump, tlFrame, TlInsp, tlKeys, tlStart, tlStop, tlSync, tlTotal, useTlPick } from "../sections/timeline";
 import { GUIDES, qaOf } from "../sections/interact";
@@ -144,7 +145,7 @@ export function Seg({ k, opts, val, on }: { k: string; opts: [string, ReactNode]
     </div>
   );
 }
-export const cardPos = (layers: Layer[]) => { const card = layers.find((L) => L.kind === "card"); return !card || card.hidden ? "Hidden" : card.x > 30 ? "Side" : "Bottom"; };
+export const cardPos = (layers: Layer[]) => { const card = layers.find((L) => L.kind === "card"); return !card || card.hidden ? "Hidden" : cardSide(card) ? "Side" : "Bottom"; };
 
 /* ================= 一层：工作区里的「画面与贴片」 ================= */
 export function VisualsSection({ d }: { d: BD }) {
@@ -159,7 +160,7 @@ export function VisualsSection({ d }: { d: BD }) {
   useEffect(() => { lastScene[d.id] = d.scene; });
   const pos = cardPos(G);
   // 画布上可以直接选中贴片、拖动位置、拉角缩放；更细的（图层、属性、按元素）进画布编辑
-  const selId = G.some((L) => L.id === S4.sel) ? S4.sel : null, pp = useChanged(selId);
+  const selId = G.some((L) => L.id === S4.sel) || (S4.sel === HOST_ID && hostFree(d)) ? S4.sel : null, pp = useChanged(selId);
   const cv = customVis(d), nP = cv.length, nQ = Object.keys(v.qa).length, nT = v.trans.items.filter((x) => x.on && assetOf(x.id)).length;
   const nB = cloneOn(d) ? d.products.filter((pid) => clipsOfEl(d, "p:" + pid).length).length : -1;
   const row = (view: string, ic: string, name: string, val: ReactNode) => (
@@ -190,6 +191,7 @@ export function VisualsSection({ d }: { d: BD }) {
                   <TplGrid d={d} />
                   {bgLocked(d) ? null : <button className="s4-lnk" onClick={() => openLib("bg")}><Icon n="image" />{t("studio.moreBg")}<Icon n="chev" /></button>}
                 </div>
+                {hostFree(d) ? <div className={`field s4-hfd ${selId === HOST_ID ? "on" : ""}`}><label>{t("studio.host")}<HostReset d={d} /></label><HostSize d={d} /></div> : null}
                 <div className="field"><label>{t("studio.productCard")}</label><Seg k="vcard" opts={[["Bottom", t("studio.bottom")], ["Side", t("studio.side")], ["Hidden", t("studio.hidden")]]} val={pos} on={setCard} />
                   {pos !== "Hidden" && <div className="s4-csr"><span className="small muted">{t("studio.cardStyle")}</span><Seg k="vcs" opts={CARD_STYLES.map((k) => [k, t("studio.cs." + k)] as [string, ReactNode])} val={cardStyleOf(d)} on={setCardStyle} /></div>}
                 </div>
@@ -246,14 +248,14 @@ function setCardStyle(k: string) {
   save(d); render();
 }
 /** 画室里选样式：每种样式一张小样（用当前这场的商品） */
-function CardStyles({ d, pid }: { d: BD; pid?: string | null }) {
+function CardStyles({ d, pid, side }: { d: BD; pid?: string | null; side?: boolean }) {
   const { t } = useTx();
   const now = cardStyleOf(d);
   return (
-    <div className="s4-csg" role="radiogroup" aria-label={t("studio.cardStyle")}>
+    <div className={`s4-csg ${side ? "vt" : ""}`} role="radiogroup" aria-label={t("studio.cardStyle")}>
       {CARD_STYLES.map((k) => (
         <button key={k} role="radio" aria-checked={now === k} className={now === k ? "on" : ""} onClick={() => setCardStyle(k)}>
-          <span className="s4-csv" aria-hidden="true"><span className="s4-csa"><ProdCard d={d} pid={pid} cs={k} /></span></span>
+          <span className="s4-csv" aria-hidden="true"><span className="s4-csa"><ProdCard d={d} pid={pid} cs={k} side={side} /></span></span>
           <b>{t("studio.cs." + k)}</b>
         </button>
       ))}
@@ -319,7 +321,7 @@ export function Studio({ d }: { d: BD }) {
   fresh(d);
   const c = ctx(d), prod = tlView() && !c.none && !!tlKeyOf(c) && (S4.view !== "product" || !!c.pid);
   if (prod) tlSync(tlKeyOf(c), S4.view === "product" ? S4.round : 0);
-  if (!c.custom || !c.layers.find((L) => L.id === S4.sel)) S4.sel = null;
+  if (!c.custom || (S4.sel === HOST_ID ? !hostShown(d) : !c.layers.find((L) => L.id === S4.sel))) S4.sel = null;
   const enter = useRef(true);
   const isEnter = enter.current;
   useEffect(() => { enter.current = false; });
@@ -521,7 +523,12 @@ function Left({ d, c }: { d: BD; c: Ctx }) {
               </div>
             ))}
           </div>
-          <div className="s4-lr fixed"><span className="s4-grip" /><span className="s4-li"><Icon n="user" /></span><span className="grow">{t("studio.host")}</span><span className="s4-ib"><Icon n="lock" /></span></div>
+          {hostShown(d) ? (
+            <div className={`s4-lr ${S4.sel === HOST_ID ? "on" : ""}`} onClick={() => { S4.sel = HOST_ID; if (TL.sel) { TL.sel = null; tlBump(); } render(); }}>
+              <span className="s4-grip" /><span className="s4-li"><Icon n="user" /></span><span className="grow">{t("studio.host")}</span>
+              {hostFree(d) ? <button className={`s4-ib ${hostAt(d).lk ? "act" : ""}`} onClick={(e) => { e.stopPropagation(); lockHost(); }} aria-label={t(hostAt(d).lk ? "studio.unlockL" : "studio.lock")}><Icon n={hostAt(d).lk ? "lock" : "unlock"} /></button> : <span className="s4-ib act"><Icon n="lock" /></span>}
+            </div>
+          ) : null}
           <div className="s4-lr fixed" onClick={() => { S4.sel = null; render(); }}><span className="s4-grip" /><span className="s4-li"><Icon n="image" /></span><span className="grow">{t("studio.background")}</span><span className="s4-ib"><Icon n="lock" /></span></div>
         </div>
       )}
@@ -551,9 +558,50 @@ function Sld({ d, k, label, min, max, step, val, set, dis }: { d: BD; k: string;
   return (
     <label className="s4-sl"><span>{label}</span>
       <input type="range" min={min} max={max} step={step} value={val} data-s4r={k} disabled={dis} style={{ "--p": `${((val - min) / (max - min)) * 100}%` } as CSSProperties}
-        onChange={(e) => { set(Number(e.target.value)); repaint(); }} onPointerUp={() => commit(d)} onKeyUp={() => commit(d)} />
+        onChange={(e) => { set(Number(e.target.value)); repaint(); }} onPointerDown={() => { inSnap = JSON.stringify(d.vis); }} onKeyDown={(e) => { if (!e.repeat) inSnap = JSON.stringify(d.vis); }} onPointerUp={() => commit(d)} onKeyUp={() => commit(d)} />
       <b className="num" data-s4v={k}>{`${val}%`}</b>
     </label>
+  );
+}
+/* ---------- 主播：位置和大小（整场统一） ---------- */
+/** 存下来；回到默认就不留 */
+function putHost(d: BD, a: HostAt) { const v = vis(d); if (a.x === 50 && a.y === 0 && a.s === 100 && !a.lk) delete v.host; else v.host = a; }
+function HostSize({ d }: { d: BD }) {
+  const { t } = useTx();
+  const a = hostAt(d);
+  return <Sld d={d} k="hs" label={t("studio.size")} min={HOST_S.min} max={HOST_S.max} step={1} val={a.s} dis={a.lk} set={(s) => putHost(d, clampHost({ ...hostAt(d), s }))} />;
+}
+/** 挪过才出现：回到默认的位置和大小 */
+function HostReset({ d }: { d: BD }) {
+  const { t } = useTx();
+  if (!hostMoved(d) || hostAt(d).lk) return null;
+  return <button className="btn xs ghost s4-hrs" onClick={() => { mut(d); putHost(d, { x: 50, y: 0, s: 100 }); glide(); save(d); render(); }}><Icon n="undo" />{t("studio.hostReset")}</button>;
+}
+function lockHost() { const d = cur(); if (!d) return; mut(d); const a = hostAt(d); putHost(d, { ...a, lk: !a.lk }); save(d); render(); }
+/** 画室右栏：选中主播 */
+function HostPane({ d }: { d: BD }) {
+  const { t, label } = useTx();
+  const a = hostAt(d), free = hostFree(d), lk = !!a.lk, h = hostOf(d.host);
+  const to = (x: number) => { mut(d); putHost(d, clampHost({ ...a, x })); glide(); save(d); render(); };
+  return (
+    <>
+      <div className="s4-sec s4-lh">
+        <span className="s4-li big"><Icon n="user" /></span>
+        <span className="grow s4-lhm"><b className="ellipsis">{label(h?.name || "")}</b><i>{`${t("studio.host")} · ${t("studio.cardAll")}`}</i></span>
+        {free ? <button className={`s4-ib on ${lk ? "act" : ""}`} onClick={lockHost} title={t(lk ? "studio.unlockL" : "studio.lock")} aria-label={t(lk ? "studio.unlockL" : "studio.lock")}><Icon n={lk ? "lock" : "unlock"} /></button> : null}
+      </div>
+      {free ? (
+        <div className={`s4-sec ${lk ? "s4-lkd" : ""}`}>
+          <div className="s4-sh"><b>{t("studio.layout")}</b>{lk ? <span className="small muted"><Icon n="lock" />{t("studio.lockedTip")}</span> : <HostReset d={d} />}</div>
+          <div className="s4-al s4-al3">
+            {([[34, "alignL", "hostL"], [50, "alignC", "hostC"], [66, "alignR", "hostR"]] as const).map(([x, ic, n]) => <button key={n} className={`s4-alb ${a.x === x ? "on" : ""}`} disabled={lk} onClick={() => to(x)} title={t("studio." + n)} aria-label={t("studio." + n)}><Icon n={ic} /></button>)}
+          </div>
+          <HostSize d={d} />
+        </div>
+      ) : (
+        <div className="s4-sec"><div className="s4-cnone"><Icon n="lock" /><span>{t("studio.hostReal")}</span></div><button className="btn s4-wide s4-hgo" onClick={() => { A.bgGo = true; go(`#/builder/${d.id}/avatar`); }}>{t("studio.bgChange")}</button></div>
+      )}
+    </>
   );
 }
 export function Right({ d, c }: { d: BD; c: Ctx }) {
@@ -586,8 +634,8 @@ export function Right({ d, c }: { d: BD; c: Ctx }) {
       </div>
     ) : L.kind === "card" ? (
       <>
-        <div className="s4-sec"><div className="s4-sh"><b>{t("studio.position")}</b></div><Seg k="lcard" opts={[["Bottom", t("studio.bottom")], ["Side", t("studio.side")]]} val={L.x > 30 ? "Side" : "Bottom"} on={(v) => cardTo(L.id, v)} /></div>
-        <div className="s4-sec"><div className="s4-sh"><b>{t("studio.cardStyle")}</b><span className="small muted">{t("studio.cardAll")}</span></div><CardStyles d={d} pid={c.pid} /></div>
+        <div className="s4-sec"><div className="s4-sh"><b>{t("studio.position")}</b></div><Seg k="lcard" opts={[["Bottom", t("studio.bottom")], ["Side", t("studio.side")]]} val={cardSide(L) ? "Side" : "Bottom"} on={(v) => cardTo(L.id, v)} /></div>
+        <div className="s4-sec"><div className="s4-sh"><b>{t("studio.cardStyle")}</b><span className="small muted">{t("studio.cardAll")}</span></div><CardStyles d={d} pid={c.pid} side={cardSide(L)} /></div>
       </>
     ) : null;
     const al: Array<[string, string, string]> = [["l", "alignL", "studio.al.l"], ["c", "alignC", "studio.al.c"], ["r", "alignR", "studio.al.r"], ["t", "alignT", "studio.al.t"], ["m", "alignM", "studio.al.m"], ["b", "alignB", "studio.al.b"]];
@@ -629,6 +677,8 @@ export function Right({ d, c }: { d: BD; c: Ctx }) {
         </div>
       </>
     );
+  } else if (S4.sel === HOST_ID && c.custom) {
+    return <aside className="s4-right"><HostPane d={d} /></aside>;
   } else if (S4.view === "general") {
     const nP = Object.keys(vis(d).product).length;
     body = (
@@ -638,7 +688,7 @@ export function Right({ d, c }: { d: BD; c: Ctx }) {
           <TplGrid d={d} />
         </div>
         <div className="s4-sec"><div className="s4-sh"><b>{t("studio.productCard")}</b></div><Seg k="scard" opts={[["Bottom", t("studio.bottom")], ["Side", t("studio.side")], ["Hidden", t("studio.hidden")]]} val={cardPos(c.layers)} on={setCard} />
-          {cardPos(c.layers) !== "Hidden" && <><div className="s4-sh s4-csh"><b>{t("studio.cardStyle")}</b><span className="small muted">{t("studio.cardAll")}</span></div><CardStyles d={d} /></>}
+          {cardPos(c.layers) !== "Hidden" && <><div className="s4-sh s4-csh"><b>{t("studio.cardStyle")}</b><span className="small muted">{t("studio.cardAll")}</span></div><CardStyles d={d} side={cardPos(c.layers) === "Side"} /></>}
         </div>
         {nP > 0 && <div className="s4-sec"><button className="btn s4-wide" onClick={overAll}><Icon n="refresh" />{t("studio.applyAll")}</button></div>}
       </>
@@ -898,6 +948,7 @@ function onStagePointer(e: PointerEvent) {
   if (ws) fresh(d);
   const el = target.closest<HTMLElement>(".s4-l");
   if (!el) { if (S4.sel) { S4.sel = null; render(); } return; }
+  if (el.dataset.l === HOST_ID) return grabHost(e, st, d, ws, !!target.closest(".s4-h"));
   const L = (ws ? vis(d).general.layers : ctx(d).layers).find((x) => x.id === el.dataset.l); if (!L) return;
   const hk = target.closest<HTMLElement>(".s4-h")?.dataset.h;
   // 原型 redraw 是同步的，之后才给新节点加 drag；React 要立刻提交，否则提交时会把 drag 类冲掉
@@ -953,6 +1004,15 @@ function onStagePointer(e: PointerEvent) {
   };
   window.addEventListener("pointermove", move); window.addEventListener("pointerup", up);
 }
+/** 按住主播：先选中，再跟着手走；实景拍摄的在一层只晃一下说明，画室里右栏讲清楚为什么挪不了 */
+function grabHost(e: PointerEvent, st: HTMLElement, d: BD, ws: boolean, corner: boolean) {
+  if (ws && !hostFree(d)) { S4.sel = null; nudgeN++; render(); return; }
+  if (TL.sel) { TL.sel = null; tlBump(); }
+  if (S4.sel !== HOST_ID) { S4.sel = HOST_ID; if (ws) S4.tab = "look"; flushSync(render); }
+  if (!hostFree(d) || hostAt(d).lk) return;
+  const snap0 = JSON.stringify(vis(d));
+  dragHost(e, st, hostAt(d), corner, { move: (a) => putHost(d, a), done: (moved) => { if (!moved) return; S4.hist.push(snap0); save(d); render(); } });
+}
 function liveFields(L: Layer) {
   const x = document.querySelector<HTMLInputElement>('[data-s4n="x"]'), y = document.querySelector<HTMLInputElement>('[data-s4n="y"]');
   if (x) x.value = L.x.toFixed(1); if (y) y.value = L.y.toFixed(1);
@@ -1000,7 +1060,7 @@ function onKey(e: KeyboardEvent) {
   const L = selLayer(d), mod = e.metaKey || e.ctrlKey;
   if (mod && e.key.toLowerCase() === "z") { e.preventDefault(); return undo(); }
   if (e.key === "Escape") { e.preventDefault(); e.stopImmediatePropagation(); if (S4.sel) { S4.sel = null; render(); } else exitStudio(); return; }
-  if (!L) return;
+  if (!L) { if (S4.sel === HOST_ID) nudgeHost(e, d); return; }
   if (mod && e.key.toLowerCase() === "d") { e.preventDefault(); return dup(); }
   if ((e.key === "Backspace" || e.key === "Delete") && !L.locked && L.kind !== "card") { e.preventDefault(); return del(); }
   nudge(e, d, L);
@@ -1010,9 +1070,20 @@ function wsKey(e: KeyboardEvent, d: BD) {
   fresh(d);
   const L = vis(d).general.layers.find((x) => x.id === S4.sel), mod = e.metaKey || e.ctrlKey;
   if (mod && !e.shiftKey && e.key.toLowerCase() === "z" && S4.hist.length) { e.preventDefault(); return undo(); }
-  if (!L) return;
+  if (!L && S4.sel !== HOST_ID) return;
   if (e.key === "Escape") { e.preventDefault(); S4.sel = null; render(); return; }
-  nudge(e, d, L);
+  if (L) nudge(e, d, L); else nudgeHost(e, d);
+}
+/** 选中主播：方向键挪，＋ － 放大缩小 */
+function nudgeHost(e: KeyboardEvent, d: BD) {
+  const a = hostAt(d), k = e.shiftKey && e.key !== "+" ? 2 : 0.5;
+  const n = ({ ArrowLeft: { x: a.x - k }, ArrowRight: { x: a.x + k }, ArrowUp: { y: a.y - k }, ArrowDown: { y: a.y + k }, "+": { s: a.s + 2 }, "=": { s: a.s + 2 }, "-": { s: a.s - 2 } } as Record<string, Partial<HostAt>>)[e.key];
+  if (!n || a.lk || !hostFree(d) || e.metaKey || e.ctrlKey) return;
+  e.preventDefault();
+  if (!nudgeSnap) nudgeSnap = JSON.stringify(vis(d));
+  putHost(d, clampHost({ ...a, ...n }));
+  const st = document.querySelector<HTMLElement>("[data-stage]"); if (st) paintHost(st, hostAt(d));
+  clearTimeout(nudgeT); nudgeT = setTimeout(() => { if (nudgeSnap) S4.hist.push(nudgeSnap); nudgeSnap = null; save(d); holdPop = true; render(); }, 400);
 }
 function nudge(e: KeyboardEvent, d: BD, L: Layer) {
   const step = e.shiftKey ? 2 : 0.5, mv = ({ ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] } as Record<string, number[]>)[e.key];

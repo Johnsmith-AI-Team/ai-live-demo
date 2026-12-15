@@ -9,6 +9,7 @@ import { SETUP_LATE } from "../shell/clock";
 import { closeMenu, closeOverlay, openDrawer } from "../../lib/overlay";
 import { go } from "../../lib/router";
 import { draftOf, hostOf, useApp } from "../../lib/store";
+import { hostVars } from "../builder/host-at";
 import { Room } from "../create/room";
 import { b2first, dupDraft, fmtMD, LiveCell, missed, money0, planned, SECS_ORDER, SetupCell, ShopLine, whyNoDel } from "./shared";
 
@@ -31,7 +32,7 @@ function QuickView({ id }: { id: string }) {
       <div className="drawer-h">
         <div className="between">
           <div className="row" style={{ gap: 12, minWidth: 0 }}>
-            <span className="lr qv-lr" data-room="hero"><Room id={d.scene || "blank"} fmt="p" host={hh ? (hh.img ? hh.id : "you") : null} /></span>
+            <span className="lr qv-lr" data-room="hero"><Room id={d.scene || "blank"} fmt="p" host={hh ? (hh.img ? hh.id : "you") : null} at={hostVars(d)} /></span>
             <div style={{ minWidth: 0 }}>
               <h2 className="ellipsis" style={{ fontSize: 18 }}>{d.name}</h2>
               <div className="small" style={{ marginTop: 2 }}><ShopLine d={d} /><span className="muted"> · </span><span className="muted">{label(d.liveLang || "English")}</span></div>

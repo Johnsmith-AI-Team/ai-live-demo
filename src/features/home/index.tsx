@@ -18,6 +18,7 @@ import { Shell } from "../shell/shell";
 import { homeNeeds, type NeedRow } from "./needs";
 import { missed } from "../lists/shared";
 import { endMins } from "../shell/clock";
+import { hostVars } from "../builder/host-at";
 import { Room } from "../create/room";
 import { CountUp } from "../../lib/count-up";
 import { Tpls } from "./tpls";
@@ -105,7 +106,7 @@ function LiveHero({ d }: { d: Draft }) {
   const pf = d.platform === "TikTok" ? "TikTok Shop" : d.platform || "";
   return (
     <section className={`hh-live ${live ? "" : "prep"}`} data-roomcard="">
-      <div className="lr" data-room="card"><Room id={d.scene || "blank"} fmt="p" host={d.host} /><span className="hh-lv-b"><i />{live ? t("home.liveNow") : t("home.hh.starting")}</span></div>
+      <div className="lr" data-room="card"><Room id={d.scene || "blank"} fmt="p" host={d.host} at={hostVars(d)} /><span className="hh-lv-b"><i />{live ? t("home.liveNow") : t("home.hh.starting")}</span></div>
       <div className="grow hh-lv-m">
         <span className="eyebrow" data-no-i18n="1">{[pf, d.shop].filter(Boolean).join(" · ")}</span>
         <b className="hh-lv-t" data-no-i18n="1">{d.name}</b>
@@ -130,7 +131,7 @@ function LastLive({ s, first }: { s: Sx; first: boolean }) {
   return (
     <section className="card hh-last" data-roomcard="">
       <div className="hh-last-h">
-        <span className="lr" data-room="card"><Room id={s.d.scene || "blank"} fmt="p" host={s.host || s.d.host} /></span>
+        <span className="lr" data-room="card"><Room id={s.d.scene || "blank"} fmt="p" host={s.host || s.d.host} at={hostVars(s.d)} /></span>
         <div className="grow hh-lv-m"><span className="eyebrow">{t(first ? "home.firstDone" : "home.hh.lastEnded")}</span><b className="hh-lv-t" data-no-i18n="1">{s.d.name}</b>
           <span className="small muted">{[fmtMD(s.start), t("home.hh.mins", { n: s.mins }), pf].filter(Boolean).join(" · ")}</span></div>
         <button className="he-x" aria-label={t("home.dismiss")} onClick={hide}><Icon n="close" /></button>

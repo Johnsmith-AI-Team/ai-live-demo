@@ -1,6 +1,6 @@
 /* 直播间场景插画（原型 scenes.js 的 room()）：竖屏 900×1600 / 横屏 1600×900，可叠主播图。
    编辑页画面、复盘页也用同一份，可以直接从这里 import { Room, HOSTIMG, SCENES2 }。 */
-import { type ReactNode, type SVGProps, useId } from "react";
+import { type CSSProperties, type ReactNode, type SVGProps, useId } from "react";
 import { HOSTS } from "../../lib/data";
 import { hostOf } from "../../lib/store";
 
@@ -111,7 +111,8 @@ export const SCENES2: Record<string, Scene2> = {
 /** hold：主播手里拿的商品（画在身体和手指之间，商品才像是拿在手里的），坐标都是这张画布上的 */
 /** img / fg 不给：整张图已经是穿在身上的样子 */
 export type Hold = { base: string; fg?: string; img?: string; x: number; y: number; w: number; h: number; flip?: boolean; rot: number };
-export function Room({ id, fmt = "p", host = null, hold }: { id: string; fmt?: "p" | "l"; host?: string | null; hold?: Hold | null }) {
+/** at：主播挪过位置、调过大小时带上（hostVars(d)）；画布 Stage 里的不用传，跟着画布走 */
+export function Room({ id, fmt = "p", host = null, hold, at }: { id: string; fmt?: "p" | "l"; host?: string | null; hold?: Hold | null; at?: CSSProperties }) {
   const uid = "g" + useId().replace(/[^a-zA-Z0-9]/g, "");
   const s = SCENES2[id] || SCENES2.blank!;
   const P_ = fmt === "p";
@@ -160,7 +161,7 @@ export function Room({ id, fmt = "p", host = null, hold }: { id: string; fmt?: "
     );
   }
   return (
-    <svg className="room" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+    <svg className="room" style={at} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
       <defs>
         <linearGradient id={uid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={s.wall[0]} /><stop offset="1" stopColor={s.wall[1]} /></linearGradient>
         {/* 光影：背景层柔一点、台面有近暗远亮的过渡、左上主光、四角压暗 —— 让扁平插画更像实拍的直播间 */}
@@ -174,7 +175,7 @@ export function Room({ id, fmt = "p", host = null, hold }: { id: string; fmt?: "
       {L(grid)}{L(tiles)}{mirror}
       <g filter={s.soft ? `url(#${uid}s)` : undefined}>{P_ ? <>{g(s.back.L, 130)}{g(s.back.R, 700)}</> : <>{g(s.back.FL, 120)}{g(s.back.L, 360)}{g(s.back.R, 1180)}{g(s.back.FR, 1460)}</>}</g>
       {!s.blank && <rect width={W} height={cy} fill={`url(#${uid}b)`} />}
-      {hostSvg}
+      {P_ ? <g className="room-host">{hostSvg}</g> : hostSvg}
       {R(0, cy, W, H - cy, s.counter)}{R(0, cy, W, P_ ? 14 : 10, s.edge)}
       {!s.blank && <>
         <rect y={cy} width={W} height={H - cy} fill={`url(#${uid}f)`} />

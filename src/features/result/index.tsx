@@ -19,6 +19,7 @@ import { hms } from "../control";
 import { b2first, money0, num, pct, ProdImg, rawStyle } from "../control/bits";
 import { qaOf } from "../control/reply";
 import { pullReview } from "../library/kb-data";
+import { atVars } from "../builder/host-at";
 import { Room } from "../create/room";
 import { firstResult, OwnCard, pitchOn } from "../home/own-host";
 import { setTips } from "../builder/tips";
@@ -108,7 +109,7 @@ function Timeline({ m, snap, flat }: { m: Model; snap: Snap; flat?: boolean }) {
         <div className="rlane"><span /><div className="raxis">{[0, 0.25, 0.5, 0.75, 1].map((f) => <span key={f}>{r("minAt", { n: Math.round(f * m.s.mins) })}</span>)}</div></div>
       </div>
       <div className="rmom">
-        <div className="rmom-v"><Room id={snap.scene || m.d.scene} fmt="p" host={snap.host} /></div>
+        <div className="rmom-v"><Room id={snap.scene || m.d.scene} fmt="p" host={snap.host} at={atVars(snap)} /></div>
         <div className="rmom-b">
           <div className="between"><span className="eyebrow">{`${r("atMin", { n: mm })}${near ? " · " + evText(t, near) : ""}`}</span><span className="small muted">{r("segOn", { a: seg.a, b: seg.b })}</span></div>
           <div className="row" style={{ marginTop: 8 }}><ProdImg p={q} /><div><b>{q.name}</b><span className="small muted" style={{ display: "block" }}>{`${q.variant} · ${money(q.price)}`}</span></div></div>
@@ -374,7 +375,7 @@ function FlatPage({ d, idx }: { d: Draft; idx: number }) {
   };
   const rail = (
     <aside className="rrail"><div className="rrail-c">
-      <button className="rrail-v" title={r("openReplay")} onClick={() => { R.exp.add("replay"); render(); }}><Room id={snap.scene} fmt="p" host={snap.host} /><span className="rpl-play"><Icon n="play" /></span></button>
+      <button className="rrail-v" title={r("openReplay")} onClick={() => { R.exp.add("replay"); render(); }}><Room id={snap.scene} fmt="p" host={snap.host} at={atVars(snap)} /><span className="rpl-play"><Icon n="play" /></span></button>
       <div className="fr-h"><b>{r("setupUsed")}</b><span className="small muted">{r("asRan")}</span></div>
       {rrow("visuals", "room", <>{`${sceneName} · “${snap.banner}”`}</>)}
       {rrow("avatar", "avatar", `${hh?.name || "—"} · ${vv ? label(vv.name) : "—"}`)}
@@ -555,7 +556,7 @@ function SetupTab({ m, snap, ch }: { m: Model; snap: Snap; ch: Change[] }) {
         {card("platform", "platform", <div className="rcal"><b>{new Date(s.start).toLocaleDateString(loc, { month: "short" }).toUpperCase()}</b><span>{new Date(s.start).getDate()}</span></div>, [["platform", <><Plat name={snap.platform} />{` · ${(snap.shop) ?? ""}`}</>], ["started", fmtTime(s.start)], ["ranFor", durTx(s.dur, r)], ["format", r("mobile")]])}
         {card("products", "products", <div className="rprods">{snap.products.slice(0, 4).map((p) => <ProdImg key={p} p={prodOf(p)} />)}</div>, [["products", `${snap.products.length} · ${snap.products.map((p) => prodOf(p)!.name).join(", ")}`, nowOf("products", "Products")], ["scripts", r("set.nScripts", { n: snap.products.length }), scriptCh.length ? r("set.edited", { n: scriptCh.length, list: scriptCh.map((c) => c.was).join(", ") }) : ""], ["order", snap.products.map((p) => prodOf(p)!.name.split(" ").pop()!.toLowerCase()).join(", ") + r("set.thenRepeat")]])}
         {card("avatar", "avatar", <div className="rav">{hh && hh.img ? <img src={hh.img} alt="" /> : null}</div>, [["avatar", hh ? hh.name : "—", nowOf("avatar", "Avatar")], ["voice", v ? `${label(v.name)} · ${label(v.accent)}` : "—", nowOf("avatar", "Voice")], ["speed", r("det.normal")]])}
-        {card("visuals", "visuals", <div className="rroom"><Room id={snap.scene} fmt="p" host={snap.host} /></div>, [["scene", label(sceneOf(snap.scene)?.name || "—"), nowOf("visuals", "Scene")], ["banner", `“${snap.banner}”`, nowOf("visuals", "Banner")], ["overlays", r("det.overlaysV")], ["card", label((snap.layout || "").split("·").pop()!.trim() || "Bottom")]])}
+        {card("visuals", "visuals", <div className="rroom"><Room id={snap.scene} fmt="p" host={snap.host} at={atVars(snap)} /></div>, [["scene", label(sceneOf(snap.scene)?.name || "—"), nowOf("visuals", "Scene")], ["banner", `“${snap.banner}”`, nowOf("visuals", "Banner")], ["overlays", r("det.overlaysV")], ["card", label((snap.layout || "").split("·").pop()!.trim() || "Bottom")]])}
         {card("interact", "interact", <div className="rqa"><span>Is it dishwasher safe?</span><span className="a">Yes, top rack is fine.</span></div>, [["replies", label(byId(INTERACTION_MODES, snap.interaction)?.name || "—"), nowOf("interact", "Replies")], ["prepQa", r("det.prepQaV")], ["used", r("det.usedV", { n: s.answered })]])}
       </div>
     </>

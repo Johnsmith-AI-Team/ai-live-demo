@@ -9,6 +9,7 @@ import { uiLocale, useTx } from "../../lib/i18n";
 import { failedAt, primaryAction, prodOf, readiness } from "../../lib/model";
 import { hostOf, hostPic, render, S, save, useApp } from "../../lib/store";
 import type { Draft } from "../../lib/types";
+import { hostVars } from "../builder/host-at";
 import { Room } from "../create/room";
 import { Shell } from "../shell/shell";
 import { fmtMD, missed, moreMenu, PLAT_NAME, planned, startedAgo, StatusCell, upcoming, urgency } from "./shared";
@@ -79,7 +80,7 @@ export function LivePage() {
           return (
             <div className={`lc${u === 0 ? " live" : ""}`} key={d.id} style={{ "--k": Math.min(i, 11) } as CSSProperties} data-roomcard="" onClick={() => runAct(`qv:${d.id}`)}>
               <div className="lc-i" data-room="card" data-roomid={d.id}>
-                <Room id={d.scene || "blank"} fmt="p" host={hh ? (hh.img ? hh.id : "you") : null} />
+                <Room id={d.scene || "blank"} fmt="p" host={hh ? (hh.img ? hh.id : "you") : null} at={hostVars(d)} />
                 <span className="lc-st"><StatusCell d={d} /></span>
                 {ps.length ? <span className="lc-ps" aria-hidden="true">{ps.map((p) => <img key={p!.id} src={p!.img!} alt="" />)}{d.products.length > ps.length ? <i className="num">{`+${d.products.length - ps.length}`}</i> : null}</span> : null}
                 <span className="lc-a"><Act d={d} /></span>

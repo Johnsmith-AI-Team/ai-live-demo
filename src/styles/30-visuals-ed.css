@@ -3746,40 +3746,6 @@ button.s2-noshop span {
   height: 4cqw;
 }
 
-/* 放在侧边：竖着排，主图在上、按钮占满一行 */
-.s4-card.cs-side:not(.cs-mini) {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 1.6cqw;
-  padding: 1.8cqw;
-}
-
-.s4-card.cs-side:not(.cs-mini) .s4-pimg {
-  width: 100%;
-  height: 17cqw;
-}
-
-.s4-card.cs-side:not(.cs-mini) .s4-cn {
-  gap: .3cqw;
-}
-
-.s4-card.cs-side:not(.cs-mini) .s4-cn b {
-  overflow: hidden;
-  font-size: 3.2cqw;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.s4-card.cs-side:not(.cs-mini) em {
-  justify-content: center;
-  padding-block: 1.8cqw;
-}
-
-.s4-card.cs-side.cs-mini {
-  margin-inline: 0;
-  margin-left: auto;
-}
-
 /* 商品贴片样式：画室里每种一张小样，选中描黑边；工作台只放一排名字 */
 .s4-csh {
   margin-top: 14px;

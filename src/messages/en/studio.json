@@ -186,7 +186,7 @@
     "mini": "Mini"
   },
   "cardAll": "Same for the whole live",
-  "bgLocked": "{name} was filmed in a real setting. The background comes from the video.",
+  "bgLocked": "{name} was filmed in a real setting. The host’s position and the background come from the video.",
   "bgLockedTip": "Hosts filmed in a real setting keep the video’s background",
   "bgChange": "Edit host",
   "more": "More",
@@ -203,5 +203,10 @@
   "ppCta": "Per-product look",
   "ppN": "{n} customised",
   "ppNone": "Its own look while it’s on",
-  "qaSub": "What shows while answering a question"
+  "qaSub": "What shows while answering a question",
+  "hostReset": "Reset",
+  "hostReal": "The host and background are one video, so the host can’t be moved or resized alone.",
+  "hostL": "Left",
+  "hostC": "Center",
+  "hostR": "Right"
 }

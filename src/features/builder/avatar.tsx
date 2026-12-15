@@ -20,6 +20,7 @@ import { openTimeline } from "../sections/timeline";
 import { ClipFrame, ClipTag, ProdImg } from "./art";
 import { openClipBind } from "./clip-bind";
 import { Room } from "../create/room";
+import { hostVars } from "./host-at";
 import { go } from "../../lib/router";
 
 // 原型滑条：拖动时只改旁边的数字，松手（原生 change）才整页重绘
@@ -130,7 +131,7 @@ export function AvatarSection({ d, st }: { d: BD; st: ReturnType<typeof avatarSt
         <aside className="card insp b6-insp">
           <div className={`b6-stage b6-room${talk ? " on" : ""}`}>
             <div className="b6-phn" key={h.id + scn} data-room="hero">
-              <Room id={scn} fmt="p" host={h.img ? h.id : null} />
+              <Room id={scn} fmt="p" host={h.img ? h.id : null} at={h.id === d.host ? hostVars(d) : undefined} />
               {h.img ? <span className="b6-sub" data-no-i18n="1">{line}</span> : <div className="avph" data-train=""><Icon n="clock" /><span>{t("builder.av.training", { n: h.progress ?? 0 })}</span></div>}
             </div>
             <div className="b6-ctx">
