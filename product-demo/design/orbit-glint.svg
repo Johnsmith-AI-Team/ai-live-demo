@@ -1,0 +1,10 @@
+<svg width="620" height="620" viewBox="0 0 620 620" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M23.04 194.06C39.97 152.157 65.8714 114.47 98.924 83.6479C131.977 52.8257 171.378 29.616 214.36 15.65" stroke-width="1.8" stroke-linecap="round" stroke="url(#glint)"/>
+<defs>
+<linearGradient id="glint" x1="23" y1="194" x2="214" y2="16" gradientUnits="userSpaceOnUse">
+<stop stop-color="#9976EF" stop-opacity="0"/>
+<stop offset="0.72" stop-color="#9976EF" stop-opacity="0.6"/>
+<stop offset="1" stop-color="#9976EF"/>
+</linearGradient>
+</defs>
+</svg>

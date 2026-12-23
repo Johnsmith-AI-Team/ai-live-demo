@@ -1,0 +1,13 @@
+:HL["/ai-live-demo/product-demo/_next/static/media/586e57b3d60ee73a-s.p.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/ai-live-demo/product-demo/_next/static/css/b0046496a9088ff1.css","style"]
+:HL["/ai-live-demo/product-demo/_next/static/css/6d090b1e51af9bf3.css","style"]
+:HL["/ai-live-demo/product-demo/_next/static/css/39f45ce7a3b12424.css","style"]
+:HL["/ai-live-demo/product-demo/_next/static/css/e8d19d58c91f888d.css","style"]
+:HL["/ai-live-demo/product-demo/_next/static/css/f67717af39662c7c.css","style"]
+:HL["/ai-live-demo/product-demo/_next/static/css/576e7eb05c37aef5.css","style"]
+:HL["/ai-live-demo/product-demo/_next/static/css/efa51832edd1824a.css","style"]
+4:[["children",{"s":"__PAGE__","h":160}]]
+3:[["children",{"s":"words","h":96,"c":"$Q4"}]]
+2:[["children",{"s":"admin","h":64,"c":"$Q3"}]]
+1:[["children",{"s":{"n":"locale","t":"d","k":"ja-JP","s":["_not-found","_global-error"]},"h":48,"c":"$Q2"}]]
+0:{"b":"ZoUJNipJi9f0A1MMRxblk","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
