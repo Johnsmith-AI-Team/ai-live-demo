@@ -1,1 +1,0 @@
-"use strict";(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[7917],{97917:e=>{e.exports=JSON.parse('{"workbenchHelp":{"workspace":"工作区与账号","workspaceBody":"左上角切换工作区。右上角头像显示当前账号，也可以从这里退出登录。","prefs":"设置显示偏好","prefsBody":"可以设置界面语言、外观和显示时区。偏好仅保存在当前浏览器或桌面端，按账号区分。","pending":"为什么功能显示待开放？","pendingBody":"目录会保留已规划且你有权看到的入口。标为待开放的功能暂时不能使用。"}}')}}]);

@@ -1,1 +1,0 @@
-"use strict";(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[394],{90394:e=>{e.exports=JSON.parse('{"figmaLoading":"正在加载设计稿…","reviewSnapshot":"评审快照","liveDesign":"实时设计","left":{"collapse":"收起文档目录","expand":"展开文档目录","resize":"调整文档目录宽度"},"right":{"collapse":"收起本页目录","expand":"展开本页目录","resize":"调整本页目录宽度"}}')}}]);
