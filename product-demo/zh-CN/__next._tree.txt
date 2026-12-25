@@ -8,4 +8,4 @@
 :HL["/ai-live-demo/product-demo/_next/static/css/50e93e84c006b04c.css","style"]
 2:[["children",{"s":"__PAGE__","h":128}]]
 1:[["children",{"s":{"n":"locale","t":"d","k":"zh-CN","s":["_not-found","_global-error"]},"h":48,"c":"$Q2"}]]
-0:{"b":"7I7UliAjs6004rg0XAq6a","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"v2V7430d2k5soSQ7WLvri","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
