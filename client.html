@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Johnsmith.ai</title>
+<!-- Windows 客户端的窗口：没有标题栏，整个窗口就是同一套网页，右上角三个窗口按钮由页面自己画（features/shell/winbar.tsx）。评审用，正式的由 apps/desktop 来套 -->
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; overflow: hidden; background: #f6f5f2; font: 12px/1 "Segoe UI", -apple-system, "PingFang SC", sans-serif; color: #2b2a28; }
+  body { display: flex; flex-direction: column; }
+  main { flex: 1; position: relative; min-height: 0; }
+  iframe { width: 100%; height: 100%; border: 0; display: block; opacity: 0; transition: opacity .36s ease; }
+  .on iframe { opacity: 1; }
+  .boot { position: absolute; inset: 0; display: grid; place-items: center; transition: opacity .3s ease; pointer-events: none; }
+  .boot img { height: 26px; animation: in .5s cubic-bezier(.2,.8,.2,1) both; }
+  .on .boot { opacity: 0; }
+  @keyframes in { from { opacity: 0; transform: scale(.94); } }
+  @media (prefers-reduced-motion: reduce) { .boot img { animation: none; } }
+</style>
+</head>
+<body>
+<main id="m"><div class="boot"><b style="font-size:20px;letter-spacing:-.01em">Johnsmith.ai</b></div></main>
+<script>
+  var f = document.createElement("iframe"), base = location.href.replace(/client\.html.*$/, "");
+  f.name = "js-client"; f.title = "Johnsmith.ai"; f.allow = "fullscreen";
+  f.src = base + (location.protocol === "file:" ? "index.html" : "") + location.search + (location.hash || "#/home");
+  f.onload = function () { setTimeout(function () { document.getElementById("m").className = "on"; }, 420); };
+  document.getElementById("m").appendChild(f);
+  setInterval(function () { try { var h = f.contentWindow.location.hash; if (h && h !== location.hash) history.replaceState(null, "", h); } catch (e) {} }, 400);
+  window.addEventListener("hashchange", function () { try { f.contentWindow.location.hash = location.hash; } catch (e) {} });
+</script>
+</body>
+</html>
