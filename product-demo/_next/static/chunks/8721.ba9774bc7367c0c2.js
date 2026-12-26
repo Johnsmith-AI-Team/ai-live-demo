@@ -1,0 +1,1 @@
+"use strict";(self.webpackChunk_N_E=self.webpackChunk_N_E||[]).push([[8721],{38721:e=>{e.exports=JSON.parse('{"left":{"collapse":"收起文档目录","expand":"展开文档目录","resize":"调整文档目录宽度"},"right":{"collapse":"收起本页目录","expand":"展开本页目录","resize":"调整本页目录宽度"}}')}}]);
