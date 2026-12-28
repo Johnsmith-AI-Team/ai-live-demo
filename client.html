@@ -22,13 +22,24 @@
 <body>
 <main id="m"><div class="boot"><b style="font-size:20px;letter-spacing:-.01em">Johnsmith.ai</b></div></main>
 <script>
-  var f = document.createElement("iframe"), base = location.href.replace(/client\.html.*$/, "");
-  f.name = "js-client"; f.title = "Johnsmith.ai"; f.allow = "fullscreen";
-  f.src = base + (location.protocol === "file:" ? "index.html" : "") + location.search + (location.hash || "#/home");
-  f.onload = function () { setTimeout(function () { document.getElementById("m").className = "on"; }, 420); };
-  document.getElementById("m").appendChild(f);
-  setInterval(function () { try { var h = f.contentWindow.location.hash; if (h && h !== location.hash) history.replaceState(null, "", h); } catch (e) {} }, 400);
-  window.addEventListener("hashchange", function () { try { f.contentWindow.location.hash = location.hash; } catch (e) {} });
+  // 旧书签也按 Web 打开。只在演示面板选了客户端或业务主动唤起时套窗口。
+  var params = new URLSearchParams(location.search);
+  var desktop = params.get("runtime") === "electron";
+  params.delete("runtime");
+  var page = new URL(location.protocol === "file:" ? "index.html" : "./", location.href);
+  page.search = params.toString();
+  page.hash = location.hash || "#/home";
+  if (!desktop) {
+    location.replace(page.href);
+  } else {
+    var f = document.createElement("iframe");
+    f.name = "js-client"; f.title = "Johnsmith.ai"; f.allow = "fullscreen";
+    f.src = page.href;
+    f.onload = function () { setTimeout(function () { document.getElementById("m").className = "on"; }, 420); };
+    document.getElementById("m").appendChild(f);
+    setInterval(function () { try { var h = f.contentWindow.location.hash; if (h && h !== location.hash) history.replaceState(null, "", h); } catch (e) {} }, 400);
+    window.addEventListener("hashchange", function () { try { f.contentWindow.location.hash = location.hash; } catch (e) {} });
+  }
 </script>
 </body>
 </html>
