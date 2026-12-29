@@ -59,3 +59,9 @@ td small.done{color:#237153}
 td small.part{color:var(--accent)}
 tr:target{background:#fffbef}
 @media(max-width:720px){td small{margin-left:10px}header nav{gap:16px}td:last-child{padding-top:8px}}
+
+#knowledge nav{font-size:14px;gap:8px 20px}
+#knowledge .row nav{color:var(--muted);font-size:13px}
+#knowledge>nav{margin-top:14px;padding-top:14px;border-top:1px solid var(--line);justify-content:space-between}
+#knowledge .go{margin:0}
+@media(max-width:720px){#knowledge>nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}}

@@ -11,4 +11,4 @@
 :HL["./_next/static/css/3e473a113880c416.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"VvtoR6wEjZOgldf3ab0VQ","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"ibK5SqI-J9byTl9dO2rp0","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

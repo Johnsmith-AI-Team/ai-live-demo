@@ -3,8 +3,9 @@
 <title>商品变更记录 · Johnsmith.ai</title><link rel="stylesheet" href="./product-review/style.css"></head>
 <body><header id="top"><div><b>Johnsmith.ai</b><nav><a href="#decided">明确修改</a><a href="#other">后续方向</a><a class="primary" href="./?v=new&amp;lang=zh#/products">打开商品库 ↗</a></nav></div></header>
 <main><div class="intro"><span class="tag">交互原型</span>　<span class="meta">商品与商品知识　/　2026.12.30</span>
-<h1>商品变更记录</h1><p>本次更新 01、11、13。点击每行右侧的链接进入对应场景。示例与普通工作区分开保存，刷新可重新走查。</p></div>
-<div class="row summary" id="decided"><h2>明确修改 · 14 项</h2><span class="meta">已实现 12　暂缓 2</span></div>
+<h1>商品变更记录</h1><p>商品知识一期已更新 10、12、21、22。点击「快速定位」进入示例，刷新即可重试，普通工作区不受影响。</p>
+<p><a href="#knowledge">商品知识一期 · 7 个快捷入口</a>　<a href="./knowledge-review.html">图文走查 ↗</a></p></div>
+<div class="row summary" id="decided"><h2>明确修改 · 14 项</h2><span class="meta">已实现 13　暂缓 1</span></div>
 <section><h3>首次选品与追加</h3><table><colgroup><col style="width:18%"><col style="width:35%"><col style="width:32%"><col style="width:15%"></colgroup><thead><tr><th>评审项</th><th>当前进度</th><th>怎么核对</th><th>快速定位</th></tr></thead><tbody>
 <tr id="item-01"><td><b class="num">01</b>推荐入口<small class="done">已实现</small></td><td>首次推荐区和添加窗口都用星光图标和「猜猜我卖什么」。</td><td>看推荐区标题，再点「添加商品」，对照窗口左下角的图标和名称。</td><td><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=01#/builder/review/products">看原型 ↗</a></td></tr>
 <tr id="item-02"><td><b class="num">02</b>同场续选<small class="done">已实现</small></td><td>同场从推荐店选品后，再点「添加商品」直接回到原店。</td><td>关闭窗口再点添加，续选 6 件。提交后共 9 件，原来的 3 件仍在最前。</td><td><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=02#/builder/review/products">看原型 ↗</a></td></tr>
@@ -19,13 +20,25 @@
 <tr id="item-09"><td><b class="num">09</b>推荐主播<small class="done">已实现</small></td><td>多段演示在画面底部显示左右箭头和段号。只有一段时显示时长。</td><td>厨房卡片从第 1 段向左切到第 4 段。客厅卡片保持不变。</td><td><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=09#/products">看原型 ↗</a></td></tr>
 </tbody></table></section>
 <section><h3>商品知识与文档</h3><table><colgroup><col style="width:18%"><col style="width:35%"><col style="width:32%"><col style="width:15%"></colgroup><thead><tr><th>评审项</th><th>当前进度</th><th>怎么核对</th><th>快速定位</th></tr></thead><tbody>
-<tr id="item-10"><td><b class="num">10</b>查看出处<small class="done">已实现</small></td><td>点知识内容或来源，右侧打开原文并定位对应内容。编辑需单独点击。</td><td>已打开材质出处。再点「容量」，查看右侧高亮是否跟随切换。</td><td><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=10#/kb/pk?pid=p1">看原型 ↗</a></td></tr>
+<tr id="item-10"><td><b class="num">10</b>查看出处<small class="done">已实现</small></td><td>点知识内容或来源，右侧打开原文并定位对应内容。可暂停或恢复单项。</td><td>已打开材质出处。再点「容量」，查看右侧高亮是否跟随切换。</td><td><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=10#/kb/pk?pid=p1">查看出处 ↗</a><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=12#/kb/pk?pid=p1&amp;panel=files">上传资料 ↗</a></td></tr>
 <tr id="item-11"><td><b class="num">11</b>知识用途<small class="done">已实现</small></td><td>话术提供使用场景，参数以生效知识为准。未命中预设且允许 AI 时，可结合两者回答。</td><td>点试问框，选「早餐用它喝什么，容量多少？」。应答燕麦拿铁和 350 ml。话术里的旧值 400 ml 不应出现在回答中。</td><td><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=11#/builder/review/interact">试问 ↗</a><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=11#/builder/review/scripts">看话术 ↗</a></td></tr>
-<tr id="item-12"><td><b class="num">12</b>知识分期<small class="">暂缓</small></td><td>本轮保留现有编辑、核对和冲突处理，尚未按阶段拆分。</td><td>查看现有知识详情、原文和核对入口。</td><td><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=12#/kb/pk?pid=p1">看现状 ↗</a></td></tr>
+<tr id="item-12"><td><b class="num">12</b>知识分期<small class="done">已实现</small></td><td>自动整理成四类，单项冲突不影响其他知识。</td><td>点「有冲突」，对照两份原文后移除有误的文件，观察材质状态。</td><td><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=12#/kb/pk?pid=p4">对照冲突 ↗</a><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=12#/kb/pk?pid=bb-cap">平台同步 ↗</a></td></tr>
 <tr id="item-13"><td><b class="num">13</b>商品下一步与问答<small class="done">已实现</small></td><td>商品页下一步进入「主播和声音」。普通商品问答默认同步到商品库，活动说明和限时优惠只留本场。</td><td>点「下一步」核对去向。编辑已有问答，关同步后点「完成」，商品库应保留原答。新建「今天有优惠吗？」时同步应自动关闭。</td><td><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=13#/builder/review/products">看商品 ↗</a><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=13#/builder/review/interact">看问答 ↗</a></td></tr>
 <tr id="item-14"><td><b class="num">14</b>文档拆分<small class="">暂缓</small></td><td>本轮保留总文档，模块拆分另行安排。</td><td>可从商品库进入话术、问答、主播和商品知识。</td><td><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=14#/products">看商品库 ↗</a></td></tr>
 </tbody></table></section>
-<div class="row summary" id="other"><h2>后续方向 · 8 项</h2><span class="meta">已实现 5　部分完成 1　待确认 2</span></div>
+<div class="row summary" id="other"><h2>后续方向 · 8 项</h2><span class="meta">已实现 7　部分完成 1</span></div>
+<section id="knowledge" aria-labelledby="knowledge-title">
+<div class="row"><h3 id="knowledge-title">商品知识一期</h3>
+<nav aria-label="商品知识走查资料"><a href="./knowledge-review.html">图文走查 ↗</a><a href="./product-review/knowledge/mug.docx" download="陶杯规格表.docx">下载陶杯规格表 ↓</a></nav></div>
+<nav aria-label="商品知识快速定位">
+<a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=22#/kb/pk?pid=jeans">整件与款式 ↗</a>
+<a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=21#/kb/pk?pid=p8">核对与暂停 ↗</a>
+<a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=12#/kb/pk?pid=p1&amp;panel=files">上传资料 ↗</a>
+<a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=12#/kb/pk?pid=p4">处理冲突 ↗</a>
+<a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=22#/kb/pk?pid=jeans&amp;panel=ask">试问查依据 ↗</a>
+<a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=11#/builder/review/interact">话术与问答 ↗</a>
+<a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=12#/kb/pk?pid=bb-cap">平台同步 ↗</a>
+</nav></section>
 <section><h3>添加与商品展示</h3><table><colgroup><col style="width:18%"><col style="width:35%"><col style="width:32%"><col style="width:15%"></colgroup><thead><tr><th>评审项</th><th>当前进度</th><th>怎么核对</th><th>快速定位</th></tr></thead><tbody>
 <tr id="item-15"><td><b class="num">15</b>平台模板<small class="part">部分完成</small></td><td>支持按平台下载导入模板、粘贴链接或编号。与两家平台原表的逐列核验尚未完成。</td><td>切换 Shopee 和 TikTok Shop，核对下载模板和示例。</td><td><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=15#/products">看原型 ↗</a></td></tr>
 <tr id="item-16"><td><b class="num">16</b>主图预览<small class="done">已实现</small></td><td>添加窗口和本场清单可点主图放大，商品库保留悬停预览。</td><td>点主图后按 Esc，确认选中状态和列表位置保留。</td><td><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=16#/builder/review/products">看原型 ↗</a><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=04#/builder/review/products">看添加窗口 ↗</a></td></tr>
@@ -35,7 +48,7 @@
 </tbody></table></section>
 <section><h3>知识来源与编辑</h3><table><colgroup><col style="width:18%"><col style="width:35%"><col style="width:32%"><col style="width:15%"></colgroup><thead><tr><th>评审项</th><th>当前进度</th><th>怎么核对</th><th>快速定位</th></tr></thead><tbody>
 <tr id="item-20"><td><b class="num">20</b>资料来源<small class="done">已实现</small></td><td>入口移至详情右上角，右栏集中展示平台原文、上传文件和修改记录。</td><td>切换右栏三个页面，中间仍可对照商品知识。</td><td><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=20#/kb/pk?pid=p1">看原型 ↗</a></td></tr>
-<tr id="item-21"><td><b class="num">21</b>编辑范围<small class="">待确认</small></td><td>现有原型保留编辑与一句话补充。首期开放范围还没确定。</td><td>查看单条编辑和底部补充入口。</td><td><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=21#/kb/pk?pid=p1">看现状 ↗</a></td></tr>
-<tr id="item-22"><td><b class="num">22</b>款式范围<small class="">待确认</small></td><td>目前可在全款通用与具体款式间切换。按颜色跨尺码配置尚未确定。</td><td>打开商品名旁的款式选择器，查看通用和单款资料。</td><td><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=22#/kb/pk?pid=p1">看现状 ↗</a></td></tr>
+<tr id="item-21"><td><b class="num">21</b>编辑范围<small class="done">已实现</small></td><td>保留上传、核对和暂停，收起逐条改写和一句话补充。</td><td>核对适用肤质，确认使用或暂停，观察试问依据。</td><td><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=21#/kb/pk?pid=p8">核对面霜 ↗</a><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=21&amp;walk=image#/kb/pk?pid=p3">茶巾原图 ↗</a></td></tr>
+<tr id="item-22"><td><b class="num">22</b>款式范围<small class="done">已实现</small></td><td>整件汇总，按条件查看平台实际提供的组合。</td><td>点「查看款式」，选白色和腰围 32，对照 4 行原文，试问有没有裤长 34。</td><td><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=22#/kb/pk?pid=jeans">查看款式 ↗</a><a class="go" target="_blank" rel="noopener" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=22#/kb/pk?pid=jeans&amp;panel=ask">试问查依据 ↗</a></td></tr>
 </tbody></table></section>
-<footer class="foot"><span>按原评审编号排列。按最终确认的方案核对。11、13 为文档项，原型展示使用入口。模型效果和正式功能需另行验收。</span><a href="#top">返回顶部 ↑</a></footer></main></body></html>
+<footer class="foot"><span>按原评审编号排列。按最终确认的方案核对。模型效果和正式功能需另行验收。</span><a href="#top">返回顶部 ↑</a></footer></main></body></html>
