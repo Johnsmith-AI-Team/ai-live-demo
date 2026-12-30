@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>商品知识一期 · 走查说明 · Johnsmith.ai</title>
+<link rel="stylesheet" href="./product-review/style.css">
+<style>
+main,header>div{width:min(1160px,92%)}
+header nav{gap:18px}
+section{scroll-margin-top:18px}
+section.case{display:grid;grid-template-columns: 35fr 65fr;align-items:center;gap:32px}
+.case .meta{margin-bottom:8px;font-variant-numeric:tabular-nums}
+.case figure{margin:0}
+.case img{aspect-ratio:8 / 5;height:auto}
+.case figure a{display:block}
+.case figure a:hover img{border-color:var(--muted)}
+.case nav{margin-top:18px;gap:14px}
+.case nav a,.intro a{text-decoration:underline}
+.case nav a:first-child{font-weight:600}
+.intro{display:flex;justify-content:space-between;gap:24px;align-items:center}
+.intro .primary{white-space:nowrap;text-decoration:none}
+.case ol{padding-left:1.4em;margin:16px 0 0}
+.case li::marker{color:var(--muted)}
+.case h2{margin-bottom:12px}
+.end{display:grid;grid-template-columns:1fr 1fr;gap:32px}
+.end h3{margin:0}
+.end p{color:var(--muted)}
+@media(max-width:850px){section.case,.end{grid-template-columns:1fr;gap:16px}.intro{display:block}.intro a.primary{display:inline-block;margin-top:14px}header nav{gap:12px}header>div{gap:8px}}
+@media print{.case,section{break-inside:avoid}.case nav,.intro .primary{display:none}}
+</style>
+</head>
+<body>
+<header id="top"><div><b>Johnsmith.ai</b><nav aria-label="走查目录">
+<a href="#summary">整件汇总</a><a href="#variants">查看款式</a><a href="#ask">试问</a><a href="#check">核对</a>
+<a href="#conflict">冲突</a><a href="#upload">上传</a><a href="#scripts">话术与问答</a><a href="#sync">平台同步</a>
+</nav></div></header>
+<main>
+<div class="intro"><div><span class="tag">交互原型</span>　<span class="meta">商品知识　/　一期</span>
+<h1>选好商品，核对主播怎么说</h1>
+<p>沿用商品列表、知识分组和右侧原文。点截图可看大图，打开示例后刷新可重置。</p>
+</div><a class="primary" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=22#/kb/pk?pid=jeans" target="_blank" rel="noopener">打开商品知识 ↗</a></div>
+<section class="case" id="summary">
+<div><div class="meta">01　/　直筒牛仔裤</div><h2>先看整件，有疑问再看出处</h2>
+<p>保留参数与材质、用法与适用场景、核心卖点与适合人群、不能说的话四类。没有资料的分组自动收起。</p>
+<ol><li>点「材质」，右侧定位到原文。</li><li>点顶部「资料来源」，查看平台原文、上传文件和修改记录。</li></ol>
+<p class="note">一期收起逐条增删改和底部补一句，价格提示随正文滚动。</p>
+<nav><a href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=22#/kb/pk?pid=jeans" target="_blank" rel="noopener">查看整件 ↗</a><a href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=10#/kb/pk?pid=p1" target="_blank" rel="noopener">查看陶杯材质 ↗</a></nav></div>
+<figure><a href="./product-review/knowledge/overview.png" target="_blank" rel="noopener"><img width="1440" height="900" src="./product-review/knowledge/overview.png" alt="牛仔裤的整件知识和四个分组"></a></figure>
+</section>
+<section class="case" id="variants">
+<div><div class="meta">02　/　179 个平台组合</div><h2>选白色、腰围 32，剩 4 款</h2>
+<p>商品名旁的「查看款式」支持只选一个条件。筛选只影响查看，不会修改知识的适用范围。</p>
+<ol><li>选白色，再选腰围 32，裤内长 34 不可选。</li><li>点「对照原文」，只列出 29、30、32、36 英寸四行。点「查看全部 179 款」清除筛选。</li></ol>
+<nav><a href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=22#/kb/pk?pid=jeans" target="_blank" rel="noopener">试选款式 ↗</a><a href="./product-review/knowledge/rows.png" target="_blank" rel="noopener">看匹配的原文 ↗</a></nav></div>
+<figure><a href="./product-review/knowledge/options.png" target="_blank" rel="noopener"><img loading="lazy" width="1440" height="900" src="./product-review/knowledge/options.png" alt="选择白色、腰围 32 后，裤内长 34 不可选"></a></figure>
+</section>
+<section class="case" id="ask">
+<div><div class="meta">03　/　试问一下</div><h2>答案能回到对应的规格行</h2>
+<ol><li>问「白色 W32 有 L34 吗？」主播会说明规格表里没有这个组合，列出已有裤长。不能据此说缺货。</li>
+<li>点「查看平台规格表」，再点左上角返回，刚才的试问仍在。</li>
+<li>问「蓝色和白色的洗法一样吗？」可以引用整件通用的洗护说明。</li></ol>
+<nav><a href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=22#/kb/pk?pid=jeans&amp;panel=ask" target="_blank" rel="noopener">打开试问 ↗</a></nav></div>
+<figure><a href="./product-review/knowledge/answer.png" target="_blank" rel="noopener"><img loading="lazy" width="1440" height="900" src="./product-review/knowledge/answer.png" alt="答案下方的规格表入口和匹配条件"></a></figure>
+</section>
+<section class="case" id="check">
+<div><div class="meta">04　/　面霜与亚麻茶巾</div><h2>能核实的再确认，读不清的先停用</h2>
+<ol><li>面霜的「适用肤质」需要核对。点「待确认」对照平台原文，可确认或暂停。暂停后恢复核对，仍需确认。</li>
+<li>茶巾的烘干标识模糊，只能看图、暂缓或暂停。补充清晰依据前，主播跳过这一项。</li></ol>
+<p class="note">普通已生效的知识可从行尾暂停。禁说规则保留约束。</p>
+<nav><a href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=21#/kb/pk?pid=p8" target="_blank" rel="noopener">核对面霜 ↗</a><a href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=21&amp;walk=image#/kb/pk?pid=p3" target="_blank" rel="noopener">查看茶巾原图 ↗</a></nav></div>
+<figure><a href="./product-review/knowledge/review.png" target="_blank" rel="noopener"><img loading="lazy" width="1440" height="900" src="./product-review/knowledge/review.png" alt="面霜待确认的肤质和右侧平台依据"></a></figure>
+</section>
+<section class="case" id="conflict">
+<div><div class="meta">05　/　陶碗套装</div><h2>材质有冲突，容量仍可用</h2>
+<ol><li>点「有冲突」，平台写炻瓷，文件写骨瓷。分别点来源查看原文，两种说法暂时都不用。</li>
+<li>模拟确认文件有误，移除 Ceramics.pdf。系统重新检查剩余依据，材质恢复炻瓷，容量保持 600 ml。</li></ol>
+<p class="note">如果平台写错，请修正源头并重新同步。这里不提供强行采纳某一方的按钮。</p>
+<nav><a href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=12#/kb/pk?pid=p4" target="_blank" rel="noopener">对照冲突 ↗</a><a href="./product-review/knowledge/corrected.png" target="_blank" rel="noopener">看移除结果 ↗</a></nav></div>
+<figure><a href="./product-review/knowledge/conflict.png" target="_blank" rel="noopener"><img loading="lazy" width="1440" height="900" src="./product-review/knowledge/conflict.png" alt="冲突双方、文件原文和移除入口"></a></figure>
+</section>
+<section class="case" id="upload">
+<div><div class="meta">06　/　陶杯规格表</div><h2>上传一次，逐条看结果</h2>
+<p>下载样例，在陶杯的「上传资料」里选择文件，读取后点文件名。对照提取结果和高亮原文。</p>
+<ol><li>净重 320 g 和包装清单已生效。</li><li>办公室职员属于适用人群，待确认。</li><li>文件写 410 ml，平台写 350 ml，暂停引用容量。</li><li>价格和库存不写入长期知识。</li></ol>
+<nav><a download="陶杯规格表.docx" href="./product-review/knowledge/mug.docx">下载陶杯规格表</a><a href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=12#/kb/pk?pid=p1&amp;panel=files" target="_blank" rel="noopener">打开上传 ↗</a></nav></div>
+<figure><a href="./product-review/knowledge/upload.png" target="_blank" rel="noopener"><img loading="lazy" width="1440" height="900" src="./product-review/knowledge/upload.png" alt="陶杯上传结果，2 条已生效、1 条待确认、1 条有冲突"></a></figure>
+</section>
+<section id="scripts"><div class="meta">07　/　话术与问答</div><h2>话术和回答共用已生效的知识</h2>
+<p>先试问陶杯「容量有多大？」，将鼠标移到「容量」这一行，点暂停图标，再用原问题试问。原答案会提示依据已变更，重新试问时不再报 350 ml。恢复后可以再问。</p>
+<p>自动稿跟随可用知识更新，手写稿保留并提示核对。预设回答和允许 AI 互动的直播也要检查商品、款式和依据。只挂购物袋的商品可被点名询问，不主动讲解。</p>
+<nav style="margin-top:16px"><a class="go" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=12#/kb/pk?pid=p1&amp;panel=ask" target="_blank" rel="noopener">试问陶杯 ↗</a><a class="go" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=11#/builder/review/scripts" target="_blank" rel="noopener">看讲解话术 ↗</a><a class="go" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=11#/builder/review/interact" target="_blank" rel="noopener">看互动和问答 ↗</a></nav>
+<p class="note">各入口打开独立样例，刷新会重置。要观察一次操作的连带变化，请留在同一页内切换。</p></section>
+<section id="sync"><div class="meta">关联场景　/　棒球帽</div>
+<h2>平台同步后，查看哪些资料发生了变化</h2>
+<p>打开商品名下方的同步菜单，点「立即同步」。进入「资料来源」查看修改记录，核对哪些内容已更新，哪些仍需确认。</p>
+<p><a class="go" href="./?v=new&amp;lang=zh&amp;demo=1&amp;review=12#/kb/pk?pid=bb-cap" target="_blank" rel="noopener">打开棒球帽 ↗</a></p>
+</section>
+<section class="end"><div><h3>留到二期</h3><p>逐条增删改、一句话补充、改写试问答案、按颜色或尺码批量配置适用范围、手动处理多版本冲突。</p></div>
+<div><h3>本次走查边界</h3><p>交互原型使用示例商品和规则模拟回答。文件在浏览器内处理，不会发给真实商店或模型。图文识别示例不能代表真实识别准确率。</p></div></section>
+<footer class="foot"><a href="./product-review.html#other">商品变更记录 ↗</a><a href="#top">返回顶部 ↑</a></footer>
+</main></body></html>
