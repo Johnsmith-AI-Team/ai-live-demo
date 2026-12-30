@@ -1,10 +1,10 @@
 const $ = selector => document.querySelector(selector)
 const paths = {
-  back:'M20 12H4m7-7-7 7 7 7', down:'m6 9 6 6 6-6', arrow:'M4 12h16m-7-7 7 7-7 7',
+  back:'M20 12H4m7-7-7 7 7 7', down:'m6 9 6 6 6-6',
   external:'M5 19 19 5M6 5h13v13', close:'M5 5l14 14M5 19 19 5',
   link:'M10 13a5 5 0 0 0 7.55.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.55-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
-  pin:'M6 3h12l-2 8 4 4H4l4-4zM12 15v6', search:'M17 17l4 4M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0',
-  check:'m5 12 4 4 10-10', zoom:'M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6'
+  search:'M17 17l4 4M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0',
+  check:'m5 12 4 4 10-10'
 }
 const icon = key => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+paths[key]+'"/></svg>'
 document.querySelectorAll('[data-icon]').forEach(n => n.innerHTML=icon(n.dataset.icon))
@@ -22,14 +22,6 @@ const esc = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceA
 const url = (v, hash=v.route) => v.id+'/?lang=zh'+hash
 const stamp = v => '<time>'+v.date+'</time><code>'+v.id+'</code>'
 function center(list,live) {
-  const featured = list.find(v=>v.pinned && v.online)
-  if (featured) {
-    const v=featured, box=$('#featured')
-    box.hidden=false
-    box.innerHTML='<div class="intro"><div class="eyebrow">'+icon('pin')+'重点版本</div><h2>'+esc(v.name)+'</h2><p>'+esc(v.note)+'</p><a class="primary" href="'+url(v)+'">打开此版本 '+icon('arrow')+'</a></div>'+
-      '<button class="preview" aria-label="放大查看重点版本截图"><img src="shots/'+v.id+'-feature.png" alt="展开后的资料来源"><span>'+icon('zoom')+'</span></button>'
-    box.querySelector('button').onclick=()=>show(v)
-  }
   const dialog=$('dialog')
   dialog.onclick=e=>{if(e.target===dialog) dialog.close()}
   function show(v) {
